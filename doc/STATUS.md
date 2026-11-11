@@ -148,8 +148,12 @@ nodegraph definitions do not clamp (LEAN-203).
 ## Open items
 
 - Prove graph flattening preserves denotation.
-- Route LightUSD's `MtlxDocument`, the `.mtlx` composition layer and Tydra through
-  `mtlx-resolve` (XIncludes, namespaces and nodedef defaults are still ignored there).
+- LightUSD commit `86c2fedc9` routes `MtlxDocument` file parsing, `.mtlx` composition-layer
+  loading and Tydra file conversion through `mtlx-resolve` for nested XIncludes. The regression
+  checks root → nested library → node library, composition-layer import and rejection of unsafe
+  absolute/parent-traversal hrefs. Namespace inheritance, nodedef defaults/inheritance, typed
+  graph resolution and graph flattening remain open. The consumer-side integration has not yet
+  been compared across the complete MaterialX corpus.
 - Re-run LightRT's golden images and LightUSD's GPU parity tests on a machine with the
   dependencies and devices. The viewer graph audit fixed vector-width dot, unclamped mix,
   texcoord-set selection, safe-power zero handling, zero-axis rotation, zero-vector

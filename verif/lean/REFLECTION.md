@@ -46,6 +46,7 @@ every standard-library definition of a modelled category (no inputs set; every i
 | `worley2Squared`/`worley3Squared`, `cell2Vec3`/`cell3Vec3` | `mx_worley_noise_float` / `_vec2` / `_vec3` in reference `mx_noise.glsl` | 6 approximate 2D/3D Distance-style Worley vectors (1e-4 tolerance) |
 | `OpsReal` (`power`, `sqrt`, `exp`, `ln`, trig, `atan2`, vector normalize/magnitude/distance, `rotate2d`, `range`, `reflect`, `refract`, `place2d`, `trianglewave`, HSV, ramps/splits, circle) | LightRT `mtlx_eval.c` | 84 approximate `MTLX_EVAL_APPROX` vectors (1e-4 tolerance) |
 | `stdNode` against `stdlib_ng.mtlx` | — (reference data, evaluated in Lean) | `nodegraph_formulas`: 176 agree, 16 `switch` differences allowlisted (LEAN-203) |
+| `ggxD`, Schlick and generalized Schlick, dielectric Fresnel, Oren–Nayar and sheen equations, `mixBsdf`, `layerBsdf` (`MtlxSpec/Bsdf.lean`) | No native parity mapping yet; LightRT `bsdf.c` uses a simplified OpenPBR-style model | Lean proofs for GGX nonnegativity, Schlick endpoints/dip, mix endpoints/complement symmetry, layer associativity and total internal reflection; native vector replay remains open |
 
 LightUSD's constant folder (`src/tydra/render-converter-mtlx-eval.cc`) implements a subset of
 these nodes independently and is **not** yet replayed against the vectors.

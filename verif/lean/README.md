@@ -25,7 +25,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 | `MtlxSpec/Dump.lean` | — | The canonical resolved-document dump compared across implementations |
 | `MtlxSpec/Ops.lean`, `MtlxSpec/OpsReal.lean` | StandardNodes L868-2318 | Rational-closed and real-valued standard operators, including powers, roots, logs, trigonometry, vector operations, HSV, ramps, splits and circle |
 | `MtlxSpec/Noise.lean` | StandardNodes L364-451 | Jenkins lookup3 hash over `UInt32`; Perlin, fractal, cell noise and 2D/3D Worley distance style over exact rationals |
-| `MtlxSpec/Bsdf.lean` | PBRSpec L319-330, L478-497, L572-590, L697-710, L781-790, L1111-1165 | GGX distribution, dielectric and generalized Schlick Fresnel, qualitative Oren–Nayar, Conty–Kulla sheen, and pointwise BSDF mix/layer algebra |
+| `MtlxSpec/Bsdf.lean` | PBRSpec L319-330, L478-497, L572-590, L697-710, L781-790, L1111-1165 | GGX distribution and nonnegativity, dielectric and generalized Schlick Fresnel (including endpoints and the color82 dip), qualitative Oren–Nayar, Conty–Kulla sheen, and pointwise BSDF mix/layer algebra |
 | `MtlxSpec/Texture.lean` | StandardNodes L195-207 | Exact-rational constant, clamp, periodic and mirror coordinate maps; filter-token enumeration |
 | `MtlxSpec/Eval.lean` | Specification L611-625, L1019 | Documents to evaluable graphs: definition resolution and default binding per node |
 
@@ -68,8 +68,9 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   includes powers, roots, logs, trig, vector math, HSV, range, reflect/refract, place2d and
   trianglewave, linear/bilinear ramps, split mattes and circle. Other shapes with texcoord, Worley Solid style and unified noise, texture nodes,
   energy-preserving Oren–Nayar, other pbrlib lobes and OpenPBR are not modelled yet. `Bsdf.lean`
-  formalizes selected analytic equations and layer/mix algebra, but does not model hemispherical
-  integration, energy compensation, or renderer sampling algorithms.
+  formalizes selected analytic equations and their pointwise invariants, but does not model
+  hemispherical integration, energy compensation, or renderer sampling algorithms. These PBS
+  equations have not yet been replayed against LightRT or LightUSD implementations.
 - Texture address maps are defined over exact rationals. The spec names `closest`, `linear` and
   `cubic` but does not define linear/cubic reconstruction kernels; only LightRT's `closest` and
   bilinear paths are implemented. `LEAN-501` records the cubic-kernel gap.

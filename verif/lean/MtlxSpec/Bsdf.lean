@@ -29,6 +29,15 @@ noncomputable def ggxD (alphaX alphaY hx hy hz : ℝ) : ℝ :=
   1 / (π * alphaX * alphaY *
     ((hx / alphaX) ^ 2 + (hy / alphaY) ^ 2 + hz ^ 2) ^ 2)
 
+/-- For positive roughness axes, the GGX distribution cannot be negative. -/
+theorem ggxD_nonneg (alphaX alphaY hx hy hz : ℝ)
+    (hX : 0 < alphaX) (hY : 0 < alphaY) :
+    0 ≤ ggxD alphaX alphaY hx hy hz := by
+  unfold ggxD
+  apply div_nonneg
+  · norm_num
+  · positivity
+
 /-- SPEC: MaterialX.PBRSpec.md L572-590. Total internal reflection is handled explicitly. -/
 noncomputable def dielectricFresnel (eta cosine : ℝ) : ℝ :=
   if eta ^ 2 + cosine ^ 2 < 1 then 1 else
@@ -40,6 +49,17 @@ noncomputable def dielectricFresnel (eta cosine : ℝ) : ℝ :=
 /-- The undipped generalized Schlick curve. `r0`/`r90` are endpoint reflectances. -/
 noncomputable def schlickBaseR (r0 r90 exponent cosine : ℝ) : ℝ :=
   r0 + (r90 - r0) * (1 - cosine) ^ exponent
+
+/-- The normal-incidence Schlick endpoint is `r0`. -/
+theorem schlickBaseR_at_one (r0 r90 exponent : ℝ)
+    (hExponent : 0 < exponent) :
+    schlickBaseR r0 r90 exponent 1 = r0 := by
+  simp [schlickBaseR, (ne_of_gt hExponent)]
+
+/-- At grazing incidence the Schlick endpoint is `r90`. -/
+theorem schlickBaseR_at_zero (r0 r90 exponent : ℝ) :
+    schlickBaseR r0 r90 exponent 0 = r90 := by
+  simp [schlickBaseR]
 
 /-- SPEC: MaterialX.PBRSpec.md L697-706. -/
 noncomputable def generalizedSchlickAmplitudeR
@@ -136,6 +156,12 @@ theorem mixBsdf_one {Sample : Type} (bg fg : Bsdf Sample) :
     cases fg with
     | mk fgResponse fgTrans =>
       ext q i <;> simp [mixBsdf, spectrumAdd, spectrumScale]
+
+/-- Swapping the two layers and complementing the mix weight preserves the BSDF. -/
+theorem mixBsdf_complement {Sample : Type} (bg fg : Bsdf Sample)
+    (weight : Sample → ℝ) :
+    mixBsdf bg fg weight = mixBsdf fg bg (fun q => 1 - weight q) := by
+  ext q i <;> simp [mixBsdf, spectrumAdd, spectrumScale] <;> ring
 
 theorem layerBsdf_associative {Sample : Type} (a b c : Bsdf Sample) :
     layerBsdf (layerBsdf a b) c = layerBsdf a (layerBsdf b c) := by

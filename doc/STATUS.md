@@ -6,13 +6,13 @@ Snapshot: 2026-11-12.
 | --- | --- | --- |
 | 1 | Document format, values, XInclude, node definitions, graph structure | complete |
 | 2a | Standard operator nodes that stay within the rationals | complete |
-| 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d, trianglewave, ramps/splits and circle are replayed; selected pbrlib formulas and invariants (GGX distribution, Smith G2, Schlick endpoints/dip, dielectric and conductor Fresnel, qualitative and EON Oren–Nayar, Burley diffuse normal-incidence limit, layer/mix identities and positivity preservation) plus uniform EDF, Beer–Lambert absorption, extinction, single-scattering-albedo bounds, volume emission source and nonsingular Henyey–Greenstein VDF are modeled and proved; additional pbrlib vectors/proofs and OpenPBR remain |
+| 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d, trianglewave, ramps/splits and circle are replayed; selected pbrlib formulas and invariants (GGX distribution, Smith G2, Schlick endpoints/dip, dielectric and conductor Fresnel, qualitative and EON Oren–Nayar, Burley diffuse normal-incidence limit, layer/mix identities and positivity preservation) plus uniform EDF, Beer–Lambert absorption, extinction, single-scattering-albedo bounds, volume emission source and nonsingular Henyey–Greenstein VDF are modeled and proved; OpenPBR 1.1.2 nested base lobe-weight algebra is modeled and proved; CTest checks the mix and layer structure in both vendored and current MaterialX graphs; complete OpenPBR lobe responses and further pbrlib vectors/proofs remain |
 | 3 | Validation rendering without textures | not started |
 | 4 | Textures and procedural noise | exact-rational address-mode maps (with bounds and clamp idempotence proofs) and 2D/3D Worley Distance and Solid styles modeled; filter tokens recorded and cubic kernel underspecification registered; LightRT closest/constant and Worley hash behavior fixed; four approximate Solid vectors replay in LightRT and LightUSD; unified noise and cubic filtering remain |
 
 Nothing below makes a claim about a phase that has not started.
 
-**Suite: 16 of 16 ctest tests pass with every external implementation required
+**Suite: 18 of 18 ctest tests pass with every external implementation required
 (`-DMTLXSPEC_REQUIRE_FULL_SUITE=ON`, plus `-DLIGHTRT_ROOT`), no skips.**
 
 ## 1. Test suite
@@ -27,11 +27,13 @@ Nothing below makes a claim about a phase that has not started.
 | `issue_tags` | Registry rows and `SPEC-ISSUE` tags are in bijection | pass, 22 tags |
 | `spec_provenance` | Vendored specification files match their hashes | pass |
 | `native_vector_copy` | LightUSD compiles the canonical vector bytes | pass |
-| `native_lean_vectors` | LightUSD replays the document vectors | pass, 200 checks |
+| `native_lean_vectors` | LightUSD replays the document vectors | pass, 202 checks |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
 | `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,136 exact + 94 approximate vectors |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
 | `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 176 agree, 16 allowlisted |
+| `openpbr_structure` | Vendored OpenPBR 1.1.2 nested mix/layer structure | pass |
+| `openpbr_source_structure` | Current MaterialX OpenPBR 1.1.2 nested mix/layer structure | pass |
 | `dump_diff_libraries` | Three-way dump comparison, vendored libraries | pass, 11 files |
 | `dump_diff_fixtures` | Three-way dump comparison, include/namespace/token fixtures | pass, 4 files |
 | `dump_diff_corpus` | Three-way dump comparison, MaterialX libraries, TestSuite and Examples | pass, 252 files |
@@ -113,7 +115,7 @@ a comparison against the reference running. Worley Distance and Solid styles are
 
 ## 4. What the Lean model covers
 
-3356 lines in 13 modules, 129 declared theorems. See `verif/lean/README.md` for the list of
+3471 lines in 14 modules, 136 declared theorems. See `verif/lean/README.md` for the list of
 results and for what is not proven. The main open proof obligation is that inlining a
 graph-defined node preserves the denotation of the enclosing graph.
 
@@ -184,8 +186,8 @@ nodegraph definitions do not clamp (LEAN-203).
   normalization, degenerate smoothstep and CPU-compatible modulo in Vulkan shader paths.
   Static parity checks pass, and software-BVH compute plus raster shaders compile locally;
   the ray-query shader and hardware parity remain unverified.
-- Complete spec-compatible version upgrades, units and look/assignment elements. LightUSD commit `2147f0943` adds a partial 1.37/1.38 to 1.39 upgrade path; the direct vector executable passes 202 checks and focused CTest passes 1/1. An exploratory MaterialX TestSuite graph scan passes 145/146; the remaining failure is the malformed matrix literal in `vector_math.mtlx`. The full conformance suite and upgraded document dump comparison have not been rerun.
-- Phases 2b, 3 and 4.
+- Complete spec-compatible version upgrades, units and look/assignment elements. LightUSD commit `2147f0943` adds a partial 1.37/1.38 to 1.39 upgrade path; the direct vector executable passes 202 checks and focused CTest passes 1/1. An exploratory MaterialX TestSuite graph scan passes 145/146; the remaining failure is the malformed matrix literal in `vector_math.mtlx`. The full conformance suite now passes 18/18 after this upgrade; its dump differential covers the 1.39 corpus, so an explicit pre-1.39 upgraded-document comparison remains open.
+- Phases 2b, 3 and 4 remain incomplete. The new OpenPBR model covers nested mix weights for thin-walled subsurface, diffuse/subsurface/transmission selection and metal/dielectric selection, with range and partition proofs. `openpbr_structure` checks the corresponding mix/layer wiring in both the vendored 1.39 library and current MaterialX source; complete OpenPBR lobe response, renderer validation, remaining pbrlib work, unified noise and cubic filtering remain open.
 
 ## 7. How to reproduce
 

@@ -96,6 +96,12 @@ conf_test(nodegraph_formulas ${Python3_EXECUTABLE} ${SRC}/tests/run-nodegraph-ch
   --ng ${SRC}/materialx/1.39/libraries/stdlib/stdlib_ng.mtlx
   --allowlist ${SRC}/tests/nodegraph-diff-allowlist.txt --min-agree 176)
 set_tests_properties(nodegraph_formulas PROPERTIES DEPENDS lean_build)
+conf_test(openpbr_structure ${Python3_EXECUTABLE} ${SRC}/tests/check-openpbr-structure.py
+  --graph ${SRC}/materialx/1.39/libraries/bxdf/open_pbr_surface.mtlx)
+if(MATERIALX_ROOT)
+  conf_test(openpbr_source_structure ${Python3_EXECUTABLE} ${SRC}/tests/check-openpbr-structure.py
+    --graph ${MATERIALX_ROOT}/libraries/bxdf/open_pbr_surface.mtlx)
+endif()
 
 # ---- Three-way resolved-document differential ----
 set(LIBS ${SRC}/materialx/1.39/libraries)

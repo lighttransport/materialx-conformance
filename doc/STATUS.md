@@ -151,7 +151,11 @@ nodegraph definitions do not clamp (LEAN-203).
 - Route LightUSD's `MtlxDocument`, the `.mtlx` composition layer and Tydra through
   `mtlx-resolve` (XIncludes, namespaces and nodedef defaults are still ignored there).
 - Re-run LightRT's golden images and LightUSD's GPU parity tests on a machine with the
-  dependencies and devices.
+  dependencies and devices. The viewer graph audit fixed vector-width dot, unclamped mix,
+  texcoord-set selection, safe-power zero handling, zero-axis rotation, zero-vector
+  normalization, degenerate smoothstep and CPU-compatible modulo in Vulkan shader paths.
+  Static parity checks pass, and software-BVH compute plus raster shaders compile locally;
+  the ray-query shader and hardware parity remain unverified.
 - Version upgrade, units and look/assignment elements.
 - Phases 2b, 3 and 4.
 

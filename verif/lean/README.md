@@ -63,7 +63,8 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   idempotent.
 - **PBS equations**: GGX is nonnegative for positive roughness axes and even under either tangent
   slope sign reversal; Schlick stays between its endpoint reflectances for unit-range cosine and
-  nonnegative exponent when `r0 ≤ r90`; the height-correlated Smith
+  nonnegative exponent when `r0 ≤ r90`; the qualitative Oren–Nayar coefficients satisfy
+  `1/2 ≤ A ≤ 1` and `0 ≤ B ≤ 0.45`; the height-correlated Smith
   G2 term is symmetric and nonnegative when its denominator is positive; Schlick takes its `r0`/`r90`
   endpoints (for positive exponent at normal incidence) and the generalized curve reaches its
   `color82` dip; BSDF mix has zero/one endpoints and is invariant under swapping layers and

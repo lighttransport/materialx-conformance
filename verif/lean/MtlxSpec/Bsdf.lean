@@ -266,6 +266,36 @@ noncomputable def orenNayarA (sigma : ℝ) : ℝ :=
 noncomputable def orenNayarB (sigma : ℝ) : ℝ :=
   0.45 * (sigma ^ 2 / (sigma ^ 2 + 0.09))
 
+/-- For nonnegative roughness, the qualitative Oren–Nayar coefficients stay
+within the ranges implied by their rational formulas. -/
+theorem orenNayarAB_bounds (sigma : ℝ) :
+    (1 / 2 : ℝ) ≤ orenNayarA sigma ∧ orenNayarA sigma ≤ 1 ∧
+      0 ≤ orenNayarB sigma ∧ orenNayarB sigma ≤ 0.45 := by
+  have hSigmaSq : 0 ≤ sigma ^ 2 := sq_nonneg sigma
+  have hDenA : 0 < sigma ^ 2 + 0.33 := by positivity
+  have hDenB : 0 < sigma ^ 2 + 0.09 := by positivity
+  have hRatioA : 0 ≤ sigma ^ 2 / (sigma ^ 2 + 0.33) :=
+    div_nonneg hSigmaSq (le_of_lt hDenA)
+  have hRatioAOne : sigma ^ 2 / (sigma ^ 2 + 0.33) ≤ 1 := by
+    apply (div_le_iff₀ hDenA).2
+    nlinarith
+  have hRatioB : 0 ≤ sigma ^ 2 / (sigma ^ 2 + 0.09) :=
+    div_nonneg hSigmaSq (le_of_lt hDenB)
+  have hRatioBOne : sigma ^ 2 / (sigma ^ 2 + 0.09) ≤ 1 := by
+    apply (div_le_iff₀ hDenB).2
+    nlinarith
+  constructor
+  · unfold orenNayarA
+    nlinarith
+  constructor
+  · unfold orenNayarA
+    nlinarith
+  constructor
+  · unfold orenNayarB
+    positivity
+  · unfold orenNayarB
+    nlinarith
+
 /-- SPEC: MaterialX.PBRSpec.md L490-497. -/
 noncomputable def orenNayarGeometry (phiI phiO alpha beta : ℝ) : ℝ :=
   max 0 (cos (phiI - phiO)) * sin alpha * tan beta

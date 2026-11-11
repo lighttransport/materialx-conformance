@@ -278,6 +278,37 @@ theorem mixBsdf_complement {Sample : Type} (bg fg : Bsdf Sample)
     mixBsdf bg fg weight = mixBsdf fg bg (fun q => 1 - weight q) := by
   ext q i <;> simp [mixBsdf, spectrumAdd, spectrumScale] <;> ring
 
+/-- A convex BSDF mix preserves pointwise nonnegative response. -/
+theorem mixBsdf_response_nonneg {Sample : Type} (bg fg : Bsdf Sample)
+    (weight : Sample → ℝ)
+    (hBg : ∀ q i, 0 ≤ bg.response q i)
+    (hFg : ∀ q i, 0 ≤ fg.response q i)
+    (hWeightLo : ∀ q, 0 ≤ weight q)
+    (hWeightHi : ∀ q, weight q ≤ 1) :
+    ∀ q i, 0 ≤ (mixBsdf bg fg weight).response q i := by
+  intro q i
+  simp only [mixBsdf, spectrumAdd, spectrumScale]
+  exact add_nonneg
+    (mul_nonneg (by linarith [hWeightHi q]) (hBg q i))
+    (mul_nonneg (hWeightLo q) (hFg q i))
+
+/-- A vertical layer of pointwise nonnegative responses and transmittances stays nonnegative. -/
+theorem layerBsdf_nonneg {Sample : Type} (top base : Bsdf Sample)
+    (hTopResponse : ∀ q i, 0 ≤ top.response q i)
+    (hTopTrans : ∀ q i, 0 ≤ top.transmittance q i)
+    (hBaseResponse : ∀ q i, 0 ≤ base.response q i)
+    (hBaseTrans : ∀ q i, 0 ≤ base.transmittance q i) :
+    (∀ q i, 0 ≤ (layerBsdf top base).response q i) ∧
+      (∀ q i, 0 ≤ (layerBsdf top base).transmittance q i) := by
+  constructor
+  · intro q i
+    simp only [layerBsdf, spectrumAdd, spectrumMul]
+    exact add_nonneg (hTopResponse q i)
+      (mul_nonneg (hTopTrans q i) (hBaseResponse q i))
+  · intro q i
+    simp only [layerBsdf, spectrumMul]
+    exact mul_nonneg (hTopTrans q i) (hBaseTrans q i)
+
 theorem layerBsdf_associative {Sample : Type} (a b c : Bsdf Sample) :
     layerBsdf (layerBsdf a b) c = layerBsdf a (layerBsdf b c) := by
   ext q i <;> simp [layerBsdf, spectrumAdd, spectrumMul] <;> ring

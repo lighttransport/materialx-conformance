@@ -64,7 +64,8 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   G2 term is symmetric and nonnegative when its denominator is positive; Schlick takes its `r0`/`r90`
   endpoints (for positive exponent at normal incidence) and the generalized curve reaches its
   `color82` dip; BSDF mix has zero/one endpoints and is invariant under swapping layers and
-  complementing the weight; vertical BSDF layering is associative; Beer–Lambert absorption is
+  complementing the weight; convex mixing preserves nonnegative response, and layering preserves
+  nonnegative response and transmittance; vertical BSDF layering is associative; Beer–Lambert absorption is
   nonnegative and equals one at zero distance; single-scattering albedo is in [0, 1] for
   nonnegative absorption/scattering with positive extinction; the volume source is nonnegative
   for nonnegative inputs; isotropic Henyey–Greenstein scattering is uniform and the phase

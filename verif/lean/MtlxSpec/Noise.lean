@@ -1,4 +1,5 @@
 import MtlxSpec.Ops
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Procedural noise nodes
@@ -159,6 +160,39 @@ def cell3Vec3 (px py pz : ℚ) : List ℚ :=
   let s := hashSeed 4
   let (a, b, c) := bjmix (s + toU32 ⌊px⌋) (s + toU32 ⌊py⌋) (s + toU32 ⌊pz⌋)
   [bitsTo01 (bjfinal a b c), bitsTo01 (bjfinal (a + 1) b c), bitsTo01 (bjfinal (a + 2) b c)]
+
+/-! ## Worley distance style
+
+The specification gives the centered-jitter rule and requests distances to the closest feature
+points. The finite search below follows the reference GLSL's 3×3 neighborhood and Euclidean
+metric (`metric = 0`). The `Solid` style is left out here.
+-/
+
+def insertSortedRat (x : ℚ) : List ℚ → List ℚ
+  | [] => [x]
+  | y :: ys => if x < y then x :: y :: ys else y :: insertSortedRat x ys
+
+/-- Squared distances to the closest three 2D Worley feature points, in ascending order. -/
+def worley2Squared (px py jitter : ℚ) : List ℚ := Id.run do
+  let ix := ⌊px⌋
+  let iy := ⌊py⌋
+  let fx := px - ix
+  let fy := py - iy
+  let offsets : List ℤ := [-1, 0, 1]
+  let mut distances : List ℚ := []
+  for ox in offsets do
+    for oy in offsets do
+      let random := cell2Vec3 ((ix + ox : ℤ) : ℚ) ((iy + oy : ℤ) : ℚ)
+      let qx := (ox : ℚ) + ((random.getD 0 0 - 1 / 2) * jitter) + 1 / 2
+      let qy := (oy : ℚ) + ((random.getD 1 0 - 1 / 2) * jitter) + 1 / 2
+      let dx := qx - fx
+      let dy := qy - fy
+      distances := insertSortedRat (dx * dx + dy * dy) distances
+  return distances.take 3
+
+/-- Euclidean distances to the closest three 2D Worley feature points (Distance style). -/
+noncomputable def worley2R (px py jitter : ℚ) : List ℝ :=
+  (worley2Squared px py jitter).map fun d => Real.sqrt d
 
 /-! ## Fractal noise -/
 

@@ -48,6 +48,26 @@ def safepow (x y : Float) : Float := sign x * Float.pow (Float.abs x) y
 def mag (xs : List Float) : Float := Float.sqrt (xs.foldl (fun a x => a + x * x) 0)
 def pi : Float := 3.141592653589793
 
+def hash01F (h : UInt32) : Float := Float.ofNat h.toNat / 4294967295.0
+
+def insertSortedFloat (x : Float) : List Float → List Float
+  | [] => [x]
+  | y :: ys => if x < y then x :: y :: ys else y :: insertSortedFloat x ys
+
+/-- The reference 2D Worley Distance-style kernel for unit-cell sample coordinates. -/
+def worley2UnitF (px py jitter : Float) : List Float := Id.run do
+  let mut distances : List Float := []
+  for ox in ([-1, 0, 1] : List Int) do
+    for oy in ([-1, 0, 1] : List Int) do
+      let hx := hash01F (MtlxSpec.hashInt3 ox oy 0)
+      let hy := hash01F (MtlxSpec.hashInt3 ox oy 1)
+      let qx := Float.ofInt ox + ((hx - 0.5) * jitter) + 0.5
+      let qy := Float.ofInt oy + ((hy - 0.5) * jitter) + 0.5
+      let dx := qx - px
+      let dy := qy - py
+      distances := insertSortedFloat (dx * dx + dy * dy) distances
+  return (distances.take 3).map Float.sqrt
+
 def cases : List ACase :=
   [bin "power" Float.pow [2] [0.5], bin "power" Float.pow [0.25] [2], bin "power" Float.pow [3] [-1],
    bin "power" Float.pow [0.75] [2.5], bin "power" Float.pow [0] [2], bin "power" Float.pow [1.5] [0],
@@ -103,7 +123,10 @@ def cases : List ACase :=
     { body := node "splitlr" "float" [("valuel", "float", [2]), ("valuer", "float", [9]), ("center", "float", [0.5]), ("texcoord", "vector2", [0.5, 0])], expect := [9] },
     { body := node "splittb" "float" [("valuet", "float", [9]), ("valueb", "float", [2]), ("center", "float", [0.5]), ("texcoord", "vector2", [0, 0.25])], expect := [2] },
     { body := node "circle" "float" [("texcoord", "vector2", [0.3, 0.4]), ("center", "vector2", [0.3, 0.4]), ("radius", "float", [0.5])], expect := [1] },
-    { body := node "circle" "float" [("texcoord", "vector2", [1, 1]), ("center", "vector2", [0, 0]), ("radius", "float", [0.5])], expect := [0] } ]
+    { body := node "circle" "float" [("texcoord", "vector2", [1, 1]), ("center", "vector2", [0, 0]), ("radius", "float", [0.5])], expect := [0] },
+    { body := node "worleynoise2d" "float" [("texcoord", "vector2", [0.25, 0.75])], expect := [(worley2UnitF 0.25 0.75 1)[0]!] },
+    { body := node "worleynoise2d" "vector2" [("texcoord", "vector2", [0.25, 0.75])], expect := (worley2UnitF 0.25 0.75 1).take 2 },
+    { body := node "worleynoise2d" "vector3" [("texcoord", "vector2", [0.75, 0.25])], expect := worley2UnitF 0.75 0.25 1 } ]
 
 def rows : String := Id.run do
   let mut out := ""

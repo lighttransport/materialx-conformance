@@ -116,6 +116,6 @@ if(MATERIALX_ROOT)
     --lib ${MXL}/bxdf/disney_principled.mtlx --lib ${MXL}/nprlib/nprlib_defs.mtlx
     --lib ${MXL}/lights/lights_defs.mtlx
     --root ${MATERIALX_ROOT}/libraries --root ${MATERIALX_ROOT}/resources/Materials)
-  set_tests_properties(dump_diff_corpus PROPERTIES TIMEOUT 1800)
+  set_tests_properties(dump_diff_corpus PROPERTIES TIMEOUT 1800 DEPENDS lean_build)
 endif()
 set_tests_properties(dump_diff_libraries dump_diff_fixtures PROPERTIES DEPENDS lean_build)

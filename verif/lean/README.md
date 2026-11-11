@@ -1,0 +1,57 @@
+# Lean formalization of MaterialX 1.39
+
+Lean `v4.35.0` with Mathlib `v4.35.0`.
+
+```sh
+lake exe cache get      # prebuilt Mathlib
+lake build              # model and proofs
+lake exe mtlxspec-test  # runtime checks of the computable definitions
+lake exe mtlxspec-gen --out ../../tests/generated/lean          # write vectors
+lake exe mtlxspec-gen --check --out ../../tests/generated/lean  # drift check
+lake env lean Audit/Axioms.lean                                 # axiom audit
+lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump / statistics
+```
+
+## Modules
+
+| Module | Specification | Contents |
+| --- | --- | --- |
+| `MtlxSpec/Name.lean` | Specification L126-130, L420-424 | Name grammar, qualified names; strict vs reference validity |
+| `MtlxSpec/Value.lean` | Specification L134-235, L324, L623 | Types, value-string grammar for every base and array type, defaults |
+| `MtlxSpec/Xml.lean` | Specification L303-326 | Element tree, entity coding, executable reader and canonical printer |
+| `MtlxSpec/Doc.lean` | Specification L326-381, L537-581 | Scoped attributes (colorspace, fileprefix), interface tokens, versions, XInclude expansion |
+| `MtlxSpec/NodeDef.lean` | Specification L589-625, L950-1020 | Node definitions, inheritance, versions, namespaces, signature resolution |
+| `MtlxSpec/Graph.lean` | Specification L110, L611-658, L1157-1224 | Node graph evaluation semantics and its meta-theory |
+| `MtlxSpec/Dump.lean` | — | The canonical resolved-document dump compared across implementations |
+
+## What is proven
+
+- **Names**: a valid name is non-empty, does not start with a digit and contains no `:`; the
+  reference accepts every valid name and strictly more (three witnesses).
+- **Values**: every parsed value has the requested type; an aggregate has exactly the type's
+  channel count; defaults are well typed; the specification's own examples parse to the stated
+  values; three witnesses separate the strict grammar from the reference.
+- **Documents**: local attributes override inherited ones; the two file-prefix snippets of the
+  specification resolve to the same file names; imported children never duplicate a name; a
+  self-including document is rejected; hoisted and in-place include expansion differ (witness).
+- **Node definitions**: an own port declaration overrides an inherited one and an undeclared one
+  is inherited; whenever strict resolution determines a definition, reference resolution picks
+  the same one; ambiguity and version-string witnesses.
+- **Graphs**: evaluation is monotone in fuel, so the denotation of a node output is a partial
+  function (`Denotes.unique`); a graph with a ranking of its nodes (a DAG) whose interface is
+  bound and whose node functions are total has a value at every node output
+  (`denotes_total`); a self-loop has no value.
+
+## What is not proven
+
+- The XML reader is executable tooling (`partial def`); its agreement with the printer is
+  tested at run time, not proven.
+- Inlining a graph-defined node into its caller (flattening) is implemented and tested through
+  the corpus, but the preservation theorem is not yet proven.
+- Binary32 rounding of literals is outside the model; vectors carry exact rationals and the
+  consumers compare with a stated tolerance.
+
+## Conventions
+
+See `AGENTS.md` at the repository root: `SPEC:` / `CLAIM:` / `SPEC-ISSUE:` docstring tags,
+`Str = List Char`, exact rationals, no `sorry` and no `native_decide`.

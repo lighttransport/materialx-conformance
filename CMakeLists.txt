@@ -1,0 +1,102 @@
+cmake_minimum_required(VERSION 3.16)
+project(materialx_conformance NONE)
+enable_testing()
+
+# This project has no C++ of its own: CMake is only a ctest runner for the Lean
+# proofs and the conformance scripts. Implementations under test are external.
+#
+#   -DLIGHTUSD_ROOT=<LightUSD checkout>        (native vector copy check)
+#   -DLIGHTUSD_BUILD_DIR=<LightUSD build dir>  (lmtlxinfo, test_mtlx_lean_vectors)
+#   -DMATERIALX_ROOT=<MaterialX checkout>      (TestSuite / Examples corpus)
+#   -DORACLE_PYTHON=python3 -DORACLE_PYTHONPATH=<dir holding the MaterialX wheel>
+#     (scripts/setup-oracle.sh installs it under build/ and prints these flags)
+set(LIGHTUSD_ROOT "" CACHE PATH "LightUSD source checkout")
+set(LIGHTUSD_BUILD_DIR "" CACHE PATH "LightUSD build directory")
+set(MATERIALX_ROOT "" CACHE PATH "MaterialX source checkout (corpus)")
+set(ORACLE_PYTHON "" CACHE STRING "Python used with the reference MaterialX wheel")
+set(ORACLE_PYTHONPATH "" CACHE PATH "site-packages directory holding the MaterialX wheel")
+option(MTLXSPEC_REQUIRE_FULL_SUITE "Require every external implementation" OFF)
+
+find_program(LAKE lake HINTS $ENV{HOME}/.elan/bin)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+set(SRC ${CMAKE_CURRENT_SOURCE_DIR})
+set(LEAN_DIR ${SRC}/verif/lean)
+set(LEAN_CHECKER ${LEAN_DIR}/.lake/build/bin/mtlxspec-check-corpus)
+set(LMTLXINFO ${LIGHTUSD_BUILD_DIR}/lmtlxinfo)
+set(NATIVE_VECTORS ${LIGHTUSD_BUILD_DIR}/src/test_mtlx_lean_vectors)
+if(NOT EXISTS ${NATIVE_VECTORS})
+  set(NATIVE_VECTORS ${LIGHTUSD_BUILD_DIR}/test_mtlx_lean_vectors)
+endif()
+
+if(MTLXSPEC_REQUIRE_FULL_SUITE)
+  foreach(path ${LMTLXINFO} ${NATIVE_VECTORS} ${ORACLE_PYTHONPATH}/MaterialX/__init__.py
+               ${MATERIALX_ROOT}/resources/Materials/TestSuite ${LIGHTUSD_ROOT}/src/core/mtlx-resolve.cc)
+    if(NOT EXISTS "${path}")
+      message(FATAL_ERROR "Full suite requires: ${path}")
+    endif()
+  endforeach()
+  set(REQUIRE_FLAGS --require-lightusd --require-oracle)
+endif()
+
+function(conf_test name)
+  add_test(NAME ${name} COMMAND ${ARGN})
+  set_tests_properties(${name} PROPERTIES LABELS "conformance" SKIP_RETURN_CODE 77)
+endfunction()
+
+# ---- Lean proofs and generated artifacts (need only elan/lake) ----
+if(LAKE)
+  add_test(NAME lean_build
+    COMMAND ${LAKE} build MtlxSpec mtlxspec-test mtlxspec-gen mtlxspec-check-corpus
+    WORKING_DIRECTORY ${LEAN_DIR})
+  add_test(NAME lean_test COMMAND ${LAKE} exe mtlxspec-test WORKING_DIRECTORY ${LEAN_DIR})
+  add_test(NAME lean_vectors_check
+    COMMAND ${LAKE} exe mtlxspec-gen --check --out ${SRC}/tests/generated/lean
+    WORKING_DIRECTORY ${LEAN_DIR})
+  add_test(NAME lean_axioms COMMAND ${LAKE} env lean Audit/Axioms.lean WORKING_DIRECTORY ${LEAN_DIR})
+  set_tests_properties(lean_build lean_test lean_vectors_check lean_axioms
+    PROPERTIES LABELS "lean;proofs" TIMEOUT 3600)
+  set_tests_properties(lean_test lean_vectors_check lean_axioms PROPERTIES DEPENDS lean_build)
+else()
+  message(WARNING "lake not found: Lean proof tests are not registered")
+endif()
+
+# ---- Registry and provenance gates ----
+conf_test(spec_citations ${Python3_EXECUTABLE} ${SRC}/scripts/check-lean-spec-citations.py --max-unverified 0)
+conf_test(issue_tags bash ${SRC}/scripts/check-lean-issues.sh)
+add_test(NAME spec_provenance COMMAND sha256sum -c --quiet SHA256SUMS
+  WORKING_DIRECTORY ${SRC}/materialx/1.39)
+set_tests_properties(spec_provenance PROPERTIES LABELS "conformance")
+
+# ---- LightUSD native consumers ----
+if(LIGHTUSD_ROOT)
+  conf_test(native_vector_copy ${Python3_EXECUTABLE} ${SRC}/scripts/check-native-vector-copy.py
+    --lightusd ${LIGHTUSD_ROOT})
+endif()
+if(EXISTS ${NATIVE_VECTORS})
+  conf_test(native_lean_vectors ${NATIVE_VECTORS})
+endif()
+
+# ---- Three-way resolved-document differential ----
+set(LIBS ${SRC}/materialx/1.39/libraries)
+set(DUMP_DIFF ${Python3_EXECUTABLE} ${SRC}/tests/run-dump-diff.py
+  --lean ${LEAN_CHECKER} --lmtlxinfo ${LMTLXINFO}
+  --oracle-python "${ORACLE_PYTHON}" --oracle-path "${ORACLE_PYTHONPATH}"
+  --allowlist ${SRC}/tests/dump-diff-allowlist.txt ${REQUIRE_FLAGS})
+conf_test(dump_diff_libraries ${DUMP_DIFF}
+  --lib ${LIBS}/stdlib/stdlib_defs.mtlx --lib ${LIBS}/pbrlib/pbrlib_defs.mtlx
+  --lib ${LIBS}/bxdf/open_pbr_surface.mtlx --lib ${LIBS}/bxdf/standard_surface.mtlx
+  --root ${LIBS})
+conf_test(dump_diff_fixtures ${DUMP_DIFF} --root ${SRC}/tests/fixtures)
+if(MATERIALX_ROOT)
+  set(MXL ${MATERIALX_ROOT}/libraries)
+  conf_test(dump_diff_corpus ${DUMP_DIFF}
+    --lib ${MXL}/stdlib/stdlib_defs.mtlx --lib ${MXL}/pbrlib/pbrlib_defs.mtlx
+    --lib ${MXL}/bxdf/open_pbr_surface.mtlx --lib ${MXL}/bxdf/standard_surface.mtlx
+    --lib ${MXL}/bxdf/gltf_pbr.mtlx --lib ${MXL}/bxdf/usd_preview_surface.mtlx
+    --lib ${MXL}/bxdf/disney_principled.mtlx --lib ${MXL}/nprlib/nprlib_defs.mtlx
+    --lib ${MXL}/lights/lights_defs.mtlx
+    --root ${MATERIALX_ROOT}/libraries --root ${MATERIALX_ROOT}/resources/Materials)
+  set_tests_properties(dump_diff_corpus PROPERTIES TIMEOUT 1800)
+endif()
+set_tests_properties(dump_diff_libraries dump_diff_fixtures PROPERTIES DEPENDS lean_build)

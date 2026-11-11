@@ -1,0 +1,233 @@
+import MtlxSpec.NodeDef
+
+/-!
+# Node graph semantics
+
+SPEC: MaterialX.Specification.md L110 (Node Graph), L611-613 (Inputs), L629-658 (Node Graph and
+Output elements), L1157-1224 (nodegraph implementations, `interfacename`)
+
+A graph is a set of named nodes whose inputs are bound to a uniform value, to an output of
+another node at the same scope, or to an interface input of the enclosing graph. The meaning of
+a node output is defined by demand-driven evaluation with a fuel bound; the theorems show the
+result does not depend on the fuel (so the denotation is a partial function) and that a graph
+with a ranking of its nodes — a directed acyclic graph — evaluates everywhere.
+-/
+namespace MtlxSpec
+
+/-- Where a node input gets its data. -/
+inductive Src (V : Type)
+  | val (v : V)
+  | node (name : Str) (out : Str)
+  | iface (name : Str)
+  deriving Repr
+
+structure GNode (V : Type) where
+  name : Str
+  op : Str
+  ins : List (Str × Src V)
+  deriving Repr
+
+/-- Node semantics: definition name, bound inputs, output name. `none` means the node has no
+such output or the inputs are ill-formed. -/
+abbrev Sem (V : Type) := Str → List (Str × V) → Str → Option V
+
+variable {V : Type}
+
+def findNode (g : List (GNode V)) (n : Str) : Option (GNode V) := g.find? (·.name == n)
+
+/-- Apply a partial function to every element, failing if any application fails. -/
+def allSome {α β : Type} (f : α → Option β) : List α → Option (List β)
+  | [] => some []
+  | a :: as =>
+    match f a, allSome f as with
+    | some b, some bs => some (b :: bs)
+    | _, _ => none
+
+/-- Evaluate output `out` of node `n`. -/
+def evalNode (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V) :
+    Nat → Str → Str → Option V
+  | 0, _, _ => none
+  | fuel + 1, n, out =>
+    match findNode g n with
+    | none => none
+    | some nd =>
+      match allSome (fun (p : Str × Src V) =>
+          match p.2 with
+          | .val v => some (p.1, v)
+          | .iface i => (iface i).map fun v => (p.1, v)
+          | .node m o => (evalNode sem g iface fuel m o).map fun v => (p.1, v)) nd.ins with
+      | none => none
+      | some args => sem nd.op args out
+
+/-- The denotation of a node output: the value some amount of fuel produces. -/
+def Denotes (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V) (n out : Str) (v : V) :
+    Prop :=
+  ∃ fuel, evalNode sem g iface fuel n out = some v
+
+theorem allSome_mono {α β : Type} (f g : α → Option β) (l : List α) (r : List β)
+    (hfg : ∀ a ∈ l, ∀ b, f a = some b → g a = some b) (h : allSome f l = some r) :
+    allSome g l = some r := by
+  induction l generalizing r with
+  | nil => simpa [allSome] using h
+  | cons a as ih =>
+    simp only [allSome] at h ⊢
+    cases hfa : f a with
+    | none => simp [hfa] at h
+    | some b =>
+      cases hfs : allSome f as with
+      | none => simp [hfa, hfs] at h
+      | some bs =>
+        simp only [hfa, hfs, Option.some.injEq] at h
+        rw [hfg a List.mem_cons_self b hfa,
+          ih bs (fun x hx => hfg x (List.mem_cons_of_mem _ hx)) hfs]
+        simpa using h
+
+/-- More fuel never changes a result already obtained. -/
+theorem evalNode_succ (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V) :
+    ∀ (fuel : Nat) (n out : Str) (v : V),
+      evalNode sem g iface fuel n out = some v → evalNode sem g iface (fuel + 1) n out = some v
+  | 0, _, _, _, h => by simp [evalNode] at h
+  | fuel + 1, n, out, v, h => by
+    rw [evalNode] at h ⊢
+    cases hf : findNode g n with
+    | none => simp [hf] at h
+    | some nd =>
+      simp only [hf] at h ⊢
+      split at h
+      · cases h
+      · rename_i args hargs
+        have := allSome_mono _ (fun (p : Str × Src V) =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (iface i).map fun v => (p.1, v)
+            | .node m o => (evalNode sem g iface (fuel + 1) m o).map fun v => (p.1, v))
+          nd.ins args (by
+            intro p _ b hb
+            cases hp : p.2 with
+            | val w => simpa [hp] using hb
+            | iface i => simpa [hp] using hb
+            | node m o =>
+              simp only [hp, Option.map_eq_some_iff] at hb ⊢
+              obtain ⟨w, hw, rfl⟩ := hb
+              exact ⟨w, evalNode_succ sem g iface fuel m o w hw, rfl⟩) hargs
+        simp only [this]
+        exact h
+
+theorem evalNode_le (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V)
+    {f f' : Nat} (hle : f ≤ f') (n out : Str) (v : V)
+    (h : evalNode sem g iface f n out = some v) : evalNode sem g iface f' n out = some v := by
+  induction hle with
+  | refl => exact h
+  | step _ ih => exact evalNode_succ sem g iface _ n out v ih
+
+/-- The denotation is a partial function: a node output has at most one value, whatever the
+evaluation order or depth. -/
+theorem Denotes.unique (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V)
+    (n out : Str) (v w : V) (hv : Denotes sem g iface n out v) (hw : Denotes sem g iface n out w) :
+    v = w := by
+  obtain ⟨f1, h1⟩ := hv
+  obtain ⟨f2, h2⟩ := hw
+  have a := evalNode_le sem g iface (Nat.le_max_left f1 f2) n out v h1
+  have b := evalNode_le sem g iface (Nat.le_max_right f1 f2) n out w h2
+  rw [a] at b
+  exact Option.some.inj b
+
+theorem findNode_some {g : List (GNode V)} {n : Str} {nd : GNode V}
+    (h : findNode g n = some nd) : nd ∈ g ∧ nd.name = n := by
+  refine ⟨List.mem_of_find?_eq_some h, ?_⟩
+  have := List.find?_some h
+  simpa using this
+
+theorem allSome_exists {α β : Type} (f : α → Option β) (l : List α)
+    (h : ∀ a ∈ l, ∃ b, f a = some b) : ∃ r, allSome f l = some r := by
+  induction l with
+  | nil => exact ⟨[], rfl⟩
+  | cons a as ih =>
+    obtain ⟨b, hb⟩ := h a List.mem_cons_self
+    obtain ⟨bs, hbs⟩ := ih (fun x hx => h x (List.mem_cons_of_mem _ hx))
+    exact ⟨b :: bs, by simp [allSome, hb, hbs]⟩
+
+/-- Well-formedness with respect to a ranking: every connection points at an existing node of
+strictly smaller rank, and every interface reference is bound. A ranking exists exactly when
+the connection graph is acyclic (L110: "a directed acyclic graph of nodes"). -/
+def WellRanked (g : List (GNode V)) (iface : Str → Option V) (rank : Str → Nat) : Prop :=
+  ∀ nd ∈ g, ∀ p ∈ nd.ins,
+    match p.2 with
+    | .val _ => True
+    | .iface i => ∃ v, iface i = some v
+    | .node m _ => (∃ md, findNode g m = some md) ∧ rank m < rank nd.name
+
+/-- A well-ranked graph whose node functions are total evaluates at every node and output, with
+fuel bounded by the rank. -/
+theorem evalNode_total (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V)
+    (rank : Str → Nat) (hwf : WellRanked g iface rank)
+    (hsem : ∀ op args out, ∃ v, sem op args out = some v) :
+    ∀ (k : Nat) (n : Str) (nd : GNode V), rank n ≤ k → findNode g n = some nd →
+      ∀ out, ∃ v, evalNode sem g iface (k + 1) n out = some v := by
+  intro k
+  induction k with
+  | zero =>
+    intro n nd hk hf out
+    obtain ⟨hmem, hname⟩ := findNode_some hf
+    have hins : ∀ p ∈ nd.ins, ∃ b, (match p.2 with
+        | .val v => some (p.1, v)
+        | .iface i => (iface i).map fun v => (p.1, v)
+        | .node m o => (evalNode sem g iface 0 m o).map fun v => (p.1, v)) = some b := by
+      intro p hp
+      have := hwf nd hmem p hp
+      cases hp2 : p.2 with
+      | val w => exact ⟨_, rfl⟩
+      | iface i =>
+        simp only [hp2] at this
+        obtain ⟨w, hw⟩ := this
+        exact ⟨(p.1, w), by simp [hw]⟩
+      | node m o =>
+        simp only [hp2] at this
+        rw [hname] at this
+        omega
+    obtain ⟨args, hargs⟩ := allSome_exists _ nd.ins hins
+    obtain ⟨v, hv⟩ := hsem nd.op args out
+    exact ⟨v, by rw [evalNode]; simp only [hf, hargs]; exact hv⟩
+  | succ k ih =>
+    intro n nd hk hf out
+    obtain ⟨hmem, hname⟩ := findNode_some hf
+    have hins : ∀ p ∈ nd.ins, ∃ b, (match p.2 with
+        | .val v => some (p.1, v)
+        | .iface i => (iface i).map fun v => (p.1, v)
+        | .node m o => (evalNode sem g iface (k + 1) m o).map fun v => (p.1, v)) = some b := by
+      intro p hp
+      have := hwf nd hmem p hp
+      cases hp2 : p.2 with
+      | val w => exact ⟨_, rfl⟩
+      | iface i =>
+        simp only [hp2] at this
+        obtain ⟨w, hw⟩ := this
+        exact ⟨(p.1, w), by simp [hw]⟩
+      | node m o =>
+        simp only [hp2] at this
+        obtain ⟨⟨md, hmd⟩, hlt⟩ := this
+        rw [hname] at hlt
+        obtain ⟨w, hw⟩ := ih m md (by omega) hmd o
+        exact ⟨(p.1, w), by simp [hw]⟩
+    obtain ⟨args, hargs⟩ := allSome_exists _ nd.ins hins
+    obtain ⟨v, hv⟩ := hsem nd.op args out
+    exact ⟨v, by rw [evalNode]; simp only [hf, hargs]; exact hv⟩
+
+/-- Every node output of an acyclic, fully bound graph with total node functions has a value. -/
+theorem denotes_total (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V)
+    (rank : Str → Nat) (hwf : WellRanked g iface rank)
+    (hsem : ∀ op args out, ∃ v, sem op args out = some v)
+    (n : Str) (nd : GNode V) (hf : findNode g n = some nd) (out : Str) :
+    ∃ v, Denotes sem g iface n out v := by
+  obtain ⟨v, hv⟩ := evalNode_total sem g iface rank hwf hsem (rank n) n nd (le_refl _) hf out
+  exact ⟨v, _, hv⟩
+
+/-- A node that feeds itself has no value at any fuel: cycles are not given a meaning. -/
+theorem self_loop_undefined (sem : Sem V) (iface : Str → Option V) (n op k o : Str) :
+    ∀ fuel out, evalNode sem [⟨n, op, [(k, .node n o)]⟩] iface fuel n out = none
+  | 0, _ => rfl
+  | fuel + 1, out => by
+    rw [evalNode]
+    simp [findNode, allSome, self_loop_undefined sem iface n op k o fuel o]
+
+end MtlxSpec

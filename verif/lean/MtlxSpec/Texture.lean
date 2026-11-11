@@ -57,6 +57,15 @@ theorem clampAddress_bounds (u : ℚ) :
   refine ⟨min 1 (max 0 u), rfl, ?_, min_le_left _ _⟩
   exact le_min (by norm_num) (le_max_left _ _)
 
+/-- SPEC: MaterialX.StandardNodes.md L195-203. Clamping is idempotent. -/
+theorem clampAddress_idempotent (u v : ℚ)
+    (h : addressTextureCoordinate .clamp u = some v) :
+    addressTextureCoordinate .clamp v = some v := by
+  obtain ⟨w, hw, hw0, hw1⟩ := clampAddress_bounds u
+  have hv : v = w := Option.some.inj (h.symm.trans hw)
+  subst v
+  simp [addressTextureCoordinate, max_eq_right hw0, min_eq_right hw1]
+
 theorem periodicAddress_bounds (u : ℚ) :
     ∃ v, addressTextureCoordinate .periodic u = some v ∧ 0 ≤ v ∧ v < 1 := by
   let v := u - (⌊u⌋ : ℤ)

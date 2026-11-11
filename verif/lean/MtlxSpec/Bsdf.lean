@@ -7,7 +7,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 SPEC: MaterialX.PBRSpec.md L150-153 (VDF normalization and coefficient units),
 L319-330 (anisotropic GGX), L478-497 (qualitative Oren–Nayar), L572-590
 (dielectric Fresnel), L697-710 (generalized Schlick dip), L781-790 (Conty–Kulla
-sheen), L840-861 (uniform EDF and emission), L952-1040 (absorption and
+sheen), L840-861 (uniform EDF and emission), L430-431 (volume source), L952-1040 (absorption, albedo and
 Henyey–Greenstein VDF), L1095-1100 (light emission), L1111-1134 (mix), and
 L1141-1165 (layer)
 
@@ -37,6 +37,32 @@ noncomputable def beerLambertAbsorption (sigmaA : Spectrum) (distance : ℝ) :
 /-- SPEC: PBRSpec.md L991-1003. Extinction is absorption plus scattering. -/
 def extinctionCoefficient (sigmaA sigmaS : Spectrum) : Spectrum :=
   spectrumAdd sigmaA sigmaS
+
+/-- SPEC: PBRSpec.md L991-1003. The fraction of extinction due to scattering. -/
+noncomputable def singleScatteringAlbedo (sigmaA sigmaS : Spectrum) : Spectrum :=
+  fun i => sigmaS i / extinctionCoefficient sigmaA sigmaS i
+
+/-- SPEC: PBRSpec.md L430-431. Volume emission source is absorption times EDF radiance. -/
+def volumeEmissionSource (sigmaA edfRadiance : Spectrum) : Spectrum :=
+  spectrumMul sigmaA edfRadiance
+
+theorem singleScatteringAlbedo_bounds (sigmaA sigmaS : Spectrum) (i : Fin 3)
+    (hAbsorption : 0 ≤ sigmaA i) (hScattering : 0 ≤ sigmaS i)
+    (hExtinction : 0 < extinctionCoefficient sigmaA sigmaS i) :
+    0 ≤ singleScatteringAlbedo sigmaA sigmaS i ∧
+      singleScatteringAlbedo sigmaA sigmaS i ≤ 1 := by
+  constructor
+  · unfold singleScatteringAlbedo
+    exact div_nonneg hScattering (le_of_lt hExtinction)
+  · unfold singleScatteringAlbedo
+    apply (div_le_iff₀ hExtinction).2
+    unfold extinctionCoefficient spectrumAdd
+    nlinarith
+
+theorem volumeEmissionSource_nonneg (sigmaA edfRadiance : Spectrum) (i : Fin 3)
+    (hAbsorption : 0 ≤ sigmaA i) (hRadiance : 0 ≤ edfRadiance i) :
+    0 ≤ volumeEmissionSource sigmaA edfRadiance i := by
+  exact mul_nonneg hAbsorption hRadiance
 
 /-- SPEC: PBRSpec.md L1018-1027. Henyey-Greenstein phase function. -/
 noncomputable def henyeyGreensteinPhase (g cosine : ℝ) : ℝ :=

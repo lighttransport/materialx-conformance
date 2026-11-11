@@ -6,7 +6,7 @@ Snapshot: 2026-11-12.
 | --- | --- | --- |
 | 1 | Document format, values, XInclude, node definitions, graph structure | complete |
 | 2a | Standard operator nodes that stay within the rationals | complete |
-| 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d, trianglewave, ramps/splits and circle are replayed; selected analytic pbrlib formulas and invariants (GGX nonnegativity, Schlick endpoints/dip, dielectric TIR, layer/mix identities) plus uniform EDF, Beer–Lambert absorption, extinction and nonsingular Henyey–Greenstein VDF are modeled and proved; broader pbrlib coverage and OpenPBR remain |
+| 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d, trianglewave, ramps/splits and circle are replayed; selected analytic pbrlib formulas and invariants (GGX nonnegativity, Schlick endpoints/dip, dielectric TIR, layer/mix identities) plus uniform EDF, Beer–Lambert absorption, extinction, single-scattering-albedo bounds, volume emission source and nonsingular Henyey–Greenstein VDF are modeled and proved; broader pbrlib coverage and OpenPBR remain |
 | 3 | Validation rendering without textures | not started |
 | 4 | Textures and procedural noise | exact-rational address-mode maps and 2D/3D Worley Distance style modeled; filter tokens recorded and cubic kernel underspecification registered; LightRT closest/constant and Worley hash behavior fixed; Solid style, unified noise and cubic filtering remain |
 
@@ -113,7 +113,7 @@ a comparison against the reference running. The Worley Distance style is modeled
 
 ## 4. What the Lean model covers
 
-2983 lines in 13 modules, 112 declared theorems. See `verif/lean/README.md` for the list of
+3012 lines in 13 modules, 114 declared theorems. See `verif/lean/README.md` for the list of
 results and for what is not proven. The main open proof obligation is that inlining a
 graph-defined node preserves the denotation of the enclosing graph.
 

@@ -150,7 +150,6 @@ nodegraph definitions do not clamp (LEAN-203).
 - Prove graph flattening preserves denotation.
 - Route LightUSD's `MtlxDocument`, the `.mtlx` composition layer and Tydra through
   `mtlx-resolve` (XIncludes, namespaces and nodedef defaults are still ignored there).
-- Add LightUSD constant-folder support for the six remaining Worley vectors.
 - Re-run LightRT's golden images and LightUSD's GPU parity tests on a machine with the
   dependencies and devices.
 - Version upgrade, units and look/assignment elements.

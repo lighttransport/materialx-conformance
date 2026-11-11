@@ -184,7 +184,7 @@ nodegraph definitions do not clamp (LEAN-203).
   normalization, degenerate smoothstep and CPU-compatible modulo in Vulkan shader paths.
   Static parity checks pass, and software-BVH compute plus raster shaders compile locally;
   the ray-query shader and hardware parity remain unverified.
-- Version upgrade, units and look/assignment elements.
+- Complete spec-compatible version upgrades, units and look/assignment elements. LightUSD commit `2147f0943` adds a partial 1.37/1.38 to 1.39 upgrade path; the direct vector executable passes 202 checks and focused CTest passes 1/1. An exploratory MaterialX TestSuite graph scan passes 145/146; the remaining failure is the malformed matrix literal in `vector_math.mtlx`. The full conformance suite and upgraded document dump comparison have not been rerun.
 - Phases 2b, 3 and 4.
 
 ## 7. How to reproduce

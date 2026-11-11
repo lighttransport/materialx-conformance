@@ -5,11 +5,11 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 # Selected MaterialX PBS equations
 
 SPEC: MaterialX.PBRSpec.md L150-153 (VDF normalization and coefficient units),
-L319-347 (anisotropic GGX and height-correlated Smith masking-shadowing), L478-497 (qualitative Oren–Nayar), L572-590
-(dielectric Fresnel), L697-710 (generalized Schlick dip), L781-790 (Conty–Kulla
+L319-347 (anisotropic GGX and height-correlated Smith masking-shadowing), L478-502 (Oren–Nayar), L572-590
+(dielectric Fresnel), L628-647 (conductor Fresnel), L697-710 (generalized Schlick dip), L781-790 (Conty–Kulla
 sheen), L840-861 (uniform EDF and emission), L430-431 (volume source),
 L952-1040 (absorption, albedo and Henyey–Greenstein VDF), L1095-1100 (light emission), L1111-1134 (mix), and
-L1141-1165 (layer)
+L1141-1165 (layer), and L2186-2238 (EON)
 
 The analytic equations below model the explicitly stated scalar formulas. A BSDF
 sample pairs an RGB response and RGB vertical-layering transmittance at one sample
@@ -161,6 +161,37 @@ noncomputable def dielectricFresnel (eta cosine : ℝ) : ℝ :=
       (1 + (cosine * (g + cosine) - 1) ^ 2 /
         (cosine * (g - cosine) + 1) ^ 2)
 
+/-- Conductor Fresnel intermediate magnitude. SPEC: PBRSpec.md L628-640. -/
+noncomputable def conductorA2B2 (eta kappa sin2Theta : ℝ) : ℝ :=
+  sqrt ((eta ^ 2 - kappa ^ 2 - sin2Theta) ^ 2 +
+    4 * eta ^ 2 * kappa ^ 2)
+
+/-- Positive real part of the complex transmitted-angle cosine term. -/
+noncomputable def conductorA (eta kappa sin2Theta : ℝ) : ℝ :=
+  sqrt (max 0 ((conductorA2B2 eta kappa sin2Theta + eta ^ 2 -
+    kappa ^ 2 - sin2Theta) / 2))
+
+/-- s-polarized conductor Fresnel reflectance. -/
+noncomputable def conductorRs (eta kappa cosine : ℝ) : ℝ :=
+  let sin2Theta := 1 - cosine ^ 2
+  let a := conductorA eta kappa sin2Theta
+  let a2b2 := conductorA2B2 eta kappa sin2Theta
+  (a2b2 - 2 * a * cosine + cosine ^ 2) /
+    (a2b2 + 2 * a * cosine + cosine ^ 2)
+
+/-- p-polarized conductor Fresnel reflectance. -/
+noncomputable def conductorRp (eta kappa cosine : ℝ) : ℝ :=
+  let sin2Theta := 1 - cosine ^ 2
+  let a := conductorA eta kappa sin2Theta
+  let a2b2 := conductorA2B2 eta kappa sin2Theta
+  conductorRs eta kappa cosine *
+    (cosine ^ 2 * a2b2 - 2 * a * cosine * sin2Theta + sin2Theta ^ 2) /
+    (cosine ^ 2 * a2b2 + 2 * a * cosine * sin2Theta + sin2Theta ^ 2)
+
+/-- Unpolarized conductor Fresnel reflectance. -/
+noncomputable def conductorFresnel (eta kappa cosine : ℝ) : ℝ :=
+  (conductorRs eta kappa cosine + conductorRp eta kappa cosine) / 2
+
 /-- The undipped generalized Schlick curve. `r0`/`r90` are endpoint reflectances. -/
 noncomputable def schlickBaseR (r0 r90 exponent cosine : ℝ) : ℝ :=
   r0 + (r90 - r0) * (1 - cosine) ^ exponent
@@ -216,6 +247,52 @@ noncomputable def orenNayarGeometry (phiI phiO alpha beta : ℝ) : ℝ :=
 noncomputable def orenNayarBRDF (rho sigma phiI phiO alpha beta : ℝ) : ℝ :=
   rho / π * (orenNayarA sigma + orenNayarB sigma *
     orenNayarGeometry phiI phiO alpha beta)
+
+/-- Shared EON constants from the MaterialX PBRSpec appendix. -/
+noncomputable def eonC1 : ℝ := 1 / 2 - 2 / (3 * π)
+noncomputable def eonC2 : ℝ := 2 / 3 - 28 / (15 * π)
+
+/-- EON single-scatter normalization. SPEC: PBRSpec.md L2186-2197. -/
+noncomputable def eonA (sigma : ℝ) : ℝ := 1 / (1 + eonC1 * sigma)
+
+/-- Fujii's directional function G. SPEC: PBRSpec.md L2207-2210. -/
+noncomputable def eonG (theta : ℝ) : ℝ :=
+  sin theta * (theta - sin theta * cos theta) +
+    (2 / 3) * (sin theta * (1 - sin theta ^ 3) / cos theta - sin theta)
+
+/-- Directional single-scatter albedo for unit albedo. SPEC: PBRSpec.md L2212-2215. -/
+noncomputable def eonDirectionalAlbedo (theta sigma : ℝ) : ℝ :=
+  eonA sigma + sigma * eonA sigma / π * eonG theta
+
+/-- Cosine-weighted average single-scatter albedo. SPEC: PBRSpec.md L2217-2220. -/
+noncomputable def eonAverageAlbedo (sigma : ℝ) : ℝ :=
+  (1 + eonC2 * sigma) / (1 + eonC1 * sigma)
+
+/-- EON's effective multi-scatter albedo. SPEC: PBRSpec.md L2225-2230. -/
+noncomputable def eonMultiScatterAlbedo (rho sigma : ℝ) : ℝ :=
+  rho ^ 2 * eonAverageAlbedo sigma /
+    (1 - rho * (1 - eonAverageAlbedo sigma))
+
+/-- EON single-scatter BRDF. `sOverT` follows the conditional in the PBRSpec. -/
+noncomputable def eonSingleScatter (rho sigma dot wiCos woCos : ℝ) : ℝ :=
+  let s := dot - wiCos * woCos
+  let sOverT := if 0 < s then s / max wiCos woCos else s
+  rho / π * eonA sigma * (1 + sigma * sOverT)
+
+/-- EON multi-scatter BRDF. Defined where its average-albedo denominator is nonzero. -/
+noncomputable def eonMultiScatter (rho sigma eI eO : ℝ) : ℝ :=
+  eonMultiScatterAlbedo rho sigma / π *
+    ((1 - eO) * (1 - eI)) / (1 - eonAverageAlbedo sigma)
+
+/-- Combined Energy-Preserving Oren-Nayar BRDF. -/
+noncomputable def eonBrdf (rho sigma dot wiCos woCos eI eO : ℝ) : ℝ :=
+  eonSingleScatter rho sigma dot wiCos woCos + eonMultiScatter rho sigma eI eO
+
+theorem eonA_at_zero : eonA 0 = 1 := by
+  simp [eonA]
+
+theorem eonAverageAlbedo_at_zero : eonAverageAlbedo 0 = 1 := by
+  simp [eonAverageAlbedo]
 
 /-- SPEC: MaterialX.PBRSpec.md L781-790. Defined for positive roughness. -/
 noncomputable def sheenD (roughness cosHalf : ℝ) : ℝ :=

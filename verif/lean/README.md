@@ -25,7 +25,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 | `MtlxSpec/Dump.lean` | — | The canonical resolved-document dump compared across implementations |
 | `MtlxSpec/Ops.lean`, `MtlxSpec/OpsReal.lean` | StandardNodes L868-2318 | Rational-closed and real-valued standard operators, including powers, roots, logs, trigonometry, vector operations, HSV, ramps, splits and circle |
 | `MtlxSpec/Noise.lean` | StandardNodes L364-451 | Jenkins lookup3 hash over `UInt32`; Perlin, fractal, cell noise and 2D/3D Worley Distance and Solid styles over exact rationals |
-| `MtlxSpec/Bsdf.lean` | PBRSpec L150-153, L319-347, L478-497, L572-590, L697-710, L781-790, L840-861, L430-431, L952-1040, L1095-1165 | GGX distribution, height-correlated Smith masking-shadowing and their proved invariants, dielectric and generalized Schlick Fresnel, qualitative Oren–Nayar, Conty–Kulla sheen, uniform/generalized EDF emission, Beer–Lambert absorption, extinction, single-scattering albedo, volume source and Henyey–Greenstein VDF, and pointwise BSDF mix/layer algebra |
+| `MtlxSpec/Bsdf.lean` | PBRSpec L150-153, L319-347, L478-502, L572-590, L628-647, L697-710, L781-790, L840-861, L430-431, L952-1040, L1095-1165, L2186-2238 | GGX distribution, height-correlated Smith masking-shadowing and their proved invariants, dielectric and generalized Schlick Fresnel, qualitative and EON Oren–Nayar, conductor Fresnel, Conty–Kulla sheen, uniform/generalized EDF emission, Beer–Lambert absorption, extinction, single-scattering albedo, volume source and Henyey–Greenstein VDF, and pointwise BSDF mix/layer algebra |
 | `MtlxSpec/Texture.lean` | StandardNodes L195-207 | Exact-rational constant, clamp, periodic and mirror coordinate maps (including range and clamp-idempotence proofs); filter-token enumeration |
 | `MtlxSpec/Eval.lean` | Specification L611-625, L1019 | Documents to evaluable graphs: definition resolution and default binding per node |
 
@@ -69,7 +69,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   nonnegative response and transmittance; vertical BSDF layering is associative; Beer–Lambert absorption is
   nonnegative and equals one at zero distance; single-scattering albedo is in [0, 1] for
   nonnegative absorption/scattering with positive extinction; the volume source is nonnegative
-  for nonnegative inputs; isotropic Henyey–Greenstein scattering is uniform and the phase
+  for nonnegative inputs; EON normalization and average albedo equal one at zero roughness; isotropic Henyey–Greenstein scattering is uniform and the phase
   function is nonnegative on its physical nonsingular domain; nonnegative EDF data with
   nonnegative intensity produces nonnegative emitted radiance.
 

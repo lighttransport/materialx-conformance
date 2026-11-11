@@ -8,7 +8,7 @@ Snapshot: 2026-11-12.
 | 2a | Standard operator nodes that stay within the rationals | complete |
 | 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d, trianglewave, ramps/splits and circle are replayed; selected pbrlib formulas and invariants (GGX distribution, Smith G2, Schlick endpoints/dip, dielectric and conductor Fresnel, qualitative and EON Oren–Nayar, Burley diffuse normal-incidence limit, layer/mix identities and positivity preservation) plus uniform EDF, Beer–Lambert absorption, extinction, single-scattering-albedo bounds, volume emission source and nonsingular Henyey–Greenstein VDF are modeled and proved; OpenPBR 1.1.2 nested mix expressions are evaluated as lobe coefficients and proved equal to the closed-form diffuse, subsurface, and transmission weights; CTest checks the mix and layer structure in both vendored and current MaterialX graphs; ten OpenPBR example parameter-to-lobe-weight vectors are generated and drift-checked; complete lobe responses, native LightRT/LightUSD parity, and further pbrlib vectors/proofs remain |
 | 3 | Validation rendering without textures | not started |
-| 4 | Textures and procedural noise | exact-rational address-mode maps (with bounds and clamp idempotence proofs) and 2D/3D Worley Distance and Solid styles modeled; filter tokens recorded and cubic kernel underspecification registered; LightRT closest/constant and Worley hash behavior fixed; four approximate Solid vectors replay in LightRT and LightUSD; unified noise and cubic filtering remain |
+| 4 | Textures and procedural noise | exact-rational address-mode maps (with bounds and clamp idempotence proofs) and 2D/3D Worley Distance and Solid styles modeled; filter tokens recorded and cubic kernel underspecification registered; LightRT closest/constant and Worley hash behavior fixed; four approximate Solid vectors replay in LightRT and LightUSD; unified noise is partially modeled at default jitter with eight LightRT vectors (non-default jitter and Worley Distance remain); cubic filtering remains |
 
 Nothing below makes a claim about a phase that has not started.
 
@@ -29,7 +29,7 @@ Nothing below makes a claim about a phase that has not started.
 | `native_vector_copy` | LightUSD compiles the canonical vector bytes | pass |
 | `native_lean_vectors` | LightUSD replays the document vectors | pass, 202 checks |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
-| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,136 exact + 94 approximate vectors |
+| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,136 exact + 102 approximate vectors |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
 | `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 176 agree, 16 allowlisted |
 | `openpbr_structure` | Vendored OpenPBR 1.1.2 nested mix/layer structure | pass |
@@ -80,7 +80,7 @@ Two independent checks:
 
 | Check | Against | Result |
 | --- | --- | --- |
-| 1,136 exact vectors plus 94 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | **1,136 exact vectors agree** after fixes; 94 approximate vectors use tolerance 1e-4 |
+| 1,136 exact vectors plus 102 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | **1,136 exact vectors agree** after fixes; 102 approximate vectors use tolerance 1e-4 |
 | 188 nodegraph evaluations (94 reference nodegraph definitions × 2 input sets) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 176 agree; 16 differ, all `switch` (LEAN-203) |
 
 A further 18 nodegraph evaluations have no value because the graph uses a node the model does
@@ -139,8 +139,8 @@ nodegraph definitions do not clamp (LEAN-203).
   `tests/core/lmtlxinfo.cc`; vendored `src/external/lightrt/mtlxrender` re-synced. The existing
   `MtlxDocument` loader and its consumers do not yet use the new resolver. After the re-sync,
   82 MaterialX and lusdrender ctests pass (6 skipped for missing devices or assets, as before).
-  The Tydra constant folder now replays all 94 approximate vectors, including 2D/3D Worley
-  Distance and Solid vectors. A direct `./build_ninja/src/test_tydra` run exited 0 and printed the full pass
+  The Tydra constant folder replays 94 of 102 canonical approximate vectors, including 2D/3D Worley
+  Distance and Solid vectors; the eight unified-noise rows currently run only in LightRT. A direct `./build_ninja/src/test_tydra` run exited 0 and printed the full pass
   summary, including the expected optional OpenUSD VDB fixture skip. The `xctest.sh` wrapper still
   returns status 1 after its pass summary; the direct non-GUI executable is the verified result.
 - **LightRT**, branch `mtlx-conformance` (off `formal-lean`, separate worktree): loader and
@@ -188,7 +188,7 @@ nodegraph definitions do not clamp (LEAN-203).
   Static parity checks pass, and software-BVH compute plus raster shaders compile locally;
   the ray-query shader and hardware parity remain unverified.
 - Complete spec-compatible version upgrades, units and look/assignment elements. LightUSD commit `2147f0943` adds a partial 1.37/1.38 to 1.39 upgrade path; the direct vector executable passes 202 checks and focused CTest passes 1/1. An exploratory MaterialX TestSuite graph scan passes 145/146; the remaining failure is the malformed matrix literal in `vector_math.mtlx`. The full conformance suite now passes 18/18 after this upgrade; its dump differential covers the 1.39 corpus, so an explicit pre-1.39 upgraded-document comparison remains open.
-- Phases 2b, 3 and 4 remain incomplete. The OpenPBR model covers nested mix weights for thin-walled subsurface, diffuse/subsurface/transmission selection and metal/dielectric selection, with range and partition proofs; ten exact example-material parameter-to-weight vectors are checked for drift. `openpbr_structure` checks the corresponding mix/layer wiring in both the vendored 1.39 library and current MaterialX source; complete OpenPBR lobe response, renderer validation, remaining pbrlib work, unified noise and cubic filtering remain open.
+- Phases 2b, 3 and 4 remain incomplete. The OpenPBR model covers nested mix weights for thin-walled subsurface, diffuse/subsurface/transmission selection and metal/dielectric selection, with range and partition proofs; ten exact example-material parameter-to-weight vectors are checked for drift. `openpbr_structure` checks the corresponding mix/layer wiring in both the vendored 1.39 library and current MaterialX source; complete OpenPBR lobe response, renderer validation, remaining pbrlib work, unified noise is partially modeled at default jitter with eight LightRT vectors (non-default jitter and Worley Distance remain); cubic filtering remains open.
 
 ## 7. How to reproduce
 

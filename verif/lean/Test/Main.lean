@@ -48,5 +48,17 @@ def main : IO UInt32 := do
   let worley3 := worley3Solid (1/4) (3/4) (1/2) 1 3
   ok := (← check "Worley 3D Solid channels"
     (worley3.length == 3 && worley3.all (fun x => 0 ≤ x && x ≤ 1))) && ok
+  let unifiedCell2 := unifiedNoiseAtUnitJitter false [1/4, 3/4] [1, 1] [0, 0]
+    1 0 3 2 (1/2) (-1/4) (5/4) true
+  ok := (← check "unified noise 2D cell branch and range remap"
+    (unifiedCell2 == some ((-1/4 : ℚ) + cell2 (1/4) (3/4) * (3/2)))) && ok
+  let unifiedSolid3 := unifiedNoiseAtUnitJitter true [1/4, 3/4, 1/2] [1, 1, 1]
+    [0, 0, 0] 2 1 3 2 (1/2) 0 1 true
+  ok := (← check "unified noise 3D Worley Solid branch"
+    (unifiedSolid3 == (worley3Solid (1/4) (3/4) (1/2) 1 1).head?)) && ok
+  let unifiedFractal2 := unifiedNoiseAtUnitJitter false [1/4, 3/4] [1, 1] [0, 0]
+    3 0 2 2 (1/2) 0 1 true
+  ok := (← check "unified noise 2D fractal branch"
+    (unifiedFractal2 == some (fractal (perlinAt id) 2 [1/4, 3/4, 0] 2 (1/2) 1))) && ok
   if ok then IO.println "mtlxspec-test: all checks passed"; return 0
   else return 1

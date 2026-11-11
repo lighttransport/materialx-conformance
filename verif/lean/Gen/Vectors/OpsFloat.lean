@@ -129,6 +129,25 @@ def worley3SolidUnitF (px py pz : Float) : List Float := Id.run do
   let (x, y, z) := (candidates.headD (0, (0, 0, 0))).2
   return [hash01F (MtlxSpec.hashInt3 x y z)] ++ cell3Vec3F x y z
 
+def ratToFloat (q : ℚ) : Float :=
+  let mag := Float.ofNat q.num.natAbs / Float.ofNat q.den
+  if q < 0 then -mag else mag
+
+def unifiedCase (is3d : Bool) (coord freq offset : List Float) (kind style : Nat) : ACase :=
+  let cat := if is3d then "unifiednoise3d" else "unifiednoise2d"
+  let ptype := if is3d then "vector3" else "vector2"
+  let params := [(if is3d then "position" else "texcoord", ptype, coord),
+    ("freq", ptype, freq), ("offset", ptype, offset), ("jitter", "float", [1]),
+    ("type", "integer", [Float.ofNat kind]), ("style", "integer", [Float.ofNat style]),
+    ("octaves", "integer", [3]), ("lacunarity", "float", [2]),
+    ("diminish", "float", [0.5]), ("outmin", "float", [-0.25]),
+    ("outmax", "float", [1.25]), ("clampoutput", "boolean", [1])]
+  let c := coord.map fun x => (if x == 0.25 then (1/4 : ℚ) else if x == 0.5 then (1/2 : ℚ) else if x == 0.75 then (3/4 : ℚ) else 0)
+  let f := freq.map fun x => if x == 2 then (2 : ℚ) else 1
+  let o := offset.map fun x => if x == 0.25 then (1/4 : ℚ) else 0
+  let val := MtlxSpec.unifiedNoiseAtUnitJitter is3d c f o kind style 3 2 (1/2) (-1/4) (5/4) true |>.getD 0
+  { body := node cat "float" params, expect := [ratToFloat val] }
+
 def cases : List ACase :=
   [bin "power" Float.pow [2] [0.5], bin "power" Float.pow [0.25] [2], bin "power" Float.pow [3] [-1],
    bin "power" Float.pow [0.75] [2.5], bin "power" Float.pow [0] [2], bin "power" Float.pow [1.5] [0],
@@ -194,7 +213,15 @@ def cases : List ACase :=
     { body := node "worleynoise2d" "float" [("texcoord", "vector2", [0.25, 0.75]), ("style", "float", [1])], expect := [(worley2SolidUnitF 0.25 0.75)[0]!] },
     { body := node "worleynoise2d" "vector3" [("texcoord", "vector2", [0.25, 0.75]), ("style", "float", [1])], expect := (worley2SolidUnitF 0.25 0.75).drop 1 },
     { body := node "worleynoise3d" "float" [("position", "vector3", [0.25, 0.75, 0.5]), ("style", "float", [1])], expect := [(worley3SolidUnitF 0.25 0.75 0.5)[0]!] },
-    { body := node "worleynoise3d" "vector3" [("position", "vector3", [0.25, 0.75, 0.5]), ("style", "float", [1])], expect := (worley3SolidUnitF 0.25 0.75 0.5).drop 1 } ]
+    { body := node "worleynoise3d" "vector3" [("position", "vector3", [0.25, 0.75, 0.5]), ("style", "float", [1])], expect := (worley3SolidUnitF 0.25 0.75 0.5).drop 1 },
+    unifiedCase false [0.25, 0.75] [2, 1] [0.25, 0] 0 0,
+    unifiedCase false [0.25, 0.75] [1, 1] [0, 0] 1 0,
+    unifiedCase false [0.25, 0.75] [1, 1] [0, 0] 2 1,
+    unifiedCase false [0.25, 0.75] [1, 1] [0, 0] 3 0,
+    unifiedCase true [0.25, 0.75, 0.5] [1, 2, 1] [0, 0.25, 0] 0 0,
+    unifiedCase true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] 1 0,
+    unifiedCase true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] 2 1,
+    unifiedCase true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] 3 0 ]
 
 def rows : String := Id.run do
   let mut out := ""

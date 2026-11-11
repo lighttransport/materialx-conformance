@@ -296,6 +296,31 @@ def perlinAt (sel : UInt32 → UInt32) (p : List ℚ) : ℚ :=
   | [x, y, z] => perlin3With sel x y z
   | _ => 0
 
+/-- The unified-noise nodegraph at its default jitter. The graph's jitter rotation is
+`(jitter - 1) * 90000` degrees, so at jitter 1 it is the identity and all coordinates remain
+rational. This exact fragment covers Perlin, Cell, Worley Solid and Fractal selections; the
+Worley Distance branch requires square roots and is intentionally left to approximate vectors. -/
+def unifiedNoiseAtUnitJitter (is3d : Bool) (coord freq offset : List ℚ)
+    (kind style octaves : Nat) (lacunarity diminish outmin outmax : ℚ)
+    (clampOutput : Bool) : Option ℚ := do
+  if coord.length != (if is3d then 3 else 2) || freq.length != coord.length ||
+      offset.length != coord.length then none else
+  let p := List.zipWith (fun x f => x * f) coord freq |>.zipWith (· + ·) offset
+  let raw ← match kind, is3d, style with
+    | 0, false, _ => some (perlin2With id p[0]! p[1]! / 2 + 1/2)
+    | 0, true, _ => some (perlin3With id p[0]! p[1]! p[2]! / 2 + 1/2)
+    | 1, false, _ => some (cell2 p[0]! p[1]!)
+    | 1, true, _ => some (cell3 p[0]! p[1]! p[2]!)
+    | 2, false, 1 => (worley2Solid p[0]! p[1]! 1).head?
+    | 2, true, 1 => (worley3Solid p[0]! p[1]! p[2]! 1).head?
+    | 3, false, _ => some (fractal (perlinAt id) octaves [p[0]!, p[1]!, 0]
+        lacunarity diminish 1)
+    | 3, true, _ => some (fractal (perlinAt id) octaves p lacunarity diminish 1)
+    | _, _, _ => none
+  let mapped := outmin + raw * (outmax - outmin)
+  if clampOutput then some (max (min outmin outmax) (min mapped (max outmin outmax)))
+  else some mapped
+
 /-! ## Node dispatch -/
 
 /-- The noise nodes with a float or three-channel output. Other channel counts and the Worley
@@ -333,6 +358,25 @@ def noiseNode (cat outTy : Str) (args : List (Str × Val)) : Option Val :=
     match pos with
     | some [x, y, z] => if three then mkVal outTy (cell3Vec3 x y z) else mkVal outTy [cell3 x y z]
     | _ => none
+  else if cat == ("unifiednoise2d" : Str) || cat == ("unifiednoise3d" : Str) then do
+    let is3d := cat == ("unifiednoise3d" : Str)
+    let p ← pos
+    let f := (a "freq").getD (List.replicate p.length 1)
+    let o := (a "offset").getD (List.replicate p.length 0)
+    let jit := (a "jitter").getD [1]
+    let kind := (a "type").getD [0]
+    let style := (a "style").getD [0]
+    let octaves := (a "octaves").getD [3]
+    let lacunarity := (a "lacunarity").getD [2]
+    let diminish := (a "diminish").getD [1/2]
+    let outmin := (a "outmin").getD [0]
+    let outmax := (a "outmax").getD [1]
+    let clampOutput := (a "clampoutput").getD [1]
+    if jit != [1] then none else
+    let value ← unifiedNoiseAtUnitJitter is3d p f o ⌊kind[0]!⌋.toNat
+      ⌊style[0]!⌋.toNat ⌊octaves[0]!⌋.toNat lacunarity[0]!
+      diminish[0]! outmin[0]! outmax[0]! (clampOutput[0]! != 0)
+    mkVal outTy [value]
   else none
 
 /-! ## Theorems -/

@@ -6,4 +6,5 @@ import MtlxSpec.NodeDef
 import MtlxSpec.Graph
 import MtlxSpec.Dump
 import MtlxSpec.Ops
+import MtlxSpec.Noise
 import MtlxSpec.Eval

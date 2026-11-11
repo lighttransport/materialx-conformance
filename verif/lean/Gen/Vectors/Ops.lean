@@ -151,6 +151,32 @@ def cases : List Case :=
    { body := "<constant name=\"c\" type=\"color3\"><input name=\"value\" type=\"color3\" value=\"0.25,0.5,0.75\"/></constant><multiply name=\"m\" type=\"color3\"><input name=\"in1\" type=\"color3\" nodename=\"c\"/><input name=\"in2\" type=\"float\" value=\"2\"/></multiply><mix name=\"n\" type=\"color3\"><input name=\"fg\" type=\"color3\" nodename=\"m\"/><input name=\"bg\" type=\"color3\" nodename=\"c\"/><input name=\"mix\" type=\"float\" value=\"0.25\"/></mix>" },
    { body := "<combine3 name=\"c\" type=\"vector3\"><input name=\"in1\" type=\"float\" value=\"1\"/><input name=\"in2\" type=\"float\" value=\"2\"/><input name=\"in3\" type=\"float\" value=\"3\"/></combine3><extract name=\"e\" type=\"float\"><input name=\"in\" type=\"vector3\" nodename=\"c\"/><input name=\"index\" type=\"integer\" value=\"2\"/></extract><ifgreater name=\"n\" type=\"float\"><input name=\"value1\" type=\"float\" nodename=\"e\"/><input name=\"value2\" type=\"float\" value=\"2.5\"/><input name=\"in1\" type=\"float\" value=\"7\"/><input name=\"in2\" type=\"float\" value=\"9\"/></ifgreater>" }]
 
+/-- Noise nodes at authored coordinates. Coordinates are dyadic so the lattice cell and the
+fractional part are exact in binary32. -/
+def noiseCases : List Case :=
+  let pts2 := ["0.375,1.25", "-2.625,0.5", "7.0625,-3.8125", "0,0", "123.5,-45.25", "0.5,0.5"]
+  let pts3 := ["0.375,1.25,-0.75", "-2.625,0.5,3.125", "7.0625,-3.8125,0.25", "1,2,3", "0.5,0.5,0.5"]
+  (pts2.flatMap fun p =>
+    [f1 "noise2d" "float" [("texcoord", "vector2", p)],
+     f1 "noise2d" "float" [("amplitude", "float", "0.5"), ("pivot", "float", "0.25"), ("texcoord", "vector2", p)],
+     f1 "noise2d" "color3" [("texcoord", "vector2", p)],
+     f1 "noise2d" "vector3" [("amplitude", "vector3", "0.5,2,1"), ("pivot", "float", "0.125"), ("texcoord", "vector2", p)],
+     f1 "cellnoise2d" "float" [("texcoord", "vector2", p)],
+     f1 "cellnoise2d" "vector3" [("texcoord", "vector2", p)],
+     f1 "fractal2d" "float" [("texcoord", "vector2", p)],
+     f1 "fractal2d" "float" [("amplitude", "float", "2"), ("octaves", "integer", "5"), ("lacunarity", "float", "2.5"), ("diminish", "float", "0.25"), ("texcoord", "vector2", p)],
+     f1 "fractal2d" "color3" [("octaves", "integer", "2"), ("texcoord", "vector2", p)]]) ++
+  (pts3.flatMap fun p =>
+    [f1 "noise3d" "float" [("position", "vector3", p)],
+     f1 "noise3d" "float" [("amplitude", "float", "0.5"), ("pivot", "float", "0.25"), ("position", "vector3", p)],
+     f1 "noise3d" "color3" [("position", "vector3", p)],
+     f1 "noise3d" "vector3" [("amplitude", "vector3", "0.5,2,1"), ("pivot", "float", "0.125"), ("position", "vector3", p)],
+     f1 "cellnoise3d" "float" [("position", "vector3", p)],
+     f1 "cellnoise3d" "vector3" [("position", "vector3", p)],
+     f1 "fractal3d" "float" [("position", "vector3", p)],
+     f1 "fractal3d" "float" [("amplitude", "float", "2"), ("octaves", "integer", "4"), ("lacunarity", "float", "3"), ("diminish", "float", "0.75"), ("position", "vector3", p)],
+     f1 "fractal3d" "color3" [("octaves", "integer", "2"), ("position", "vector3", p)]])
+
 def constNode : Elem → Elem := id
 
 /-- `constant` is the identity on its `value` input. It is not an operator node, so it is
@@ -220,7 +246,7 @@ def autoCases (lib : List NodeDef) : List Case :=
 def rows (lib : List NodeDef) : String := Id.run do
   let mut out := ""
   let mut id := 0
-  for c in cases ++ autoCases lib do
+  for c in cases ++ autoCases lib ++ noiseCases do
     let r := evalCase lib c
     let (kind, payload) := match r with
       | some v => ValueVec.canon v

@@ -24,6 +24,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 | `MtlxSpec/Graph.lean` | Specification L110, L611-658, L1157-1224 | Node graph evaluation semantics and its meta-theory |
 | `MtlxSpec/Dump.lean` | — | The canonical resolved-document dump compared across implementations |
 | `MtlxSpec/Ops.lean` | StandardNodes L868-2318 | The rational-closed standard operator nodes: math, channel, conditional, adjustment, blend, merge |
+| `MtlxSpec/Noise.lean` | StandardNodes L364-451 | Jenkins lookup3 hash over `UInt32`; Perlin, fractal and cell noise over the rationals |
 | `MtlxSpec/Eval.lean` | Specification L611-625, L1019 | Documents to evaluable graphs: definition resolution and default binding per node |
 
 ## What is proven
@@ -51,6 +52,10 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   an opaque or an empty foreground; `unpremult ∘ premult` is the identity for non-zero alpha;
   `screen` is commutative; the `convert` channel-fill rules.
 
+- **Noise**: gradient noise vanishes at every integer lattice point, in 2D and 3D and for every
+  channel; fractal noise vanishes there too for an integer lacunarity; cell noise lies in
+  [0, 1] and is constant on each unit cell.
+
 ## What is not proven
 
 - The XML reader is executable tooling (`partial def`); its agreement with the printer is
@@ -58,8 +63,11 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 - Inlining a graph-defined node into its caller (flattening) is implemented and tested through
   the corpus, but the preservation theorem is not yet proven.
 - Nodes needing square roots, powers, logarithms or trigonometry (`power`, `sqrt`, `sin`,
-  `normalize`, `magnitude`, `range`, `rgbtohsv`, the noise and texture nodes, every pbrlib BSDF)
+  `normalize`, `magnitude`, `range`, `rgbtohsv`, Worley and unified noise, the texture nodes,
+  every pbrlib BSDF)
   are not modelled yet.
+- No bound on the range of Perlin noise is proven (the reference's normalization constants are
+  described as experimentally calculated).
 - Binary32 rounding of literals is outside the model; vectors carry exact rationals and the
   consumers compare with a stated tolerance.
 

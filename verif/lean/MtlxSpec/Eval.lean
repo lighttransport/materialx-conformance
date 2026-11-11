@@ -1,4 +1,5 @@
 import MtlxSpec.Ops
+import MtlxSpec.Noise
 import MtlxSpec.Dump
 
 /-!
@@ -41,7 +42,8 @@ def buildGraph (lib : List NodeDef) (elems : List Elem) (outer : List Elem) : Li
 def stdSem (lib : List NodeDef) : Sem Val := fun op args out =>
   match lib.find? (·.name == op) with
   | none => none
-  | some nd => stdNode nd.node (nd.outType lib) args out
+  | some nd =>
+    (stdNode nd.node (nd.outType lib) args out).or (noiseNode nd.node (nd.outType lib) args)
 
 /-- Evaluate output `out` of node `name` inside the nodegraph element `g` of `root`. -/
 def evalInGraph (lib : List NodeDef) (root g : Elem) (name out : Str) : Option Val :=

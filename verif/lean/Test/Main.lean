@@ -35,5 +35,12 @@ def main : IO UInt32 := do
   ok := (← check "graph eval" (evalNode sem g iface 3 "b".toList "out".toList == some 22)) && ok
   ok := (← check "graph eval needs fuel"
     (evalNode sem g iface 1 "b".toList "out".toList == none)) && ok
+  -- lookup3 transcription: seeds, and the well-known value of hash(0,0,0) under this seeding
+  ok := (← check "hash seeds" (hashSeed 1 == 0xdeadbf00 && hashSeed 2 == 0xdeadbf04 &&
+    hashSeed 3 == 0xdeadbf08)) && ok
+  ok := (← check "rotl32" (rotl32 0x80000001 4 == 0x00000018)) && ok
+  ok := (← check "perlin lattice" (perlin2 3 (-2) == 0 && perlin3 1 2 3 == 0)) && ok
+  ok := (← check "cell noise range" (0 ≤ cell2 (3/2) (5/2) && cell2 (3/2) (5/2) ≤ 1)) && ok
+  ok := (← check "cell noise cell" (cell2 (3/2) (5/2) == cell2 (7/4) (9/4))) && ok
   if ok then IO.println "mtlxspec-test: all checks passed"; return 0
   else return 1

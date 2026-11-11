@@ -86,3 +86,9 @@ the 16 are `NG_switch_*` on the input set where `which` is 12 (model: `in10`; no
 
 LightUSD after re-vendoring: `ctest -R 'mtlx|materialx|Mtlx|lusdrender'` — 82 tests, 0 failed,
 6 skipped.
+
+## Noise addendum
+
+99 noise vectors added (1,103 total). LightRT `ddefd1b`: 4 failures, all `fractal3d` with a
+color3 output, channel 1. LightRT `581c9a6`: 0 failures; `node_truth` 67 of 67. LightUSD after
+re-vendoring `mtlx_eval.c`: 82 tests, 0 failed. Conformance suite: 16 of 16.

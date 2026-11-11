@@ -1,0 +1,272 @@
+import MtlxSpec.Ops
+
+/-!
+# Procedural noise nodes
+
+SPEC: MaterialX.StandardNodes.md L364-451 (Noise Nodes)
+
+The specification names the functions ("2D Perlin noise", "cellular noise") without defining
+them. The definitions here transcribe the reference library's `mx_noise.glsl`, which states
+that its results "should be identical to the OSL noise functions": the Bob Jenkins lookup3
+hash over 32-bit integers, gradient noise with a quintic fade, and cell noise as a hash of the
+integer lattice cell. Everything is exact: the hash over `UInt32`, the interpolation over the
+rationals.
+
+SPEC-ISSUE: LEAN-401 — the noise functions are not defined by the specification text; only the
+reference source fixes the hash, the gradient set and the normalization constants.
+-/
+namespace MtlxSpec
+
+/-! ## The lookup3 hash -/
+
+def rotl32 (x : UInt32) (k : UInt32) : UInt32 := (x <<< k) ||| (x >>> (32 - k))
+
+/-- `mx_bjmix`. -/
+def bjmix (a b c : UInt32) : UInt32 × UInt32 × UInt32 :=
+  let a := a - c; let a := a ^^^ rotl32 c 4;  let c := c + b
+  let b := b - a; let b := b ^^^ rotl32 a 6;  let a := a + c
+  let c := c - b; let c := c ^^^ rotl32 b 8;  let b := b + a
+  let a := a - c; let a := a ^^^ rotl32 c 16; let c := c + b
+  let b := b - a; let b := b ^^^ rotl32 a 19; let a := a + c
+  let c := c - b; let c := c ^^^ rotl32 b 4;  let b := b + a
+  (a, b, c)
+
+/-- `mx_bjfinal`. -/
+def bjfinal (a b c : UInt32) : UInt32 :=
+  let c := c ^^^ b; let c := c - rotl32 b 14
+  let a := a ^^^ c; let a := a - rotl32 c 11
+  let b := b ^^^ a; let b := b - rotl32 a 25
+  let c := c ^^^ b; let c := c - rotl32 b 16
+  let a := a ^^^ c; let a := a - rotl32 c 4
+  let b := b ^^^ a; let b := b - rotl32 a 14
+  let c := c ^^^ b; let c := c - rotl32 b 24
+  c
+
+/-- A signed lattice coordinate as the 32-bit pattern `uint(x)` produces. -/
+def toU32 (i : Int) : UInt32 := UInt32.ofNat (i % 4294967296).toNat
+
+def hashSeed (len : UInt32) : UInt32 := (0xdeadbeef : UInt32) + (len <<< 2) + 13
+
+def hashInt1 (x : Int) : UInt32 :=
+  let s := hashSeed 1
+  bjfinal (s + toU32 x) s s
+
+def hashInt2 (x y : Int) : UInt32 :=
+  let s := hashSeed 2
+  bjfinal (s + toU32 x) (s + toU32 y) s
+
+def hashInt3 (x y z : Int) : UInt32 :=
+  let s := hashSeed 3
+  bjfinal (s + toU32 x) (s + toU32 y) (s + toU32 z)
+
+/-- `mx_bits_to_01`: "Convert a 32 bit integer into a floating point number in [0,1]". -/
+def bitsTo01 (h : UInt32) : ℚ := (h.toNat : ℚ) / 4294967295
+
+/-! ## Gradient noise -/
+
+def fade (t : ℚ) : ℚ := t * t * t * (t * (t * 6 - 15) + 10)
+
+def negateIf (v : ℚ) (b : Bool) : ℚ := if b then -v else v
+
+/-- `mx_gradient_float(hash, x, y)`: "8 possible directions (+-1,+-2) and (+-2,+-1)". -/
+def gradient2 (hash : UInt32) (x y : ℚ) : ℚ :=
+  let h := hash &&& 7
+  let u := if h < 4 then x else y
+  let v := 2 * (if h < 4 then y else x)
+  negateIf u (h &&& 1 != 0) + negateIf v (h &&& 2 != 0)
+
+/-- `mx_gradient_float(hash, x, y, z)`: "vectors pointing to the edges of the cube". -/
+def gradient3 (hash : UInt32) (x y z : ℚ) : ℚ :=
+  let h := hash &&& 15
+  let u := if h < 8 then x else y
+  let v := if h < 4 then y else (if h == 12 || h == 14 then x else z)
+  negateIf u (h &&& 1 != 0) + negateIf v (h &&& 2 != 0)
+
+def bilerp (v0 v1 v2 v3 s t : ℚ) : ℚ :=
+  (1 - t) * (v0 * (1 - s) + v1 * s) + t * (v2 * (1 - s) + v3 * s)
+
+def trilerp (v0 v1 v2 v3 v4 v5 v6 v7 s t r : ℚ) : ℚ :=
+  (1 - r) * ((1 - t) * (v0 * (1 - s) + v1 * s) + t * (v2 * (1 - s) + v3 * s)) +
+    r * ((1 - t) * (v4 * (1 - s) + v5 * s) + t * (v6 * (1 - s) + v7 * s))
+
+/-- The "experimentally calculated" normalization constants of the reference. -/
+def scale2d : ℚ := 6616 / 10000
+def scale3d : ℚ := 9820 / 10000
+
+/-- 2D Perlin noise with a per-corner hash transform `sel` (identity for the float variant, a
+byte extraction for the three-channel variant). -/
+def perlin2With (sel : UInt32 → UInt32) (px py : ℚ) : ℚ :=
+  let X := ⌊px⌋
+  let Y := ⌊py⌋
+  let fx := px - X
+  let fy := py - Y
+  scale2d * bilerp
+    (gradient2 (sel (hashInt2 X Y)) fx fy)
+    (gradient2 (sel (hashInt2 (X + 1) Y)) (fx - 1) fy)
+    (gradient2 (sel (hashInt2 X (Y + 1))) fx (fy - 1))
+    (gradient2 (sel (hashInt2 (X + 1) (Y + 1))) (fx - 1) (fy - 1))
+    (fade fx) (fade fy)
+
+def perlin3With (sel : UInt32 → UInt32) (px py pz : ℚ) : ℚ :=
+  let X := ⌊px⌋
+  let Y := ⌊py⌋
+  let Z := ⌊pz⌋
+  let fx := px - X
+  let fy := py - Y
+  let fz := pz - Z
+  scale3d * trilerp
+    (gradient3 (sel (hashInt3 X Y Z)) fx fy fz)
+    (gradient3 (sel (hashInt3 (X + 1) Y Z)) (fx - 1) fy fz)
+    (gradient3 (sel (hashInt3 X (Y + 1) Z)) fx (fy - 1) fz)
+    (gradient3 (sel (hashInt3 (X + 1) (Y + 1) Z)) (fx - 1) (fy - 1) fz)
+    (gradient3 (sel (hashInt3 X Y (Z + 1))) fx fy (fz - 1))
+    (gradient3 (sel (hashInt3 (X + 1) Y (Z + 1))) (fx - 1) fy (fz - 1))
+    (gradient3 (sel (hashInt3 X (Y + 1) (Z + 1))) fx (fy - 1) (fz - 1))
+    (gradient3 (sel (hashInt3 (X + 1) (Y + 1) (Z + 1))) (fx - 1) (fy - 1) (fz - 1))
+    (fade fx) (fade fy) (fade fz)
+
+/-- `mx_perlin_noise_float(vec2)`.
+SPEC: MaterialX.StandardNodes.md L379-380
+CLAIM: "2D Perlin noise in 1, 2, 3 or 4 channels." (L380) -/
+def perlin2 (px py : ℚ) : ℚ := perlin2With id px py
+
+def perlin3 (px py pz : ℚ) : ℚ := perlin3With id px py pz
+
+/-- Channel `k` of `mx_hash_vec3`: byte `k` of the hash. -/
+def hashByte (k : UInt32) (h : UInt32) : UInt32 := (h >>> (8 * k)) &&& 0xFF
+
+/-- `mx_perlin_noise_vec3`: one gradient per channel from the three low bytes of each hash. -/
+def perlin2Vec3 (px py : ℚ) : List ℚ := [0, 1, 2].map fun k => perlin2With (hashByte k) px py
+def perlin3Vec3 (px py pz : ℚ) : List ℚ := [0, 1, 2].map fun k => perlin3With (hashByte k) px py pz
+
+/-! ## Cell noise -/
+
+/-- `mx_cell_noise_float(vec2)`.
+SPEC: MaterialX.StandardNodes.md L431-432
+CLAIM: "2D cellular noise, 1 or 3 channels (type float or vector3)." (L432) -/
+def cell2 (px py : ℚ) : ℚ := bitsTo01 (hashInt2 ⌊px⌋ ⌊py⌋)
+
+def cell3 (px py pz : ℚ) : ℚ := bitsTo01 (hashInt3 ⌊px⌋ ⌊py⌋ ⌊pz⌋)
+
+/-- `mx_cell_noise_vec3(vec2)`: the channel index is hashed as a third coordinate.
+SPEC: MaterialX.StandardNodes.md L431-432
+SPEC-ISSUE: LEAN-402 — the specification lists a vector3 cell noise, but the data library
+declares only the float definitions, so a vector3 `cellnoise2d`/`cellnoise3d` does not resolve. -/
+def cell2Vec3 (px py : ℚ) : List ℚ := [0, 1, 2].map fun k => bitsTo01 (hashInt3 ⌊px⌋ ⌊py⌋ k)
+
+/-- `mx_cell_noise_vec3(vec3)`. -/
+def cell3Vec3 (px py pz : ℚ) : List ℚ :=
+  let s := hashSeed 4
+  let (a, b, c) := bjmix (s + toU32 ⌊px⌋) (s + toU32 ⌊py⌋) (s + toU32 ⌊pz⌋)
+  [bitsTo01 (bjfinal a b c), bitsTo01 (bjfinal (a + 1) b c), bitsTo01 (bjfinal (a + 2) b c)]
+
+/-! ## Fractal noise -/
+
+/-- `mx_fractal2d_noise_float` / `mx_fractal3d_noise_float`: sum of octaves, each with the
+frequency multiplied by `lacunarity` and the amplitude by `diminish`.
+SPEC: MaterialX.StandardNodes.md L403-404
+CLAIM: "created by summing several octaves of 2D Perlin noise, increasing the frequency and decreasing the amplitude at each octave" (L404) -/
+def fractal (noise : List ℚ → ℚ) : Nat → List ℚ → ℚ → ℚ → ℚ → ℚ
+  | 0, _, _, _, _ => 0
+  | n + 1, p, lacunarity, diminish, amp =>
+    amp * noise p + fractal noise n (p.map (· * lacunarity)) lacunarity diminish (amp * diminish)
+
+def perlinAt (sel : UInt32 → UInt32) (p : List ℚ) : ℚ :=
+  match p with
+  | [x, y] => perlin2With sel x y
+  | [x, y, z] => perlin3With sel x y z
+  | _ => 0
+
+/-! ## Node dispatch -/
+
+/-- The noise nodes with a float or three-channel output. Other channel counts and the Worley
+and unified noises are not defined here. -/
+def noiseNode (cat outTy : Str) (args : List (Str × Val)) : Option Val :=
+  let a (n : String) : Option Chans := (args.lookup n.toList).bind Val.chans
+  let pos : Option Chans := (a "texcoord").or (a "position")
+  let three := tyArity outTy == 3
+  let sels : List (UInt32 → UInt32) := if three then [hashByte 0, hashByte 1, hashByte 2] else [id]
+  if cat == ("noise2d" : Str) || cat == ("noise3d" : Str) then do
+    let p ← pos
+    let amp ← a "amplitude"
+    let pivot ← a "pivot"
+    let raw := sels.map fun sel => perlinAt sel p
+    let scaled ← bzip (· * ·) raw amp
+    let r ← bzip (· + ·) scaled pivot
+    mkVal outTy r
+  else if cat == ("fractal2d" : Str) || cat == ("fractal3d" : Str) then do
+    let p ← pos
+    let amp ← a "amplitude"
+    let oct ← a "octaves"
+    let lac ← a "lacunarity"
+    let dim ← a "diminish"
+    match oct, lac, dim with
+    | [o], [l], [d] =>
+      let raw := sels.map fun sel => fractal (perlinAt sel) ⌊o⌋.toNat p l d 1
+      let r ← bzip (· * ·) raw amp
+      mkVal outTy r
+    | _, _, _ => none
+  else if cat == ("cellnoise2d" : Str) then
+    match pos with
+    | some [x, y] => if three then mkVal outTy (cell2Vec3 x y) else mkVal outTy [cell2 x y]
+    | _ => none
+  else if cat == ("cellnoise3d" : Str) then
+    match pos with
+    | some [x, y, z] => if three then mkVal outTy (cell3Vec3 x y z) else mkVal outTy [cell3 x y z]
+    | _ => none
+  else none
+
+/-! ## Theorems -/
+
+theorem negateIf_zero (b : Bool) : negateIf 0 b = 0 := by cases b <;> simp [negateIf]
+
+theorem gradient2_zero (h : UInt32) : gradient2 h 0 0 = 0 := by
+  simp [gradient2, negateIf_zero]
+
+theorem gradient3_zero (h : UInt32) : gradient3 h 0 0 0 = 0 := by
+  unfold gradient3
+  simp only [ite_self, negateIf_zero, add_zero]
+
+theorem fade_zero : fade 0 = 0 := by simp [fade]
+theorem fade_one : fade 1 = 1 := by norm_num [fade]
+
+/-- Gradient noise vanishes on the integer lattice, whatever the hash. -/
+theorem perlin2With_lattice (sel : UInt32 → UInt32) (i j : ℤ) :
+    perlin2With sel (i : ℚ) (j : ℚ) = 0 := by
+  simp [perlin2With, bilerp, fade_zero, gradient2_zero]
+
+theorem perlin3With_lattice (sel : UInt32 → UInt32) (i j k : ℤ) :
+    perlin3With sel (i : ℚ) (j : ℚ) (k : ℚ) = 0 := by
+  simp [perlin3With, trilerp, fade_zero, gradient3_zero]
+
+/-- Fractal noise vanishes on the integer lattice when the lacunarity is an integer. -/
+theorem fractal_lattice2 (sel : UInt32 → UInt32) (n : Nat) (i j l : ℤ) (d amp : ℚ) :
+    fractal (perlinAt sel) n [(i : ℚ), (j : ℚ)] (l : ℚ) d amp = 0 := by
+  induction n generalizing i j amp with
+  | zero => rfl
+  | succ n ih =>
+    simp only [fractal, perlinAt, perlin2With_lattice, mul_zero, zero_add, List.map_cons,
+      List.map_nil]
+    have := ih (i * l) (j * l) (amp * d)
+    simpa [Int.cast_mul] using this
+
+/-- Cell noise lies in [0, 1]. -/
+theorem bitsTo01_range (h : UInt32) : 0 ≤ bitsTo01 h ∧ bitsTo01 h ≤ 1 := by
+  unfold bitsTo01
+  have hlt : h.toNat < 4294967296 := h.toNat_lt
+  constructor
+  · positivity
+  · rw [div_le_one (by norm_num)]
+    have : (h.toNat : ℚ) ≤ 4294967295 := by exact_mod_cast Nat.lt_succ_iff.mp hlt
+    exact this
+
+/-- Cell noise is constant on each unit cell. -/
+theorem cell2_const (px py qx qy : ℚ) (hx : ⌊px⌋ = ⌊qx⌋) (hy : ⌊py⌋ = ⌊qy⌋) :
+    cell2 px py = cell2 qx qy := by
+  simp [cell2, hx, hy]
+
+theorem cell3_const (px py pz qx qy qz : ℚ) (hx : ⌊px⌋ = ⌊qx⌋) (hy : ⌊py⌋ = ⌊qy⌋)
+    (hz : ⌊pz⌋ = ⌊qz⌋) : cell3 px py pz = cell3 qx qy qz := by
+  simp [cell3, hx, hy, hz]
+
+end MtlxSpec

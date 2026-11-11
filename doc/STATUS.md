@@ -8,7 +8,7 @@ Snapshot: 2026-11-11.
 | 2a | Standard operator nodes that stay within the rationals | complete |
 | 2b | Nodes needing roots, powers and trigonometry; pbrlib BSDFs; OpenPBR | not started |
 | 3 | Validation rendering without textures | not started |
-| 4 | Textures and procedural noise | not started |
+| 4 | Textures and procedural noise | noise functions done (Perlin, fractal, cell); textures, Worley and unified noise not started |
 
 Nothing below makes a claim about a phase that has not started.
 
@@ -23,13 +23,13 @@ Nothing below makes a claim about a phase that has not started.
 | `lean_test` | Runtime checks of the computable definitions | pass |
 | `lean_vectors_check` | Generated vectors match the committed files | pass, 5 files, no drift |
 | `lean_axioms` | No `sorry`, project axiom or `native_decide` in any theorem | pass; only `propext`, `Classical.choice`, `Quot.sound` |
-| `spec_citations` | Quoted specification text is at the cited lines | pass, 17 rows, 45 quote fragments |
-| `issue_tags` | Registry rows and `SPEC-ISSUE` tags are in bijection | pass, 17 tags |
+| `spec_citations` | Quoted specification text is at the cited lines | pass, 19 rows |
+| `issue_tags` | Registry rows and `SPEC-ISSUE` tags are in bijection | pass, 19 tags |
 | `spec_provenance` | Vendored specification files match their hashes | pass |
 | `native_vector_copy` | LightUSD compiles the canonical vector bytes | pass |
 | `native_lean_vectors` | LightUSD replays the document vectors | pass, 183 checks |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
-| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,004 vectors |
+| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,103 vectors |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
 | `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 172 agree, 16 allowlisted |
 | `dump_diff_libraries` | Three-way dump comparison, vendored libraries | pass, 11 files |
@@ -99,18 +99,30 @@ One LightRT behaviour was kept deliberately: an unauthored `lumacoeffs` uses the
 coefficients of the renderer's working space rather than the nodedef's ACEScg default, which the
 specification permits (LEAN-303).
 
+### Procedural noise (part of Phase 4)
+
+`MtlxSpec/Noise.lean` transcribes the reference `mx_noise.glsl` exactly: the lookup3 hash over
+`UInt32`, and Perlin, fractal and cell noise over the rationals. 99 vectors at dyadic coordinates
+(so the lattice cell and fractional part are exact in binary32) cover `noise2d`, `noise3d`,
+`fractal2d`, `fractal3d` and `cellnoise2d`/`cellnoise3d` in float and three-channel form.
+
+LightRT's independent C port agrees on all of them after one fix (IMPL-013, multi-channel
+`fractal3d`); 4 of the 99 disagreed before. The two transcriptions were written separately, so
+agreement on the hash-driven values is evidence that both follow the reference source; it is not
+a comparison against the reference running. Worley and unified noise are not modelled.
+
 ## 4. What the Lean model covers
 
-2056 lines in 9 modules, 62 stated theorems. See `verif/lean/README.md` for the list of
+2330 lines in 10 modules, 73 stated theorems. See `verif/lean/README.md` for the list of
 results and for what is not proven. The main open proof obligation is that inlining a
 graph-defined node preserves the denotation of the enclosing graph.
 
 ## 5. Findings registry
 
-17 specification entries (`verif/lean/ISSUES.md`): 10 reproduced by running the reference
-library, 2 derived from its shipped sources and data, 2 candidates read off its GLSL, 3 notes.
-Ten are places where the reference contradicts the specification text; seven are places where
-the text does not determine the behaviour. A second table lists the 12 implementation defects.
+19 specification entries (`verif/lean/ISSUES.md`): 10 reproduced by running the reference
+library, 3 derived from its shipped sources and data, 2 candidates read off its GLSL, 4 notes.
+Eleven are places where the reference contradicts the specification text; eight are places where
+the text does not determine the behaviour. A second table lists the 13 implementation defects.
 
 Evidence from the shipped data library: under the strict reading, 9 node instances in
 `stdlib_ng.mtlx` match more than one signature (LEAN-101); all 2,036 typed values in

@@ -22,11 +22,11 @@ resolved-document dump (`tests/run-dump-diff.py`).
 
 ## Node evaluation: Lean ↔ LightRT
 
-`MTLX_EVAL` vectors (`tests/generated/lean/mtlx-eval.inc`, 1,004 rows) are replayed by LightRT's
+`MTLX_EVAL` vectors (`tests/generated/lean/mtlx-eval.inc`, 1,103 rows) are replayed by LightRT's
 `examples/mtlxrender/tests/lean_vectors.c` (`make test-lean`): each row is a nodegraph body that
 goes through LightRT's XML reader, document builder and evaluator. Two rows are generated for
 every standard-library definition of a modelled category (no inputs set; every input set), plus
-157 hand-written cases.
+157 hand-written operator cases and 99 noise cases at authored coordinates.
 
 | Lean (`MtlxSpec/Ops.lean`, `Eval.lean`) | LightRT (`examples/mtlxrender`) | Test |
 | --- | --- | --- |
@@ -39,6 +39,10 @@ every standard-library definition of a modelled category (no inputs set; every i
 | `merge`, `overOp`, `inOp`, `maskOp`, `matteOp`, `outOp`, `disjointOverOp` | `OP_OVER`, `OP_IN`, `OP_MASK`, `OP_MATTE`, `OP_OUT`, `OP_DISJOINTOVER` | merge rows |
 | `premult`, `unpremult`, `luminance`, `saturate` | `OP_PREMULT`, `OP_UNPREMULT`, `OP_LUMINANCE`, `OP_SATURATE` | compositing/adjustment rows |
 | `convertChans`, `switchIndex`, `stdNode` extract/combine/separate/conditionals | `OP_CONVERT`, `OP_SWITCH`, `OP_EXTRACT`, `OP_COMBINE2..4`, `OP_SEPARATE`, `OP_IFGREATER`, `OP_IFGREATEREQ`, `OP_IFEQUAL` | channel and conditional rows |
+| `hashInt2`, `hashInt3`, `bjmix`, `bjfinal`, `rotl32` (`MtlxSpec/Noise.lean`) | `mx_hash_int2`, `mx_hash_int3`, `mx_bjmix`, `mx_bjfinal`, `mx_rotl32` | every noise row (a wrong hash bit changes the gradient) |
+| `perlin2With`, `perlin3With`, `gradient2`, `gradient3`, `fade`, `bilerp`, `trilerp` | `vnoise2`, `vnoise_channel`, `gradient2`, `mx_gradient`, `mx_fade`, `mx_trilerp` | `noise2d`/`noise3d` rows, float and three-channel, at 6 + 5 dyadic points |
+| `fractal`, `perlinAt` | `OP_FRACTAL2D`, `OP_FRACTAL3D` | `fractal2d`/`fractal3d` rows |
+| `cell2`, `cell3`, `bitsTo01` | `OP_CELLNOISE2D`, `OP_CELLNOISE3D` | `cellnoise2d`/`cellnoise3d` float rows |
 | `stdNode` against `stdlib_ng.mtlx` | — (reference data, evaluated in Lean) | `nodegraph_formulas`: 172 agree, 16 `switch` differences allowlisted (LEAN-203) |
 
 LightUSD's constant folder (`src/tydra/render-converter-mtlx-eval.cc`) implements a subset of

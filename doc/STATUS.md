@@ -59,7 +59,7 @@ graph-defined node preserves the denotation of the enclosing graph.
 
 ## 4. Findings registry
 
-11 entries (`verif/lean/ISSUES.md`): 9 reproduced against the reference library
+11 entries (`verif/lean/ISSUES.md`): 10 reproduced against the reference library
 (`confirmed`), 1 `note`. Seven are places where the reference contradicts the specification text
 (name validity, value separators, stringarray escapes, duplicate sibling names, interface-token
 scope, version comparison, nodedefs without outputs); four are places where the text does not

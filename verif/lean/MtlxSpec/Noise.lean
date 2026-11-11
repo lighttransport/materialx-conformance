@@ -164,8 +164,8 @@ def cell3Vec3 (px py pz : ℚ) : List ℚ :=
 /-! ## Worley distance style
 
 The specification gives the centered-jitter rule and requests distances to the closest feature
-points. The finite search below follows the reference GLSL's 3×3 neighborhood and Euclidean
-metric (`metric = 0`). The `Solid` style is left out here.
+points. The finite searches follow the reference GLSL's 3×3 (2D) and 3×3×3 (3D) neighborhoods and
+Euclidean metric (`metric = 0`). The `Solid` style is left out here.
 -/
 
 def insertSortedRat (x : ℚ) : List ℚ → List ℚ
@@ -190,9 +190,37 @@ def worley2Squared (px py jitter : ℚ) : List ℚ := Id.run do
       distances := insertSortedRat (dx * dx + dy * dy) distances
   return distances.take 3
 
+/-- Squared distances to the closest three 3D Worley feature points, in ascending order. -/
+def worley3Squared (px py pz jitter : ℚ) : List ℚ := Id.run do
+  let ix := ⌊px⌋
+  let iy := ⌊py⌋
+  let iz := ⌊pz⌋
+  let fx := px - ix
+  let fy := py - iy
+  let fz := pz - iz
+  let offsets : List ℤ := [-1, 0, 1]
+  let mut distances : List ℚ := []
+  for ox in offsets do
+    for oy in offsets do
+      for oz in offsets do
+        let random := cell3Vec3 ((ix + ox : ℤ) : ℚ) ((iy + oy : ℤ) : ℚ)
+          ((iz + oz : ℤ) : ℚ)
+        let qx := (ox : ℚ) + ((random.getD 0 0 - 1 / 2) * jitter) + 1 / 2
+        let qy := (oy : ℚ) + ((random.getD 1 0 - 1 / 2) * jitter) + 1 / 2
+        let qz := (oz : ℚ) + ((random.getD 2 0 - 1 / 2) * jitter) + 1 / 2
+        let dx := qx - fx
+        let dy := qy - fy
+        let dz := qz - fz
+        distances := insertSortedRat (dx * dx + dy * dy + dz * dz) distances
+  return distances.take 3
+
 /-- Euclidean distances to the closest three 2D Worley feature points (Distance style). -/
 noncomputable def worley2R (px py jitter : ℚ) : List ℝ :=
   (worley2Squared px py jitter).map fun d => Real.sqrt d
+
+/-- Euclidean distances to the closest three 3D Worley feature points (Distance style). -/
+noncomputable def worley3R (px py pz jitter : ℚ) : List ℝ :=
+  (worley3Squared px py pz jitter).map fun d => Real.sqrt d
 
 /-! ## Fractal noise -/
 

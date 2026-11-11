@@ -8,7 +8,7 @@ Snapshot: 2026-11-12.
 | 2a | Standard operator nodes that stay within the rationals | complete |
 | 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d, trianglewave, ramps/splits and circle are replayed; selected analytic pbrlib formulas (including generalized Schlick dip behavior) and layer/mix algebra are modeled; broader pbrlib coverage and OpenPBR remain |
 | 3 | Validation rendering without textures | not started |
-| 4 | Textures and procedural noise | exact-rational address-mode maps and 2D Worley Distance style modeled; filter tokens recorded and cubic kernel underspecification registered; LightRT closest/constant and Worley hash behavior fixed; 3D Worley, Solid style, unified noise and cubic filtering remain |
+| 4 | Textures and procedural noise | exact-rational address-mode maps and 2D/3D Worley Distance style modeled; filter tokens recorded and cubic kernel underspecification registered; LightRT closest/constant and Worley hash behavior fixed; Solid style, unified noise and cubic filtering remain |
 
 Nothing below makes a claim about a phase that has not started.
 
@@ -29,7 +29,7 @@ Nothing below makes a claim about a phase that has not started.
 | `native_vector_copy` | LightUSD compiles the canonical vector bytes | pass |
 | `native_lean_vectors` | LightUSD replays the document vectors | pass, 183 checks |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
-| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,136 exact + 87 approximate vectors |
+| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,136 exact + 90 approximate vectors |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
 | `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 176 agree, 16 allowlisted |
 | `dump_diff_libraries` | Three-way dump comparison, vendored libraries | pass, 11 files |
@@ -77,7 +77,7 @@ Two independent checks:
 
 | Check | Against | Result |
 | --- | --- | --- |
-| 1,136 exact vectors plus 87 approximate real-valued vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | **1,136 exact vectors agree** after fixes; 87 approximate real-valued vectors use tolerance 1e-4 |
+| 1,136 exact vectors plus 90 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | **1,136 exact vectors agree** after fixes; 90 approximate vectors use tolerance 1e-4 |
 | 188 nodegraph evaluations (94 reference nodegraph definitions × 2 input sets) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 176 agree; 16 differ, all `switch` (LEAN-203) |
 
 A further 18 nodegraph evaluations have no value because the graph uses a node the model does
@@ -109,7 +109,7 @@ specification permits (LEAN-303).
 LightRT's independent C port agrees on all of them after one fix (IMPL-013, multi-channel
 `fractal3d`); 4 of the 99 disagreed before. The two transcriptions were written separately, so
 agreement on the hash-driven values is evidence that both follow the reference source; it is not
-a comparison against the reference running. The Worley Distance style is modeled for 2D; its 3D form, Solid style, and unified noise are not modeled.
+a comparison against the reference running. The Worley Distance style is modeled for 2D and 3D. Its Solid style and unified noise are not modeled.
 
 ## 4. What the Lean model covers
 

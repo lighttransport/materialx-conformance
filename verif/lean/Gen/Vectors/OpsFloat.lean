@@ -68,6 +68,30 @@ def worley2UnitF (px py jitter : Float) : List Float := Id.run do
       distances := insertSortedFloat (dx * dx + dy * dy) distances
   return (distances.take 3).map Float.sqrt
 
+def cell3Vec3F (x y z : Int) : List Float :=
+  let s := MtlxSpec.hashSeed 4
+  let (a, b, c) := MtlxSpec.bjmix (s + MtlxSpec.toU32 x)
+    (s + MtlxSpec.toU32 y) (s + MtlxSpec.toU32 z)
+  [ hash01F (MtlxSpec.bjfinal a b c)
+  , hash01F (MtlxSpec.bjfinal (a + 1) b c)
+  , hash01F (MtlxSpec.bjfinal (a + 2) b c) ]
+
+/-- The reference 3D Worley Distance-style kernel for unit-cell sample coordinates. -/
+def worley3UnitF (px py pz jitter : Float) : List Float := Id.run do
+  let mut distances : List Float := []
+  for ox in ([-1, 0, 1] : List Int) do
+    for oy in ([-1, 0, 1] : List Int) do
+      for oz in ([-1, 0, 1] : List Int) do
+        let random := cell3Vec3F ox oy oz
+        let qx := Float.ofInt ox + ((random[0]! - 0.5) * jitter) + 0.5
+        let qy := Float.ofInt oy + ((random[1]! - 0.5) * jitter) + 0.5
+        let qz := Float.ofInt oz + ((random[2]! - 0.5) * jitter) + 0.5
+        let dx := qx - px
+        let dy := qy - py
+        let dz := qz - pz
+        distances := insertSortedFloat (dx * dx + dy * dy + dz * dz) distances
+  return (distances.take 3).map Float.sqrt
+
 def cases : List ACase :=
   [bin "power" Float.pow [2] [0.5], bin "power" Float.pow [0.25] [2], bin "power" Float.pow [3] [-1],
    bin "power" Float.pow [0.75] [2.5], bin "power" Float.pow [0] [2], bin "power" Float.pow [1.5] [0],
@@ -126,7 +150,10 @@ def cases : List ACase :=
     { body := node "circle" "float" [("texcoord", "vector2", [1, 1]), ("center", "vector2", [0, 0]), ("radius", "float", [0.5])], expect := [0] },
     { body := node "worleynoise2d" "float" [("texcoord", "vector2", [0.25, 0.75])], expect := [(worley2UnitF 0.25 0.75 1)[0]!] },
     { body := node "worleynoise2d" "vector2" [("texcoord", "vector2", [0.25, 0.75])], expect := (worley2UnitF 0.25 0.75 1).take 2 },
-    { body := node "worleynoise2d" "vector3" [("texcoord", "vector2", [0.75, 0.25])], expect := worley2UnitF 0.75 0.25 1 } ]
+    { body := node "worleynoise2d" "vector3" [("texcoord", "vector2", [0.75, 0.25])], expect := worley2UnitF 0.75 0.25 1 },
+    { body := node "worleynoise3d" "float" [("position", "vector3", [0.25, 0.75, 0.5])], expect := [(worley3UnitF 0.25 0.75 0.5 1)[0]!] },
+    { body := node "worleynoise3d" "vector2" [("position", "vector3", [0.25, 0.75, 0.5])], expect := (worley3UnitF 0.25 0.75 0.5 1).take 2 },
+    { body := node "worleynoise3d" "vector3" [("position", "vector3", [0.75, 0.25, 0.25])], expect := worley3UnitF 0.75 0.25 0.25 1 } ]
 
 def rows : String := Id.run do
   let mut out := ""

@@ -5,10 +5,10 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 # Selected MaterialX PBS equations
 
 SPEC: MaterialX.PBRSpec.md L150-153 (VDF normalization and coefficient units),
-L319-330 (anisotropic GGX), L478-497 (qualitative Oren–Nayar), L572-590
+L319-347 (anisotropic GGX and height-correlated Smith masking-shadowing), L478-497 (qualitative Oren–Nayar), L572-590
 (dielectric Fresnel), L697-710 (generalized Schlick dip), L781-790 (Conty–Kulla
-sheen), L840-861 (uniform EDF and emission), L430-431 (volume source), L952-1040 (absorption, albedo and
-Henyey–Greenstein VDF), L1095-1100 (light emission), L1111-1134 (mix), and
+sheen), L840-861 (uniform EDF and emission), L430-431 (volume source),
+L952-1040 (absorption, albedo and Henyey–Greenstein VDF), L1095-1100 (light emission), L1111-1134 (mix), and
 L1141-1165 (layer)
 
 The analytic equations below model the explicitly stated scalar formulas. A BSDF
@@ -125,6 +125,33 @@ theorem ggxD_nonneg (alphaX alphaY hx hy hz : ℝ)
   apply div_nonneg
   · norm_num
   · positivity
+
+/-- SPEC: PBRSpec.md L330-347. Direction length after anisotropic roughness stretch. -/
+noncomputable def ggxStretchedLength (alphaX alphaY wx wy wz : ℝ) : ℝ :=
+  sqrt (alphaX ^ 2 * wx ^ 2 + alphaY ^ 2 * wy ^ 2 + wz ^ 2)
+
+/-- Height-correlated Smith masking-shadowing for anisotropic GGX. -/
+noncomputable def ggxG2
+    (alphaX alphaY ix iy iz ox oy oz : ℝ) : ℝ :=
+  let li := ggxStretchedLength alphaX alphaY ix iy iz
+  let lo := ggxStretchedLength alphaX alphaY ox oy oz
+  2 * |iz| * |oz| / (|iz| * lo + |oz| * li)
+
+theorem ggxG2_symmetric (alphaX alphaY ix iy iz ox oy oz : ℝ) :
+    ggxG2 alphaX alphaY ix iy iz ox oy oz =
+      ggxG2 alphaX alphaY ox oy oz ix iy iz := by
+  unfold ggxG2
+  ring
+
+theorem ggxG2_nonneg (alphaX alphaY ix iy iz ox oy oz : ℝ)
+    (hDenom :
+      0 < |iz| * ggxStretchedLength alphaX alphaY ox oy oz +
+        |oz| * ggxStretchedLength alphaX alphaY ix iy iz) :
+    0 ≤ ggxG2 alphaX alphaY ix iy iz ox oy oz := by
+  unfold ggxG2
+  apply div_nonneg
+  · positivity
+  · exact le_of_lt hDenom
 
 /-- SPEC: MaterialX.PBRSpec.md L572-590. Total internal reflection is handled explicitly. -/
 noncomputable def dielectricFresnel (eta cosine : ℝ) : ℝ :=

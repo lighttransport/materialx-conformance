@@ -4,9 +4,12 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 /-!
 # Selected MaterialX PBS equations
 
-SPEC: MaterialX.PBRSpec.md L319-330 (anisotropic GGX), L478-497 (qualitative
-Oren–Nayar), L572-590 (dielectric Fresnel), L781-790 (Conty–Kulla sheen),
-L1111-1134 (mix), L1141-1165 (layer)
+SPEC: MaterialX.PBRSpec.md L150-153 (VDF normalization and coefficient units),
+L319-330 (anisotropic GGX), L478-497 (qualitative Oren–Nayar), L572-590
+(dielectric Fresnel), L697-710 (generalized Schlick dip), L781-790 (Conty–Kulla
+sheen), L840-861 (uniform EDF and emission), L952-1040 (absorption and
+Henyey–Greenstein VDF), L1095-1100 (light emission), L1111-1134 (mix), and
+L1141-1165 (layer)
 
 The analytic equations below model the explicitly stated scalar formulas. A BSDF
 sample pairs an RGB response and RGB vertical-layering transmittance at one sample
@@ -23,6 +26,65 @@ abbrev Spectrum := Fin 3 → ℝ
 def spectrumAdd (a b : Spectrum) : Spectrum := fun i => a i + b i
 def spectrumMul (a b : Spectrum) : Spectrum := fun i => a i * b i
 def spectrumScale (s : ℝ) (a : Spectrum) : Spectrum := fun i => s * a i
+
+/-- SPEC: PBRSpec.md L840-850. A uniform EDF emits its color in every direction. -/
+def uniformEdf (color : Spectrum) : Spectrum := color
+
+/-- SPEC: PBRSpec.md L952-970. Beer-Lambert transmittance for absorption. -/
+noncomputable def beerLambertAbsorption (sigmaA : Spectrum) (distance : ℝ) :
+    Spectrum := fun i => exp (-(sigmaA i) * distance)
+
+/-- SPEC: PBRSpec.md L991-1003. Extinction is absorption plus scattering. -/
+def extinctionCoefficient (sigmaA sigmaS : Spectrum) : Spectrum :=
+  spectrumAdd sigmaA sigmaS
+
+/-- SPEC: PBRSpec.md L1018-1027. Henyey-Greenstein phase function. -/
+noncomputable def henyeyGreensteinPhase (g cosine : ℝ) : ℝ :=
+  (1 / (4 * π)) * (1 - g ^ 2) /
+    (1 + g ^ 2 - 2 * g * cosine) ^ (3 / 2 : ℝ)
+
+/-- SPEC: PBRSpec.md L1095-1100. Light intensity and exposure scale an EDF. -/
+noncomputable def lightEmission (edf : Spectrum) (intensity exposure : ℝ) :
+    Spectrum := fun i => intensity * 2 ^ exposure * edf i
+
+theorem uniformEdf_identity (color : Spectrum) : uniformEdf color = color := rfl
+
+theorem beerLambertAbsorption_at_zero (sigmaA : Spectrum) :
+    beerLambertAbsorption sigmaA 0 = fun _ => 1 := by
+  funext i
+  simp [beerLambertAbsorption]
+
+theorem beerLambertAbsorption_nonneg (sigmaA : Spectrum) (distance : ℝ)
+    (i : Fin 3) :
+    0 ≤ beerLambertAbsorption sigmaA distance i := by
+  unfold beerLambertAbsorption
+  positivity
+
+theorem henyeyGreensteinPhase_isotropic (cosine : ℝ) :
+    henyeyGreensteinPhase 0 cosine = 1 / (4 * π) := by
+  unfold henyeyGreensteinPhase
+  simp
+
+/-- The Henyey-Greenstein phase function is nonnegative for a physical
+anisotropy and a nonsingular direction pair. -/
+theorem henyeyGreensteinPhase_nonneg (g cosine : ℝ)
+    (hGLo : -1 ≤ g) (hGHi : g ≤ 1)
+    (hDenom : 0 < 1 + g ^ 2 - 2 * g * cosine) :
+    0 ≤ henyeyGreensteinPhase g cosine := by
+  have hNumerator : 0 ≤ 1 - g ^ 2 := by nlinarith
+  have hScale : 0 ≤ 1 / (4 * π) := by positivity
+  have hPower : 0 < (1 + g ^ 2 - 2 * g * cosine) ^ (3 / 2 : ℝ) := by
+    positivity
+  unfold henyeyGreensteinPhase
+  apply div_nonneg
+  · exact mul_nonneg hScale hNumerator
+  · exact le_of_lt hPower
+
+theorem lightEmission_nonneg (edf : Spectrum) (intensity exposure : ℝ)
+    (hIntensity : 0 ≤ intensity) (hEdf : ∀ i, 0 ≤ edf i) (i : Fin 3) :
+    0 ≤ lightEmission edf intensity exposure i := by
+  unfold lightEmission
+  exact mul_nonneg (mul_nonneg hIntensity (by positivity)) (hEdf i)
 
 /-- SPEC: MaterialX.PBRSpec.md L319-330. -/
 noncomputable def ggxD (alphaX alphaY hx hy hz : ℝ) : ℝ :=

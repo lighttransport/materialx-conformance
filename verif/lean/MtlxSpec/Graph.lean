@@ -43,6 +43,13 @@ def allSome {α β : Type} (f : α → Option β) : List α → Option (List β)
     | some b, some bs => some (b :: bs)
     | _, _ => none
 
+theorem allSome_congruent {α β : Type} (f g : α → Option β)
+    (hfg : ∀ a, f a = g a) (xs : List α) :
+    allSome f xs = allSome g xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => simp [allSome, hfg x, ih]
+
 /-- Evaluate output `out` of node `n`. -/
 def evalNode (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V) :
     Nat → Str → Str → Option V
@@ -58,6 +65,50 @@ def evalNode (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V) :
           | .node m o => (evalNode sem g iface fuel m o).map fun v => (p.1, v)) nd.ins with
       | none => none
       | some args => sem nd.op args out
+
+/-- Replacing each node's implementation with a pointwise equivalent semantic
+function preserves every demand-evaluated node output. This is the congruence
+lemma used when relating an inlined graph implementation to its node meaning. -/
+theorem evalNode_sem_congruent (sem₁ sem₂ : Sem V) (g : List (GNode V))
+    (iface : Str → Option V)
+    (hsem : ∀ op args out, sem₁ op args out = sem₂ op args out) :
+    ∀ fuel n out,
+      evalNode sem₁ g iface fuel n out = evalNode sem₂ g iface fuel n out := by
+  intro fuel
+  induction fuel with
+  | zero => intro n out; rfl
+  | succ fuel ih =>
+    intro n out
+    simp only [evalNode]
+    cases hfind : findNode g n with
+    | none => rfl
+    | some nd =>
+      simp only
+      have hargs :
+          allSome (fun (p : Str × Src V) =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (iface i).map fun v => (p.1, v)
+            | .node m o => (evalNode sem₁ g iface fuel m o).map fun v => (p.1, v)) nd.ins =
+          allSome (fun (p : Str × Src V) =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (iface i).map fun v => (p.1, v)
+            | .node m o => (evalNode sem₂ g iface fuel m o).map fun v => (p.1, v)) nd.ins := by
+        apply allSome_congruent
+        intro p
+        cases hp : p.2 with
+        | val v => rfl
+        | iface i => rfl
+        | node m o => simp [ih m o]
+      rw [hargs]
+      cases hinputs : allSome (fun (p : Str × Src V) =>
+          match p.2 with
+          | .val v => some (p.1, v)
+          | .iface i => (iface i).map fun v => (p.1, v)
+          | .node m o => (evalNode sem₂ g iface fuel m o).map fun v => (p.1, v)) nd.ins with
+      | none => rfl
+      | some args => exact hsem nd.op args out
 
 /-- The denotation of a node output: the value some amount of fuel produces. -/
 def Denotes (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V) (n out : Str) (v : V) :
@@ -131,6 +182,21 @@ theorem Denotes.unique (sem : Sem V) (g : List (GNode V)) (iface : Str → Optio
   have b := evalNode_le sem g iface (Nat.le_max_right f1 f2) n out w h2
   rw [a] at b
   exact Option.some.inj b
+
+/-- Denotation is invariant under pointwise-equivalent node implementations. -/
+theorem Denotes_sem_congruent (sem₁ sem₂ : Sem V) (g : List (GNode V))
+    (iface : Str → Option V) (hsem : ∀ op args out, sem₁ op args out = sem₂ op args out)
+    (n out : Str) (v : V) :
+    Denotes sem₁ g iface n out v ↔ Denotes sem₂ g iface n out v := by
+  constructor
+  · rintro ⟨fuel, h⟩
+    refine ⟨fuel, ?_⟩
+    rw [← evalNode_sem_congruent sem₁ sem₂ g iface hsem fuel n out]
+    exact h
+  · rintro ⟨fuel, h⟩
+    refine ⟨fuel, ?_⟩
+    rw [evalNode_sem_congruent sem₁ sem₂ g iface hsem fuel n out]
+    exact h
 
 theorem findNode_some {g : List (GNode V)} {n : Str} {nd : GNode V}
     (h : findNode g n = some nd) : nd ∈ g ∧ nd.name = n := by

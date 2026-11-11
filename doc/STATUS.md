@@ -113,7 +113,7 @@ a comparison against the reference running. Worley Distance and Solid styles are
 
 ## 4. What the Lean model covers
 
-3290 lines in 13 modules, 126 declared theorems. See `verif/lean/README.md` for the list of
+3356 lines in 13 modules, 129 declared theorems. See `verif/lean/README.md` for the list of
 results and for what is not proven. The main open proof obligation is that inlining a
 graph-defined node preserves the denotation of the enclosing graph.
 
@@ -156,6 +156,9 @@ nodegraph definitions do not clamp (LEAN-203).
   endpoint reflectances.
 - `orenNayarAB_bounds` proves the PBRSpec rough-diffuse coefficients stay in `1/2 ≤ A ≤ 1` and
   `0 ≤ B ≤ 0.45` for every real roughness value.
+- `evalNode_sem_congruent` and `Denotes_sem_congruent` establish that pointwise-equivalent node
+  implementations preserve graph evaluation and denotation. This is a foundation for, but does
+  not yet prove, graph flattening.
 - LightUSD commit `86c2fedc9` routes `MtlxDocument` file parsing, `.mtlx` composition-layer
   loading and Tydra file conversion through `mtlx-resolve` for nested XIncludes. The regression
   checks root → nested library → node library, composition-layer import and rejection of unsafe

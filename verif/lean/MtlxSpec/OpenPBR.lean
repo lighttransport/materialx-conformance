@@ -112,4 +112,109 @@ theorem openPbrMetalDielectric_nonneg (baseMetalness : ℝ)
   simp only [openPbrMetalWeight, openPbrDielectricWeight]
   exact ⟨hLo, by linarith⟩
 
+
+/-- A named leaf in the OpenPBR nested mix graph. -/
+inductive OpenPbrWeightLobe where
+  | thinWallReflection
+  | thinWallTransmission
+  | volumeSubsurface
+  | diffuse
+  | dielectricTransmission
+  | metal
+  | dielectricBase
+  deriving DecidableEq, Repr
+
+/-- The scalar mix subgraph used to derive OpenPBR lobe coefficients. -/
+inductive OpenPbrWeightExpr where
+  | lobe (name : OpenPbrWeightLobe)
+  | scale (weight : ℝ) (expr : OpenPbrWeightExpr)
+  | mix (weight : ℝ) (foreground background : OpenPbrWeightExpr)
+
+/-- Evaluate a mix tree to its coefficient for each named lobe. -/
+noncomputable def evalOpenPbrWeightExpr : OpenPbrWeightExpr → OpenPbrWeightLobe → ℝ
+  | .lobe name, target => if target = name then 1 else 0
+  | .scale weight expr, target => weight * evalOpenPbrWeightExpr expr target
+  | .mix weight foreground background, target =>
+      weight * evalOpenPbrWeightExpr foreground target +
+        (1 - weight) * evalOpenPbrWeightExpr background target
+
+/-- Graph subexpression: the thin-walled mix uses reflection as foreground at
+`0.5 * (1 + anisotropy)` and transmission as background. -/
+noncomputable def openPbrThinWallExpr (anisotropy : ℝ) : OpenPbrWeightExpr :=
+  .mix (openPbrThinWallReflectionWeight anisotropy)
+    (.lobe .thinWallReflection) (.lobe .thinWallTransmission)
+
+/-- Graph subexpression: select thin-walled or volume subsurface. The selector
+is one for `geometry_thin_walled = true` and zero otherwise. -/
+noncomputable def openPbrSelectedSubsurfaceExpr
+    (thinWallSelector anisotropy : ℝ) : OpenPbrWeightExpr :=
+  .mix thinWallSelector (openPbrThinWallExpr anisotropy)
+    (.lobe .volumeSubsurface)
+
+/-- Graph subexpression: diffuse and selected subsurface are mixed by
+`subsurface_weight`; `base_weight` is already applied to the diffuse lobe. -/
+noncomputable def openPbrOpaqueBaseExpr
+    (baseWeight subsurfaceWeight thinWallSelector anisotropy : ℝ) : OpenPbrWeightExpr :=
+  .mix subsurfaceWeight
+    (openPbrSelectedSubsurfaceExpr thinWallSelector anisotropy)
+    (.scale baseWeight (.lobe .diffuse))
+
+/-- Graph subexpression: the transmission lobe is foreground at
+`transmission_weight`, over the opaque base. -/
+noncomputable def openPbrDielectricSubstrateExpr
+    (baseWeight subsurfaceWeight transmissionWeight thinWallSelector anisotropy : ℝ) :
+    OpenPbrWeightExpr :=
+  .mix transmissionWeight (.lobe .dielectricTransmission)
+    (openPbrOpaqueBaseExpr baseWeight subsurfaceWeight thinWallSelector anisotropy)
+
+theorem openPbrThinWallExpr_reflection (anisotropy : ℝ) :
+    evalOpenPbrWeightExpr (openPbrThinWallExpr anisotropy) .thinWallReflection =
+      openPbrThinWallReflectionWeight anisotropy := by
+  simp [openPbrThinWallExpr, evalOpenPbrWeightExpr]
+
+theorem openPbrThinWallExpr_transmission (anisotropy : ℝ) :
+    evalOpenPbrWeightExpr (openPbrThinWallExpr anisotropy) .thinWallTransmission =
+      openPbrThinWallTransmissionWeight anisotropy := by
+  simp [openPbrThinWallExpr, evalOpenPbrWeightExpr,
+    openPbrThinWallTransmissionWeight]
+
+theorem openPbrDielectricSubstrateExpr_diffuse
+    (baseWeight subsurfaceWeight transmissionWeight thinWallSelector anisotropy : ℝ) :
+    evalOpenPbrWeightExpr
+      (openPbrDielectricSubstrateExpr baseWeight subsurfaceWeight transmissionWeight
+        thinWallSelector anisotropy) .diffuse =
+      openPbrDiffuseContributionWeight baseWeight subsurfaceWeight transmissionWeight := by
+  simp [openPbrDielectricSubstrateExpr, openPbrOpaqueBaseExpr,
+    openPbrSelectedSubsurfaceExpr, openPbrThinWallExpr,
+    evalOpenPbrWeightExpr, openPbrDiffuseContributionWeight]
+  ring_nf
+
+theorem openPbrDielectricSubstrateExpr_transmission
+    (baseWeight subsurfaceWeight transmissionWeight thinWallSelector anisotropy : ℝ) :
+    evalOpenPbrWeightExpr
+      (openPbrDielectricSubstrateExpr baseWeight subsurfaceWeight transmissionWeight
+        thinWallSelector anisotropy) .dielectricTransmission =
+      openPbrTransmissionContributionWeight transmissionWeight := by
+  simp [openPbrDielectricSubstrateExpr, openPbrOpaqueBaseExpr,
+    openPbrSelectedSubsurfaceExpr, openPbrThinWallExpr,
+    evalOpenPbrWeightExpr, openPbrTransmissionContributionWeight]
+
+theorem openPbrDielectricSubstrateExpr_subsurface
+    (baseWeight subsurfaceWeight transmissionWeight thinWallSelector anisotropy : ℝ) :
+    evalOpenPbrWeightExpr
+      (openPbrDielectricSubstrateExpr baseWeight subsurfaceWeight transmissionWeight
+        thinWallSelector anisotropy) .volumeSubsurface +
+      evalOpenPbrWeightExpr
+        (openPbrDielectricSubstrateExpr baseWeight subsurfaceWeight transmissionWeight
+          thinWallSelector anisotropy) .thinWallReflection +
+      evalOpenPbrWeightExpr
+        (openPbrDielectricSubstrateExpr baseWeight subsurfaceWeight transmissionWeight
+          thinWallSelector anisotropy) .thinWallTransmission =
+      openPbrSubsurfaceContributionWeight subsurfaceWeight transmissionWeight := by
+  simp [openPbrDielectricSubstrateExpr, openPbrOpaqueBaseExpr,
+    openPbrSelectedSubsurfaceExpr, openPbrThinWallExpr,
+    evalOpenPbrWeightExpr, openPbrThinWallReflectionWeight,
+    openPbrSubsurfaceContributionWeight]
+  ring_nf
+
 end MtlxSpec

@@ -26,7 +26,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 | `MtlxSpec/Ops.lean`, `MtlxSpec/OpsReal.lean` | StandardNodes L868-2318 | Rational-closed and real-valued standard operators, including powers, roots, logs, trigonometry, vector operations, HSV, ramps, splits and circle |
 | `MtlxSpec/Noise.lean` | StandardNodes L364-451 | Jenkins lookup3 hash over `UInt32`; Perlin, fractal, cell noise and 2D/3D Worley Distance and Solid styles over exact rationals |
 | `MtlxSpec/Bsdf.lean` | PBRSpec L150-153, L319-347, L478-502, L521-532, L572-590, L628-647, L697-710, L781-790, L840-861, L430-431, L952-1040, L1095-1165, L2186-2238 | GGX distribution, height-correlated Smith masking-shadowing and their proved invariants, dielectric and generalized Schlick Fresnel, qualitative and EON Oren–Nayar, Burley diffuse, conductor Fresnel, Conty–Kulla sheen, uniform/generalized EDF emission, Beer–Lambert absorption, extinction, single-scattering albedo, volume source and Henyey–Greenstein VDF, and pointwise BSDF mix/layer algebra |
-| `MtlxSpec/OpenPBR.lean` | PBRSpec L1972-2150; `libraries/bxdf/open_pbr_surface.mtlx` | OpenPBR 1.1.2 thin-walled subsurface, nested base transmission/subsurface/diffuse weights, and metal/dielectric mixing coefficients with partition and range proofs; ten example-material lobe-weight vectors |
+| `MtlxSpec/OpenPBR.lean` | PBRSpec L1972-2150; `libraries/bxdf/open_pbr_surface.mtlx` | OpenPBR 1.1.2 nested mix-expression evaluator, thin-walled subsurface, base transmission/subsurface/diffuse coefficients proved equal to their closed forms, metal/dielectric partition; ten example-material vectors |
 | `MtlxSpec/Texture.lean` | StandardNodes L195-207 | Exact-rational constant, clamp, periodic and mirror coordinate maps (including range and clamp-idempotence proofs); filter-token enumeration |
 | `MtlxSpec/Eval.lean` | Specification L611-625, L1019 | Documents to evaluable graphs: definition resolution and default binding per node |
 
@@ -90,8 +90,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   includes powers, roots, logs, trig, vector math, HSV, range, reflect/refract, place2d and
   trianglewave, linear/bilinear ramps, split mattes and circle. Other shapes with texcoord, unified
   noise, texture nodes, energy-preserving Oren–Nayar and other pbrlib lobes remain unmodelled.
-  OpenPBR currently has a nested lobe-weight model and a structural check against its nodegraph,
-  not a complete BSDF response model. `Bsdf.lean`
+  OpenPBR currently has a nested mix-expression evaluator whose key coefficients are proved equal to closed forms, structural checks against its nodegraph, and ten example vectors; it is not a complete BSDF response model. `Bsdf.lean`
   formalizes selected analytic BSDF, EDF and VDF equations and pointwise invariants, but does not
   model hemispherical integration, energy compensation, or renderer sampling algorithms. The
   Henyey–Greenstein formula is certified only on its nonsingular physical domain; these PBS

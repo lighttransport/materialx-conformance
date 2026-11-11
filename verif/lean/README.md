@@ -23,6 +23,8 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 | `MtlxSpec/NodeDef.lean` | Specification L589-625, L950-1020 | Node definitions, inheritance, versions, namespaces, signature resolution |
 | `MtlxSpec/Graph.lean` | Specification L110, L611-658, L1157-1224 | Node graph evaluation semantics and its meta-theory |
 | `MtlxSpec/Dump.lean` | — | The canonical resolved-document dump compared across implementations |
+| `MtlxSpec/Ops.lean` | StandardNodes L868-2318 | The rational-closed standard operator nodes: math, channel, conditional, adjustment, blend, merge |
+| `MtlxSpec/Eval.lean` | Specification L611-625, L1019 | Documents to evaluable graphs: definition resolution and default binding per node |
 
 ## What is proven
 
@@ -42,12 +44,22 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   bound and whose node functions are total has a value at every node output
   (`denotes_total`); a self-loop has no value.
 
+- **Operator nodes**: `mix` endpoints; a blend with `mix = 0` returns the background; `clamp`
+  lands in its range and is idempotent; `smoothstep` stays in [0, 1] and hits both endpoints;
+  `remap` maps range endpoints to range endpoints; `contrast` fixes its pivot; `modulo` lies in
+  `[0, in2)` for a positive divisor and is negative for the witness `modulo(1, -3)`; `over` with
+  an opaque or an empty foreground; `unpremult ∘ premult` is the identity for non-zero alpha;
+  `screen` is commutative; the `convert` channel-fill rules.
+
 ## What is not proven
 
 - The XML reader is executable tooling (`partial def`); its agreement with the printer is
   tested at run time, not proven.
 - Inlining a graph-defined node into its caller (flattening) is implemented and tested through
   the corpus, but the preservation theorem is not yet proven.
+- Nodes needing square roots, powers, logarithms or trigonometry (`power`, `sqrt`, `sin`,
+  `normalize`, `magnitude`, `range`, `rgbtohsv`, the noise and texture nodes, every pbrlib BSDF)
+  are not modelled yet.
 - Binary32 rounding of literals is outside the model; vectors carry exact rationals and the
   consumers compare with a stated tolerance.
 

@@ -59,3 +59,30 @@ Run against the wheel with small scripts (not kept in the repository):
 
 LEAN-008 and LEAN-104 are exercised by TestSuite files (`token_graph.mtlx`, `_options.mtlx`)
 in the corpus comparison.
+
+## Phase 2a addendum — node evaluation
+
+```
+ctest --test-dir build      (MTLXSPEC_REQUIRE_FULL_SUITE=ON, LIGHTRT_ROOT set)
+100% tests passed, 0 tests failed out of 16
+```
+
+LightRT under test: worktree `/mnt/nvme02/work/lightrt-mtlx`, branch `mtlx-conformance`,
+commit `ddefd1b` on top of `formal-lean` `83471f4`.
+
+| Run | LightRT sources | Vectors | Failures |
+| --- | --- | --- | --- |
+| Hand-written cases only | `83471f4` (unmodified) | 156 | 21 |
+| With the systematic per-definition cases | `83471f4` (unmodified) | 1,004 | 109 |
+| After the loader and evaluator fixes | `ddefd1b` | 1,004 | 0 |
+
+LightRT `node_truth`: 66 of 67 on `83471f4` (the failing case was `dot`), 67 of 67 on `ddefd1b`.
+An intermediate version that also applied the nodedef default of `lumacoeffs` failed two
+`node_truth` cases expecting Rec.709 luminance; the default was then left to the evaluator
+(LEAN-303).
+
+`nodegraph_formulas`: "172 agree, 16 differ, 18 graph undefined, 172 not modelled, 38 skipped";
+the 16 are `NG_switch_*` on the input set where `which` is 12 (model: `in10`; nodegraph: zero).
+
+LightUSD after re-vendoring: `ctest -R 'mtlx|materialx|Mtlx|lusdrender'` — 82 tests, 0 failed,
+6 skipped.

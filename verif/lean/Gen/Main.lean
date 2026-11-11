@@ -1,5 +1,6 @@
 import Gen.Vectors.Value
 import Gen.Vectors.Doc
+import Gen.Vectors.Ops
 
 /-!
 `mtlxspec-gen --out DIR [--check]`
@@ -9,7 +10,13 @@ with the files on disk and exits 1 on any drift (missing or different file).
 -/
 open Gen
 
-def allFiles : List (String × String) := ValueVec.files ++ DocVec.files
+/-- The vendored standard library the evaluation vectors are resolved against, relative to
+`verif/lean` (the working directory of `lake exe`). -/
+def stdlibPath : System.FilePath := "../../materialx/1.39/libraries/stdlib/stdlib_defs.mtlx"
+
+def allFiles : IO (List (String × String)) := do
+  let stdlib ← IO.FS.readFile stdlibPath
+  pure (ValueVec.files ++ DocVec.files ++ OpsVec.files stdlib)
 
 def main (args : List String) : IO UInt32 := do
   let mut out : Option String := none
@@ -23,7 +30,7 @@ def main (args : List String) : IO UInt32 := do
     | [] => pure ()
   let some dir := out | IO.eprintln "mtlxspec-gen: --out DIR is required"; return 2
   let mut drift := 0
-  for (name, content) in allFiles do
+  for (name, content) in ← allFiles do
     let path := System.FilePath.mk dir / name
     if check then
       let ok ← (do

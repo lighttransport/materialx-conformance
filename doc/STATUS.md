@@ -1,11 +1,19 @@
 # Status
 
-Snapshot: 2026-11-11. Phase 1 (document format, parsing, node definitions and graph structure)
-is complete. Phases 2-4 (node operations and OpenPBR, validation rendering without textures,
-textures and procedurals) have not started; nothing below makes a claim about them.
+Snapshot: 2026-11-11.
 
-**Suite: 12 of 12 ctest tests pass with every external implementation required
-(`-DMTLXSPEC_REQUIRE_FULL_SUITE=ON`), no skips.**
+| Phase | Scope | State |
+| --- | --- | --- |
+| 1 | Document format, values, XInclude, node definitions, graph structure | complete |
+| 2a | Standard operator nodes that stay within the rationals | complete |
+| 2b | Nodes needing roots, powers and trigonometry; pbrlib BSDFs; OpenPBR | not started |
+| 3 | Validation rendering without textures | not started |
+| 4 | Textures and procedural noise | not started |
+
+Nothing below makes a claim about a phase that has not started.
+
+**Suite: 16 of 16 ctest tests pass with every external implementation required
+(`-DMTLXSPEC_REQUIRE_FULL_SUITE=ON`, plus `-DLIGHTRT_ROOT`), no skips.**
 
 ## 1. Test suite
 
@@ -13,19 +21,25 @@ textures and procedurals) have not started; nothing below makes a claim about th
 | --- | --- | --- |
 | `lean_build` | The model and every proof compile | pass |
 | `lean_test` | Runtime checks of the computable definitions | pass |
-| `lean_vectors_check` | Generated vectors match the committed files | pass, 3 files, no drift |
+| `lean_vectors_check` | Generated vectors match the committed files | pass, 5 files, no drift |
 | `lean_axioms` | No `sorry`, project axiom or `native_decide` in any theorem | pass; only `propext`, `Classical.choice`, `Quot.sound` |
-| `spec_citations` | Quoted specification text is at the cited lines | pass, 11 rows, 30 quote fragments |
-| `issue_tags` | Registry rows and `SPEC-ISSUE` tags are in bijection | pass, 11 tags |
+| `spec_citations` | Quoted specification text is at the cited lines | pass, 17 rows, 45 quote fragments |
+| `issue_tags` | Registry rows and `SPEC-ISSUE` tags are in bijection | pass, 17 tags |
 | `spec_provenance` | Vendored specification files match their hashes | pass |
 | `native_vector_copy` | LightUSD compiles the canonical vector bytes | pass |
-| `native_lean_vectors` | LightUSD replays the vectors | pass, 183 checks |
+| `native_lean_vectors` | LightUSD replays the document vectors | pass, 183 checks |
+| `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
+| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,004 vectors |
+| `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
+| `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 172 agree, 16 allowlisted |
 | `dump_diff_libraries` | Three-way dump comparison, vendored libraries | pass, 11 files |
 | `dump_diff_fixtures` | Three-way dump comparison, include/namespace/token fixtures | pass, 4 files |
 | `dump_diff_corpus` | Three-way dump comparison, MaterialX libraries, TestSuite and Examples | pass, 252 files |
 
 Two negative controls were run by hand and are not part of the suite: a tampered LightUSD dump
-makes `run-dump-diff.py` fail, and a planted `sorry` makes the axiom audit fail.
+makes `run-dump-diff.py` fail, and a planted `sorry` makes the axiom audit fail. The LightRT
+vector test failed on 109 of 1,004 vectors before the fixes of section 3, which shows it
+discriminates.
 
 ## 2. Document conformance (Phase 1)
 
@@ -51,39 +65,80 @@ What the dump does **not** cover: version upgrade of pre-1.39 documents (the com
 them without upgrading), units, geometry assignment (`look`, `materialassign`, `collection`),
 `typedef` struct values, and `implementation` elements.
 
-## 3. What the Lean model covers
+## 3. Node evaluation (Phase 2a)
 
-1,513 lines in 7 modules, 42 stated theorems. See `verif/lean/README.md` for the list of
+The model defines 58 standard node categories directly as functions on exact rational channels
+(`MtlxSpec/Ops.lean`): arithmetic and rounding, `clamp`/`min`/`max`, `mix`, `remap`,
+`smoothstep`, `contrast`, `luminance`, `saturate`, the blend and merge compositing nodes,
+`premult`/`unpremult`, the conditionals, `switch`, `extract`, `convert`, `combine`,
+`separate`, the boolean nodes, and matrix `multiply`/`transpose`/`determinant`.
+
+Two independent checks:
+
+| Check | Against | Result |
+| --- | --- | --- |
+| 1,004 generated vectors (two per standard-library definition of a modelled category, plus 157 hand-written; 43 have no model value and are not compared) | LightRT `mtlx_eval.c` through its real XML reader and document builder | **1,004 of 1,004 agree** after fixes; 109 disagreed before |
+| 188 nodegraph evaluations (94 reference nodegraph definitions × 2 input sets) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 172 agree; 16 differ, all `switch` (LEAN-203) |
+
+A further 18 nodegraph evaluations have no value because the graph uses a node the model does
+not define, and 172 are definitions of categories the model does not cover.
+
+There is no reference *evaluator* in this comparison: the MaterialX library generates shader
+code and does not interpret graphs, and no GLSL/OSL execution environment is set up. Agreement
+with the reference therefore rests on its nodegraph data and, for primitive nodes, on reading
+its GLSL sources.
+
+The 109 LightRT disagreements came from 12 defects (IMPL-001 to IMPL-012 in the registry), all
+fixed on LightRT branch `mtlx-conformance` and re-vendored into LightUSD. The most consequential:
+`dot` evaluated as `dotproduct`; `plus`/`minus` ignoring `fg`/`bg`/`mix`; matrix
+`multiply` done component-wise; and omitted inputs taking hard-coded defaults that differed from
+the nodedef. LightRT now applies real nodedef defaults at load from a table generated by the Lean
+model.
+
+One LightRT behaviour was kept deliberately: an unauthored `lumacoeffs` uses the Rec.709
+coefficients of the renderer's working space rather than the nodedef's ACEScg default, which the
+specification permits (LEAN-303).
+
+## 4. What the Lean model covers
+
+2056 lines in 9 modules, 62 stated theorems. See `verif/lean/README.md` for the list of
 results and for what is not proven. The main open proof obligation is that inlining a
 graph-defined node preserves the denotation of the enclosing graph.
 
-## 4. Findings registry
+## 5. Findings registry
 
-11 entries (`verif/lean/ISSUES.md`): 10 reproduced against the reference library
-(`confirmed`), 1 `note`. Seven are places where the reference contradicts the specification text
-(name validity, value separators, stringarray escapes, duplicate sibling names, interface-token
-scope, version comparison, nodedefs without outputs); four are places where the text does not
-determine the behaviour (numeric literal syntax, default array length, XInclude placement and
-precedence, signature ambiguity).
+17 specification entries (`verif/lean/ISSUES.md`): 10 reproduced by running the reference
+library, 2 derived from its shipped sources and data, 2 candidates read off its GLSL, 3 notes.
+Ten are places where the reference contradicts the specification text; seven are places where
+the text does not determine the behaviour. A second table lists the 12 implementation defects.
 
 Evidence from the shipped data library: under the strict reading, 9 node instances in
 `stdlib_ng.mtlx` match more than one signature (LEAN-101); all 2,036 typed values in
-`stdlib_defs.mtlx` and all 3,657 element names satisfy the strict grammars.
+`stdlib_defs.mtlx` and all 3,657 element names satisfy the strict grammars; 16 `switch`
+nodegraph definitions do not clamp (LEAN-203).
 
-## 5. LightUSD changes
+## 6. Implementation changes
 
-Branch `mtlx-conformance` (off `core-refactor`): new `src/core/mtlx-resolve.{hh,cc}` (strict
-values and names, scoped attributes, tokens, XInclude expansion, nodedef resolution, canonical
-dump), `tests/core/test_mtlx_lean_vectors.cc`, `tests/core/lmtlxinfo.cc`. The existing
-`MtlxDocument` loader and its consumers are unchanged and do not yet use the new resolver.
+- **LightUSD**, branch `mtlx-conformance` (off `core-refactor`): new
+  `src/core/mtlx-resolve.{hh,cc}`, `tests/core/test_mtlx_lean_vectors.cc`,
+  `tests/core/lmtlxinfo.cc`; vendored `src/external/lightrt/mtlxrender` re-synced. The existing
+  `MtlxDocument` loader and its consumers do not yet use the new resolver. After the re-sync,
+  82 MaterialX and lusdrender ctests pass (6 skipped for missing devices or assets, as before).
+- **LightRT**, branch `mtlx-conformance` (off `formal-lean`, separate worktree): loader and
+  evaluator fixes, `tests/lean_vectors.c`, `mtlx_stdlib_defs.inc`. LightRT's full renderer and
+  its golden-image check were **not** rebuilt here (its `deps/` are not vendored on this
+  machine); only the loader and evaluator were compiled and tested.
 
-## 6. Open items
+## Open items
 
 - Prove graph flattening preserves denotation.
 - Route LightUSD's `MtlxDocument`, the `.mtlx` composition layer and Tydra through
-  `mtlx-resolve` (today XIncludes, namespaces and nodedef defaults are still ignored there).
+  `mtlx-resolve` (XIncludes, namespaces and nodedef defaults are still ignored there).
+- Replay the evaluation vectors against LightUSD's constant folder.
+- Re-run LightRT's golden images and LightUSD's GPU parity tests on a machine with the
+  dependencies and devices.
 - Version upgrade, units and look/assignment elements.
-- Phases 2-4.
+- Phases 2b, 3 and 4.
 
 ## 7. How to reproduce
 
@@ -91,7 +146,7 @@ dump), `tests/core/test_mtlx_lean_vectors.cc`, `tests/core/lmtlxinfo.cc`. The ex
 scripts/setup-oracle.sh
 cmake -S . -B build -DMTLXSPEC_REQUIRE_FULL_SUITE=ON \
   -DLIGHTUSD_ROOT=<LightUSD> -DLIGHTUSD_BUILD_DIR=<LightUSD>/build_ninja \
-  -DMATERIALX_ROOT=<MaterialX> \
+  -DMATERIALX_ROOT=<MaterialX> -DLIGHTRT_ROOT=<LightRT> \
   -DORACLE_PYTHON=python3 -DORACLE_PYTHONPATH=$PWD/build/materialx-oracle/site-packages
 ctest --test-dir build --output-on-failure
 ```

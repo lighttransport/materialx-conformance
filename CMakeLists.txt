@@ -7,11 +7,13 @@ enable_testing()
 #
 #   -DLIGHTUSD_ROOT=<LightUSD checkout>        (native vector copy check)
 #   -DLIGHTUSD_BUILD_DIR=<LightUSD build dir>  (lmtlxinfo, test_mtlx_lean_vectors)
+#   -DLIGHTRT_ROOT=<LightRT checkout>          (node evaluation vectors)
 #   -DMATERIALX_ROOT=<MaterialX checkout>      (TestSuite / Examples corpus)
 #   -DORACLE_PYTHON=python3 -DORACLE_PYTHONPATH=<dir holding the MaterialX wheel>
 #     (scripts/setup-oracle.sh installs it under build/ and prints these flags)
 set(LIGHTUSD_ROOT "" CACHE PATH "LightUSD source checkout")
 set(LIGHTUSD_BUILD_DIR "" CACHE PATH "LightUSD build directory")
+set(LIGHTRT_ROOT "" CACHE PATH "LightRT source checkout (examples/mtlxrender evaluator)")
 set(MATERIALX_ROOT "" CACHE PATH "MaterialX source checkout (corpus)")
 set(ORACLE_PYTHON "" CACHE STRING "Python used with the reference MaterialX wheel")
 set(ORACLE_PYTHONPATH "" CACHE PATH "site-packages directory holding the MaterialX wheel")
@@ -31,7 +33,8 @@ endif()
 
 if(MTLXSPEC_REQUIRE_FULL_SUITE)
   foreach(path ${LMTLXINFO} ${NATIVE_VECTORS} ${ORACLE_PYTHONPATH}/MaterialX/__init__.py
-               ${MATERIALX_ROOT}/resources/Materials/TestSuite ${LIGHTUSD_ROOT}/src/core/mtlx-resolve.cc)
+               ${MATERIALX_ROOT}/resources/Materials/TestSuite ${LIGHTUSD_ROOT}/src/core/mtlx-resolve.cc
+               ${LIGHTRT_ROOT}/examples/mtlxrender/tests/lean_vectors.c)
     if(NOT EXISTS "${path}")
       message(FATAL_ERROR "Full suite requires: ${path}")
     endif()
@@ -76,6 +79,22 @@ endif()
 if(EXISTS ${NATIVE_VECTORS})
   conf_test(native_lean_vectors ${NATIVE_VECTORS})
 endif()
+
+# ---- LightRT node evaluator ----
+if(LIGHTRT_ROOT)
+  conf_test(lightrt_vector_copy ${Python3_EXECUTABLE} ${SRC}/scripts/check-native-vector-copy.py
+    --lightrt ${LIGHTRT_ROOT})
+  conf_test(lightrt_lean_vectors make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-lean)
+  conf_test(lightrt_node_truth sh -c "cd ${LIGHTRT_ROOT}/examples/mtlxrender && cc -std=c11 -O2 -D_POSIX_C_SOURCE=200809L -I. -o ${CMAKE_BINARY_DIR}/lightrt_node_truth tests/node_truth.c tests/texture_stub.c mtlx_doc.c mtlx_xml.c mtlx_eval.c color.c -lm && ${CMAKE_BINARY_DIR}/lightrt_node_truth")
+endif()
+
+# ---- Reference nodegraph definitions against the node formulas ----
+conf_test(nodegraph_formulas ${Python3_EXECUTABLE} ${SRC}/tests/run-nodegraph-check.py
+  --lean ${LEAN_CHECKER}
+  --defs ${SRC}/materialx/1.39/libraries/stdlib/stdlib_defs.mtlx
+  --ng ${SRC}/materialx/1.39/libraries/stdlib/stdlib_ng.mtlx
+  --allowlist ${SRC}/tests/nodegraph-diff-allowlist.txt --min-agree 172)
+set_tests_properties(nodegraph_formulas PROPERTIES DEPENDS lean_build)
 
 # ---- Three-way resolved-document differential ----
 set(LIBS ${SRC}/materialx/1.39/libraries)

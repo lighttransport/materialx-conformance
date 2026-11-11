@@ -5,3 +5,5 @@ import MtlxSpec.Doc
 import MtlxSpec.NodeDef
 import MtlxSpec.Graph
 import MtlxSpec.Dump
+import MtlxSpec.Ops
+import MtlxSpec.Eval

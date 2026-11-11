@@ -1,14 +1,26 @@
 #!/usr/bin/env python3
-"""Check that LightUSD's native consumer compiles the canonical committed vector bytes."""
+"""Check that the native consumers compile the canonical committed vector bytes."""
 import argparse
 from pathlib import Path
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--lightusd', required=True, type=Path)
+parser.add_argument('--lightusd', type=Path)
+parser.add_argument('--lightrt', type=Path)
 args = parser.parse_args()
 canonical = Path(__file__).resolve().parents[1] / 'tests/generated/lean'
-native = args.lightusd / 'tests/core/generated/lean-mtlx'
-problems = [p.name for p in canonical.iterdir() if p.is_file() and
-            (not (native / p.name).is_file() or p.read_bytes() != (native / p.name).read_bytes())]
+# canonical file -> copies that must be byte-identical
+copies = []
+if args.lightusd:
+    for name in ('mtlx-name.inc', 'mtlx-value.inc', 'mtlx-doc.inc'):
+        copies.append((name, args.lightusd / 'tests/core/generated/lean-mtlx' / name))
+    copies.append(('mtlx-stdlib-defs.inc',
+                   args.lightusd / 'src/external/lightrt/mtlxrender/mtlx_stdlib_defs.inc'))
+if args.lightrt:
+    copies.append(('mtlx-eval.inc', args.lightrt / 'examples/mtlxrender/tests/generated/mtlx-eval.inc'))
+    copies.append(('mtlx-stdlib-defs.inc', args.lightrt / 'examples/mtlxrender/mtlx_stdlib_defs.inc'))
+if not copies:
+    parser.exit(77, 'no implementation given\n')
+problems = [str(dst) for name, dst in copies
+            if not dst.is_file() or dst.read_bytes() != (canonical / name).read_bytes()]
 if problems:
     parser.exit(1, 'Native vector copy missing or stale: ' + ', '.join(sorted(problems)) + '\n')
-print('Native vector copy: all canonical artifacts agree')
+print(f'Native vector copy: {len(copies)} copies agree with the canonical files')

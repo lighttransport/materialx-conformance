@@ -12,7 +12,10 @@ Status values:
 
 - `confirmed` — the divergence between the specification text and the reference
   MaterialX library (wheel 1.39.5) was reproduced by running the reference.
-- `candidate` — derived from the text and the reference source; not yet reproduced.
+- `derived` — follows from the reference's shipped sources or data by a proof or by evaluation
+  in the model (for example a reference nodegraph evaluated with the model's graph semantics);
+  the reference library itself was not run.
+- `candidate` — read off the reference source; neither reproduced nor derived.
 - `note` — an underspecification with no observable divergence.
 
 Kinds: `spec-gap` (the text does not determine the behaviour), `ref-differs` (the
@@ -36,3 +39,29 @@ noise, 5xx texture, 6xx pbrlib BSDFs, 7xx OpenPBR, 8xx geometric and units.
 | LEAN-101 | `resolveStrict`, `resolveRef` | Specification L605 | "the types of a node's inputs and outputs are sufficient to disambiguate which signature of the applicable version of a node is intended": an instance that omits inputs agrees with several signatures (e.g. `multiply` color3 × color3 and color3 × float). No rule is given; the reference takes the first definition in document order. Nine nodes of `stdlib_ng.mtlx` are resolved this way. | spec-gap | confirmed |
 | LEAN-103 | `versionCompatible`, `refVersionCompatible` | Specification L960 | "the minor version is assumed to be \"0\" if not provided": the reference compares version strings byte for byte, so a node requesting version `2` does not find the nodedef declared `2.0`. | ref-differs | confirmed |
 | LEAN-104 | `outTypeOf` | Specification L970 | "NodeDefs must define one or more child <output> elements": the reference accepts a nodedef without outputs and reports its type as `color3` (TestSuite `_options.mtlx`). | ref-differs | confirmed |
+| LEAN-201 | `roundQ` | StandardNodes L1063 | "Round each channel of the incoming float/color/vector values to the nearest integer value.": halfway cases are not specified. The GLSL target emits `round()`, whose halfway behaviour is implementation-defined; the model rounds halves away from zero. | spec-gap | note |
+| LEAN-202 | `moduloQ` | StandardNodes L981 | "Modulo always returns a non-negative result.": every reference target computes `in1 - in2*floor(in1/in2)`, which is non-positive for a negative divisor (`modulo(1, -3) = -2`, proven as `moduloQ_negative_witness`). The claim holds only for `in2 > 0` (`moduloQ_nonneg`). | ref-differs | derived |
+| LEAN-203 | `switchIndex` | StandardNodes L2114 | "the output comes from input floor(`which`)+1, clamped to the 1-10 range": the nodegraph definitions `NG_switch_*` in `stdlib_ng.mtlx` return zero, not `in10`, when `which` is 10 or more. Found by evaluating the 16 reference nodegraphs with the model's graph semantics. | ref-differs | derived |
+| LEAN-301 | `burnQ`, `dodgeQ` | StandardNodes L1800-1818 | `burn` is given as `1-(1-B)/F` and `dodge` as `B/(1-F)` with no rule for F = 0 and F = 1. The reference GLSL returns 0 there, and does so before applying `mix`, so the result ignores `mix`; the model returns 0 for the operator and then mixes with `bg`. | spec-gap | candidate |
+| LEAN-302 | `unpremult` | StandardNodes L1748 | "If the Alpha value is zero, the `in` value is passed through unchanged.": the reference GLSL `mx_unpremult_color4` divides by alpha unconditionally. | ref-differs | candidate |
+| LEAN-303 | `luminance` | StandardNodes L1652 | "Applications which support color management systems may choose to retrieve the luma coefficients of the working colorspace from the CMS": an unauthored `lumacoeffs` therefore has no single specified value, although the nodedef declares the ACEScg triple as its default. LightRT uses the Rec.709 coefficients of its working space. | spec-gap | note |
+
+## Implementation defects found
+
+Defects in LightUSD and LightRT that contradicted both the specification and the reference, found
+by the vectors or the differential and fixed. These carry no `SPEC-ISSUE` tag.
+
+| id | where | defect | found by | fixed in |
+| --- | --- | --- | --- | --- |
+| IMPL-001 | LightRT `mtlx_eval.c` | `dot` was evaluated as `dotproduct` (its pass-through case was unreachable) | `MTLX_EVAL` vectors; LightRT's own `node_truth` already failed on it | LightRT `ddefd1b` |
+| IMPL-002 | LightRT `mtlx_eval.c` | `plus` and `minus` were treated as `add`/`subtract` on `in1`/`in2`, ignoring `fg`, `bg` and `mix` | `MTLX_EVAL` vectors | LightRT `ddefd1b` |
+| IMPL-003 | LightRT `mtlx_eval.c` | `multiply` of two matrices multiplied component-wise | `MTLX_EVAL` vectors | LightRT `ddefd1b` |
+| IMPL-004 | LightRT `mtlx_eval.c` | `dotproduct` of vector4 ignored the fourth channel | `MTLX_EVAL` vectors | LightRT `ddefd1b` |
+| IMPL-005 | LightRT `mtlx_eval.c` | `luminance` and `saturate` ignored an authored `lumacoeffs` and dropped the alpha channel of color4 | `MTLX_EVAL` vectors | LightRT `ddefd1b` |
+| IMPL-006 | LightRT `mtlx_eval.c` | `unpremult` returned black for zero alpha instead of passing the input through | `MTLX_EVAL` vectors | LightRT `ddefd1b` |
+| IMPL-007 | LightRT `mtlx_eval.c` | `switch` rounded `which` to nearest instead of taking the floor | `MTLX_EVAL` vectors | LightRT `ddefd1b` |
+| IMPL-008 | LightRT `mtlx_eval.c` | `convert` left a missing fourth channel at 0 and did not replicate a scalar into it | `MTLX_EVAL` vectors | LightRT `ddefd1b` |
+| IMPL-009 | LightRT `mtlx_eval.c` | `combine2` only built a vector2; the color3+float and vector variants were wrong | `MTLX_EVAL` vectors | LightRT `ddefd1b` |
+| IMPL-010 | LightRT `mtlx_eval.c` | `remap` and `contrast` used only the first channel of color/vector-typed parameters | `MTLX_EVAL` vectors | LightRT `ddefd1b` |
+| IMPL-011 | LightRT `mtlx_doc.c` | inputs an instance omits took hard-coded defaults that differed from the nodedef (e.g. `ifgreater.value1`, `invert.amount`, matrix identity, `premult` alpha) | `MTLX_EVAL` vectors | LightRT `ddefd1b` (nodedef table) |
+| IMPL-012 | LightRT `mtlx_doc.c` | a nodegraph `fileprefix` was appended to the document one instead of replacing it; node- and input-level `fileprefix` were ignored | reading the loader against `resolvedFilename`; no automated test covers LightRT's loader | LightRT `ddefd1b` |

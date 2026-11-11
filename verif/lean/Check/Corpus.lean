@@ -1,4 +1,5 @@
 import MtlxSpec.Dump
+import MtlxSpec.Eval
 
 /-!
 `mtlxspec-check-corpus [--lib FILE]... [--stats] FILE`
@@ -71,6 +72,83 @@ def stats (lib : List NodeDef) (root : Elem) : String := Id.run do
       ++ s!"{String.ofList (n.attrD "type")}\n"
   return out
 
+/-! ## Nodegraph definitions against the node formulas
+
+Many standard nodes are defined in the data library by a nodegraph over other nodes. For each
+such definition whose node category `stdNode` models directly, both are evaluated on the same
+inputs: the nodegraph through the graph semantics, and the formula. -/
+
+def sampleFor (ty : Str) (k variant : Nat) : Option Str :=
+  let fs : List String := ["0.75", "0.375", "0.625", "0.125", "0.875", "0.25", "0.5", "1.5", "2.25", "1.25"]
+  let big : List String := ["12", "3.5", "10", "0.25", "-2", "7.75", "9", "-0.5", "11.5", "1"]
+  let f (i : Nat) : String := (if variant == 0 then fs else big).getD ((k * 3 + i) % 10) "0.5"
+  let vec (n : Nat) : String := ",".intercalate ((List.range n).map f)
+  let r : Option String :=
+    if ty == ("float" : Str) then some (f 0)
+    else if ty == ("integer" : Str) then some (toString ((k % 3) + 1 + variant * 9))
+    else if ty == ("boolean" : Str) then some (if (k + variant) % 2 == 0 then "true" else "false")
+    else if ty == ("color3" : Str) || ty == ("vector3" : Str) then some (vec 3)
+    else if ty == ("color4" : Str) || ty == ("vector4" : Str) then some (vec 4)
+    else if ty == ("vector2" : Str) then some (vec 2)
+    else if ty == ("matrix33" : Str) then some "2,0,1, 1,3,2, 1,1,1"
+    else if ty == ("matrix44" : Str) then some "2,0,1,0, 1,3,2,0, 1,1,1,0, 4,5,6,1"
+    else none
+  r.map String.toList
+
+/-- `constant` is the identity on `value`; everything else is `stdSem`. -/
+def semC (lib : List NodeDef) : Sem Val := fun op args out =>
+  match lib.find? (·.name == op) with
+  | some nd => if nd.node == ("constant" : Str) then args.lookup ("value" : Str) else stdSem lib op args out
+  | none => none
+
+inductive NgResult
+  | agree | differ (detail : String) | formulaUndefined | graphUndefined
+
+def checkNodeGraph (lib : List NodeDef) (root g : Elem) (variant : Nat) : Option NgResult := do
+  let ndName ← g.attr? "nodedef"
+  let nd ← lib.find? (·.name == ndName)
+  let ins := activeInputs lib lib.length nd
+  let args ← allSome (fun (kp : Nat × Port) =>
+    (sampleFor kp.2.ty kp.1 variant).bind fun text =>
+      (parseValue (Ty.ofString (String.ofList kp.2.ty)) text).map fun v => (kp.2.name, v))
+    ((List.range ins.length).zip ins)
+  let outElem ← (g.childrenOf "output").head?
+  let outName := outElem.name
+  let direct := stdNode nd.node (nd.outType lib) args outName
+  let graph := buildGraph lib g.children [g, root]
+  let viaGraph := evalNode (semC lib) graph (fun i => args.lookup i) (graph.length + 2)
+    (outElem.attrD "nodename") ((outElem.attr? "output").getD "out")
+  match direct, viaGraph with
+  | none, _ => pure .formulaUndefined
+  | some _, none => pure .graphUndefined
+  | some a, some b =>
+    if a == b then pure .agree
+    else pure (.differ s!"formula {repr a} graph {repr b}")
+
+def checkNodeGraphs (defsPath ngPath : String) : IO UInt32 := do
+  let defs ← loadExpanded defsPath
+  let ng ← loadExpanded ngPath
+  let lib := nodeDefsOf defs
+  let mut agree := 0
+  let mut differ := 0
+  let mut noFormula := 0
+  let mut noGraph := 0
+  let mut skipped := 0
+  for g in ng.childrenOf "nodegraph" do
+    for variant in [0, 1] do
+      match checkNodeGraph lib ng g variant with
+      | none => skipped := skipped + 1
+      | some .agree => agree := agree + 1
+      | some .formulaUndefined => noFormula := noFormula + 1
+      | some .graphUndefined =>
+        noGraph := noGraph + 1
+        IO.println s!"  graph-undefined {String.ofList g.name} (sample {variant})"
+      | some (.differ d) =>
+        differ := differ + 1
+        IO.println s!"  differ {String.ofList g.name} (sample {variant}): {d}"
+  IO.println s!"nodegraph check: {agree} agree, {differ} differ, {noGraph} graph undefined, {noFormula} not modelled, {skipped} skipped"
+  return 0
+
 def main (args : List String) : IO UInt32 := do
   let mut libs : List String := []
   let mut file : Option String := none
@@ -80,6 +158,7 @@ def main (args : List String) : IO UInt32 := do
     match rest with
     | "--lib" :: f :: tl => libs := libs ++ [f]; rest := tl
     | "--stats" :: tl => wantStats := true; rest := tl
+    | "--check-nodegraphs" :: d :: n :: _ => return ← checkNodeGraphs d n
     | f :: tl => file := some f; rest := tl
     | [] => pure ()
   let some path := file

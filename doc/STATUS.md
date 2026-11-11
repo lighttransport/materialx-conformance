@@ -6,7 +6,7 @@ Snapshot: 2026-11-12.
 | --- | --- | --- |
 | 1 | Document format, values, XInclude, node definitions, graph structure | complete |
 | 2a | Standard operator nodes that stay within the rationals | complete |
-| 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d and trianglewave are replayed; selected analytic pbrlib formulas and layer/mix algebra are modeled; broader pbrlib coverage and OpenPBR remain |
+| 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d, trianglewave, ramps/splits and circle are replayed; selected analytic pbrlib formulas and layer/mix algebra are modeled; broader pbrlib coverage and OpenPBR remain |
 | 3 | Validation rendering without textures | not started |
 | 4 | Textures and procedural noise | exact-rational address-mode maps modeled; filter tokens recorded and cubic kernel underspecification registered; LightRT closest/constant behavior fixed; Worley, unified noise and cubic filtering remain |
 
@@ -29,7 +29,7 @@ Nothing below makes a claim about a phase that has not started.
 | `native_vector_copy` | LightUSD compiles the canonical vector bytes | pass |
 | `native_lean_vectors` | LightUSD replays the document vectors | pass, 183 checks |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
-| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,136 exact + 77 approximate vectors |
+| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,136 exact + 84 approximate vectors |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
 | `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 176 agree, 16 allowlisted |
 | `dump_diff_libraries` | Three-way dump comparison, vendored libraries | pass, 11 files |
@@ -77,7 +77,7 @@ Two independent checks:
 
 | Check | Against | Result |
 | --- | --- | --- |
-| 1,136 exact vectors plus 77 approximate real-valued vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | **1,136 exact vectors agree** after fixes; 77 real-valued vectors use tolerance 1e-4 |
+| 1,136 exact vectors plus 84 approximate real-valued vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | **1,136 exact vectors agree** after fixes; 84 real-valued vectors use tolerance 1e-4 |
 | 188 nodegraph evaluations (94 reference nodegraph definitions × 2 input sets) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 176 agree; 16 differ, all `switch` (LEAN-203) |
 
 A further 18 nodegraph evaluations have no value because the graph uses a node the model does
@@ -88,7 +88,7 @@ code and does not interpret graphs, and no GLSL/OSL execution environment is set
 with the reference therefore rests on its nodegraph data and, for primitive nodes, on reading
 its GLSL sources.
 
-The 109 LightRT disagreements came from 12 defects (IMPL-001 to IMPL-012 in the registry), all
+The original 109 LightRT disagreements came from 12 defects (IMPL-001 to IMPL-012 in the registry), all
 fixed on LightRT branch `mtlx-conformance` and re-vendored into LightUSD. The most consequential:
 `dot` evaluated as `dotproduct`; `plus`/`minus` ignoring `fg`/`bg`/`mix`; matrix
 `multiply` done component-wise; and omitted inputs taking hard-coded defaults that differed from

@@ -150,4 +150,54 @@ noncomputable def place2dR (tc pivot scale offset : ℝ × ℝ) (degrees : ℝ) 
   ( (x * cos a - y * sin a) / (if scale.1 = 0 then 1 else scale.1) + pivot.1 + offset.1,
     (x * sin a + y * cos a) / (if scale.2 = 0 then 1 else scale.2) + pivot.2 + offset.2 )
 
+/-- SPEC: MaterialX.StandardNodes.md L265-273
+CLAIM: "A left-to-right linear value ramp." -/
+def rampLRR (left right : List ℝ) (u : ℝ) : List ℝ :=
+  List.zipWith (fun l r => l + u * (r - l)) left right
+
+/-- SPEC: MaterialX.StandardNodes.md L275-299
+CLAIM: "A top-to-bottom linear value ramp." -/
+def rampTBR (top bottom : List ℝ) (v : ℝ) : List ℝ :=
+  List.zipWith (fun t b => b + v * (t - b)) top bottom
+
+/-- SPEC: MaterialX.StandardNodes.md L285-299
+CLAIM: "A 4-corner bilinear value ramp." -/
+def ramp4R (topLeft topRight bottomLeft bottomRight : List ℝ)
+    (u v : ℝ) : List ℝ :=
+  let top := List.zipWith (fun tl tr => tl + u * (tr - tl)) topLeft topRight
+  let bottom := List.zipWith (fun bl br => bl + u * (br - bl)) bottomLeft bottomRight
+  List.zipWith (fun t b => b + v * (t - b)) top bottom
+
+/-- SPEC: MaterialX.StandardNodes.md L301-313
+CLAIM: "left of it is `valuel`, right is `valuer`." The equality belongs to the right side. -/
+noncomputable def splitLRR (left right : List ℝ) (u center : ℝ) : List ℝ :=
+  if u < center then left else right
+
+/-- SPEC: MaterialX.StandardNodes.md L314-326
+CLAIM: "below it is `valueb`, above is `valuet`." The nodegraph chooses top at equality. -/
+noncomputable def splitTBR (top bottom : List ℝ) (v center : ℝ) : List ℝ :=
+  if v < center then bottom else top
+
+/-- SPEC: MaterialX.StandardNodes.md L605-612
+CLAIM: "Returns 1 if texcoord is inside a circle defined by center and radius; otherwise returns 0." -/
+noncomputable def circleR (texcoord center : ℝ × ℝ) (radius : ℝ) : ℝ :=
+  if (texcoord.1 - center.1) ^ 2 + (texcoord.2 - center.2) ^ 2 ≤ radius ^ 2
+  then 1 else 0
+
+theorem rampLRR_left (left right : List ℝ) : rampLRR left right 0 =
+    List.zipWith (fun l _ => l) left right := by
+  simp [rampLRR]
+
+theorem rampLRR_right (left right : List ℝ) : rampLRR left right 1 =
+    List.zipWith (fun _ r => r) left right := by
+  simp [rampLRR]
+
+theorem splitLRR_at_center (left right : List ℝ) (center : ℝ) :
+    splitLRR left right center center = right := by
+  simp [splitLRR]
+
+theorem circleR_center (center : ℝ × ℝ) (radius : ℝ) :
+    circleR center center radius = 1 := by
+  simp [circleR, sq_nonneg radius]
+
 end MtlxSpec

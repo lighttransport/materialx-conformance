@@ -23,7 +23,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 | `MtlxSpec/NodeDef.lean` | Specification L589-625, L950-1020 | Node definitions, inheritance, versions, namespaces, signature resolution |
 | `MtlxSpec/Graph.lean` | Specification L110, L611-658, L1157-1224 | Node graph evaluation semantics and its meta-theory |
 | `MtlxSpec/Dump.lean` | — | The canonical resolved-document dump compared across implementations |
-| `MtlxSpec/Ops.lean`, `MtlxSpec/OpsReal.lean` | StandardNodes L868-2318 | Rational-closed and real-valued standard operators, including powers, roots, logs, trigonometry, vector operations and HSV |
+| `MtlxSpec/Ops.lean`, `MtlxSpec/OpsReal.lean` | StandardNodes L868-2318 | Rational-closed and real-valued standard operators, including powers, roots, logs, trigonometry, vector operations, HSV, ramps, splits and circle |
 | `MtlxSpec/Noise.lean` | StandardNodes L364-451 | Jenkins lookup3 hash over `UInt32`; Perlin, fractal and cell noise over the rationals |
 | `MtlxSpec/Bsdf.lean` | PBRSpec L319-330, L478-497, L572-590, L781-790, L1111-1165 | GGX distribution, dielectric Fresnel, qualitative Oren–Nayar, Conty–Kulla sheen, and pointwise BSDF mix/layer algebra |
 | `MtlxSpec/Texture.lean` | StandardNodes L195-207 | Exact-rational constant, clamp, periodic and mirror coordinate maps; filter-token enumeration |
@@ -66,7 +66,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   the corpus, but the preservation theorem is not yet proven.
 - Approximate real-valued standard nodes are checked against LightRT with tolerance 1e-4. Coverage
   includes powers, roots, logs, trig, vector math, HSV, range, reflect/refract, place2d and
-  trianglewave. Ramps/splits/shapes with texcoord, Worley and unified noise, texture nodes,
+  trianglewave, linear/bilinear ramps, split mattes and circle. Other shapes with texcoord, Worley and unified noise, texture nodes,
   energy-preserving Oren–Nayar, other pbrlib lobes and OpenPBR are not modelled yet. `Bsdf.lean`
   formalizes selected analytic equations and layer/mix algebra, but does not model hemispherical
   integration, energy compensation, or renderer sampling algorithms.

@@ -76,3 +76,4 @@ by the vectors or the differential and fixed. These carry no `SPEC-ISSUE` tag.
 | IMPL-016 | LightRT `mtlx_eval.c` | `atan2` read `in1`/`in2` instead of MaterialX `iny`/`inx` | `MTLX_EVAL` vectors | LightRT `a48dbf6` |
 | IMPL-017 | LightRT `mtlx_eval.c` | normalize, magnitude and distance ignored vector4's fourth channel | `MTLX_EVAL` vectors | LightRT `a48dbf6` |
 | IMPL-018 | LightRT `mtlx_eval.c` | `hsvadjust` clamped saturation and value contrary to node semantics | `MTLX_EVAL` vectors | LightRT `a48dbf6` |
+| IMPL-019 | LightRT `mtlx_eval.c` | `ramptb`, `ramp4` and `splittb` inverted the documented V axis | `MTLX_EVAL_APPROX` vectors | LightRT `a640b3b` |

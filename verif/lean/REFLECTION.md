@@ -17,7 +17,7 @@ resolved-document dump (`tests/run-dump-diff.py`).
 | `NodeDef.ofElem`, `activeInputs`, `activeOutputs`, `outTypeOf` | `MtlxLibrary::AddNodeDef`, `ActiveInputs`, `ActiveOutputs`, `OutType` | `MTLX_DUMP` vectors; dump |
 | `versionCompatible`, `parseNodeVersion` | `VersionCompatible`, `ParseNodeVersion` | `MTLX_RESOLVE` vectors |
 | `resolveStrict`, `resolveRef`, `resolveRough`, `lookupKeys`, `findNamed` | `MtlxLibrary::ResolveStrict`, `ResolveReference`, `ResolveRough`, `Candidates`, `FindNamed` | `MTLX_RESOLVE` vectors (17 rows); dump |
-| — (typed nodegraph validation) | LightUSD `ResolveMtlxGraph`, `ResolveMtlxGraphs`, `MtlxDocument::ResolveNodeGraphs` | `MTLX_GRAPH_RESOLVE`: nodedef category/output/input signature checks, interface and sibling-graph binding, dependency order, and node/cross-nodegraph cycle rejection (9 cases) |
+| — (typed nodegraph validation) | LightUSD `ResolveMtlxGraph`, `ResolveMtlxGraphs`, `MtlxDocument::ResolveNodeGraphs` | `MTLX_GRAPH_RESOLVE`: nodedef category/output/input signature checks, scoped namespace lookup, interface and sibling-graph binding, dependency order, and node/cross-nodegraph cycle rejection (10 cases) |
 | `evalNode_sem_congruent`, `Denotes_sem_congruent` (`MtlxSpec/Graph.lean`) | — (Lean graph semantics) | A pointwise-equivalent node implementation preserves every evaluated output and its denotation; this is a congruence lemma for future graph inlining proofs |
 | `dumpDoc` | `DumpMtlxDocument` | `MTLX_DUMP` vectors (3 documents); dump over 252 corpus files |
 | `evalNode`, `Denotes.unique`, `denotes_total` | LightRT `eval_node` / `eval_input` (memoised demand evaluation) | proofs; `mtlxspec-test`; every multi-node `MTLX_EVAL` vector |

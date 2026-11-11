@@ -62,9 +62,10 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   tested at run time, not proven.
 - Inlining a graph-defined node into its caller (flattening) is implemented and tested through
   the corpus, but the preservation theorem is not yet proven.
-- Approximate real-valued standard nodes are checked against LightRT with tolerance 1e-4. The
-  remaining range, reflect/refract, place2d, trianglewave, ramps/splits/shapes with texcoord,
-  Worley and unified noise, texture nodes, pbrlib BSDFs and OpenPBR are not modelled yet.
+- Approximate real-valued standard nodes are checked against LightRT with tolerance 1e-4. Coverage
+  includes powers, roots, logs, trig, vector math, HSV, range, reflect/refract, place2d and
+  trianglewave. Ramps/splits/shapes with texcoord, Worley and unified noise, texture nodes,
+  pbrlib BSDFs and OpenPBR are not modelled yet.
 - No bound on the range of Perlin noise is proven (the reference's normalization constants are
   described as experimentally calculated).
 - Binary32 rounding of literals is outside the model; vectors carry exact rationals and the

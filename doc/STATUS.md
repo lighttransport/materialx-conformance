@@ -6,7 +6,7 @@ Snapshot: 2026-11-11.
 | --- | --- | --- |
 | 1 | Document format, values, XInclude, node definitions, graph structure | complete |
 | 2a | Standard operator nodes that stay within the rationals | complete |
-| 2b | Real-valued standard nodes (power, roots, logs, trig, vectors, HSV) | partial; pbrlib BSDFs and OpenPBR not started |
+| 2b | Real-valued standard nodes | partial; scalar/vector nodes through range, reflect/refract, place2d and trianglewave are modeled and replayed; ramps, pbrlib BSDFs and OpenPBR remain |
 | 3 | Validation rendering without textures | not started |
 | 4 | Textures and procedural noise | noise functions done (Perlin, fractal, cell); textures, Worley and unified noise not started |
 

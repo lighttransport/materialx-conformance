@@ -22,7 +22,7 @@ resolved-document dump (`tests/run-dump-diff.py`).
 
 ## Node evaluation: Lean ↔ LightRT
 
-`MTLX_EVAL` vectors (`tests/generated/lean/mtlx-eval.inc`, 1,136 exact rows, and `mtlx-eval-approx.inc`, 90 approximate rows (tolerance 1e-4)) are replayed by LightRT's
+`MTLX_EVAL` vectors (`tests/generated/lean/mtlx-eval.inc`, 1,136 exact rows, and `mtlx-eval-approx.inc`, 94 approximate rows (tolerance 1e-4)) are replayed by LightRT's
 `examples/mtlxrender/tests/lean_vectors.c` (`make test-lean`): each row is a nodegraph body that
 goes through LightRT's XML reader, document builder and evaluator. Two rows are generated for
 every standard-library definition of a modelled category (no inputs set; every input set), plus
@@ -43,10 +43,10 @@ every standard-library definition of a modelled category (no inputs set; every i
 | `perlin2With`, `perlin3With`, `gradient2`, `gradient3`, `fade`, `bilerp`, `trilerp` | `vnoise2`, `vnoise_channel`, `gradient2`, `mx_gradient`, `mx_fade`, `mx_trilerp` | `noise2d`/`noise3d` rows, float and three-channel, at 6 + 5 dyadic points |
 | `fractal`, `perlinAt` | `OP_FRACTAL2D`, `OP_FRACTAL3D` | `fractal2d`/`fractal3d` rows |
 | `cell2`, `cell3`, `bitsTo01` | `OP_CELLNOISE2D`, `OP_CELLNOISE3D` | `cellnoise2d`/`cellnoise3d` float rows |
-| `worley2Squared`/`worley3Squared`, `cell2Vec3`/`cell3Vec3` | `mx_worley_noise_float` / `_vec2` / `_vec3` in reference `mx_noise.glsl` | 6 approximate 2D/3D Distance-style Worley vectors (1e-4 tolerance) |
-| `OpsReal` (`power`, `sqrt`, `exp`, `ln`, trig, `atan2`, vector normalize/magnitude/distance, `rotate2d`, `range`, `reflect`, `refract`, `place2d`, `trianglewave`, HSV, ramps/splits, circle) | LightRT `mtlx_eval.c` | 84 approximate `MTLX_EVAL_APPROX` vectors (1e-4 tolerance) |
+| `worley2Squared`/`worley3Squared`, `worley2Solid`/`worley3Solid`, `cell2Vec3`/`cell3Vec3` | `mx_worley_noise_float` / `_vec2` / `_vec3` in reference `mx_noise.glsl` | 10 approximate 2D/3D Distance and Solid-style Worley vectors (1e-4 tolerance) |
+| `OpsReal` (`power`, `sqrt`, `exp`, `ln`, trig, `atan2`, vector normalize/magnitude/distance, `rotate2d`, `range`, `reflect`, `refract`, `place2d`, `trianglewave`, HSV, ramps/splits, circle) | LightRT `mtlx_eval.c` | 94 approximate `MTLX_EVAL_APPROX` vectors (1e-4 tolerance) |
 | `stdNode` against `stdlib_ng.mtlx` | — (reference data, evaluated in Lean) | `nodegraph_formulas`: 176 agree, 16 `switch` differences allowlisted (LEAN-203) |
-| `uniformEdf`, Beer–Lambert, extinction, single-scattering albedo, volume source, Henyey–Greenstein, light emission, `ggxD`, `ggxG2` (height-correlated Smith), Schlick/generalized Schlick, dielectric Fresnel, Oren–Nayar and sheen, `mixBsdf`, `layerBsdf` (`MtlxSpec/Bsdf.lean`) | No native parity mapping yet; LightRT `bsdf.c` uses a simplified OpenPBR-style model | Lean proofs for EDF/VDF identities, albedo bounds and volume-source positivity, GGX distribution nonnegativity and G2 symmetry/nonnegativity, Schlick endpoints/dip, mix endpoints/complement symmetry, layer associativity and total internal reflection; native PBS vector replay remains open |
+| `uniformEdf`, Beer–Lambert, extinction, single-scattering albedo, volume source, Henyey–Greenstein, light emission, `ggxD`, `ggxG2` (height-correlated Smith), Schlick/generalized Schlick, dielectric and conductor Fresnel, qualitative/EON Oren–Nayar, sheen, `mixBsdf`, `layerBsdf` (`MtlxSpec/Bsdf.lean`) | No native parity mapping yet; LightRT `bsdf.c` uses a simplified OpenPBR-style model | Lean proofs for EDF/VDF identities, albedo bounds and volume-source positivity, GGX distribution nonnegativity and G2 symmetry/nonnegativity, Schlick endpoints/dip, mix endpoints/complement symmetry/response positivity, layer associativity/positivity and total internal reflection, EON zero-roughness endpoints; native PBS vector replay remains open |
 
-LightUSD's constant folder (`src/tydra/render-converter-mtlx-eval.cc`) implements a subset of
-these nodes independently and is **not** yet replayed against the vectors.
+LightUSD's constant folder (`src/tydra/render-converter-mtlx-eval.cc`) independently replays all
+94 approximate evaluation vectors, including 2D/3D Worley Distance and Solid styles.

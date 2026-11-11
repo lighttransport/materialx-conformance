@@ -8,7 +8,7 @@ Snapshot: 2026-11-12.
 | 2a | Standard operator nodes that stay within the rationals | complete |
 | 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d, trianglewave, ramps/splits and circle are replayed; selected pbrlib formulas and invariants (GGX distribution, Smith G2, Schlick endpoints/dip, dielectric and conductor Fresnel, qualitative and EON Oren–Nayar, layer/mix identities and positivity preservation) plus uniform EDF, Beer–Lambert absorption, extinction, single-scattering-albedo bounds, volume emission source and nonsingular Henyey–Greenstein VDF are modeled and proved; additional pbrlib vectors/proofs and OpenPBR remain |
 | 3 | Validation rendering without textures | not started |
-| 4 | Textures and procedural noise | exact-rational address-mode maps (with bounds and clamp idempotence proofs) and 2D/3D Worley Distance and Solid styles modeled; filter tokens recorded and cubic kernel underspecification registered; LightRT closest/constant and Worley hash behavior fixed; Solid has only runtime sanity checks, while unified noise and cubic filtering remain |
+| 4 | Textures and procedural noise | exact-rational address-mode maps (with bounds and clamp idempotence proofs) and 2D/3D Worley Distance and Solid styles modeled; filter tokens recorded and cubic kernel underspecification registered; LightRT closest/constant and Worley hash behavior fixed; four approximate Solid vectors replay in LightRT and LightUSD; unified noise and cubic filtering remain |
 
 Nothing below makes a claim about a phase that has not started.
 
@@ -29,7 +29,7 @@ Nothing below makes a claim about a phase that has not started.
 | `native_vector_copy` | LightUSD compiles the canonical vector bytes | pass |
 | `native_lean_vectors` | LightUSD replays the document vectors | pass, 183 checks |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
-| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,136 exact + 90 approximate vectors |
+| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,136 exact + 94 approximate vectors |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
 | `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 176 agree, 16 allowlisted |
 | `dump_diff_libraries` | Three-way dump comparison, vendored libraries | pass, 11 files |
@@ -77,7 +77,7 @@ Two independent checks:
 
 | Check | Against | Result |
 | --- | --- | --- |
-| 1,136 exact vectors plus 90 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | **1,136 exact vectors agree** after fixes; 90 approximate vectors use tolerance 1e-4 |
+| 1,136 exact vectors plus 94 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | **1,136 exact vectors agree** after fixes; 94 approximate vectors use tolerance 1e-4 |
 | 188 nodegraph evaluations (94 reference nodegraph definitions × 2 input sets) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 176 agree; 16 differ, all `switch` (LEAN-203) |
 
 A further 18 nodegraph evaluations have no value because the graph uses a node the model does
@@ -109,7 +109,7 @@ specification permits (LEAN-303).
 LightRT's independent C port agrees on all of them after one fix (IMPL-013, multi-channel
 `fractal3d`); 4 of the 99 disagreed before. The two transcriptions were written separately, so
 agreement on the hash-driven values is evidence that both follow the reference source; it is not
-a comparison against the reference running. Worley Distance and Solid styles are modeled for 2D and 3D. Distance has six approximate vectors replayed in LightRT and the LightUSD constant folder; Solid currently has only Lean runtime sanity checks, with no implementation parity vectors. Unified noise is not modeled.
+a comparison against the reference running. Worley Distance and Solid styles are modeled for 2D and 3D; six Distance and four Solid vectors now replay in LightRT and the LightUSD constant folder. Unified noise is not modeled.
 
 ## 4. What the Lean model covers
 
@@ -136,8 +136,8 @@ nodegraph definitions do not clamp (LEAN-203).
   `tests/core/lmtlxinfo.cc`; vendored `src/external/lightrt/mtlxrender` re-synced. The existing
   `MtlxDocument` loader and its consumers do not yet use the new resolver. After the re-sync,
   82 MaterialX and lusdrender ctests pass (6 skipped for missing devices or assets, as before).
-  The Tydra constant folder now replays all 90 approximate vectors, including 2D/3D Worley
-  Distance vectors. A direct `./build_ninja/src/test_tydra` run exited 0 and printed the full pass
+  The Tydra constant folder now replays all 94 approximate vectors, including 2D/3D Worley
+  Distance and Solid vectors. A direct `./build_ninja/src/test_tydra` run exited 0 and printed the full pass
   summary, including the expected optional OpenUSD VDB fixture skip. The `xctest.sh` wrapper still
   returns status 1 after its pass summary; the direct non-GUI executable is the verified result.
 - **LightRT**, branch `mtlx-conformance` (off `formal-lean`, separate worktree): loader and

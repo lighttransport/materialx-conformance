@@ -54,6 +54,10 @@ def insertSortedFloat (x : Float) : List Float → List Float
   | [] => [x]
   | y :: ys => if x < y then x :: y :: ys else y :: insertSortedFloat x ys
 
+def insertSortedFloatWith {α : Type} (x : Float × α) : List (Float × α) → List (Float × α)
+  | [] => [x]
+  | y :: ys => if x.1 < y.1 then x :: y :: ys else y :: insertSortedFloatWith x ys
+
 /-- The reference 2D Worley Distance-style kernel for unit-cell sample coordinates. -/
 def worley2UnitF (px py jitter : Float) : List Float := Id.run do
   let mut distances : List Float := []
@@ -91,6 +95,39 @@ def worley3UnitF (px py pz jitter : Float) : List Float := Id.run do
         let dz := qz - pz
         distances := insertSortedFloat (dx * dx + dy * dy + dz * dz) distances
   return (distances.take 3).map Float.sqrt
+
+/-- At unit jitter, Solid style returns cell noise from the cell containing the nearest feature. -/
+def worley2SolidUnitF (px py : Float) : List Float := Id.run do
+  let mut candidates : List (Float × (Int × Int)) := []
+  for ox in ([-1, 0, 1] : List Int) do
+    for oy in ([-1, 0, 1] : List Int) do
+      let hx := hash01F (MtlxSpec.hashInt3 ox oy 0)
+      let hy := hash01F (MtlxSpec.hashInt3 ox oy 1)
+      let qx := Float.ofInt ox + hx
+      let qy := Float.ofInt oy + hy
+      let dx := qx - px
+      let dy := qy - py
+      candidates := insertSortedFloatWith (dx * dx + dy * dy, (ox, oy)) candidates
+  let (x, y) := (candidates.headD (0, (0, 0))).2
+  return [hash01F (MtlxSpec.hashInt2 x y)] ++
+    [0, 1, 2].map fun channel => hash01F (MtlxSpec.hashInt3 x y channel)
+
+def worley3SolidUnitF (px py pz : Float) : List Float := Id.run do
+  let mut candidates : List (Float × (Int × Int × Int)) := []
+  for ox in ([-1, 0, 1] : List Int) do
+    for oy in ([-1, 0, 1] : List Int) do
+      for oz in ([-1, 0, 1] : List Int) do
+        let random := cell3Vec3F ox oy oz
+        let qx := Float.ofInt ox + random[0]!
+        let qy := Float.ofInt oy + random[1]!
+        let qz := Float.ofInt oz + random[2]!
+        let dx := qx - px
+        let dy := qy - py
+        let dz := qz - pz
+        candidates := insertSortedFloatWith
+          (dx * dx + dy * dy + dz * dz, (ox, oy, oz)) candidates
+  let (x, y, z) := (candidates.headD (0, (0, 0, 0))).2
+  return [hash01F (MtlxSpec.hashInt3 x y z)] ++ cell3Vec3F x y z
 
 def cases : List ACase :=
   [bin "power" Float.pow [2] [0.5], bin "power" Float.pow [0.25] [2], bin "power" Float.pow [3] [-1],
@@ -153,7 +190,11 @@ def cases : List ACase :=
     { body := node "worleynoise2d" "vector3" [("texcoord", "vector2", [0.75, 0.25])], expect := worley2UnitF 0.75 0.25 1 },
     { body := node "worleynoise3d" "float" [("position", "vector3", [0.25, 0.75, 0.5])], expect := [(worley3UnitF 0.25 0.75 0.5 1)[0]!] },
     { body := node "worleynoise3d" "vector2" [("position", "vector3", [0.25, 0.75, 0.5])], expect := (worley3UnitF 0.25 0.75 0.5 1).take 2 },
-    { body := node "worleynoise3d" "vector3" [("position", "vector3", [0.75, 0.25, 0.25])], expect := worley3UnitF 0.75 0.25 0.25 1 } ]
+    { body := node "worleynoise3d" "vector3" [("position", "vector3", [0.75, 0.25, 0.25])], expect := worley3UnitF 0.75 0.25 0.25 1 },
+    { body := node "worleynoise2d" "float" [("texcoord", "vector2", [0.25, 0.75]), ("style", "float", [1])], expect := [(worley2SolidUnitF 0.25 0.75)[0]!] },
+    { body := node "worleynoise2d" "vector3" [("texcoord", "vector2", [0.25, 0.75]), ("style", "float", [1])], expect := (worley2SolidUnitF 0.25 0.75).drop 1 },
+    { body := node "worleynoise3d" "float" [("position", "vector3", [0.25, 0.75, 0.5]), ("style", "float", [1])], expect := [(worley3SolidUnitF 0.25 0.75 0.5)[0]!] },
+    { body := node "worleynoise3d" "vector3" [("position", "vector3", [0.25, 0.75, 0.5]), ("style", "float", [1])], expect := (worley3SolidUnitF 0.25 0.75 0.5).drop 1 } ]
 
 def rows : String := Id.run do
   let mut out := ""

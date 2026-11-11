@@ -12,6 +12,8 @@ copies = []
 if args.lightusd:
     for name in ('mtlx-name.inc', 'mtlx-value.inc', 'mtlx-doc.inc'):
         copies.append((name, args.lightusd / 'tests/core/generated/lean-mtlx' / name))
+    copies.append(('mtlx-eval-approx.inc',
+                   args.lightusd / 'tests/core/generated/lean-mtlx' / 'mtlx-eval-approx.inc'))
     copies.append(('mtlx-stdlib-defs.inc',
                    args.lightusd / 'src/external/lightrt/mtlxrender/mtlx_stdlib_defs.inc'))
 if args.lightrt:

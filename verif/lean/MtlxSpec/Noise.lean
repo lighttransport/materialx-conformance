@@ -323,8 +323,9 @@ def unifiedNoiseAtUnitJitter (is3d : Bool) (coord freq offset : List ℚ)
 
 /-! ## Node dispatch -/
 
-/-- The noise nodes with a float or three-channel output. Other channel counts and the Worley
-and unified noises are not defined here. -/
+/-- Noise-node semantics for the modeled scalar/three-channel categories and the selected
+unified-noise exact fragment. Worley Distance in unified noise and non-default jitter are not
+rationally modeled here. -/
 def noiseNode (cat outTy : Str) (args : List (Str × Val)) : Option Val :=
   let a (n : String) : Option Chans := (args.lookup n.toList).bind Val.chans
   let pos : Option Chans := (a "texcoord").or (a "position")

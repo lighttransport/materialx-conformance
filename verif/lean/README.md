@@ -89,7 +89,8 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 - Approximate real-valued standard nodes are checked against LightRT with tolerance 1e-4. Coverage
   includes powers, roots, logs, trig, vector math, HSV, range, reflect/refract, place2d and
   trianglewave, linear/bilinear ramps, split mattes and circle. Other shapes with texcoord, unified
-  non-default unified-noise jitter, unified Worley Distance, texture nodes, energy-preserving Oren–Nayar and other pbrlib lobes remain unmodelled.
+  non-default unified-noise jitter, unified Worley Distance, texture nodes, energy-preserving
+  Oren–Nayar and other pbrlib lobes remain unmodelled.
   OpenPBR currently has a nested mix-expression evaluator whose key coefficients are proved equal to closed forms, structural checks against its nodegraph, and ten example vectors; it is not a complete BSDF response model. `Bsdf.lean`
   formalizes selected analytic BSDF, EDF and VDF equations and pointwise invariants, but does not
   model hemispherical integration, energy compensation, or renderer sampling algorithms. The

@@ -248,6 +248,26 @@ noncomputable def orenNayarBRDF (rho sigma phiI phiO alpha beta : ℝ) : ℝ :=
   rho / π * (orenNayarA sigma + orenNayarB sigma *
     orenNayarGeometry phiI phiO alpha beta)
 
+/-- SPEC: MaterialX.PBRSpec.md L521-523. Burley diffuse's grazing Fresnel value. -/
+noncomputable def burleyDiffuseFd90 (roughness dotWiHalf : ℝ) : ℝ :=
+  1 / 2 + 2 * roughness * dotWiHalf ^ 2
+
+/-- SPEC: MaterialX.PBRSpec.md L525-527. Modified Schlick diffuse factor. -/
+noncomputable def burleyDiffuseFactor
+    (roughness dotWiHalf cosine : ℝ) : ℝ :=
+  1 + (burleyDiffuseFd90 roughness dotWiHalf - 1) * (1 - cosine) ^ 5
+
+/-- SPEC: MaterialX.PBRSpec.md L529-532. Burley diffuse BRDF for a fixed
+half-vector dot product and incident/exitant cosines. -/
+noncomputable def burleyDiffuseBrdf
+    (albedo roughness dotWiHalf cosI cosO : ℝ) : ℝ :=
+  albedo / π * burleyDiffuseFactor roughness dotWiHalf cosI *
+    burleyDiffuseFactor roughness dotWiHalf cosO
+
+theorem burleyDiffuseBrdf_at_normal (albedo roughness : ℝ) :
+    burleyDiffuseBrdf albedo roughness 1 1 1 = albedo / π := by
+  simp [burleyDiffuseBrdf, burleyDiffuseFactor, burleyDiffuseFd90]
+
 /-- Shared EON constants from the MaterialX PBRSpec appendix. -/
 noncomputable def eonC1 : ℝ := 1 / 2 - 2 / (3 * π)
 noncomputable def eonC2 : ℝ := 2 / 3 - 28 / (15 * π)

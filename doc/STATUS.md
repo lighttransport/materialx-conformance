@@ -6,7 +6,7 @@ Snapshot: 2026-11-12.
 | --- | --- | --- |
 | 1 | Document format, values, XInclude, node definitions, graph structure | complete |
 | 2a | Standard operator nodes that stay within the rationals | complete |
-| 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d, trianglewave, ramps/splits and circle are replayed; selected pbrlib formulas and invariants (GGX distribution, Smith G2, Schlick endpoints/dip, dielectric and conductor Fresnel, qualitative and EON Oren–Nayar, layer/mix identities and positivity preservation) plus uniform EDF, Beer–Lambert absorption, extinction, single-scattering-albedo bounds, volume emission source and nonsingular Henyey–Greenstein VDF are modeled and proved; additional pbrlib vectors/proofs and OpenPBR remain |
+| 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d, trianglewave, ramps/splits and circle are replayed; selected pbrlib formulas and invariants (GGX distribution, Smith G2, Schlick endpoints/dip, dielectric and conductor Fresnel, qualitative and EON Oren–Nayar, Burley diffuse normal-incidence limit, layer/mix identities and positivity preservation) plus uniform EDF, Beer–Lambert absorption, extinction, single-scattering-albedo bounds, volume emission source and nonsingular Henyey–Greenstein VDF are modeled and proved; additional pbrlib vectors/proofs and OpenPBR remain |
 | 3 | Validation rendering without textures | not started |
 | 4 | Textures and procedural noise | exact-rational address-mode maps (with bounds and clamp idempotence proofs) and 2D/3D Worley Distance and Solid styles modeled; filter tokens recorded and cubic kernel underspecification registered; LightRT closest/constant and Worley hash behavior fixed; four approximate Solid vectors replay in LightRT and LightUSD; unified noise and cubic filtering remain |
 
@@ -113,7 +113,7 @@ a comparison against the reference running. Worley Distance and Solid styles are
 
 ## 4. What the Lean model covers
 
-3213 lines in 13 modules, 121 declared theorems. See `verif/lean/README.md` for the list of
+3233 lines in 13 modules, 122 declared theorems. See `verif/lean/README.md` for the list of
 results and for what is not proven. The main open proof obligation is that inlining a
 graph-defined node preserves the denotation of the enclosing graph.
 

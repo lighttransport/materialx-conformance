@@ -136,10 +136,10 @@ nodegraph definitions do not clamp (LEAN-203).
   `tests/core/lmtlxinfo.cc`; vendored `src/external/lightrt/mtlxrender` re-synced. The existing
   `MtlxDocument` loader and its consumers do not yet use the new resolver. After the re-sync,
   82 MaterialX and lusdrender ctests pass (6 skipped for missing devices or assets, as before).
-  The Tydra constant folder now replays 84 of the 90 approximate vectors, including ramps,
-  splits and circle; six Worley vectors remain unsupported. Its targeted `test_tydra` run
-  printed a full pass summary and the expected optional OpenUSD VDB fixture skip, although the
-  `xctest.sh` invocation returned status 1 and needs follow-up.
+  The Tydra constant folder now replays all 90 approximate vectors, including 2D/3D Worley
+  Distance vectors. A direct `./build_ninja/src/test_tydra` run exited 0 and printed the full pass
+  summary, including the expected optional OpenUSD VDB fixture skip. The `xctest.sh` wrapper still
+  returns status 1 after its pass summary; the direct non-GUI executable is the verified result.
 - **LightRT**, branch `mtlx-conformance` (off `formal-lean`, separate worktree): loader and
   evaluator fixes, `tests/lean_vectors.c`, `mtlx_stdlib_defs.inc`. LightRT's full renderer and
   its golden-image check were **not** rebuilt here (its `deps/` are not vendored on this

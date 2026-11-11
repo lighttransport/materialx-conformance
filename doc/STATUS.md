@@ -27,7 +27,7 @@ Nothing below makes a claim about a phase that has not started.
 | `issue_tags` | Registry rows and `SPEC-ISSUE` tags are in bijection | pass, 22 tags |
 | `spec_provenance` | Vendored specification files match their hashes | pass |
 | `native_vector_copy` | LightUSD compiles the canonical vector bytes | pass |
-| `native_lean_vectors` | LightUSD replays the document vectors | pass, 197 checks |
+| `native_lean_vectors` | LightUSD replays the document vectors | pass, 198 checks |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
 | `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,136 exact + 94 approximate vectors |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
@@ -171,9 +171,10 @@ nodegraph definitions do not clamp (LEAN-203).
   values. LightUSD's explicit `ResolveMtlxGraph`/`ResolveMtlxGraphs` API now resolves nodedef
   category and port signatures, checks connected input and output types plus interface and
   sibling-nodegraph references, returns dependency order, and rejects node and cross-nodegraph
-  cycles; eight focused
-  cases pass in `test_mtlx_lean_vectors`. This validator is not yet wired into `MtlxDocument` or
-  Tydra consumers. Namespace qualification and graph flattening remain open. The consumer-side
+  cycles; nine focused cases pass in `test_mtlx_lean_vectors`, including the opt-in
+  `MtlxDocument::ResolveNodeGraphs` path with the generated standard nodedef table. Parsing and
+  Tydra do not invoke validation automatically. Namespace qualification and graph flattening
+  remain open. The consumer-side
   integration has not yet been compared across the complete MaterialX corpus.
 - Re-run LightRT's golden images and LightUSD's GPU parity tests on a machine with the
   dependencies and devices. The viewer graph audit fixed vector-width dot, unclamped mix,

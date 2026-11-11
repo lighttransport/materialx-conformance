@@ -90,9 +90,13 @@ def cases : List ACase :=
     { body := node "trianglewave" "float" [("in", "float", [1.25])], expect := [0.25] },
     { body := node "trianglewave" "float" [("in", "float", [-0.75])], expect := [0.25] },
     { body := node "range" "float" [("in", "float", [0.25]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [-1]), ("outhigh", "float", [1]), ("gamma", "float", [1])], expect := [-0.5] },
+    { body := node "range" "float" [("in", "float", [-1]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [0]), ("outhigh", "float", [1]), ("gamma", "float", [2])], expect := [0] },
+    { body := node "range" "float" [("in", "float", [1.5]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [1]), ("outhigh", "float", [-1]), ("gamma", "float", [2])], expect := [-1] },
     { body := node "reflect" "vector3" [("in", "vector3", [1, -1, 0]), ("normal", "vector3", [0, 1, 0])], expect := [1, 1, 0] },
     { body := node "refract" "vector3" [("in", "vector3", [0, 0, -1]), ("normal", "vector3", [0, 0, 1]), ("ior", "float", [1])], expect := [0, 0, -1] },
-    { body := node "place2d" "vector2" [("texcoord", "vector2", [0.25, 0.75]), ("pivot", "vector2", [0, 0]), ("scale", "vector2", [1, 1]), ("offset", "vector2", [0.5, -0.25]), ("rotate", "float", [0])], expect := [0.75, 0.5] } ]
+    { body := node "refract" "vector3" [("in", "vector3", [0.8660254038, 0, -0.5]), ("normal", "vector3", [0, 0, 1]), ("ior", "float", [1.5])], expect := [0, 0, 0] },
+    { body := node "place2d" "vector2" [("texcoord", "vector2", [0.25, 0.75]), ("pivot", "vector2", [0, 0]), ("scale", "vector2", [1, 1]), ("offset", "vector2", [0.5, -0.25]), ("rotate", "float", [0])], expect := [0.75, 0.5] },
+    { body := node "place2d" "vector2" [("texcoord", "vector2", [1, 0]), ("pivot", "vector2", [0, 0]), ("scale", "vector2", [1, 1]), ("offset", "vector2", [0, 0]), ("rotate", "float", [90])], expect := [0, 1] } ]
 
 def rows : String := Id.run do
   let mut out := ""

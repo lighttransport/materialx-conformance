@@ -1,6 +1,6 @@
 # Status
 
-Snapshot: 2026-11-11.
+Snapshot: 2026-11-12.
 
 | Phase | Scope | State |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ Nothing below makes a claim about a phase that has not started.
 | `native_vector_copy` | LightUSD compiles the canonical vector bytes | pass |
 | `native_lean_vectors` | LightUSD replays the document vectors | pass, 183 checks |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
-| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,136 exact + 73 approximate vectors |
+| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,136 exact + 77 approximate vectors |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
 | `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 176 agree, 16 allowlisted |
 | `dump_diff_libraries` | Three-way dump comparison, vendored libraries | pass, 11 files |
@@ -77,7 +77,7 @@ Two independent checks:
 
 | Check | Against | Result |
 | --- | --- | --- |
-| 1,136 exact vectors plus 73 approximate real-valued vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | **1,136 exact vectors agree** after fixes; 73 real-valued vectors use tolerance 1e-4 |
+| 1,136 exact vectors plus 77 approximate real-valued vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | **1,136 exact vectors agree** after fixes; 73 real-valued vectors use tolerance 1e-4 |
 | 188 nodegraph evaluations (94 reference nodegraph definitions × 2 input sets) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 176 agree; 16 differ, all `switch` (LEAN-203) |
 
 A further 18 nodegraph evaluations have no value because the graph uses a node the model does

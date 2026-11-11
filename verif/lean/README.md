@@ -61,7 +61,8 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 - **Texture addressing**: constant addressing is identity inside [0, 1] and rejects coordinates
   outside it; clamp, periodic and mirror maps return values in their specified ranges; clamp is
   idempotent.
-- **PBS equations**: GGX is nonnegative for positive roughness axes; the height-correlated Smith
+- **PBS equations**: GGX is nonnegative for positive roughness axes and even under either tangent
+  slope sign reversal; the height-correlated Smith
   G2 term is symmetric and nonnegative when its denominator is positive; Schlick takes its `r0`/`r90`
   endpoints (for positive exponent at normal incidence) and the generalized curve reaches its
   `color82` dip; BSDF mix has zero/one endpoints and is invariant under swapping layers and

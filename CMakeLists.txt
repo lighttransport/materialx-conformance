@@ -78,6 +78,7 @@ if(LIGHTUSD_ROOT)
 endif()
 if(EXISTS ${NATIVE_VECTORS})
   conf_test(native_lean_vectors ${NATIVE_VECTORS})
+  set_tests_properties(native_lean_vectors PROPERTIES WORKING_DIRECTORY ${LIGHTUSD_ROOT})
 endif()
 
 # ---- LightRT node evaluator ----

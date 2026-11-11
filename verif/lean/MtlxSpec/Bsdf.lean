@@ -126,6 +126,16 @@ theorem ggxD_nonneg (alphaX alphaY hx hy hz : ℝ)
   · norm_num
   · positivity
 
+/-- The isotropic microfacet distribution is even in its first tangent slope. -/
+theorem ggxD_evenHx (alphaX alphaY hx hy hz : ℝ) :
+    ggxD alphaX alphaY (-hx) hy hz = ggxD alphaX alphaY hx hy hz := by
+  simp [ggxD, neg_div]
+
+/-- The isotropic microfacet distribution is even in its second tangent slope. -/
+theorem ggxD_evenHy (alphaX alphaY hx hy hz : ℝ) :
+    ggxD alphaX alphaY hx (-hy) hz = ggxD alphaX alphaY hx hy hz := by
+  simp [ggxD, neg_div]
+
 /-- SPEC: PBRSpec.md L330-347. Direction length after anisotropic roughness stretch. -/
 noncomputable def ggxStretchedLength (alphaX alphaY wx wy wz : ℝ) : ℝ :=
   sqrt (alphaX ^ 2 * wx ^ 2 + alphaY ^ 2 * wy ^ 2 + wz ^ 2)

@@ -27,7 +27,7 @@ Nothing below makes a claim about a phase that has not started.
 | `issue_tags` | Registry rows and `SPEC-ISSUE` tags are in bijection | pass, 22 tags |
 | `spec_provenance` | Vendored specification files match their hashes | pass |
 | `native_vector_copy` | LightUSD compiles the canonical vector bytes | pass |
-| `native_lean_vectors` | LightUSD replays the document vectors | pass, 183 checks |
+| `native_lean_vectors` | LightUSD replays the document vectors | direct executable pass, 189 checks |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
 | `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,136 exact + 94 approximate vectors |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
@@ -113,7 +113,7 @@ a comparison against the reference running. Worley Distance and Solid styles are
 
 ## 4. What the Lean model covers
 
-3233 lines in 13 modules, 122 declared theorems. See `verif/lean/README.md` for the list of
+3243 lines in 13 modules, 124 declared theorems. See `verif/lean/README.md` for the list of
 results and for what is not proven. The main open proof obligation is that inlining a
 graph-defined node preserves the denotation of the enclosing graph.
 
@@ -148,6 +148,9 @@ nodegraph definitions do not clamp (LEAN-203).
 ## Open items
 
 - Prove graph flattening preserves denotation.
+- `ggxD_evenHx` and `ggxD_evenHy` prove the anisotropic GGX distribution is invariant under
+  reversing either tangent slope; the full Lean build, runtime checks, generated-vector drift
+  check and axiom audit pass after this addition.
 - LightUSD commit `86c2fedc9` routes `MtlxDocument` file parsing, `.mtlx` composition-layer
   loading and Tydra file conversion through `mtlx-resolve` for nested XIncludes. The regression
   checks root → nested library → node library, composition-layer import and rejection of unsafe

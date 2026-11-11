@@ -153,9 +153,11 @@ nodegraph definitions do not clamp (LEAN-203).
   checks root → nested library → node library, composition-layer import and rejection of unsafe
   absolute/parent-traversal hrefs. LightUSD commit `ede4e8cbb` also applies defaults from
   embedded nodedefs, including inherited input declarations, in the DOM while preserving authored
-  values and connections. Scoped colorspace/fileprefix/geomprefix/namespace attributes now inherit
-  through the parsed DOM; local attributes override inherited values. Standard-library nodedef
-  loading, namespace qualification, typed graph resolution and graph flattening remain open. The
+  values and connections. LightUSD commits `a8a7080bc` and `1aa850b6f` load the Lean-generated
+  MaterialX 1.39.6 stdlib nodedef table, retain all declared signature inputs, and apply supported
+  standard defaults by nodedef or category/output signature. Scoped colorspace/fileprefix/
+  geomprefix/namespace attributes inherit through the parsed DOM; local values override inherited
+  values. Namespace qualification, typed graph resolution and graph flattening remain open. The
   consumer-side integration has not yet been compared across the complete MaterialX corpus.
 - Re-run LightRT's golden images and LightUSD's GPU parity tests on a machine with the
   dependencies and devices. The viewer graph audit fixed vector-width dot, unclamped mix,

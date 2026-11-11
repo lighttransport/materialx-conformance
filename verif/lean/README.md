@@ -24,7 +24,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 | `MtlxSpec/Graph.lean` | Specification L110, L611-658, L1157-1224 | Node graph evaluation semantics and its meta-theory |
 | `MtlxSpec/Dump.lean` | — | The canonical resolved-document dump compared across implementations |
 | `MtlxSpec/Ops.lean`, `MtlxSpec/OpsReal.lean` | StandardNodes L868-2318 | Rational-closed and real-valued standard operators, including powers, roots, logs, trigonometry, vector operations, HSV, ramps, splits and circle |
-| `MtlxSpec/Noise.lean` | StandardNodes L364-451 | Jenkins lookup3 hash over `UInt32`; Perlin, fractal, cell noise and 2D/3D Worley distance style over exact rationals |
+| `MtlxSpec/Noise.lean` | StandardNodes L364-451 | Jenkins lookup3 hash over `UInt32`; Perlin, fractal, cell noise and 2D/3D Worley Distance and Solid styles over exact rationals |
 | `MtlxSpec/Bsdf.lean` | PBRSpec L150-153, L319-347, L478-497, L572-590, L697-710, L781-790, L840-861, L430-431, L952-1040, L1095-1165 | GGX distribution, height-correlated Smith masking-shadowing and their proved invariants, dielectric and generalized Schlick Fresnel, qualitative Oren–Nayar, Conty–Kulla sheen, uniform/generalized EDF emission, Beer–Lambert absorption, extinction, single-scattering albedo, volume source and Henyey–Greenstein VDF, and pointwise BSDF mix/layer algebra |
 | `MtlxSpec/Texture.lean` | StandardNodes L195-207 | Exact-rational constant, clamp, periodic and mirror coordinate maps (including range and clamp-idempotence proofs); filter-token enumeration |
 | `MtlxSpec/Eval.lean` | Specification L611-625, L1019 | Documents to evaluable graphs: definition resolution and default binding per node |
@@ -56,7 +56,8 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 
 - **Noise**: gradient noise vanishes at every integer lattice point, in 2D and 3D and for every
   channel; fractal noise vanishes there too for an integer lacunarity; cell noise lies in
-  [0, 1] and is constant on each unit cell.
+  [0, 1] and is constant on each unit cell. Worley Distance and Solid styles are modeled over
+  exact rationals, though only Distance has cross-implementation vectors so far.
 - **Texture addressing**: constant addressing is identity inside [0, 1] and rejects coordinates
   outside it; clamp, periodic and mirror maps return values in their specified ranges; clamp is
   idempotent.
@@ -80,7 +81,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   the corpus, but the preservation theorem is not yet proven.
 - Approximate real-valued standard nodes are checked against LightRT with tolerance 1e-4. Coverage
   includes powers, roots, logs, trig, vector math, HSV, range, reflect/refract, place2d and
-  trianglewave, linear/bilinear ramps, split mattes and circle. Other shapes with texcoord, Worley Solid style and unified noise, texture nodes,
+  trianglewave, linear/bilinear ramps, split mattes and circle. Other shapes with texcoord, unified noise, texture nodes,
   energy-preserving Oren–Nayar, other pbrlib lobes and OpenPBR are not modelled yet. `Bsdf.lean`
   formalizes selected analytic BSDF, EDF and VDF equations and pointwise invariants, but does not
   model hemispherical integration, energy compensation, or renderer sampling algorithms. The

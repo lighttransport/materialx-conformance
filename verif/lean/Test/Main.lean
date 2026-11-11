@@ -42,5 +42,11 @@ def main : IO UInt32 := do
   ok := (← check "perlin lattice" (perlin2 3 (-2) == 0 && perlin3 1 2 3 == 0)) && ok
   ok := (← check "cell noise range" (0 ≤ cell2 (3/2) (5/2) && cell2 (3/2) (5/2) ≤ 1)) && ok
   ok := (← check "cell noise cell" (cell2 (3/2) (5/2) == cell2 (7/4) (9/4))) && ok
+  let worley2 := worley2Solid (1/4) (3/4) 1 3
+  ok := (← check "Worley 2D Solid channels"
+    (worley2.length == 3 && worley2.all (fun x => 0 ≤ x && x ≤ 1))) && ok
+  let worley3 := worley3Solid (1/4) (3/4) (1/2) 1 3
+  ok := (← check "Worley 3D Solid channels"
+    (worley3.length == 3 && worley3.all (fun x => 0 ≤ x && x ≤ 1))) && ok
   if ok then IO.println "mtlxspec-test: all checks passed"; return 0
   else return 1

@@ -172,6 +172,10 @@ def insertSortedRat (x : ℚ) : List ℚ → List ℚ
   | [] => [x]
   | y :: ys => if x < y then x :: y :: ys else y :: insertSortedRat x ys
 
+def insertSortedWorley {α : Type} (x : ℚ × α) : List (ℚ × α) → List (ℚ × α)
+  | [] => [x]
+  | y :: ys => if x.1 < y.1 then x :: y :: ys else y :: insertSortedWorley x ys
+
 /-- Squared distances to the closest three 2D Worley feature points, in ascending order. -/
 def worley2Squared (px py jitter : ℚ) : List ℚ := Id.run do
   let ix := ⌊px⌋
@@ -221,6 +225,59 @@ noncomputable def worley2R (px py jitter : ℚ) : List ℝ :=
 /-- Euclidean distances to the closest three 3D Worley feature points (Distance style). -/
 noncomputable def worley3R (px py pz jitter : ℚ) : List ℝ :=
   (worley3Squared px py pz jitter).map fun d => Real.sqrt d
+
+/-- Worley Solid style returns cell noise at the nearest feature point. The feature coordinate
+is evaluated with the same centered-jitter rule as Distance style, then rounded to the integer
+cell used by the reference `mx_worley_noise_*` implementation. -/
+def worley2Solid (px py jitter : ℚ) (channels : Nat := 1) : List ℚ := Id.run do
+  let ix := ⌊px⌋
+  let iy := ⌊py⌋
+  let offsets : List ℤ := [-1, 0, 1]
+  let mut candidates : List (ℚ × (ℚ × ℚ)) := []
+  for ox in offsets do
+    for oy in offsets do
+      let cellX := ix + ox
+      let cellY := iy + oy
+      let random := cell2Vec3 (cellX : ℚ) (cellY : ℚ)
+      let qx := (cellX : ℚ) + ((random.getD 0 0 - 1 / 2) * jitter) + 1 / 2
+      let qy := (cellY : ℚ) + ((random.getD 1 0 - 1 / 2) * jitter) + 1 / 2
+      let dx := qx - px
+      let dy := qy - py
+      candidates := insertSortedWorley (dx * dx + dy * dy, (qx, qy)) candidates
+  let nearest := candidates.headD (0, (0, 0)) |>.2
+  let hx := ⌊nearest.1⌋
+  let hy := ⌊nearest.2⌋
+  if channels == 1 then return [cell2 (hx : ℚ) (hy : ℚ)]
+  return [0, 1, 2].map fun k => bitsTo01 (hashInt3 hx hy k)
+
+/-- Three-dimensional Worley Solid style, with one or three output channels. -/
+def worley3Solid (px py pz jitter : ℚ) (channels : Nat := 1) : List ℚ := Id.run do
+  let ix := ⌊px⌋
+  let iy := ⌊py⌋
+  let iz := ⌊pz⌋
+  let offsets : List ℤ := [-1, 0, 1]
+  let mut candidates : List (ℚ × (ℚ × ℚ × ℚ)) := []
+  for ox in offsets do
+    for oy in offsets do
+      for oz in offsets do
+        let cellX := ix + ox
+        let cellY := iy + oy
+        let cellZ := iz + oz
+        let random := cell3Vec3 (cellX : ℚ) (cellY : ℚ) (cellZ : ℚ)
+        let qx := (cellX : ℚ) + ((random.getD 0 0 - 1 / 2) * jitter) + 1 / 2
+        let qy := (cellY : ℚ) + ((random.getD 1 0 - 1 / 2) * jitter) + 1 / 2
+        let qz := (cellZ : ℚ) + ((random.getD 2 0 - 1 / 2) * jitter) + 1 / 2
+        let dx := qx - px
+        let dy := qy - py
+        let dz := qz - pz
+        candidates := insertSortedWorley
+          (dx * dx + dy * dy + dz * dz, (qx, qy, qz)) candidates
+  let nearest := candidates.headD (0, (0, 0, 0)) |>.2
+  let hx := ⌊nearest.1⌋
+  let hy := ⌊nearest.2.1⌋
+  let hz := ⌊nearest.2.2⌋
+  if channels == 1 then return [cell3 (hx : ℚ) (hy : ℚ) (hz : ℚ)]
+  return cell3Vec3 (hx : ℚ) (hy : ℚ) (hz : ℚ)
 
 /-! ## Fractal noise -/
 

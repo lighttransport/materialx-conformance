@@ -49,6 +49,7 @@ noise, 5xx texture, 6xx pbrlib BSDFs, 7xx OpenPBR, 8xx geometric and units.
 | LEAN-303 | `luminance` | StandardNodes L1652 | "Applications which support color management systems may choose to retrieve the luma coefficients of the working colorspace from the CMS": an unauthored `lumacoeffs` therefore has no single specified value, although the nodedef declares the ACEScg triple as its default. LightRT uses the Rec.709 coefficients of its working space. | spec-gap | note |
 | LEAN-401 | `perlin2`, `cell2` (module `Noise`) | StandardNodes L364-432 | "2D Perlin noise in 1, 2, 3 or 4 channels." and "2D cellular noise, 1 or 3 channels (type float or vector3).": the noise functions are named, not defined. The hash (Jenkins lookup3 with a particular seeding), the gradient sets and the normalization constants 0.6616 and 0.9820 exist only in the reference source `mx_noise.glsl`. The model transcribes that source. | spec-gap | note |
 | LEAN-402 | `cell2Vec3` | StandardNodes L432 | "2D cellular noise, 1 or 3 channels (type float or vector3).": `stdlib_defs.mtlx` declares only `ND_cellnoise2d_float` and `ND_cellnoise3d_float`; a vector3 instance resolves to no definition. | ref-differs | derived |
+| LEAN-501 | `TextureFilter` | StandardNodes L205-207 | The allowed `cubic` filter token is named, but the reconstruction kernel is not specified, so cubic-filtered samples are not uniquely determined by the text. | spec-gap | note |
 
 ## Implementation defects found
 

@@ -8,7 +8,7 @@ Snapshot: 2026-11-12.
 | 2a | Standard operator nodes that stay within the rationals | complete |
 | 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d and trianglewave are replayed; selected analytic pbrlib formulas and layer/mix algebra are modeled; broader pbrlib coverage and OpenPBR remain |
 | 3 | Validation rendering without textures | not started |
-| 4 | Textures and procedural noise | noise functions done (Perlin, fractal, cell); textures, Worley and unified noise not started |
+| 4 | Textures and procedural noise | exact-rational address-mode maps modeled; filter tokens recorded and cubic kernel underspecification registered; LightRT closest/constant behavior fixed; Worley, unified noise and cubic filtering remain |
 
 Nothing below makes a claim about a phase that has not started.
 
@@ -23,8 +23,8 @@ Nothing below makes a claim about a phase that has not started.
 | `lean_test` | Runtime checks of the computable definitions | pass |
 | `lean_vectors_check` | Generated vectors match the committed files | pass, 5 files, no drift |
 | `lean_axioms` | No `sorry`, project axiom or `native_decide` in any theorem | pass; only `propext`, `Classical.choice`, `Quot.sound` |
-| `spec_citations` | Quoted specification text is at the cited lines | pass, 21 rows |
-| `issue_tags` | Registry rows and `SPEC-ISSUE` tags are in bijection | pass, 21 tags |
+| `spec_citations` | Quoted specification text is at the cited lines | pass, 22 rows |
+| `issue_tags` | Registry rows and `SPEC-ISSUE` tags are in bijection | pass, 22 tags |
 | `spec_provenance` | Vendored specification files match their hashes | pass |
 | `native_vector_copy` | LightUSD compiles the canonical vector bytes | pass |
 | `native_lean_vectors` | LightUSD replays the document vectors | pass, 183 checks |
@@ -113,14 +113,14 @@ a comparison against the reference running. Worley and unified noise are not mod
 
 ## 4. What the Lean model covers
 
-2670 lines in 12 modules, 91 declared theorems. See `verif/lean/README.md` for the list of
+2758 lines in 13 modules, 97 declared theorems. See `verif/lean/README.md` for the list of
 results and for what is not proven. The main open proof obligation is that inlining a
 graph-defined node preserves the denotation of the enclosing graph.
 
 ## 5. Findings registry
 
-21 specification entries (`verif/lean/ISSUES.md`): 10 reproduced by running the reference
-library, 4 derived from its shipped sources and data, 2 candidates read off its GLSL, 5 notes.
+22 specification entries (`verif/lean/ISSUES.md`): 10 reproduced by running the reference
+library, 4 derived from its shipped sources and data, 2 candidates read off its GLSL, 6 notes.
 Twelve are places where the reference contradicts the specification text; nine are places where
 the text does not determine the behaviour. A second table lists the 18 implementation defects.
 

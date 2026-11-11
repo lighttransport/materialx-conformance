@@ -37,6 +37,34 @@ noncomputable def dielectricFresnel (eta cosine : ℝ) : ℝ :=
       (1 + (cosine * (g + cosine) - 1) ^ 2 /
         (cosine * (g - cosine) + 1) ^ 2)
 
+/-- The undipped generalized Schlick curve. `r0`/`r90` are endpoint reflectances. -/
+noncomputable def schlickBaseR (r0 r90 exponent cosine : ℝ) : ℝ :=
+  r0 + (r90 - r0) * (1 - cosine) ^ exponent
+
+/-- SPEC: MaterialX.PBRSpec.md L697-706. -/
+noncomputable def generalizedSchlickAmplitudeR
+    (r0 r90 tint exponent : ℝ) : ℝ :=
+  let cmax : ℝ := 1 / 7
+  schlickBaseR r0 r90 exponent cmax * (1 - tint) /
+    (cmax * (1 - cmax) ^ 6)
+
+/-- SPEC: MaterialX.PBRSpec.md L709-710. -/
+noncomputable def generalizedSchlickR
+    (r0 r90 tint exponent cosine : ℝ) : ℝ :=
+  schlickBaseR r0 r90 exponent cosine -
+    generalizedSchlickAmplitudeR r0 r90 tint exponent *
+      cosine * (1 - cosine) ^ 6
+
+/-- At the configured dip angle, the generalized curve equals the untinted curve
+scaled by `color82`. -/
+theorem generalizedSchlickR_at_dip
+    (r0 r90 tint exponent : ℝ) :
+    generalizedSchlickR r0 r90 tint exponent (1 / 7) =
+      tint * schlickBaseR r0 r90 exponent (1 / 7) := by
+  unfold generalizedSchlickR generalizedSchlickAmplitudeR
+  norm_num [schlickBaseR]
+  ring
+
 /-- SPEC: MaterialX.PBRSpec.md L478-497. -/
 noncomputable def orenNayarA (sigma : ℝ) : ℝ :=
   1 - (1 / 2) * (sigma ^ 2 / (sigma ^ 2 + 0.33))

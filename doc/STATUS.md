@@ -6,7 +6,7 @@ Snapshot: 2026-11-12.
 | --- | --- | --- |
 | 1 | Document format, values, XInclude, node definitions, graph structure | complete |
 | 2a | Standard operator nodes that stay within the rationals | complete |
-| 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d, trianglewave, ramps/splits and circle are replayed; selected analytic pbrlib formulas and layer/mix algebra are modeled; broader pbrlib coverage and OpenPBR remain |
+| 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d, trianglewave, ramps/splits and circle are replayed; selected analytic pbrlib formulas (including generalized Schlick dip behavior) and layer/mix algebra are modeled; broader pbrlib coverage and OpenPBR remain |
 | 3 | Validation rendering without textures | not started |
 | 4 | Textures and procedural noise | exact-rational address-mode maps modeled; filter tokens recorded and cubic kernel underspecification registered; LightRT closest/constant behavior fixed; Worley, unified noise and cubic filtering remain |
 

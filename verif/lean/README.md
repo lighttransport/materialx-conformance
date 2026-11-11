@@ -25,7 +25,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 | `MtlxSpec/Dump.lean` | — | The canonical resolved-document dump compared across implementations |
 | `MtlxSpec/Ops.lean`, `MtlxSpec/OpsReal.lean` | StandardNodes L868-2318 | Rational-closed and real-valued standard operators, including powers, roots, logs, trigonometry, vector operations, HSV, ramps, splits and circle |
 | `MtlxSpec/Noise.lean` | StandardNodes L364-451 | Jenkins lookup3 hash over `UInt32`; Perlin, fractal and cell noise over the rationals |
-| `MtlxSpec/Bsdf.lean` | PBRSpec L319-330, L478-497, L572-590, L781-790, L1111-1165 | GGX distribution, dielectric Fresnel, qualitative Oren–Nayar, Conty–Kulla sheen, and pointwise BSDF mix/layer algebra |
+| `MtlxSpec/Bsdf.lean` | PBRSpec L319-330, L478-497, L572-590, L697-710, L781-790, L1111-1165 | GGX distribution, dielectric and generalized Schlick Fresnel, qualitative Oren–Nayar, Conty–Kulla sheen, and pointwise BSDF mix/layer algebra |
 | `MtlxSpec/Texture.lean` | StandardNodes L195-207 | Exact-rational constant, clamp, periodic and mirror coordinate maps; filter-token enumeration |
 | `MtlxSpec/Eval.lean` | Specification L611-625, L1019 | Documents to evaluable graphs: definition resolution and default binding per node |
 

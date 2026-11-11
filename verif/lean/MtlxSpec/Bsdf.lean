@@ -217,6 +217,23 @@ theorem schlickBaseR_at_zero (r0 r90 exponent : ℝ) :
     schlickBaseR r0 r90 exponent 0 = r90 := by
   simp [schlickBaseR]
 
+/-- For a unit-range cosine and nonnegative exponent, Schlick stays between
+its endpoint reflectances when `r0 ≤ r90`. -/
+theorem schlickBaseR_bounds (r0 r90 exponent cosine : ℝ)
+    (hR : r0 ≤ r90) (hCosLo : 0 ≤ cosine) (hCosHi : cosine ≤ 1)
+    (hExponent : 0 ≤ exponent) :
+    r0 ≤ schlickBaseR r0 r90 exponent cosine ∧
+      schlickBaseR r0 r90 exponent cosine ≤ r90 := by
+  have hBase : 0 ≤ 1 - cosine := by linarith
+  have hWeight : 0 ≤ (1 - cosine) ^ exponent := Real.rpow_nonneg hBase _
+  have hWeightOne : (1 - cosine) ^ exponent ≤ 1 :=
+    Real.rpow_le_one hBase (by linarith) hExponent
+  constructor
+  · unfold schlickBaseR
+    nlinarith [mul_nonneg (sub_nonneg.mpr hR) hWeight]
+  · unfold schlickBaseR
+    nlinarith [mul_nonneg (sub_nonneg.mpr hR) (sub_nonneg.mpr hWeightOne)]
+
 /-- SPEC: MaterialX.PBRSpec.md L697-706. -/
 noncomputable def generalizedSchlickAmplitudeR
     (r0 r90 tint exponent : ℝ) : ℝ :=

@@ -113,7 +113,7 @@ a comparison against the reference running. Worley Distance and Solid styles are
 
 ## 4. What the Lean model covers
 
-3243 lines in 13 modules, 124 declared theorems. See `verif/lean/README.md` for the list of
+3260 lines in 13 modules, 125 declared theorems. See `verif/lean/README.md` for the list of
 results and for what is not proven. The main open proof obligation is that inlining a
 graph-defined node preserves the denotation of the enclosing graph.
 
@@ -151,6 +151,9 @@ nodegraph definitions do not clamp (LEAN-203).
 - `ggxD_evenHx` and `ggxD_evenHy` prove the anisotropic GGX distribution is invariant under
   reversing either tangent slope; the full Lean build, runtime checks, generated-vector drift
   check and axiom audit pass after this addition.
+- `schlickBaseR_bounds` proves generalized input-range control for the base Schlick curve:
+  with `0 ≤ cosine ≤ 1`, nonnegative exponent and `r0 ≤ r90`, the response lies between the two
+  endpoint reflectances.
 - LightUSD commit `86c2fedc9` routes `MtlxDocument` file parsing, `.mtlx` composition-layer
   loading and Tydra file conversion through `mtlx-resolve` for nested XIncludes. The regression
   checks root → nested library → node library, composition-layer import and rejection of unsafe

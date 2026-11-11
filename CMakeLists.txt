@@ -101,6 +101,10 @@ conf_test(openpbr_structure ${Python3_EXECUTABLE} ${SRC}/tests/check-openpbr-str
 if(MATERIALX_ROOT)
   conf_test(openpbr_source_structure ${Python3_EXECUTABLE} ${SRC}/tests/check-openpbr-structure.py
     --graph ${MATERIALX_ROOT}/libraries/bxdf/open_pbr_surface.mtlx)
+  conf_test(openpbr_vectors ${Python3_EXECUTABLE} ${SRC}/tests/generate-openpbr-weights.py
+    --materials ${MATERIALX_ROOT}/resources/Materials/Examples/OpenPbr
+    --library ${MATERIALX_ROOT}/libraries/bxdf/open_pbr_surface.mtlx
+    --out ${SRC}/tests/generated/lean/openpbr-weights.json --check)
 endif()
 
 # ---- Three-way resolved-document differential ----

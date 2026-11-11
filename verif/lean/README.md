@@ -26,7 +26,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 | `MtlxSpec/Ops.lean`, `MtlxSpec/OpsReal.lean` | StandardNodes L868-2318 | Rational-closed and real-valued standard operators, including powers, roots, logs, trigonometry, vector operations, HSV, ramps, splits and circle |
 | `MtlxSpec/Noise.lean` | StandardNodes L364-451 | Jenkins lookup3 hash over `UInt32`; Perlin, fractal, cell noise and 2D/3D Worley Distance and Solid styles over exact rationals |
 | `MtlxSpec/Bsdf.lean` | PBRSpec L150-153, L319-347, L478-502, L521-532, L572-590, L628-647, L697-710, L781-790, L840-861, L430-431, L952-1040, L1095-1165, L2186-2238 | GGX distribution, height-correlated Smith masking-shadowing and their proved invariants, dielectric and generalized Schlick Fresnel, qualitative and EON Oren–Nayar, Burley diffuse, conductor Fresnel, Conty–Kulla sheen, uniform/generalized EDF emission, Beer–Lambert absorption, extinction, single-scattering albedo, volume source and Henyey–Greenstein VDF, and pointwise BSDF mix/layer algebra |
-| `MtlxSpec/OpenPBR.lean` | PBRSpec L1972-2150; `libraries/bxdf/open_pbr_surface.mtlx` | OpenPBR 1.1.2 thin-walled subsurface, nested base transmission/subsurface/diffuse weights, and metal/dielectric mixing coefficients with partition and range proofs |
+| `MtlxSpec/OpenPBR.lean` | PBRSpec L1972-2150; `libraries/bxdf/open_pbr_surface.mtlx` | OpenPBR 1.1.2 thin-walled subsurface, nested base transmission/subsurface/diffuse weights, and metal/dielectric mixing coefficients with partition and range proofs; ten example-material lobe-weight vectors |
 | `MtlxSpec/Texture.lean` | StandardNodes L195-207 | Exact-rational constant, clamp, periodic and mirror coordinate maps (including range and clamp-idempotence proofs); filter-token enumeration |
 | `MtlxSpec/Eval.lean` | Specification L611-625, L1019 | Documents to evaluable graphs: definition resolution and default binding per node |
 
@@ -64,7 +64,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 - **Texture addressing**: constant addressing is identity inside [0, 1] and rejects coordinates
   outside it; clamp, periodic and mirror maps return values in their specified ranges; clamp is
   idempotent.
-- **OpenPBR composition weights**: the thin-walled reflection/transmission mix partitions unity; the nested diffuse, subsurface and transmission coefficients are nonnegative and sum to at most one under unit-range authored weights; the metal/dielectric mix partitions unity. The 1.1.2 nodegraph wiring is checked in CTest against the vendored and current MaterialX graph files. Full BSDF lobe responses are not modeled.
+- **OpenPBR composition weights**: the thin-walled reflection/transmission mix partitions unity; the nested diffuse, subsurface and transmission coefficients are nonnegative and sum to at most one under unit-range authored weights; the metal/dielectric mix partitions unity. The 1.1.2 nodegraph wiring is checked in CTest against vendored and current MaterialX graph files, and ten material examples have exact drift-checked lobe-weight vectors. Full BSDF lobe responses are not modeled.
 - **PBS equations**: GGX is nonnegative for positive roughness axes and even under either tangent
   slope sign reversal; Schlick stays between its endpoint reflectances for unit-range cosine and
   nonnegative exponent when `r0 ≤ r90`; the qualitative Oren–Nayar coefficients satisfy

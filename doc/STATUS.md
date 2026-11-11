@@ -6,13 +6,13 @@ Snapshot: 2026-11-12.
 | --- | --- | --- |
 | 1 | Document format, values, XInclude, node definitions, graph structure | complete |
 | 2a | Standard operator nodes that stay within the rationals | complete |
-| 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d, trianglewave, ramps/splits and circle are replayed; selected pbrlib formulas and invariants (GGX distribution, Smith G2, Schlick endpoints/dip, dielectric and conductor Fresnel, qualitative and EON Oren–Nayar, Burley diffuse normal-incidence limit, layer/mix identities and positivity preservation) plus uniform EDF, Beer–Lambert absorption, extinction, single-scattering-albedo bounds, volume emission source and nonsingular Henyey–Greenstein VDF are modeled and proved; OpenPBR 1.1.2 nested base lobe-weight algebra is modeled and proved; CTest checks the mix and layer structure in both vendored and current MaterialX graphs; complete OpenPBR lobe responses and further pbrlib vectors/proofs remain |
+| 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d, trianglewave, ramps/splits and circle are replayed; selected pbrlib formulas and invariants (GGX distribution, Smith G2, Schlick endpoints/dip, dielectric and conductor Fresnel, qualitative and EON Oren–Nayar, Burley diffuse normal-incidence limit, layer/mix identities and positivity preservation) plus uniform EDF, Beer–Lambert absorption, extinction, single-scattering-albedo bounds, volume emission source and nonsingular Henyey–Greenstein VDF are modeled and proved; OpenPBR 1.1.2 nested base lobe-weight algebra is modeled and proved; CTest checks the mix and layer structure in both vendored and current MaterialX graphs; ten OpenPBR example parameter-to-lobe-weight vectors are generated and drift-checked; complete lobe responses, native LightRT/LightUSD parity, and further pbrlib vectors/proofs remain |
 | 3 | Validation rendering without textures | not started |
 | 4 | Textures and procedural noise | exact-rational address-mode maps (with bounds and clamp idempotence proofs) and 2D/3D Worley Distance and Solid styles modeled; filter tokens recorded and cubic kernel underspecification registered; LightRT closest/constant and Worley hash behavior fixed; four approximate Solid vectors replay in LightRT and LightUSD; unified noise and cubic filtering remain |
 
 Nothing below makes a claim about a phase that has not started.
 
-**Suite: 18 of 18 ctest tests pass with every external implementation required
+**Suite: 19 of 19 ctest tests pass with every external implementation required
 (`-DMTLXSPEC_REQUIRE_FULL_SUITE=ON`, plus `-DLIGHTRT_ROOT`), no skips.**
 
 ## 1. Test suite
@@ -34,6 +34,7 @@ Nothing below makes a claim about a phase that has not started.
 | `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 176 agree, 16 allowlisted |
 | `openpbr_structure` | Vendored OpenPBR 1.1.2 nested mix/layer structure | pass |
 | `openpbr_source_structure` | Current MaterialX OpenPBR 1.1.2 nested mix/layer structure | pass |
+| `openpbr_vectors` | Exact OpenPBR parameter-to-lobe weights for the ten examples | pass, 10 vectors, no drift |
 | `dump_diff_libraries` | Three-way dump comparison, vendored libraries | pass, 11 files |
 | `dump_diff_fixtures` | Three-way dump comparison, include/namespace/token fixtures | pass, 4 files |
 | `dump_diff_corpus` | Three-way dump comparison, MaterialX libraries, TestSuite and Examples | pass, 252 files |
@@ -187,7 +188,7 @@ nodegraph definitions do not clamp (LEAN-203).
   Static parity checks pass, and software-BVH compute plus raster shaders compile locally;
   the ray-query shader and hardware parity remain unverified.
 - Complete spec-compatible version upgrades, units and look/assignment elements. LightUSD commit `2147f0943` adds a partial 1.37/1.38 to 1.39 upgrade path; the direct vector executable passes 202 checks and focused CTest passes 1/1. An exploratory MaterialX TestSuite graph scan passes 145/146; the remaining failure is the malformed matrix literal in `vector_math.mtlx`. The full conformance suite now passes 18/18 after this upgrade; its dump differential covers the 1.39 corpus, so an explicit pre-1.39 upgraded-document comparison remains open.
-- Phases 2b, 3 and 4 remain incomplete. The new OpenPBR model covers nested mix weights for thin-walled subsurface, diffuse/subsurface/transmission selection and metal/dielectric selection, with range and partition proofs. `openpbr_structure` checks the corresponding mix/layer wiring in both the vendored 1.39 library and current MaterialX source; complete OpenPBR lobe response, renderer validation, remaining pbrlib work, unified noise and cubic filtering remain open.
+- Phases 2b, 3 and 4 remain incomplete. The OpenPBR model covers nested mix weights for thin-walled subsurface, diffuse/subsurface/transmission selection and metal/dielectric selection, with range and partition proofs; ten exact example-material parameter-to-weight vectors are checked for drift. `openpbr_structure` checks the corresponding mix/layer wiring in both the vendored 1.39 library and current MaterialX source; complete OpenPBR lobe response, renderer validation, remaining pbrlib work, unified noise and cubic filtering remain open.
 
 ## 7. How to reproduce
 

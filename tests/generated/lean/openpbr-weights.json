@@ -1,0 +1,205 @@
+{
+  "schema": "openpbr-weights-1.1.2",
+  "vectors": [
+    {
+      "inputs": {
+        "base_metalness": "1",
+        "base_weight": "1",
+        "geometry_thin_walled": false,
+        "subsurface_scatter_anisotropy": "0",
+        "subsurface_weight": "0",
+        "transmission_weight": "0"
+      },
+      "material": "open_pbr_aluminum_brushed",
+      "weights": {
+        "dielectric_selection": "0",
+        "diffuse": "1",
+        "metal_selection": "1",
+        "subsurface_thinwall_reflection": "0",
+        "subsurface_thinwall_transmission": "0",
+        "subsurface_volume": "0",
+        "transmission": "0"
+      }
+    },
+    {
+      "inputs": {
+        "base_metalness": "0",
+        "base_weight": "1",
+        "geometry_thin_walled": false,
+        "subsurface_scatter_anisotropy": "0",
+        "subsurface_weight": "0",
+        "transmission_weight": "0"
+      },
+      "material": "open_pbr_carpaint",
+      "weights": {
+        "dielectric_selection": "1",
+        "diffuse": "1",
+        "metal_selection": "0",
+        "subsurface_thinwall_reflection": "0",
+        "subsurface_thinwall_transmission": "0",
+        "subsurface_volume": "0",
+        "transmission": "0"
+      }
+    },
+    {
+      "inputs": {
+        "base_metalness": "0",
+        "base_weight": "1",
+        "geometry_thin_walled": false,
+        "subsurface_scatter_anisotropy": "0",
+        "subsurface_weight": "0",
+        "transmission_weight": "0"
+      },
+      "material": "open_pbr_default",
+      "weights": {
+        "dielectric_selection": "1",
+        "diffuse": "1",
+        "metal_selection": "0",
+        "subsurface_thinwall_reflection": "0",
+        "subsurface_thinwall_transmission": "0",
+        "subsurface_volume": "0",
+        "transmission": "0"
+      }
+    },
+    {
+      "inputs": {
+        "base_metalness": "0",
+        "base_weight": "1",
+        "geometry_thin_walled": false,
+        "subsurface_scatter_anisotropy": "0",
+        "subsurface_weight": "0",
+        "transmission_weight": "1"
+      },
+      "material": "open_pbr_glass",
+      "weights": {
+        "dielectric_selection": "1",
+        "diffuse": "0",
+        "metal_selection": "0",
+        "subsurface_thinwall_reflection": "0",
+        "subsurface_thinwall_transmission": "0",
+        "subsurface_volume": "0",
+        "transmission": "1"
+      }
+    },
+    {
+      "inputs": {
+        "base_metalness": "0",
+        "base_weight": "1",
+        "geometry_thin_walled": false,
+        "subsurface_scatter_anisotropy": "0",
+        "subsurface_weight": "0",
+        "transmission_weight": "1"
+      },
+      "material": "open_pbr_honey",
+      "weights": {
+        "dielectric_selection": "1",
+        "diffuse": "0",
+        "metal_selection": "0",
+        "subsurface_thinwall_reflection": "0",
+        "subsurface_thinwall_transmission": "0",
+        "subsurface_volume": "0",
+        "transmission": "1"
+      }
+    },
+    {
+      "inputs": {
+        "base_metalness": "0",
+        "base_weight": "1",
+        "geometry_thin_walled": false,
+        "subsurface_scatter_anisotropy": "0",
+        "subsurface_weight": "1",
+        "transmission_weight": "0"
+      },
+      "material": "open_pbr_ketchup",
+      "weights": {
+        "dielectric_selection": "1",
+        "diffuse": "0",
+        "metal_selection": "0",
+        "subsurface_thinwall_reflection": "0",
+        "subsurface_thinwall_transmission": "0",
+        "subsurface_volume": "1",
+        "transmission": "0"
+      }
+    },
+    {
+      "inputs": {
+        "base_metalness": "0",
+        "base_weight": "1",
+        "geometry_thin_walled": false,
+        "subsurface_scatter_anisotropy": "0",
+        "subsurface_weight": "0",
+        "transmission_weight": "0"
+      },
+      "material": "open_pbr_lightbulb",
+      "weights": {
+        "dielectric_selection": "1",
+        "diffuse": "1",
+        "metal_selection": "0",
+        "subsurface_thinwall_reflection": "0",
+        "subsurface_thinwall_transmission": "0",
+        "subsurface_volume": "0",
+        "transmission": "0"
+      }
+    },
+    {
+      "inputs": {
+        "base_metalness": "0",
+        "base_weight": "1",
+        "geometry_thin_walled": false,
+        "subsurface_scatter_anisotropy": "0",
+        "subsurface_weight": "1",
+        "transmission_weight": "0"
+      },
+      "material": "open_pbr_pearl",
+      "weights": {
+        "dielectric_selection": "1",
+        "diffuse": "0",
+        "metal_selection": "0",
+        "subsurface_thinwall_reflection": "0",
+        "subsurface_thinwall_transmission": "0",
+        "subsurface_volume": "1",
+        "transmission": "0"
+      }
+    },
+    {
+      "inputs": {
+        "base_metalness": "0",
+        "base_weight": "1",
+        "geometry_thin_walled": true,
+        "subsurface_scatter_anisotropy": "0",
+        "subsurface_weight": "0",
+        "transmission_weight": "1"
+      },
+      "material": "open_pbr_soapbubble",
+      "weights": {
+        "dielectric_selection": "1",
+        "diffuse": "0",
+        "metal_selection": "0",
+        "subsurface_thinwall_reflection": "0",
+        "subsurface_thinwall_transmission": "0",
+        "subsurface_volume": "0",
+        "transmission": "1"
+      }
+    },
+    {
+      "inputs": {
+        "base_metalness": "0",
+        "base_weight": "1",
+        "geometry_thin_walled": false,
+        "subsurface_scatter_anisotropy": "0",
+        "subsurface_weight": "0",
+        "transmission_weight": "0"
+      },
+      "material": "open_pbr_velvet",
+      "weights": {
+        "dielectric_selection": "1",
+        "diffuse": "1",
+        "metal_selection": "0",
+        "subsurface_thinwall_reflection": "0",
+        "subsurface_thinwall_transmission": "0",
+        "subsurface_volume": "0",
+        "transmission": "0"
+      }
+    }
+  ]
+}

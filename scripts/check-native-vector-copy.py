@@ -16,6 +16,7 @@ if args.lightusd:
                    args.lightusd / 'src/external/lightrt/mtlxrender/mtlx_stdlib_defs.inc'))
 if args.lightrt:
     copies.append(('mtlx-eval.inc', args.lightrt / 'examples/mtlxrender/tests/generated/mtlx-eval.inc'))
+    copies.append(('mtlx-eval-approx.inc', args.lightrt / 'examples/mtlxrender/tests/generated/mtlx-eval-approx.inc'))
     copies.append(('mtlx-stdlib-defs.inc', args.lightrt / 'examples/mtlxrender/mtlx_stdlib_defs.inc'))
 if not copies:
     parser.exit(77, 'no implementation given\n')

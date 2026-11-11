@@ -1,0 +1,148 @@
+import MtlxSpec.Ops
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+
+/-!
+# Standard operator nodes over the reals
+
+SPEC: MaterialX.StandardNodes.md L1078-1181 (power … exp), L1255-1284 (normalize, magnitude,
+distance), L1468-1477 (rotate2d)
+
+The nodes whose definitions leave the rationals. These definitions are not computable; the
+generators evaluate the same formulas in binary64 and the vectors carry a tolerance.
+-/
+namespace MtlxSpec
+
+open Real
+
+/-- SPEC: MaterialX.StandardNodes.md L1078
+CLAIM: "Raise incoming float/color values to the specified exponent, commonly used for \"gamma\" adjustment." (L1078)
+SPEC-ISSUE: LEAN-204 — the result for a negative base is not specified; GLSL `pow` leaves it
+undefined. Vectors only use non-negative bases. -/
+noncomputable def powerR (x y : ℝ) : ℝ := x ^ y
+
+/-- SPEC: MaterialX.StandardNodes.md L1089
+CLAIM: "Negative \"in1\" values will result in negative output values." (L1089)
+The reference nodegraph: `sign(in1) * pow(abs(in1), in2)`. -/
+noncomputable def safepowerR (x y : ℝ) : ℝ := SignType.sign x * |x| ^ y
+
+/-- SPEC: MaterialX.StandardNodes.md L1265
+CLAIM: "Output the float magnitude (vector length) of the incoming vectorN stream" (L1265) -/
+noncomputable def magnitudeR (v : List ℝ) : ℝ := sqrt (v.map (fun x => x * x)).sum
+
+/-- SPEC: MaterialX.StandardNodes.md L1255
+CLAIM: "Output the incoming vectorN stream normalized." (L1255) -/
+noncomputable def normalizeR (v : List ℝ) : List ℝ := v.map (· / magnitudeR v)
+
+/-- SPEC: MaterialX.StandardNodes.md L1468-1473
+CLAIM: "The angle to rotate, specified in degrees. Positive values rotate counter-clockwise" (L1473)
+SPEC-ISSUE: LEAN-205 — the reference GLSL and OSL implementations rotate the vector clockwise for
+a positive amount (`rotate2dRef`). -/
+noncomputable def rotate2dR (x y degrees : ℝ) : ℝ × ℝ :=
+  let a := degrees * π / 180
+  (cos a * x - sin a * y, sin a * x + cos a * y)
+
+/-- The reference `mx_rotate_vector2`: `(cos a · x + sin a · y, −sin a · x + cos a · y)`.
+SPEC-ISSUE: LEAN-205 — see `rotate2dR`. -/
+noncomputable def rotate2dRef (x y degrees : ℝ) : ℝ × ℝ :=
+  let a := degrees * π / 180
+  (cos a * x + sin a * y, -(sin a) * x + cos a * y)
+
+theorem safepowerR_neg (x y : ℝ) : safepowerR (-x) y = -safepowerR x y := by
+  simp [safepowerR, Left.sign_neg]
+
+/-- CLAIM of L1089 as a theorem: a negative input gives a non-positive output. -/
+theorem safepowerR_nonpos_of_neg (x y : ℝ) (hx : x < 0) : safepowerR x y ≤ 0 := by
+  unfold safepowerR
+  rw [sign_neg hx]
+  have : 0 ≤ |x| ^ y := rpow_nonneg (abs_nonneg x) y
+  simp only [SignType.coe_neg, SignType.coe_one, neg_mul, one_mul, Left.neg_nonpos_iff]
+  exact this
+
+theorem safepowerR_of_nonneg (x y : ℝ) (hx : 0 < x) : safepowerR x y = powerR x y := by
+  simp [safepowerR, powerR, sign_pos hx, abs_of_pos hx]
+
+theorem magnitudeR_nonneg (v : List ℝ) : 0 ≤ magnitudeR v := sqrt_nonneg _
+
+theorem sum_sq_nonneg (v : List ℝ) : 0 ≤ (v.map (fun x => x * x)).sum := by
+  induction v with
+  | nil => simp
+  | cons a as ih => simp only [List.map_cons, List.sum_cons]; nlinarith [mul_self_nonneg a]
+
+theorem sum_sq_div (v : List ℝ) (m : ℝ) :
+    ((v.map (· / m)).map (fun x => x * x)).sum = (v.map (fun x => x * x)).sum / (m * m) := by
+  induction v with
+  | nil => simp
+  | cons a as ih =>
+    simp only [List.map_cons, List.sum_cons]
+    rw [ih]; ring
+
+/-- A normalized non-zero vector has unit magnitude. -/
+theorem magnitudeR_normalizeR (v : List ℝ) (h : magnitudeR v ≠ 0) :
+    magnitudeR (normalizeR v) = 1 := by
+  have hpos : 0 < magnitudeR v := lt_of_le_of_ne (magnitudeR_nonneg v) (Ne.symm h)
+  have hsq : magnitudeR v * magnitudeR v = (v.map (fun x => x * x)).sum := by
+    unfold magnitudeR; exact mul_self_sqrt (sum_sq_nonneg v)
+  have key := sum_sq_div v (magnitudeR v)
+  rw [← hsq, div_self (ne_of_gt (mul_pos hpos hpos))] at key
+  show sqrt (((v.map (· / magnitudeR v)).map (fun x => x * x)).sum) = 1
+  rw [key, sqrt_one]
+
+/-- A rotation by zero degrees is the identity. -/
+theorem rotate2dR_zero (x y : ℝ) : rotate2dR x y 0 = (x, y) := by
+  simp [rotate2dR]
+
+/-- Rotation preserves the squared length. -/
+theorem rotate2dR_norm (x y d : ℝ) :
+    (rotate2dR x y d).1 ^ 2 + (rotate2dR x y d).2 ^ 2 = x ^ 2 + y ^ 2 := by
+  simp only [rotate2dR]
+  have h := sin_sq_add_cos_sq (d * π / 180)
+  nlinarith [h, sq_nonneg x, sq_nonneg y]
+
+/-- A quarter turn sends the x axis to the y axis: counter-clockwise. -/
+theorem rotate2dR_quarter : rotate2dR 1 0 90 = (0, 1) := by
+  have h : (90 : ℝ) * π / 180 = π / 2 := by ring
+  simp [rotate2dR, h]
+
+/-- LEAN-205: the reference is the specified rotation by the opposite angle. -/
+theorem rotate2dRef_eq_neg (x y d : ℝ) : rotate2dRef x y d = rotate2dR x y (-d) := by
+  have h : -d * π / 180 = -(d * π / 180) := by ring
+  simp only [rotate2dRef, rotate2dR]
+  rw [h, cos_neg, sin_neg]
+  refine Prod.ext ?_ ?_ <;> ring
+
+/-- LEAN-205 witness: the reference sends the x axis to the negative y axis. -/
+theorem rotate2dRef_quarter : rotate2dRef 1 0 90 = (0, -1) := by
+  have h : (90 : ℝ) * π / 180 = π / 2 := by ring
+  simp [rotate2dRef, h]
+
+/-- StandardNodes `range`: clamp normalized input, apply gamma, then map output bounds. -/
+noncomputable def rangeR (x inLow inHigh outLow outHigh gamma : ℝ) : ℝ :=
+  let t := min 1 (max 0 ((x - inLow) / (inHigh - inLow)))
+  outLow + t ^ gamma * (outHigh - outLow)
+
+def dot3R (a b : ℝ × ℝ × ℝ) : ℝ := a.1 * b.1 + a.2.1 * b.2.1 + a.2.2 * b.2.2
+
+/-- StandardNodes `reflect`, for the supplied normal vector. -/
+def reflect3R (i n : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ :=
+  let d := 2 * dot3R i n
+  (i.1 - d * n.1, i.2.1 - d * n.2.1, i.2.2 - d * n.2.2)
+
+/-- StandardNodes `refract`; totalized to zero for total internal reflection. -/
+noncomputable def refract3R (i n : ℝ × ℝ × ℝ) (eta : ℝ) : ℝ × ℝ × ℝ :=
+  let d := dot3R i n
+  let k := 1 - eta ^ 2 * (1 - d ^ 2)
+  if k < 0 then (0, 0, 0) else
+    (eta * i.1 - (eta * d + sqrt k) * n.1,
+     eta * i.2.1 - (eta * d + sqrt k) * n.2.1,
+     eta * i.2.2 - (eta * d + sqrt k) * n.2.2)
+
+/-- StandardNodes `place2d`: pivot-relative rotation, reciprocal scale, then offset. -/
+noncomputable def place2dR (tc pivot scale offset : ℝ × ℝ) (degrees : ℝ) : ℝ × ℝ :=
+  let a := degrees * π / 180
+  let x := tc.1 - pivot.1
+  let y := tc.2 - pivot.2
+  ( (x * cos a - y * sin a) / (if scale.1 = 0 then 1 else scale.1) + pivot.1 + offset.1,
+    (x * sin a + y * cos a) / (if scale.2 = 0 then 1 else scale.2) + pivot.2 + offset.2 )
+
+end MtlxSpec

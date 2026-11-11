@@ -93,7 +93,7 @@ conf_test(nodegraph_formulas ${Python3_EXECUTABLE} ${SRC}/tests/run-nodegraph-ch
   --lean ${LEAN_CHECKER}
   --defs ${SRC}/materialx/1.39/libraries/stdlib/stdlib_defs.mtlx
   --ng ${SRC}/materialx/1.39/libraries/stdlib/stdlib_ng.mtlx
-  --allowlist ${SRC}/tests/nodegraph-diff-allowlist.txt --min-agree 172)
+  --allowlist ${SRC}/tests/nodegraph-diff-allowlist.txt --min-agree 176)
 set_tests_properties(nodegraph_formulas PROPERTIES DEPENDS lean_build)
 
 # ---- Three-way resolved-document differential ----

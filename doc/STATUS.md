@@ -6,7 +6,7 @@ Snapshot: 2026-11-11.
 | --- | --- | --- |
 | 1 | Document format, values, XInclude, node definitions, graph structure | complete |
 | 2a | Standard operator nodes that stay within the rationals | complete |
-| 2b | Nodes needing roots, powers and trigonometry; pbrlib BSDFs; OpenPBR | not started |
+| 2b | Real-valued standard nodes (power, roots, logs, trig, vectors, HSV) | partial; pbrlib BSDFs and OpenPBR not started |
 | 3 | Validation rendering without textures | not started |
 | 4 | Textures and procedural noise | noise functions done (Perlin, fractal, cell); textures, Worley and unified noise not started |
 
@@ -23,15 +23,15 @@ Nothing below makes a claim about a phase that has not started.
 | `lean_test` | Runtime checks of the computable definitions | pass |
 | `lean_vectors_check` | Generated vectors match the committed files | pass, 5 files, no drift |
 | `lean_axioms` | No `sorry`, project axiom or `native_decide` in any theorem | pass; only `propext`, `Classical.choice`, `Quot.sound` |
-| `spec_citations` | Quoted specification text is at the cited lines | pass, 19 rows |
-| `issue_tags` | Registry rows and `SPEC-ISSUE` tags are in bijection | pass, 19 tags |
+| `spec_citations` | Quoted specification text is at the cited lines | pass, 21 rows |
+| `issue_tags` | Registry rows and `SPEC-ISSUE` tags are in bijection | pass, 21 tags |
 | `spec_provenance` | Vendored specification files match their hashes | pass |
 | `native_vector_copy` | LightUSD compiles the canonical vector bytes | pass |
 | `native_lean_vectors` | LightUSD replays the document vectors | pass, 183 checks |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
-| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,103 vectors |
+| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,136 exact + 69 approximate vectors |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
-| `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 172 agree, 16 allowlisted |
+| `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 176 agree, 16 allowlisted |
 | `dump_diff_libraries` | Three-way dump comparison, vendored libraries | pass, 11 files |
 | `dump_diff_fixtures` | Three-way dump comparison, include/namespace/token fixtures | pass, 4 files |
 | `dump_diff_corpus` | Three-way dump comparison, MaterialX libraries, TestSuite and Examples | pass, 252 files |
@@ -77,11 +77,11 @@ Two independent checks:
 
 | Check | Against | Result |
 | --- | --- | --- |
-| 1,004 generated vectors (two per standard-library definition of a modelled category, plus 157 hand-written; 43 have no model value and are not compared) | LightRT `mtlx_eval.c` through its real XML reader and document builder | **1,004 of 1,004 agree** after fixes; 109 disagreed before |
-| 188 nodegraph evaluations (94 reference nodegraph definitions × 2 input sets) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 172 agree; 16 differ, all `switch` (LEAN-203) |
+| 1,136 exact vectors plus 69 approximate real-valued vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | **1,136 exact vectors agree** after fixes; 69 real-valued vectors use tolerance 1e-4 |
+| 188 nodegraph evaluations (94 reference nodegraph definitions × 2 input sets) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 176 agree; 16 differ, all `switch` (LEAN-203) |
 
 A further 18 nodegraph evaluations have no value because the graph uses a node the model does
-not define, and 172 are definitions of categories the model does not cover.
+not define; the remaining evaluations are definitions of categories the model does not cover.
 
 There is no reference *evaluator* in this comparison: the MaterialX library generates shader
 code and does not interpret graphs, and no GLSL/OSL execution environment is set up. Agreement
@@ -119,10 +119,10 @@ graph-defined node preserves the denotation of the enclosing graph.
 
 ## 5. Findings registry
 
-19 specification entries (`verif/lean/ISSUES.md`): 10 reproduced by running the reference
-library, 3 derived from its shipped sources and data, 2 candidates read off its GLSL, 4 notes.
-Eleven are places where the reference contradicts the specification text; eight are places where
-the text does not determine the behaviour. A second table lists the 13 implementation defects.
+21 specification entries (`verif/lean/ISSUES.md`): 10 reproduced by running the reference
+library, 4 derived from its shipped sources and data, 2 candidates read off its GLSL, 5 notes.
+Twelve are places where the reference contradicts the specification text; nine are places where
+the text does not determine the behaviour. A second table lists the 18 implementation defects.
 
 Evidence from the shipped data library: under the strict reading, 9 node instances in
 `stdlib_ng.mtlx` match more than one signature (LEAN-101); all 2,036 typed values in

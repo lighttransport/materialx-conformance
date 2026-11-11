@@ -1,0 +1,109 @@
+import MtlxSpec
+import Gen.Inc
+
+/-!
+Evaluation vectors for the nodes that leave the rationals (`MtlxSpec/OpsReal.lean`). The
+expected values are the same formulas evaluated in binary64 here; consumers compare with a
+tolerance. Inputs are dyadic, so their decimal text is exact.
+-/
+namespace Gen.OpsFloatVec
+open Gen
+
+structure ACase where
+  body : String
+  expect : List Float
+
+/-- A binary64 value as an exact fraction over 2^40 (rounded to that grid). -/
+def fracStr (f : Float) : String :=
+  let m := (Float.abs f * 1099511627776.0).round.toUInt64.toNat
+  (if f < 0 && m != 0 then "-" else "") ++ toString m ++ "/1099511627776"
+
+def vstr (xs : List Float) : String := ",".intercalate (xs.map toString)
+
+def tyOf (n : Nat) (color : Bool := false) : String :=
+  match n with
+  | 1 => "float"
+  | 2 => "vector2"
+  | 3 => if color then "color3" else "vector3"
+  | _ => if color then "color4" else "vector4"
+
+def node (cat ty : String) (ins : List (String × String × List Float)) : String :=
+  s!"<{cat} name=\"n\" type=\"{ty}\">" ++
+    String.join (ins.map fun (n, t, v) => s!"<input name=\"{n}\" type=\"{t}\" value=\"{vstr v}\"/>") ++
+    s!"</{cat}>"
+
+def un (cat : String) (f : Float → Float) (xs : List Float) (color : Bool := false) : ACase :=
+  let ty := tyOf xs.length color
+  { body := node cat ty [("in", ty, xs)], expect := xs.map f }
+
+def bin (cat : String) (f : Float → Float → Float) (xs ys : List Float) (color : Bool := false) :
+    ACase :=
+  let ty := tyOf xs.length color
+  { body := node cat ty [("in1", ty, xs), ("in2", tyOf ys.length color, ys)],
+    expect := (List.range xs.length).map fun i =>
+      f (xs.getD i 0) (if ys.length == 1 then ys.getD 0 0 else ys.getD i 0) }
+
+def sign (x : Float) : Float := if x < 0 then -1 else if x > 0 then 1 else 0
+def safepow (x y : Float) : Float := sign x * Float.pow (Float.abs x) y
+def mag (xs : List Float) : Float := Float.sqrt (xs.foldl (fun a x => a + x * x) 0)
+def pi : Float := 3.141592653589793
+
+def cases : List ACase :=
+  [bin "power" Float.pow [2] [0.5], bin "power" Float.pow [0.25] [2], bin "power" Float.pow [3] [-1],
+   bin "power" Float.pow [0.75] [2.5], bin "power" Float.pow [0] [2], bin "power" Float.pow [1.5] [0],
+   bin "power" Float.pow [0.25, 0.5, 2] [2] true, bin "power" Float.pow [0.25, 0.5, 2] [0.5, 2, 3] true,
+   bin "power" Float.pow [4, 9, 0.0625] [0.5],
+   bin "safepower" safepow [-2] [2], bin "safepower" safepow [-0.25] [0.5], bin "safepower" safepow [2] [3],
+   bin "safepower" safepow [0] [2], bin "safepower" safepow [-8, 0.25, 4] [0.5] true,
+   un "sqrt" Float.sqrt [2], un "sqrt" Float.sqrt [0.25], un "sqrt" Float.sqrt [9], un "sqrt" Float.sqrt [0],
+   un "sqrt" Float.sqrt [1, 2, 6.25],
+   un "exp" Float.exp [0], un "exp" Float.exp [1], un "exp" Float.exp [-0.5], un "exp" Float.exp [0.25, 2, -3],
+   un "ln" Float.log [1], un "ln" Float.log [2], un "ln" Float.log [0.5], un "ln" Float.log [10, 0.125, 3],
+   un "sin" Float.sin [0], un "sin" Float.sin [0.5], un "sin" Float.sin [-1.25], un "sin" Float.sin [3, 6, 0.25],
+   un "cos" Float.cos [0], un "cos" Float.cos [0.5], un "cos" Float.cos [-1.25], un "cos" Float.cos [3, 6, 0.25],
+   un "tan" Float.tan [0], un "tan" Float.tan [0.5], un "tan" Float.tan [-1.25],
+   un "asin" Float.asin [0.5], un "asin" Float.asin [-0.25], un "asin" Float.asin [0],
+   un "acos" Float.acos [0.5], un "acos" Float.acos [-0.25], un "acos" Float.acos [1],
+   { body := node "atan2" "float" [("iny", "float", [1]), ("inx", "float", [2])], expect := [Float.atan2 1 2] },
+   { body := node "atan2" "float" [("iny", "float", [-1]), ("inx", "float", [-0.5])], expect := [Float.atan2 (-1) (-0.5)] },
+   { body := node "atan2" "float" [("iny", "float", [0.5]), ("inx", "float", [-2])], expect := [Float.atan2 0.5 (-2)] },
+   { body := node "atan2" "float" [("iny", "float", [0.75])], expect := [Float.atan2 0.75 1] },
+   { body := node "normalize" "vector3" [("in", "vector3", [1, 2, 2])], expect := [1, 2, 2].map (· / mag [1, 2, 2]) },
+   { body := node "normalize" "vector2" [("in", "vector2", [3, 4])], expect := [3, 4].map (· / mag [3, 4]) },
+   { body := node "normalize" "vector4" [("in", "vector4", [1, -1, 0.5, 2])], expect := [1, -1, 0.5, 2].map (· / mag [1, -1, 0.5, 2]) },
+   { body := node "normalize" "vector3" [("in", "vector3", [0.25, -0.5, 0.125])], expect := [0.25, -0.5, 0.125].map (· / mag [0.25, -0.5, 0.125]) },
+   { body := node "magnitude" "float" [("in", "vector3", [1, 2, 2])], expect := [mag [1, 2, 2]] },
+   { body := node "magnitude" "float" [("in", "vector2", [3, 4])], expect := [mag [3, 4]] },
+   { body := node "magnitude" "float" [("in", "vector4", [1, 1, 1, 1])], expect := [mag [1, 1, 1, 1]] },
+   { body := node "magnitude" "float" [("in", "vector3", [0.25, -0.5, 0.125])], expect := [mag [0.25, -0.5, 0.125]] },
+   { body := node "distance" "float" [("in1", "vector3", [1, 2, 3]), ("in2", "vector3", [1, 2, 5])], expect := [2] },
+   { body := node "distance" "float" [("in1", "vector2", [1, 2]), ("in2", "vector2", [4, 6])], expect := [5] },
+   { body := node "distance" "float" [("in1", "vector4", [1, 2, 3, 4]), ("in2", "vector4", [0, 0, 0, 0])], expect := [mag [1, 2, 3, 4]] }] ++
+  ([(1.0, 0.0, 90.0), (0.5, 0.25, 30.0), (1.0, 2.0, -45.0), (0.75, -0.5, 0.0), (2.0, 1.0, 180.0), (1.0, 1.0, 400.0)].map
+    fun (x, y, d) =>
+      let a := d * pi / 180
+      { body := node "rotate2d" "vector2" [("in", "vector2", [x, y]), ("amount", "float", [d])],
+        -- the specified (counter-clockwise) rotation, `rotate2dR`; see LEAN-205
+        expect := [Float.cos a * x - Float.sin a * y, Float.sin a * x + Float.cos a * y] }) ++
+  [ { body := node "range" "float" [("in", "float", [0.25]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [-1]), ("outhigh", "float", [1]), ("gamma", "float", [1])], expect := [-0.5] },
+    { body := node "reflect" "vector3" [("in", "vector3", [1, -1, 0]), ("normal", "vector3", [0, 1, 0])], expect := [1, 1, 0] },
+    { body := node "refract" "vector3" [("in", "vector3", [0, 0, -1]), ("normal", "vector3", [0, 0, 1]), ("ior", "float", [1])], expect := [0, 0, -1] },
+    { body := node "place2d" "vector2" [("texcoord", "vector2", [0.25, 0.75]), ("pivot", "vector2", [0, 0]), ("scale", "vector2", [1, 1]), ("offset", "vector2", [0.5, -0.25]), ("rotate", "float", [0])], expect := [0.75, 0.5] } ]
+
+def rows : String := Id.run do
+  let mut out := ""
+  let mut id := 0
+  for c in cases do
+    out := out ++ row "MTLX_EVAL_APPROX" [toString id, cstr c.body, cstr "n",
+      cstr (",".intercalate (c.expect.map fracStr))]
+    id := id + 1
+  return out
+
+def files : List (String × String) :=
+  [("mtlx-eval-approx.inc", header "Gen.Vectors.OpsFloat" ++
+      "// MTLX_EVAL_APPROX(id, nodegraph_body, node, payload)\n" ++
+      "//   Nodes defined over the reals (MtlxSpec/OpsReal.lean). The payload is the formula\n" ++
+      "//   evaluated in binary64, written as fractions over 2^40; compare with a tolerance.\n" ++
+      rows)]
+
+end Gen.OpsFloatVec

@@ -159,6 +159,56 @@ def convertChans (xs : Chans) (m : Nat) : Chans :=
     if m ≤ xs.length then xs.take m
     else xs ++ (List.range (m - xs.length)).map fun i => if xs.length + i = 3 then 1 else 0
 
+/-! ## HSV
+
+SPEC: MaterialX.StandardNodes.md L1663-1681. The text names the conversion; the formulas are the
+reference's `mx_hsv.glsl` ("Foley & van Dam"), which are rational. -/
+
+/-- SPEC: MaterialX.StandardNodes.md L1663
+CLAIM: "Convert an incoming color from RGB to HSV space (with H and S ranging from 0 to 1); the alpha channel is left unchanged if present." (L1663) -/
+def rgbtohsv : Chans → Option Chans
+  | r :: g :: b :: rest =>
+    let mn := min r (min g b)
+    let mx := max r (max g b)
+    let delta := mx - mn
+    let s := if 0 < mx then delta / mx else 0
+    let h :=
+      if s ≤ 0 then 0
+      else
+        let h0 := if mx ≤ r then (g - b) / delta
+                  else if mx ≤ g then 2 + (b - r) / delta
+                  else 4 + (r - g) / delta
+        let h1 := h0 / 6
+        if h1 < 0 then h1 + 1 else h1
+    some ([h, s, mx] ++ rest)
+  | _ => none
+
+/-- SPEC: MaterialX.StandardNodes.md L1673
+CLAIM: "Convert an incoming color from HSV to RGB space; the alpha channel is left unchanged if present." (L1673)
+The reference treats a saturation below 0.0001 as grey. -/
+def hsvtorgb : Chans → Option Chans
+  | h :: s :: v :: rest =>
+    if s < 1 / 10000 then some ([v, v, v] ++ rest)
+    else
+      let h6 := 6 * (h - floorQ h)
+      let hi := ⌊h6⌋
+      let f := h6 - hi
+      let p := v * (1 - s)
+      let q := v * (1 - s * f)
+      let t := v * (1 - s * (1 - f))
+      let rgb := if hi = 0 then [v, t, p] else if hi = 1 then [q, v, p]
+        else if hi = 2 then [p, v, t] else if hi = 3 then [p, q, v]
+        else if hi = 4 then [t, p, v] else [v, p, q]
+      some (rgb ++ rest)
+  | _ => none
+
+/-- SPEC: MaterialX.StandardNodes.md L1683
+CLAIM: "adding `amount.x` to the hue, multiplying the saturation by `amount.y`, multiplying the value by `amount.z`, then converting back to RGB" (L1683) -/
+def hsvadjust (c amount : Chans) : Option Chans :=
+  match rgbtohsv c, amount with
+  | some (h :: s :: v :: rest), [ah, as, av] => hsvtorgb ((h + ah) :: (s * as) :: (v * av) :: rest)
+  | _, _ => none
+
 def dotQ (a b : Chans) : ℚ := (List.zipWith (· * ·) a b).sum
 
 def cross : Chans → Chans → Option Chans
@@ -336,6 +386,11 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
   else if cat == ("saturate" : Str) then do
     let r ← saturate (← a "in") (← s "amount") (← a "lumacoeffs")
     mkVal outTy r
+  else if cat == ("rgbtohsv" : Str) then (a "in").bind rgbtohsv |>.bind (mkVal outTy)
+  else if cat == ("hsvtorgb" : Str) then (a "in").bind hsvtorgb |>.bind (mkVal outTy)
+  else if cat == ("hsvadjust" : Str) then do
+    let r ← hsvadjust (← a "in") (← a "amount")
+    mkVal outTy r
   else if cat == ("premult" : Str) then (a "in").bind premult |>.bind (mkVal outTy)
   else if cat == ("unpremult" : Str) then (a "in").bind unpremult |>.bind (mkVal outTy)
   else if cat == ("plus" : Str) then blendN fun f b => f + b
@@ -486,6 +541,18 @@ theorem convert_color3_to_color4 (r g b : ℚ) : convertChans [r, g, b] 4 = [r, 
 
 theorem convert_vector2_to_vector3 (x y : ℚ) : convertChans [x, y] 3 = [x, y, 0] := by
   simp [convertChans, List.range, List.range.loop]
+
+/-- A grey has hue 0, saturation 0 and its level as value. -/
+theorem rgbtohsv_grey (v : ℚ) : rgbtohsv [v, v, v] = some [0, 0, v] := by
+  simp only [rgbtohsv, min_self, max_self, sub_self, zero_div, ite_self, le_refl, ↓reduceIte,
+    List.append_nil]
+
+/-- Zero saturation gives a grey of the value channel, whatever the hue. -/
+theorem hsvtorgb_grey (h v : ℚ) : hsvtorgb [h, 0, v] = some [v, v, v] := by
+  simp [hsvtorgb]
+
+theorem hsv_roundtrip_grey (v : ℚ) : (rgbtohsv [v, v, v]).bind hsvtorgb = some [v, v, v] := by
+  rw [rgbtohsv_grey]; exact hsvtorgb_grey 0 v
 
 theorem convert_float_replicates (x : ℚ) (m : Nat) : convertChans [x] m = List.replicate m x := rfl
 

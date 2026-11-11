@@ -25,6 +25,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 | `MtlxSpec/Dump.lean` | — | The canonical resolved-document dump compared across implementations |
 | `MtlxSpec/Ops.lean`, `MtlxSpec/OpsReal.lean` | StandardNodes L868-2318 | Rational-closed and real-valued standard operators, including powers, roots, logs, trigonometry, vector operations and HSV |
 | `MtlxSpec/Noise.lean` | StandardNodes L364-451 | Jenkins lookup3 hash over `UInt32`; Perlin, fractal and cell noise over the rationals |
+| `MtlxSpec/Bsdf.lean` | PBRSpec L319-330, L478-497, L572-590, L781-790, L1111-1165 | GGX distribution, dielectric Fresnel, qualitative Oren–Nayar, Conty–Kulla sheen, and pointwise BSDF mix/layer algebra |
 | `MtlxSpec/Eval.lean` | Specification L611-625, L1019 | Documents to evaluable graphs: definition resolution and default binding per node |
 
 ## What is proven
@@ -65,7 +66,9 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 - Approximate real-valued standard nodes are checked against LightRT with tolerance 1e-4. Coverage
   includes powers, roots, logs, trig, vector math, HSV, range, reflect/refract, place2d and
   trianglewave. Ramps/splits/shapes with texcoord, Worley and unified noise, texture nodes,
-  pbrlib BSDFs and OpenPBR are not modelled yet.
+  energy-preserving Oren–Nayar, other pbrlib lobes and OpenPBR are not modelled yet. `Bsdf.lean`
+  formalizes selected analytic equations and layer/mix algebra, but does not model hemispherical
+  integration, energy compensation, or renderer sampling algorithms.
 - No bound on the range of Perlin noise is proven (the reference's normalization constants are
   described as experimentally calculated).
 - Binary32 rounding of literals is outside the model; vectors carry exact rationals and the

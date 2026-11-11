@@ -6,7 +6,7 @@ Snapshot: 2026-11-12.
 | --- | --- | --- |
 | 1 | Document format, values, XInclude, node definitions, graph structure | complete |
 | 2a | Standard operator nodes that stay within the rationals | complete |
-| 2b | Real-valued standard nodes | partial; scalar/vector nodes through range, reflect/refract, place2d and trianglewave are modeled and replayed; ramps, pbrlib BSDFs and OpenPBR remain |
+| 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d and trianglewave are replayed; selected analytic pbrlib formulas and layer/mix algebra are modeled; broader pbrlib coverage and OpenPBR remain |
 | 3 | Validation rendering without textures | not started |
 | 4 | Textures and procedural noise | noise functions done (Perlin, fractal, cell); textures, Worley and unified noise not started |
 
@@ -113,7 +113,7 @@ a comparison against the reference running. Worley and unified noise are not mod
 
 ## 4. What the Lean model covers
 
-2330 lines in 10 modules, 73 stated theorems. See `verif/lean/README.md` for the list of
+2670 lines in 12 modules, 91 declared theorems. See `verif/lean/README.md` for the list of
 results and for what is not proven. The main open proof obligation is that inlining a
 graph-defined node preserves the denotation of the enclosing graph.
 

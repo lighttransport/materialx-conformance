@@ -8,4 +8,5 @@ import MtlxSpec.Dump
 import MtlxSpec.Ops
 import MtlxSpec.Noise
 import MtlxSpec.OpsReal
+import MtlxSpec.Bsdf
 import MtlxSpec.Eval

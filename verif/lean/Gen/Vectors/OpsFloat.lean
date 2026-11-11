@@ -85,7 +85,11 @@ def cases : List ACase :=
       { body := node "rotate2d" "vector2" [("in", "vector2", [x, y]), ("amount", "float", [d])],
         -- the specified (counter-clockwise) rotation, `rotate2dR`; see LEAN-205
         expect := [Float.cos a * x - Float.sin a * y, Float.sin a * x + Float.cos a * y] }) ++
-  [ { body := node "range" "float" [("in", "float", [0.25]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [-1]), ("outhigh", "float", [1]), ("gamma", "float", [1])], expect := [-0.5] },
+  [ { body := node "trianglewave" "float" [("in", "float", [0.25])], expect := [0.25] },
+    { body := node "trianglewave" "float" [("in", "float", [0.75])], expect := [0.25] },
+    { body := node "trianglewave" "float" [("in", "float", [1.25])], expect := [0.25] },
+    { body := node "trianglewave" "float" [("in", "float", [-0.75])], expect := [0.25] },
+    { body := node "range" "float" [("in", "float", [0.25]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [-1]), ("outhigh", "float", [1]), ("gamma", "float", [1])], expect := [-0.5] },
     { body := node "reflect" "vector3" [("in", "vector3", [1, -1, 0]), ("normal", "vector3", [0, 1, 0])], expect := [1, 1, 0] },
     { body := node "refract" "vector3" [("in", "vector3", [0, 0, -1]), ("normal", "vector3", [0, 0, 1]), ("ior", "float", [1])], expect := [0, 0, -1] },
     { body := node "place2d" "vector2" [("texcoord", "vector2", [0.25, 0.75]), ("pivot", "vector2", [0, 0]), ("scale", "vector2", [1, 1]), ("offset", "vector2", [0.5, -0.25]), ("rotate", "float", [0])], expect := [0.75, 0.5] } ]

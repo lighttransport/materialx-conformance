@@ -121,6 +121,11 @@ noncomputable def rangeR (x inLow inHigh outLow outHigh gamma : ℝ) : ℝ :=
   let t := min 1 (max 0 ((x - inLow) / (inHigh - inLow)))
   outLow + t ^ gamma * (outHigh - outLow)
 
+/-- StandardNodes `trianglewave`, a unit-period triangular waveform. -/
+noncomputable def trianglewaveR (x : ℝ) : ℝ :=
+  let q := |x| - (⌊|x|⌋ : ℤ)
+  1 / 2 - |q - 1 / 2|
+
 def dot3R (a b : ℝ × ℝ × ℝ) : ℝ := a.1 * b.1 + a.2.1 * b.2.1 + a.2.2 * b.2.2
 
 /-- StandardNodes `reflect`, for the supplied normal vector. -/

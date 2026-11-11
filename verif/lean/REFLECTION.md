@@ -22,7 +22,7 @@ resolved-document dump (`tests/run-dump-diff.py`).
 
 ## Node evaluation: Lean ↔ LightRT
 
-`MTLX_EVAL` vectors (`tests/generated/lean/mtlx-eval.inc`, 1,136 exact rows, and `mtlx-eval-approx.inc`, 69 approximate rows (tolerance 1e-4)) are replayed by LightRT's
+`MTLX_EVAL` vectors (`tests/generated/lean/mtlx-eval.inc`, 1,136 exact rows, and `mtlx-eval-approx.inc`, 73 approximate rows (tolerance 1e-4)) are replayed by LightRT's
 `examples/mtlxrender/tests/lean_vectors.c` (`make test-lean`): each row is a nodegraph body that
 goes through LightRT's XML reader, document builder and evaluator. Two rows are generated for
 every standard-library definition of a modelled category (no inputs set; every input set), plus
@@ -43,7 +43,7 @@ every standard-library definition of a modelled category (no inputs set; every i
 | `perlin2With`, `perlin3With`, `gradient2`, `gradient3`, `fade`, `bilerp`, `trilerp` | `vnoise2`, `vnoise_channel`, `gradient2`, `mx_gradient`, `mx_fade`, `mx_trilerp` | `noise2d`/`noise3d` rows, float and three-channel, at 6 + 5 dyadic points |
 | `fractal`, `perlinAt` | `OP_FRACTAL2D`, `OP_FRACTAL3D` | `fractal2d`/`fractal3d` rows |
 | `cell2`, `cell3`, `bitsTo01` | `OP_CELLNOISE2D`, `OP_CELLNOISE3D` | `cellnoise2d`/`cellnoise3d` float rows |
-| `OpsReal` (`power`, `sqrt`, `exp`, `ln`, trig, `atan2`, vector normalize/magnitude/distance, `rotate2d`, `range`, `reflect`, `refract`, `place2d`, HSV) | LightRT `mtlx_eval.c` | 69 approximate `MTLX_EVAL_APPROX` vectors (1e-4 tolerance) |
+| `OpsReal` (`power`, `sqrt`, `exp`, `ln`, trig, `atan2`, vector normalize/magnitude/distance, `rotate2d`, `range`, `reflect`, `refract`, `place2d`, `trianglewave`, HSV) | LightRT `mtlx_eval.c` | 73 approximate `MTLX_EVAL_APPROX` vectors (1e-4 tolerance) |
 | `stdNode` against `stdlib_ng.mtlx` | — (reference data, evaluated in Lean) | `nodegraph_formulas`: 176 agree, 16 `switch` differences allowlisted (LEAN-203) |
 
 LightUSD's constant folder (`src/tydra/render-converter-mtlx-eval.cc`) implements a subset of

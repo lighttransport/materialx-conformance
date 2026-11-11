@@ -141,9 +141,11 @@ nodegraph definitions do not clamp (LEAN-203).
   82 MaterialX and lusdrender ctests pass (6 skipped for missing devices or assets, as before).
   The Tydra constant folder replays all 102 canonical approximate vectors, including unifiednoise2d/3d at jitter=1. `./build_ninja/src/test_tydra` exited 0; focused CTest `core_test_tydra` passed 1/1 (4.49 s), with the optional OpenUSD VDB fixture skip. The focused run used `XCTEST_ACTIVE=1` because the wrapper otherwise reports exit 1 after the same pass summary. The new `lusdrender --mtlx` entry point has a focused CPU validation CTest (1/1): its default sphere render is 512x512, connected multiply-to-emission graph from a nested XInclude matches the analytic center pixel, and unsupported path tracing is rejected. The path resolves and validates the document before evaluating the selected MaterialX graph through LightRT at center UV and shading the resulting OpenPBR block; it is still a single-sample bake and lacks spatially varying per-pixel evaluation, node/lobe AOVs, broader white-furnace material/lobe coverage, and reference-image comparisons. A new deterministic CPU quadrature CTest covers diffuse, dielectric, metal, subsurface, coat, sheen, no-specular, and colored cases at normal and grazing views. It caught a grazing diffuse+specular energy of 1.163; LightRT now applies Fresnel attenuation to diffuse/subsurface, and the gate passes.
 - **LightRT**, branch `mtlx-conformance` (off `formal-lean`, separate worktree): loader and
-  evaluator fixes, `tests/lean_vectors.c`, `mtlx_stdlib_defs.inc`. LightRT's full renderer and
-  its golden-image check were **not** rebuilt here (its `deps/` are not vendored on this
-  machine); only the loader and evaluator were compiled and tested.
+  evaluator fixes, `tests/lean_vectors.c`, `mtlx_stdlib_defs.inc`, and the BSDF white-furnace
+  regression. LightRT `make test-lean` passed 1,238 vectors with 0 failures;
+  `make test-white-furnace` passed its deterministic hemisphere integration after the weighted
+  Fresnel diffuse-energy fix. LightRT's full renderer and golden-image check were **not** rebuilt
+  here (its `deps/` are not vendored on this machine).
 
 ## Open items
 

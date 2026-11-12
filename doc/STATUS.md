@@ -597,3 +597,7 @@ defined emitted radiance. `volumeEmissionSource` now represents the MaterialX so
 while `pharrVolumeEmissionSource` names the alternate convention. A zero-absorption witness
 distinguishes the two. The Lean model and runtime checks build and pass; the axiom audit covers
 907 theorems. This correction does not imply complete volume-renderer or reference-image parity.
+
+### LightUSD sampled volume API — 2026-11-13
+
+LightUSD `cd2dbb7f3` exposes sampled RGB absorption, scattering, emission and anisotropy through Tydra, using resolver-backed texture reads, a decoded-memory limit and bounded graph traversal. Its Tydra, evaluator and viewer bridge executables pass, and the full `lusdview` target builds and links. CTest reports both focused tests passed; the Xvfb wrapper exits 1 after CTest finishes. The API uses fixed position and directions and does not yet apply volume materials to render scenes or implement volume transport. Reference-image and GPU parity remain open.

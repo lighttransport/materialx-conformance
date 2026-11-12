@@ -328,7 +328,10 @@ def unifiedNoiseAtJitter (is3d : Bool) (coord freq offset : List ℚ)
   let p := List.zipWith (fun x f => x * f) coord freq |>.zipWith (· + ·) offset
   -- Worley consumes the unrotated position and uses `jitter` for feature
   -- placement. Its result does not depend on the artist rotation.
-  let rotated ← if kind == 2 then some p else unifiedRotateExact is3d p jitter
+  -- The 2D Fractal branch reads the unrotated coordinates and appends its
+  -- angle as the third coordinate; it does not consume the rotated 2D point.
+  let rotated ← if kind == 2 || (kind == 3 && !is3d) then some p
+    else unifiedRotateExact is3d p jitter
   let angle := (jitter - 1) * 90000
   let raw ← match kind, is3d, style with
     | 0, false, _ => some (perlin2With id rotated[0]! rotated[1]! / 2 + 1/2)

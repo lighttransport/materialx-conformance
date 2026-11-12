@@ -138,9 +138,11 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   2D image sampling over exact rationals are defined. The 2D model records top-down image rows,
   MaterialX's lower-left UV origin, independent U/V address modes, and constant-mode default
   behavior. `sampleImage2DGrad` models LightRT's current derivative policy: point filtering up to
-  one texel per axis, then bounded 4×4 footprint supersampling. It does not model mip selection.
-  The spec names `cubic` but does not define its reconstruction kernel; LightRT chooses Catmull-Rom
-  as an implementation detail. `LEAN-501` records that the choice cannot be claimed as uniquely
+  one texel per axis, then bounded 4×4 footprint supersampling. `TextureMipRounding` models
+  round-down/up mip dimensions and level counts with positivity proofs and odd-dimension checks.
+  MaterialX does not mandate either policy; mip generation and selection are not modeled. The spec
+  names `cubic` but does not define its reconstruction kernel; LightRT chooses Catmull-Rom as an
+  implementation detail. `LEAN-501` records that the choice cannot be claimed as uniquely
   specified behavior.
 - No bound on the range of Perlin noise is proven (the reference's normalization constants are
   described as experimentally calculated).

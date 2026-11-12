@@ -121,5 +121,12 @@ def main : IO UInt32 := do
     (tiledImageCoordinates (1/2, 3/4) (2, 2) (1/2, 0) (2, 2) (1, 1) ==
        some (1/4, 3/4) &&
      tiledImageCoordinates (1/2, 3/4) (2, 2) (0, 0) (0, 2) (1, 1) == none)) && ok
+  ok := (← check "mipmap level dimensions and count"
+    (textureMipLevelSize .roundDown 5 1 == 2 &&
+     textureMipLevelSize .roundUp 5 1 == 3 &&
+     textureMipLevels .roundDown 5 == 3 &&
+     textureMipLevels .roundUp 5 == 4 &&
+     textureMipMapLevelCount .roundDown 5 3 == 3 &&
+     textureMipMapLevelCount .roundUp 5 3 == 4)) && ok
   if ok then IO.println "mtlxspec-test: all checks passed"; return 0
   else return 1

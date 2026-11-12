@@ -269,6 +269,86 @@ def tiledImageCoordinates (uv uvtiling uvOffset imageSize tileSize : ℚ × ℚ)
   pure (((uv.1 * uvtiling.1 - uvOffset.1) / imageSize.1 * tileSize.1,
          (uv.2 * uvtiling.2 - uvOffset.2) / imageSize.2 * tileSize.2))
 
+/-- Mipmap dimension rounding is an implementation choice. MaterialX does not
+specify a mip pyramid; these modes mirror the common round-down/round-up
+dimension policies used by image and texture containers. -/
+inductive TextureMipRounding where
+  | roundDown
+  | roundUp
+  deriving DecidableEq, Repr
+
+/-- One mip dimension step, clamped to one texel. -/
+def textureMipHalf (rounding : TextureMipRounding) (dimension : Nat) : Nat :=
+  max 1 (match rounding with
+    | .roundDown => dimension / 2
+    | .roundUp => (dimension + 1) / 2)
+
+theorem textureMipHalf_pos (rounding : TextureMipRounding) (dimension : Nat) :
+    0 < textureMipHalf rounding dimension := by
+  unfold textureMipHalf
+  exact Nat.lt_of_lt_of_le Nat.zero_lt_one (Nat.le_max_left ..)
+
+theorem textureMipHalf_le_self {rounding : TextureMipRounding} {dimension : Nat}
+    (hDimension : 1 ≤ dimension) : textureMipHalf rounding dimension ≤ dimension := by
+  cases rounding <;> simp [textureMipHalf] <;> omega
+
+theorem textureMipHalf_lt_self {rounding : TextureMipRounding} {dimension : Nat}
+    (hDimension : 2 ≤ dimension) : textureMipHalf rounding dimension < dimension := by
+  cases rounding <;> simp [textureMipHalf] <;> omega
+
+/-- Dimension at mip level `level`; level zero is the original size. -/
+def textureMipLevelSize (rounding : TextureMipRounding) (dimension : Nat) :
+    Nat → Nat
+  | 0 => dimension
+  | level + 1 => textureMipHalf rounding (textureMipLevelSize rounding dimension level)
+
+theorem textureMipLevelSize_pos {rounding : TextureMipRounding} {dimension : Nat}
+    (hDimension : 1 ≤ dimension) (level : Nat) :
+    0 < textureMipLevelSize rounding dimension level := by
+  induction level with
+  | zero => simp [textureMipLevelSize]; omega
+  | succ level ih =>
+    simp only [textureMipLevelSize]
+    exact textureMipHalf_pos rounding _
+
+/-- Bounded recursive count of levels, including the original level and the
+terminal 1×1 level. The `dimension + 1` fuel bound is sufficient because each
+step above one strictly decreases the dimension. -/
+def textureMipLevelsAux (rounding : TextureMipRounding) : Nat → Nat → Nat
+  | 0, _ => 1
+  | fuel + 1, dimension =>
+    if dimension ≤ 1 then 1
+    else 1 + textureMipLevelsAux rounding fuel (textureMipHalf rounding dimension)
+
+/-- Mip-level count for one positive dimension. Zero is conservatively assigned
+one level, though zero-sized images are rejected by the image sampler. -/
+def textureMipLevels (rounding : TextureMipRounding) (dimension : Nat) : Nat :=
+  textureMipLevelsAux rounding (dimension + 1) dimension
+
+theorem textureMipLevelsAux_pos (rounding : TextureMipRounding) (fuel dimension : Nat) :
+    0 < textureMipLevelsAux rounding fuel dimension := by
+  induction fuel generalizing dimension with
+  | zero => simp [textureMipLevelsAux]
+  | succ fuel ih =>
+    simp only [textureMipLevelsAux]
+    split
+    · omega
+    · have h := ih (textureMipHalf rounding dimension)
+      omega
+
+theorem textureMipLevels_pos (rounding : TextureMipRounding) (dimension : Nat) :
+    0 < textureMipLevels rounding dimension :=
+  textureMipLevelsAux_pos rounding (dimension + 1) dimension
+
+/-- Mipmap level count for a rectangular texture: follow the longer dimension
+until it reaches one. -/
+def textureMipMapLevelCount (rounding : TextureMipRounding) (width height : Nat) : Nat :=
+  max (textureMipLevels rounding width) (textureMipLevels rounding height)
+
+theorem textureMipMapLevelCount_pos (rounding : TextureMipRounding) (width height : Nat) :
+    0 < textureMipMapLevelCount rounding width height :=
+  Nat.lt_of_lt_of_le (textureMipLevels_pos rounding width) (Nat.le_max_left ..)
+
 theorem catmullRom_center (h : 0 ≤ (x : ℚ)) (h' : x < 1) :
     catmullRomWeight x = 3 / 2 * x ^ 3 - 5 / 2 * x ^ 2 + 1 := by
   simp [catmullRomWeight, abs_of_nonneg h, h']

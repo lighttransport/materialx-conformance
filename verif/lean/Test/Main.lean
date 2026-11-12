@@ -1,4 +1,5 @@
 import MtlxSpec
+import Test.GraphFlatten
 
 /-! Runtime sanity checks of the computable definitions (`lake exe mtlxspec-test`). -/
 open MtlxSpec
@@ -35,6 +36,16 @@ def main : IO UInt32 := do
   ok := (← check "graph eval" (evalNode sem g iface 3 "b".toList "out".toList == some 22)) && ok
   ok := (← check "graph eval needs fuel"
     (evalNode sem g iface 1 "b".toList "out".toList == none)) && ok
+  ok := (← check "flattened graph call may need more fuel"
+    (evalNode GraphFlattenRegression.testSem GraphFlattenRegression.caller
+        GraphFlattenRegression.iface 2 GraphFlattenRegression.sinkName
+        GraphFlattenRegression.outName == some 7 &&
+     evalNode GraphFlattenRegression.testSem GraphFlattenRegression.flat
+        GraphFlattenRegression.iface 2 GraphFlattenRegression.sinkName
+        GraphFlattenRegression.outName == none &&
+     evalNode GraphFlattenRegression.testSem GraphFlattenRegression.flat
+        GraphFlattenRegression.iface 3 GraphFlattenRegression.sinkName
+        GraphFlattenRegression.outName == some 7)) && ok
   -- lookup3 transcription: seeds, and the well-known value of hash(0,0,0) under this seeding
   ok := (← check "hash seeds" (hashSeed 1 == 0xdeadbf00 && hashSeed 2 == 0xdeadbf04 &&
     hashSeed 3 == 0xdeadbf08)) && ok

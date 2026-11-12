@@ -559,6 +559,355 @@ theorem evalNode_le (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V
   | refl => exact h
   | step _ ih => exact evalNode_succ sem g iface _ n out v ih
 
+/-- If every input that succeeds at one fuel has a denotation in another evaluator, the whole
+finite input list succeeds there at a shared fuel. Fuel monotonicity lifts each input to the
+maximum needed by the list. -/
+theorem allSome_at_common_fuel {α β : Type} (old new : Nat → α → Option β)
+    (xs : List α) (args : List β) (oldFuel : Nat)
+    (hold : allSome (old oldFuel) xs = some args)
+    (hden : ∀ a, a ∈ xs → ∀ b, old oldFuel a = some b → ∃ fuel, new fuel a = some b)
+    (hmono : ∀ fuel fuel' a b, fuel ≤ fuel' → new fuel a = some b →
+      new fuel' a = some b) :
+    ∃ fuel, allSome (new fuel) xs = some args := by
+  revert args hold hden
+  induction xs with
+  | nil =>
+    intro args hold hden
+    exact ⟨0, by simpa [allSome] using hold⟩
+  | cons a xs ih =>
+    intro args hold hden
+    simp only [allSome] at hold
+    cases hhead : old oldFuel a with
+    | none => simp [hhead] at hold
+    | some b =>
+      cases htail : allSome (old oldFuel) xs with
+      | none => simp [hhead, htail] at hold
+      | some bs =>
+        have hargs : b :: bs = args := by simpa [hhead, htail] using hold
+        subst args
+        obtain ⟨fuelHead, hHead⟩ := hden a List.mem_cons_self b hhead
+        obtain ⟨fuelTail, hTail⟩ := ih bs htail
+          (fun x hx value hxValue => hden x (List.mem_cons_of_mem _ hx) value hxValue)
+        let common := max fuelHead fuelTail
+        have hHead' : new common a = some b :=
+          hmono fuelHead common a b (Nat.le_max_left _ _) hHead
+        have hTail' : allSome (new common) xs = some bs := by
+          apply allSome_mono (new fuelTail) (new common) xs bs
+          · intro x hx value hxValue
+            exact hmono fuelTail common x value (Nat.le_max_right _ _) hxValue
+          · exact hTail
+        exact ⟨common, by simp [allSome, hHead', hTail']⟩
+
+/-- A successful source evaluation of a caller output still has a denotation after replacing a
+graph call by its copied implementation. The call output need only agree as a denotation: the
+implementation may require more fuel than the single call node did. -/
+theorem evalNode_callSite_rewrite_denotes_forward (sem : Sem V)
+    (caller target : List (GNode V)) (iface : Str → Option V) (call replacement : Str)
+    (hlookup : ∀ n nd, n ≠ call → findNode caller n = some nd →
+      findNode target n = some (rewriteCallGNode call replacement nd))
+    (hcall : ∀ out v, Denotes sem caller iface call out v →
+      Denotes sem target iface replacement out v) :
+    ∀ fuel n out, n ≠ call → ∀ v,
+      evalNode sem caller iface fuel n out = some v →
+        Denotes sem target iface n out v := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro n out hnc v h
+    simp [evalNode] at h
+  | succ fuel ih =>
+    intro n out hnc v h
+    simp only [evalNode] at h
+    cases hnode : findNode caller n with
+    | none => simp [hnode] at h
+    | some nd =>
+      simp only [hnode] at h
+      cases hinputs : allSome (fun (p : Str × Src V) =>
+          match p.2 with
+          | .val w => some (p.1, w)
+          | .iface i => (iface i).map fun w => (p.1, w)
+          | .node m o =>
+              (evalNode sem caller iface fuel m o).map fun w => (p.1, w)) nd.ins with
+      | none => simp [hinputs] at h
+      | some args =>
+        simp only [hinputs] at h
+        let oldInput := fun (k : Nat) (p : Str × Src V) =>
+          match p.2 with
+          | .val w => some (p.1, w)
+          | .iface i => (iface i).map fun w => (p.1, w)
+          | .node m o => (evalNode sem caller iface k m o).map fun w => (p.1, w)
+        let newInput := fun (k : Nat) (p : Str × Src V) =>
+          match rewriteCallSrc call replacement p.2 with
+          | .val w => some (p.1, w)
+          | .iface i => (iface i).map fun w => (p.1, w)
+          | .node m o => (evalNode sem target iface k m o).map fun w => (p.1, w)
+        have hinputsOld : allSome (oldInput fuel) nd.ins = some args := by
+          simpa [oldInput] using hinputs
+        have hdenInput : ∀ p, p ∈ nd.ins → ∀ value, oldInput fuel p = some value →
+            ∃ k, newInput k p = some value := by
+          intro p _ value hp
+          cases hsrc : p.2 with
+          | val w =>
+            have hp' : value = (p.1, w) :=
+              (Option.some.inj (by simpa [oldInput, hsrc] using hp)).symm
+            subst value
+            exact ⟨0, by simp [newInput, hsrc, rewriteCallSrc]⟩
+          | iface i =>
+            cases hiv : iface i with
+            | none => simp [oldInput, hsrc, hiv] at hp
+            | some w =>
+              have hp' : value = (p.1, w) :=
+                (Option.some.inj (by simpa [oldInput, hsrc, hiv] using hp)).symm
+              subst value
+              exact ⟨0, by simp [newInput, hsrc, hiv, rewriteCallSrc]⟩
+          | node m o =>
+            cases hvalue : evalNode sem caller iface fuel m o with
+            | none => simp [oldInput, hsrc, hvalue] at hp
+            | some w =>
+              have hp' : value = (p.1, w) :=
+                (Option.some.inj (by simpa [oldInput, hsrc, hvalue] using hp)).symm
+              subst value
+              by_cases hm : m = call
+              · subst m
+                obtain ⟨k, hk⟩ := hcall o w ⟨fuel, hvalue⟩
+                exact ⟨k, by simp [newInput, hsrc, rewriteCallSrc, hk]⟩
+              · obtain ⟨k, hk⟩ := ih m o hm w hvalue
+                exact ⟨k, by simp [newInput, hsrc, rewriteCallSrc, hm, hk]⟩
+        have hmonoInput : ∀ k k' p value, k ≤ k' →
+            newInput k p = some value → newInput k' p = some value := by
+          intro k k' p value hle hp
+          cases hsrc : p.2 with
+          | val w => simpa [newInput, hsrc, rewriteCallSrc] using hp
+          | iface i => simpa [newInput, hsrc, rewriteCallSrc] using hp
+          | node m o =>
+            by_cases hm : m = call
+            · subst m
+              have hp' : ∃ w, evalNode sem target iface k replacement o = some w ∧
+                  (p.1, w) = value := by
+                apply Option.map_eq_some_iff.mp
+                simpa [newInput, hsrc, rewriteCallSrc] using hp
+              obtain ⟨w, hw, hpair⟩ := hp'
+              have hnext := evalNode_le sem target iface hle replacement o w hw
+              have hmapped : Option.map (fun w => (p.1, w))
+                  (evalNode sem target iface k' replacement o) = some value := by
+                rw [hpair.symm]
+                exact Option.map_eq_some_iff.mpr ⟨w, hnext, rfl⟩
+              simpa [newInput, hsrc, rewriteCallSrc] using hmapped
+            · have hp' : ∃ w, evalNode sem target iface k m o = some w ∧
+                  (p.1, w) = value := by
+                apply Option.map_eq_some_iff.mp
+                simpa [newInput, hsrc, rewriteCallSrc, hm] using hp
+              obtain ⟨w, hw, hpair⟩ := hp'
+              have hnext := evalNode_le sem target iface hle m o w hw
+              have hmapped : Option.map (fun w => (p.1, w))
+                  (evalNode sem target iface k' m o) = some value := by
+                rw [hpair.symm]
+                exact Option.map_eq_some_iff.mpr ⟨w, hnext, rfl⟩
+              simpa [newInput, hsrc, rewriteCallSrc, hm] using hmapped
+        obtain ⟨newFuel, hinputsNew⟩ :=
+          allSome_at_common_fuel oldInput newInput nd.ins args fuel hinputsOld
+            hdenInput hmonoInput
+        have hmap : allSome (fun (p : Str × Src V) =>
+            match p.2 with
+            | .val w => some (p.1, w)
+            | .iface i => (iface i).map fun w => (p.1, w)
+            | .node m o =>
+                (evalNode sem target iface newFuel m o).map fun w => (p.1, w))
+            (nd.ins.map (rewriteCallBinding call replacement)) =
+            allSome (newInput newFuel) nd.ins := by
+          calc
+            _ = allSome (fun p =>
+                (match (rewriteCallBinding call replacement p).2 with
+                | .val w => some ((rewriteCallBinding call replacement p).1, w)
+                | .iface i => (iface i).map fun w => ((rewriteCallBinding call replacement p).1, w)
+                | .node m o => (evalNode sem target iface newFuel m o).map
+                    fun w => ((rewriteCallBinding call replacement p).1, w))) nd.ins := by
+                  apply allSome_map_eq (rewriteCallBinding call replacement)
+                  intro p
+                  rfl
+            _ = allSome (newInput newFuel) nd.ins := by
+                  apply allSome_congruent
+                  intro p
+                  cases p with
+                  | mk name src =>
+                    cases src <;>
+                      simp [newInput, rewriteCallBinding, rewriteCallSrc]
+        have hfindTarget : findNode target n =
+            some (rewriteCallGNode call replacement nd) := hlookup n nd hnc hnode
+        refine ⟨newFuel + 1, ?_⟩
+        rw [evalNode, hfindTarget]
+        simp only [rewriteCallGNode]
+        rw [hmap]
+        rw [hinputsNew]
+        simpa [rewriteCallGNode] using h
+
+/-- Reverse simulation for well-formed caller dependencies. Every ordinary node reference in a
+caller declaration must resolve in that caller graph; references to the removed call are handled
+by the denotational call-output contract. -/
+theorem evalNode_callSite_rewrite_denotes_reverse (sem : Sem V)
+    (caller target : List (GNode V)) (iface : Str → Option V) (call replacement : Str)
+    (hlookup : ∀ n nd, n ≠ call → findNode caller n = some nd →
+      findNode target n = some (rewriteCallGNode call replacement nd))
+    (hclosed : ∀ nd ∈ caller, ∀ p ∈ nd.ins,
+      match p.2 with
+      | .node m _ => m = call ∨ ∃ md, findNode caller m = some md
+      | _ => True)
+    (hcall : ∀ out v, Denotes sem caller iface call out v ↔
+      Denotes sem target iface replacement out v) :
+    ∀ fuel n out, n ≠ call → ∀ nd, findNode caller n = some nd → ∀ v,
+      evalNode sem target iface fuel n out = some v →
+        Denotes sem caller iface n out v := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro n out hnc nd hnode v h
+    simp [evalNode] at h
+  | succ fuel ih =>
+    intro n out hnc nd hnode v h
+    simp only [evalNode] at h
+    rw [hlookup n nd hnc hnode] at h
+    simp only [rewriteCallGNode] at h
+    cases hinputsTarget : allSome (fun (p : Str × Src V) =>
+        match p.2 with
+        | .val w => some (p.1, w)
+        | .iface i => (iface i).map fun w => (p.1, w)
+        | .node m o =>
+            (evalNode sem target iface fuel m o).map fun w => (p.1, w))
+        (nd.ins.map (rewriteCallBinding call replacement)) with
+    | none => simp [hinputsTarget] at h
+    | some args =>
+      simp only [hinputsTarget] at h
+      let oldInput := fun (k : Nat) (p : Str × Src V) =>
+        match rewriteCallSrc call replacement p.2 with
+        | .val w => some (p.1, w)
+        | .iface i => (iface i).map fun w => (p.1, w)
+        | .node m o => (evalNode sem target iface k m o).map fun w => (p.1, w)
+      let newInput := fun (k : Nat) (p : Str × Src V) =>
+        match p.2 with
+        | .val w => some (p.1, w)
+        | .iface i => (iface i).map fun w => (p.1, w)
+        | .node m o => (evalNode sem caller iface k m o).map fun w => (p.1, w)
+      have hmap : allSome (fun (p : Str × Src V) =>
+          match p.2 with
+          | .val w => some (p.1, w)
+          | .iface i => (iface i).map fun w => (p.1, w)
+          | .node m o =>
+              (evalNode sem target iface fuel m o).map fun w => (p.1, w))
+          (nd.ins.map (rewriteCallBinding call replacement)) =
+          allSome (oldInput fuel) nd.ins := by
+        calc
+          _ = allSome (fun p =>
+              (match (rewriteCallBinding call replacement p).2 with
+              | .val w => some ((rewriteCallBinding call replacement p).1, w)
+              | .iface i => (iface i).map fun w => ((rewriteCallBinding call replacement p).1, w)
+              | .node m o => (evalNode sem target iface fuel m o).map
+                  fun w => ((rewriteCallBinding call replacement p).1, w))) nd.ins := by
+                apply allSome_map_eq (rewriteCallBinding call replacement)
+                intro p
+                rfl
+          _ = allSome (oldInput fuel) nd.ins := by
+                apply allSome_congruent
+                intro p
+                cases p with
+                | mk name src =>
+                  cases src <;>
+                    simp [oldInput, rewriteCallBinding, rewriteCallSrc]
+      have hinputsOld : allSome (oldInput fuel) nd.ins = some args := by
+        rw [← hmap]
+        exact hinputsTarget
+      have hmem : nd ∈ caller := by
+        exact List.mem_of_find?_eq_some hnode
+      have hdenInput : ∀ p, p ∈ nd.ins → ∀ value, oldInput fuel p = some value →
+          ∃ k, newInput k p = some value := by
+        intro p hpMem value hp
+        cases hsrc : p.2 with
+        | val w =>
+          have hp' : value = (p.1, w) :=
+            (Option.some.inj (by simpa [oldInput, hsrc, rewriteCallSrc] using hp)).symm
+          subst value
+          exact ⟨0, by simp [newInput, hsrc]⟩
+        | iface i =>
+          cases hiv : iface i with
+          | none => simp [oldInput, hsrc, hiv, rewriteCallSrc] at hp
+          | some w =>
+            have hp' : value = (p.1, w) :=
+              (Option.some.inj (by simpa [oldInput, hsrc, hiv, rewriteCallSrc] using hp)).symm
+            subst value
+            exact ⟨0, by simp [newInput, hsrc, hiv]⟩
+        | node m o =>
+          have hdep := hclosed nd hmem p hpMem
+          simp only [hsrc] at hdep
+          by_cases hm : m = call
+          · subst m
+            cases hvalue : evalNode sem target iface fuel replacement o with
+            | none => simp [oldInput, hsrc, rewriteCallSrc, hvalue] at hp
+            | some w =>
+              have hp' : value = (p.1, w) :=
+                (Option.some.inj (by simpa [oldInput, hsrc, rewriteCallSrc, hvalue] using hp)).symm
+              subst value
+              obtain ⟨k, hk⟩ := (hcall o w).mpr ⟨fuel, hvalue⟩
+              exact ⟨k, by simp [newInput, hsrc, hk]⟩
+          · have hdecl : ∃ md, findNode caller m = some md := by
+              rcases hdep with hcall' | hdecl
+              · exact (hm hcall').elim
+              · exact hdecl
+            obtain ⟨md, hmd⟩ := hdecl
+            cases hvalue : evalNode sem target iface fuel m o with
+            | none => simp [oldInput, hsrc, rewriteCallSrc, hm, hvalue] at hp
+            | some w =>
+              have hp' : value = (p.1, w) :=
+                (Option.some.inj (by simpa [oldInput, hsrc, rewriteCallSrc, hm, hvalue] using hp)).symm
+              subst value
+              obtain ⟨k, hk⟩ := ih m o hm md hmd w hvalue
+              exact ⟨k, by simp [newInput, hsrc, hk]⟩
+      have hmonoInput : ∀ k k' p value, k ≤ k' →
+          newInput k p = some value → newInput k' p = some value := by
+        intro k k' p value hle hp
+        cases hsrc : p.2 with
+        | val w => simpa [newInput, hsrc] using hp
+        | iface i => simpa [newInput, hsrc] using hp
+        | node m o =>
+          have hp' : ∃ w, evalNode sem caller iface k m o = some w ∧
+              (p.1, w) = value := by
+            apply Option.map_eq_some_iff.mp
+            simpa [newInput, hsrc] using hp
+          obtain ⟨w, hw, hpair⟩ := hp'
+          have hnext := evalNode_le sem caller iface hle m o w hw
+          have hmapped : Option.map (fun w => (p.1, w))
+              (evalNode sem caller iface k' m o) = some value := by
+            rw [hpair.symm]
+            exact Option.map_eq_some_iff.mpr ⟨w, hnext, rfl⟩
+          simpa [newInput, hsrc] using hmapped
+      obtain ⟨newFuel, hinputsNew⟩ :=
+        allSome_at_common_fuel oldInput newInput nd.ins args fuel hinputsOld
+          hdenInput hmonoInput
+      refine ⟨newFuel + 1, ?_⟩
+      rw [evalNode, hnode]
+      change (match allSome (newInput newFuel) nd.ins with
+        | none => none
+        | some args => sem nd.op args out) = some v
+      rw [hinputsNew]
+      exact h
+
+/-- Reverse denotation preservation at a declared caller node, assuming its ordinary dependency
+references stay inside the caller graph and the call-output contract holds in both directions. -/
+theorem Denotes_callSite_rewrite_reverse (sem : Sem V)
+    (caller target : List (GNode V)) (iface : Str → Option V) (call replacement : Str)
+    (hlookup : ∀ n nd, n ≠ call → findNode caller n = some nd →
+      findNode target n = some (rewriteCallGNode call replacement nd))
+    (hclosed : ∀ nd ∈ caller, ∀ p ∈ nd.ins,
+      match p.2 with
+      | .node m _ => m = call ∨ ∃ md, findNode caller m = some md
+      | _ => True)
+    (hcall : ∀ out v, Denotes sem caller iface call out v ↔
+      Denotes sem target iface replacement out v)
+    (n out : Str) (v : V) (hn : n ≠ call) (nd : GNode V)
+    (hdecl : findNode caller n = some nd) :
+    Denotes sem target iface n out v → Denotes sem caller iface n out v := by
+  rintro ⟨fuel, h⟩
+  exact evalNode_callSite_rewrite_denotes_reverse sem caller target iface call replacement
+    hlookup hclosed hcall fuel n out hn nd hdecl v h
+
 /-- The denotation is a partial function: a node output has at most one value, whatever the
 evaluation order or depth. -/
 theorem Denotes.unique (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V)
@@ -619,6 +968,20 @@ theorem Denotes_callSite_rewrite_congruent (sem : Sem V)
     exact ⟨fuel, (evalNode_callSite_rewrite_congruent sem caller flat iface call replacement
       hlookup hcall fuel n out hn).trans h⟩
 
+/-- Forward denotation preservation at caller nodes when the removed call's denotation is
+preserved by the replacement node. The source and target may require different fuel. -/
+theorem Denotes_callSite_rewrite_forward (sem : Sem V)
+    (caller target : List (GNode V)) (iface : Str → Option V) (call replacement : Str)
+    (hlookup : ∀ n nd, n ≠ call → findNode caller n = some nd →
+      findNode target n = some (rewriteCallGNode call replacement nd))
+    (hcall : ∀ out v, Denotes sem caller iface call out v →
+      Denotes sem target iface replacement out v)
+    (n out : Str) (v : V) (hn : n ≠ call) :
+    Denotes sem caller iface n out v → Denotes sem target iface n out v := by
+  rintro ⟨fuel, h⟩
+  exact evalNode_callSite_rewrite_denotes_forward sem caller target iface call replacement
+    hlookup hcall fuel n out hn v h
+
 /-- The copied implementation body retains its denotation inside the flattened caller graph. -/
 theorem Denotes_inlineIface_into_congruent (sem : Sem V) (body flat : List (GNode V))
     (f : Str → Str) (bound iface : Str → Option V)
@@ -676,6 +1039,51 @@ theorem Denotes_flattenCall_caller (sem : Sem V) (caller body : List (GNode V))
     (Denotes_callSite_rewrite_congruent sem caller
       (renameGraph f (bindIfaceGraph bound body)) iface call replacement
       hlookup' hcall' n out v hn)
+
+/-- Forward preservation of caller denotations in a concrete flattened graph, with a denotational
+call-output contract. This avoids requiring exact equality at every fuel, which generally fails
+when the copied body is deeper than the original call node. -/
+theorem Denotes_flattenCall_caller_forward (sem : Sem V)
+    (caller body : List (GNode V)) (iface : Str → Option V) (call replacement : Str)
+    (f : Str → Str) (bound : Str → Option V)
+    (hlookup : ∀ n nd, n ≠ call → findNode caller n = some nd →
+      findNode (flattenCall call replacement f bound caller body) n =
+        some (rewriteCallGNode call replacement nd))
+    (hcall : ∀ out v,
+      Denotes sem caller iface call out v →
+      Denotes sem (flattenCall call replacement f bound caller body) iface replacement out v)
+    (n out : Str) (v : V) (hn : n ≠ call) :
+    Denotes sem caller iface n out v →
+      Denotes sem (flattenCall call replacement f bound caller body) iface n out v := by
+  exact Denotes_callSite_rewrite_forward sem caller
+    (flattenCall call replacement f bound caller body) iface call replacement
+    hlookup hcall n out v hn
+
+/-- Full denotation equivalence for a declared caller node, given a bidirectional denotational
+contract for the removed call and a caller graph with no dangling node references. -/
+theorem Denotes_flattenCall_caller_equiv (sem : Sem V)
+    (caller body : List (GNode V)) (iface : Str → Option V) (call replacement : Str)
+    (f : Str → Str) (bound : Str → Option V)
+    (hlookup : ∀ n nd, n ≠ call → findNode caller n = some nd →
+      findNode (flattenCall call replacement f bound caller body) n =
+        some (rewriteCallGNode call replacement nd))
+    (hclosed : ∀ nd ∈ caller, ∀ p ∈ nd.ins,
+      match p.2 with
+      | .node m _ => m = call ∨ ∃ md, findNode caller m = some md
+      | _ => True)
+    (hcall : ∀ out v,
+      Denotes sem caller iface call out v ↔
+        Denotes sem (flattenCall call replacement f bound caller body) iface replacement out v)
+    (n out : Str) (v : V) (hn : n ≠ call) (nd : GNode V)
+    (hdecl : findNode caller n = some nd) :
+    Denotes sem caller iface n out v ↔
+      Denotes sem (flattenCall call replacement f bound caller body) iface n out v := by
+  constructor
+  · exact Denotes_flattenCall_caller_forward sem caller body iface call replacement f bound
+      hlookup (fun out v h => (hcall out v).mp h) n out v hn
+  · exact Denotes_callSite_rewrite_reverse sem caller
+      (flattenCall call replacement f bound caller body) iface call replacement
+      hlookup hclosed hcall n out v hn nd hdecl
 
 theorem Denotes_graph_congruent (sem : Sem V) (g₁ g₂ : List (GNode V))
     (iface : Str → Option V) (hfind : ∀ n, findNode g₁ n = findNode g₂ n)

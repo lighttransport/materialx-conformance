@@ -56,10 +56,15 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   `Denotes_rename_congruent`). The `flattenCall` transformation substitutes resolved interface
   values, removes the call declaration, redirects caller references, and appends the copied body
   under a namespace. `Denotes_flattenCall_body` proves the implementation output is preserved in
-  the combined graph. `Denotes_flattenCall_caller` proves every other caller output is preserved
-  when the call output agrees at every fuel and ordinary lookups are preserved. The namespace and
-  caller lookup conditions are explicit. Deriving that pointwise call-output simulation from the
-  implementation body and composing the results into one flattening theorem remain open.
+  the combined graph. `Denotes_flattenCall_caller` proves equivalence under the stronger premise
+  that the call output agrees at every identical fuel. `Denotes_flattenCall_caller_forward` needs
+  only a denotational call-output contract and preserves successful caller outputs even when the
+  inlined body needs more fuel; its lookup condition applies to names already declared by the
+  caller. `Denotes_flattenCall_caller_equiv` proves both directions for declared caller nodes
+  whose ordinary dependencies resolve in the caller graph, given a bidirectional denotational
+  call-output contract. A regression proves this for a body that is one evaluation level deeper.
+  Deriving the call-output contract from source-connected graph outputs and substituting call
+  inputs that are graph connections rather than pre-resolved values remain open.
 
 - **Operator nodes**: `mix` endpoints; a blend with `mix = 0` returns the background; `clamp`
   lands in its range and is idempotent; `smoothstep` stays in [0, 1] and hits both endpoints;
@@ -97,11 +102,15 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   tested at run time, not proven.
 - `flattenCall` substitutes resolved interface values, removes the call declaration, redirects
   caller references and appends the copied body under a namespace. `Denotes_flattenCall_body`
-  proves body-output preservation in the combined graph; `Denotes_flattenCall_caller` proves
-  preservation of every other caller output, given pointwise call-output equality at every fuel
-  and lookup preservation. Deriving that equality from the implementation body and composing both
-  results into a complete flattening proof remain open. The corpus checker still evaluates
-  nodegraph definitions directly and compares selected definitions with their node formulas.
+  proves body-output preservation in the combined graph. `Denotes_flattenCall_caller_forward`
+  preserves source caller denotations under a denotational call-output contract, including when
+  the flattened body needs additional fuel; the finite-input helper chooses a shared target fuel.
+  `Denotes_flattenCall_caller_equiv` proves both directions for declared caller nodes in graphs
+  whose ordinary node references resolve locally. The toy regression proves this equivalence and
+  demonstrates the depth shift. The model still assumes pre-resolved interface values, and does
+  not yet derive the call-output contract from a source graph's declared outputs. The corpus checker
+  still evaluates nodegraph definitions directly and compares selected definitions with their
+  node formulas.
 - Approximate real-valued standard nodes are checked against LightRT with tolerance 1e-4. Coverage
   includes powers, roots, logs, trig, vector math, HSV, range, reflect/refract, place2d and
   trianglewave, linear/bilinear ramps, split mattes and circle. Other shapes with texcoord, unified

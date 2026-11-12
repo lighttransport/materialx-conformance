@@ -156,10 +156,14 @@ nodegraph definitions do not clamp (LEAN-203).
 - Prove graph flattening preserves denotation. The Lean `flattenCall` transformation substitutes
   resolved call-site values, removes the graph-call declaration, redirects caller references and
   appends the copied body under a namespace. `Denotes_flattenCall_body` proves implementation
-  output preservation in the combined graph; `Denotes_flattenCall_caller` proves preservation of
-  every other caller output given explicit lookup preservation and pointwise call-output equality
-  at every fuel. Deriving that equality from the implementation body and composing the two results
-  remain open.
+  output preservation in the combined graph. New `Denotes_flattenCall_caller_forward` preserves
+  successful caller outputs from a denotational call-output contract, even when the copied body
+  takes more fuel; its lookup premise covers names declared in the original caller. A concrete
+  `Denotes_flattenCall_caller_equiv` now proves both directions for declared caller nodes when
+  ordinary dependencies resolve in the caller and the call-output contract is bidirectional. A
+  Lean regression proves the equivalence across a one-level depth shift. Still open are deriving
+  the call-output contract from source-connected graph outputs and substituting graph-connected
+  call inputs rather than already-resolved values.
 - `ggxD_evenHx` and `ggxD_evenHy` prove the anisotropic GGX distribution is invariant under
   reversing either tangent slope; the full Lean build, runtime checks, generated-vector drift
   check and axiom audit pass after this addition.
@@ -225,6 +229,24 @@ nodegraph definitions do not clamp (LEAN-203).
   the remaining failure is the malformed matrix literal in `vector_math.mtlx`.
   set passes (10 passed, 2 device/asset tests skipped). An exploratory MaterialX TestSuite graph scan passes 145/146; the remaining failure is the malformed matrix literal in `vector_math.mtlx`. Full spec-compatible upgrade coverage, units, look/assignment elements, and a full pre-1.39 document dump comparison remain open.
 - Phases 2b, 3 and 4 remain incomplete. The OpenPBR model covers nested mix weights for thin-walled subsurface, diffuse/subsurface/transmission selection and metal/dielectric selection, with range and partition proofs; ten exact example-material parameter-to-lobe-weight vectors are checked for drift. `openpbr_structure` checks the corresponding mix/layer wiring in both the vendored 1.39 library and current MaterialX source; complete OpenPBR lobe response, renderer validation, remaining pbrlib work, non-default-jitter Fractal parity, broad UV/color-space semantics and cross-renderer cubic parity remain open.
+
+### Graph-call denotation with fuel shifts — 2026-11-12
+
+`MtlxSpec.Graph` now contains `allSome_at_common_fuel`, which combines finitely many successful
+input denotations at one target fuel, and `evalNode_callSite_rewrite_denotes_forward`, which
+translates successful caller evaluations across call-site rewrites using only a denotational
+contract for the removed call. `Denotes_flattenCall_caller_forward` specializes that result to the
+concrete flattening transformation. Its lookup premise only asks that declarations present in the
+caller still select their rewritten caller nodes, allowing the appended implementation body to
+introduce fresh names.
+
+`Test.GraphFlatten` constructs a call with a depth-one constant implementation and a two-node
+copied body. The original caller output evaluates at fuel 2 while the flattened caller needs fuel
+3. Lean proves caller denotation equivalence under a bidirectional call-output contract and
+well-formed ordinary dependencies; the executable test checks the depth shift. Full
+`ctest --test-dir build -j4 --output-on-failure` passes **19/19** in 117.11 seconds, including the
+axiom audit and 252-document comparison. `node pages/build.mjs` and `git diff --check` pass. The
+remaining source-connected graph-call output contract and call-input substitution are still open.
 
 ## 7. How to reproduce
 

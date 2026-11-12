@@ -1,0 +1,148 @@
+import MtlxSpec
+
+open MtlxSpec
+
+namespace GraphFlattenRegression
+
+def testSem : Sem Nat := fun op args _ =>
+  if op == "six".toList then some 6
+  else if op == "three".toList then some 3
+  else if op == "add".toList then some ((args.map (·.2)).foldl (· + ·) 0)
+  else none
+
+def callName : Str := "call".toList
+def replacementName : Str := "inline_impl".toList
+def sinkName : Str := "sink".toList
+def outName : Str := "out".toList
+def namespaceName (n : Str) : Str := "inline_".toList ++ n
+def iface : Str → Option Nat := fun _ => none
+
+def callNode : GNode Nat := ⟨callName, "six".toList, []⟩
+def sinkNode : GNode Nat :=
+  ⟨sinkName, "add".toList,
+    [("in1".toList, .node callName outName), ("in2".toList, .val 1)]⟩
+def caller : List (GNode Nat) := [callNode, sinkNode]
+
+def leafNode : GNode Nat := ⟨"leaf".toList, "three".toList, []⟩
+def implNode : GNode Nat :=
+  ⟨"impl".toList, "add".toList,
+    [("in1".toList, .node "leaf".toList outName),
+     ("in2".toList, .node "leaf".toList outName)]⟩
+def body : List (GNode Nat) := [leafNode, implNode]
+
+def flat : List (GNode Nat) :=
+  flattenCall callName replacementName namespaceName (fun _ => none) caller body
+
+theorem lookupPreserved : ∀ n nd, n ≠ callName → findNode caller n = some nd →
+    findNode flat n = some (rewriteCallGNode callName replacementName nd) := by
+  intro n nd hnc hnode
+  by_cases hsink : n = sinkName
+  · subst n
+    have hnd : sinkNode = nd := by
+      simpa [caller, callNode, sinkNode, findNode, callName, sinkName, outName] using hnode
+    subst nd
+    simp [findNode, flat, flattenCall, rewriteCallSiteGraph, removeCallNode,
+      rewriteCallGNode, rewriteCallBinding, rewriteCallSrc, caller, callNode, sinkNode,
+      body, leafNode, implNode, namespaceName, callName, replacementName, sinkName,
+      outName, renameGraph, renameGNode, bindIfaceGraph, bindIfaceGNode]
+  · have hfalse : False := by
+      simp [caller, callNode, sinkNode, findNode, callName, sinkName, outName] at hnode
+      rcases hnode with ⟨hcall, _⟩ | ⟨_, ⟨hsink', _⟩⟩
+      · exact hnc hcall.symm
+      · exact hsink hsink'.symm
+    exact False.elim hfalse
+
+theorem callOutputPreserved : ∀ out v,
+    Denotes testSem caller iface callName out v → Denotes testSem flat iface replacementName out v := by
+  intro out v h
+  obtain ⟨fuel, h⟩ := h
+  cases fuel with
+  | zero => simp [evalNode] at h
+  | succ fuel =>
+    have hv : v = 6 := by
+      simp [evalNode, caller, callNode, findNode, allSome, callName, sinkName, outName,
+        testSem] at h
+      exact h.symm
+    subst v
+    refine ⟨2, ?_⟩
+    simp [evalNode, flat, flattenCall, rewriteCallSiteGraph, removeCallNode,
+      rewriteCallGNode, rewriteCallBinding, rewriteCallSrc, caller, callNode, sinkNode,
+      body, leafNode, implNode, namespaceName, callName, replacementName, sinkName,
+      outName, findNode, allSome, renameGraph, renameGNode, bindIfaceGraph,
+      bindIfaceGNode, renameBinding, renameSrc, bindIfaceBinding, bindIfaceSrc,
+      List.find?, testSem]
+
+theorem callerClosed : ∀ nd ∈ caller, ∀ p ∈ nd.ins,
+    match p.2 with
+    | .node m _ => m = callName ∨ ∃ md, findNode caller m = some md
+    | _ => True := by
+  intro nd hmem p hp
+  simp [caller, callNode, sinkNode] at hmem
+  rcases hmem with hcall | hsink
+  · subst nd
+    simp [callNode] at hp
+  · subst nd
+    simp [sinkNode] at hp
+    rcases hp with hp | hp
+    · subst p
+      simp [callName]
+    · subst p
+      trivial
+
+theorem callOutputEquivalent : ∀ out v,
+    Denotes testSem caller iface callName out v ↔
+      Denotes testSem flat iface replacementName out v := by
+  intro out v
+  constructor
+  · exact callOutputPreserved out v
+  · intro htarget
+    have sourceSix : Denotes testSem caller iface callName out 6 := by
+      exact ⟨1, by simp [evalNode, caller, callNode, findNode, allSome, testSem, callName]⟩
+    have targetSix := callOutputPreserved out 6 sourceSix
+    have hv := Denotes.unique testSem flat iface replacementName out v 6 htarget targetSix
+    subst v
+    exact sourceSix
+
+theorem sinkPreserved :
+    Denotes testSem caller iface sinkName outName 7 → Denotes testSem flat iface sinkName outName 7 :=
+  Denotes_flattenCall_caller_forward testSem caller body iface callName replacementName
+    namespaceName (fun _ => none) lookupPreserved callOutputPreserved sinkName outName 7
+      (by decide)
+
+theorem sinkFlatteningEquivalent :
+    Denotes testSem caller iface sinkName outName 7 ↔
+      Denotes testSem flat iface sinkName outName 7 :=
+  Denotes_flattenCall_caller_equiv testSem caller body iface callName replacementName
+    namespaceName (fun _ => none) lookupPreserved
+    (by
+      intro nd hmem p hp
+      simp [caller, callNode, sinkNode] at hmem
+      rcases hmem with hcall | hsink
+      · subst nd
+        simp [callNode] at hp
+      · subst nd
+        simp [sinkNode] at hp
+        rcases hp with hp | hp
+        · subst p
+          simp [callName]
+        · subst p
+          trivial)
+    callOutputEquivalent
+    sinkName outName 7 (by decide) sinkNode
+    (by simp [findNode, caller, callNode, sinkNode, callName, sinkName])
+
+theorem sinkDenotes : Denotes testSem flat iface sinkName outName 7 := by
+  exact sinkFlatteningEquivalent.mp ⟨2, by decide⟩
+
+theorem sinkDenotesReturnsToCaller :
+    Denotes testSem flat iface sinkName outName 7 →
+      Denotes testSem caller iface sinkName outName 7 :=
+  sinkFlatteningEquivalent.mpr
+
+theorem flattenDepthShift :
+    evalNode testSem caller iface 2 sinkName outName = some 7 ∧
+    evalNode testSem flat iface 2 sinkName outName = none ∧
+    evalNode testSem flat iface 3 sinkName outName = some 7 := by
+  decide
+
+end GraphFlattenRegression

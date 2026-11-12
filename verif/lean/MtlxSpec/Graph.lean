@@ -110,6 +110,43 @@ theorem evalNode_sem_congruent (sem₁ sem₂ : Sem V) (g : List (GNode V))
       | none => rfl
       | some args => exact hsem nd.op args out
 
+/-- If two graph lists resolve every node name to the same declaration, their
+fuel-bounded evaluations agree. This lets graph rewrites be proved by showing
+that they preserve name lookup and then discharging the changed call sites. -/
+theorem evalNode_graph_congruent (sem : Sem V) (g₁ g₂ : List (GNode V))
+    (iface : Str → Option V)
+    (hfind : ∀ n, findNode g₁ n = findNode g₂ n) :
+    ∀ fuel n out, evalNode sem g₁ iface fuel n out = evalNode sem g₂ iface fuel n out := by
+  intro fuel
+  induction fuel with
+  | zero => intro n out; rfl
+  | succ fuel ih =>
+    intro n out
+    simp only [evalNode]
+    rw [hfind n]
+    cases hnode : findNode g₂ n with
+    | none => rfl
+    | some nd =>
+      simp only
+      have hargs :
+          allSome (fun (p : Str × Src V) =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (iface i).map fun v => (p.1, v)
+            | .node m o => (evalNode sem g₁ iface fuel m o).map fun v => (p.1, v)) nd.ins =
+          allSome (fun (p : Str × Src V) =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (iface i).map fun v => (p.1, v)
+            | .node m o => (evalNode sem g₂ iface fuel m o).map fun v => (p.1, v)) nd.ins := by
+        apply allSome_congruent
+        intro p
+        cases hp : p.2 with
+        | val v => rfl
+        | iface i => rfl
+        | node m o => simp [ih m o]
+      rw [hargs]
+
 /-- The denotation of a node output: the value some amount of fuel produces. -/
 def Denotes (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V) (n out : Str) (v : V) :
     Prop :=
@@ -182,6 +219,17 @@ theorem Denotes.unique (sem : Sem V) (g : List (GNode V)) (iface : Str → Optio
   have b := evalNode_le sem g iface (Nat.le_max_right f1 f2) n out w h2
   rw [a] at b
   exact Option.some.inj b
+
+/-- Denotation is preserved by graph rewrites that preserve every name lookup. -/
+theorem Denotes_graph_congruent (sem : Sem V) (g₁ g₂ : List (GNode V))
+    (iface : Str → Option V) (hfind : ∀ n, findNode g₁ n = findNode g₂ n)
+    (n out : Str) (v : V) :
+    Denotes sem g₁ iface n out v ↔ Denotes sem g₂ iface n out v := by
+  constructor
+  · rintro ⟨fuel, h⟩
+    exact ⟨fuel, (evalNode_graph_congruent sem g₁ g₂ iface hfind fuel n out).symm.trans h⟩
+  · rintro ⟨fuel, h⟩
+    exact ⟨fuel, (evalNode_graph_congruent sem g₁ g₂ iface hfind fuel n out).trans h⟩
 
 /-- Denotation is invariant under pointwise-equivalent node implementations. -/
 theorem Denotes_sem_congruent (sem₁ sem₂ : Sem V) (g : List (GNode V))

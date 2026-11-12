@@ -48,7 +48,9 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   bound and whose node functions are total has a value at every node output
   (`denotes_total`); a self-loop has no value. Replacing a node semantics with a pointwise-equal
   implementation preserves evaluation and denotation (`evalNode_sem_congruent`,
-  `Denotes_sem_congruent`); this is a congruence result, not yet the graph-flattening theorem.
+  `Denotes_sem_congruent`); preserving each name lookup across a graph rewrite also preserves
+  evaluation and denotation (`evalNode_graph_congruent`, `Denotes_graph_congruent`). These are
+  congruence foundations; the theorem for flattening that changes call sites remains open.
 
 - **Operator nodes**: `mix` endpoints; a blend with `mix = 0` returns the background; `clamp`
   lands in its range and is idempotent; `smoothstep` stays in [0, 1] and hits both endpoints;

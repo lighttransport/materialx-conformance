@@ -144,8 +144,10 @@ nodegraph definitions do not clamp (LEAN-203).
   evaluator fixes, `tests/lean_vectors.c`, `mtlx_stdlib_defs.inc`, and the BSDF white-furnace
   regression. LightRT `make test-lean` passed 1,246 vectors with 0 failures;
   `make test-white-furnace` passed its deterministic hemisphere integration after the weighted
-  Fresnel diffuse-energy fix. LightRT's full renderer and golden-image check were **not** rebuilt
-  here (its `deps/` are not vendored on this machine).
+  Fresnel diffuse-energy fix. The full CPU renderer was built with local TinyGLTF/TinyEXR
+  dependencies; it exposed uninitialized optional `ShadeContext` fields in both integrators.
+  After zero-initialization, repeated onyx renders are identical and all 26 regenerated golden
+  scenes pass at zero RMSE. LightUSD GPU parity remains unverified on this host.
 
 ## Open items
 
@@ -180,10 +182,13 @@ nodegraph definitions do not clamp (LEAN-203).
   the remaining three are a shipped category/nodedef mismatch, a pre-1.39 graph requiring upgrade,
   and a malformed matrix literal. Parsing and Tydra do not invoke validation automatically.
   Broader namespace resolution in DOM consumers and graph flattening remain open.
-- Re-run LightRT's golden images and LightUSD's GPU parity tests on a machine with the
-  dependencies and devices. The viewer graph audit fixed vector-width dot, unclamped mix,
-  texcoord-set selection, safe-power zero handling, zero-axis rotation, zero-vector
-  normalization, degenerate smoothstep and CPU-compatible modulo in Vulkan shader paths.
+- LightRT's full CPU renderer was rebuilt with the local TinyGLTF/TinyEXR dependencies. The
+  first golden run exposed uninitialized optional `ShadeContext` fields: texture-bearing renders
+  varied across repeated runs. LightRT now zero-initializes the context in both CPU integrators;
+  repeated onyx renders are byte-identical and all 26 regenerated golden scenes pass at zero RMSE.
+  LightUSD's GPU parity tests still need a machine with the required devices. The viewer graph
+  audit fixed vector-width dot, unclamped mix, texcoord-set selection, safe-power zero
+  handling, zero-axis rotation, zero-vector normalization, degenerate smoothstep and CPU-compatible modulo in Vulkan shader paths.
   Static parity checks pass, and software-BVH compute plus raster shaders compile locally;
   the ray-query shader and hardware parity remain unverified.
 - Complete spec-compatible version upgrades, units and look/assignment elements. LightUSD commit `2147f0943` adds a partial 1.37/1.38 to 1.39 upgrade path; the direct vector executable passes 202 checks and focused CTest passes 1/1. An exploratory MaterialX TestSuite graph scan passes 145/146; the remaining failure is the malformed matrix literal in `vector_math.mtlx`. The full conformance suite now passes 18/18 after this upgrade; its dump differential covers the 1.39 corpus, so an explicit pre-1.39 upgraded-document comparison remains open.

@@ -6,9 +6,9 @@ import MtlxSpec.Bsdf
 SPEC: MaterialX.PBRSpec.md L1972-2150; reference graph:
 `libraries/bxdf/open_pbr_surface.mtlx` (OpenPBR 1.1.2).
 
-These definitions model only the nested scalar mixture coefficients in the
-OpenPBR composition. They do not model BSDF responses, coat attenuation,
-transmission volume transport, energy compensation, or sampling.
+These definitions model the nested scalar mixture coefficients and the per-channel
+coat reflectance estimates and attenuation factors. They do not model BSDF
+responses, transmission volume transport, energy compensation, or sampling.
 -/
 namespace MtlxSpec
 
@@ -112,6 +112,200 @@ theorem openPbrMetalDielectric_nonneg (baseMetalness : ℝ)
   simp only [openPbrMetalWeight, openPbrDielectricWeight]
   exact ⟨hLo, by linarith⟩
 
+
+/-- Scalar `mix` in the OpenPBR nodegraph: `weight * foreground +
+(1 - weight) * background`. -/
+def openPbrScalarMix (weight foreground background : ℝ) : ℝ :=
+  weight * foreground + (1 - weight) * background
+
+theorem openPbrScalarMix_unit_range (weight foreground background : ℝ)
+    (hWeightLo : 0 ≤ weight) (hWeightHi : weight ≤ 1)
+    (hForegroundLo : 0 ≤ foreground) (hForegroundHi : foreground ≤ 1)
+    (hBackgroundLo : 0 ≤ background) (hBackgroundHi : background ≤ 1) :
+    0 ≤ openPbrScalarMix weight foreground background ∧
+      openPbrScalarMix weight foreground background ≤ 1 := by
+  unfold openPbrScalarMix
+  have hOneWeight : 0 ≤ 1 - weight := by linarith
+  have hForegroundTermLo : 0 ≤ weight * foreground :=
+    mul_nonneg hWeightLo hForegroundLo
+  have hBackgroundTermLo : 0 ≤ (1 - weight) * background :=
+    mul_nonneg hOneWeight hBackgroundLo
+  have hForegroundTermHi : weight * foreground ≤ weight := by
+    calc
+      weight * foreground ≤ weight * 1 :=
+        mul_le_mul_of_nonneg_left hForegroundHi hWeightLo
+      _ = weight := by ring
+  have hBackgroundTermHi : (1 - weight) * background ≤ 1 - weight := by
+    calc
+      (1 - weight) * background ≤ (1 - weight) * 1 :=
+        mul_le_mul_of_nonneg_left hBackgroundHi hOneWeight
+      _ = 1 - weight := by ring
+  constructor <;> linarith
+
+/-- Per-channel metal albedo estimate `Emetal` from the OpenPBR graph. -/
+def openPbrMetalAlbedo (baseColor specularWeight : ℝ) : ℝ :=
+  baseColor * specularWeight
+
+/-- Per-channel dielectric albedo estimate `Edielectric` from the OpenPBR graph. -/
+def openPbrDielectricAlbedo
+    (baseColor subsurfaceColor subsurfaceWeight : ℝ) : ℝ :=
+  openPbrScalarMix subsurfaceWeight subsurfaceColor baseColor
+
+/-- Per-channel overall base albedo estimate `Ebase`. -/
+def openPbrBaseAlbedo
+    (baseColor subsurfaceColor specularWeight subsurfaceWeight baseMetalness : ℝ) : ℝ :=
+  openPbrScalarMix baseMetalness
+    (openPbrMetalAlbedo baseColor specularWeight)
+    (openPbrDielectricAlbedo baseColor subsurfaceColor subsurfaceWeight)
+
+/-- Normal-incidence coat reflectance `F0 = ((eta - 1) / (eta + 1))²`. -/
+noncomputable def openPbrCoatF0 (coatIor : ℝ) : ℝ :=
+  ((coatIor - 1) / (coatIor + 1)) ^ 2
+
+/-- The OpenPBR graph's approximate internal diffuse-reflection coefficient:
+`Kcoat = 1 - (1 - F0) / eta²`. -/
+noncomputable def openPbrCoatKcoat (coatIor : ℝ) : ℝ :=
+  1 - (1 - openPbrCoatF0 coatIor) / coatIor ^ 2
+
+/-- Per-channel base attenuation caused by the coat. -/
+noncomputable def openPbrBaseDarkening (kcoat baseAlbedo : ℝ) : ℝ :=
+  (1 - kcoat) / (1 - baseAlbedo * kcoat)
+
+/-- The graph interpolates the base darkening back to white using the product
+of coat weight and coat darkening. -/
+def openPbrModulatedBaseDarkening
+    (baseDarkening coatWeight coatDarkening : ℝ) : ℝ :=
+  openPbrScalarMix (coatWeight * coatDarkening) baseDarkening 1
+
+/-- Per-channel transmission attenuation through the coat. -/
+def openPbrCoatAttenuation (coatColor coatWeight : ℝ) : ℝ :=
+  openPbrScalarMix coatWeight coatColor 1
+
+theorem openPbrMetalAlbedo_unit_range (baseColor specularWeight : ℝ)
+    (hColorLo : 0 ≤ baseColor) (hColorHi : baseColor ≤ 1)
+    (hWeightLo : 0 ≤ specularWeight) (hWeightHi : specularWeight ≤ 1) :
+    0 ≤ openPbrMetalAlbedo baseColor specularWeight ∧
+      openPbrMetalAlbedo baseColor specularWeight ≤ 1 := by
+  unfold openPbrMetalAlbedo
+  constructor
+  · exact mul_nonneg hColorLo hWeightLo
+  · calc
+      baseColor * specularWeight ≤ baseColor * 1 :=
+        mul_le_mul_of_nonneg_left hWeightHi hColorLo
+      _ ≤ 1 := by simpa using hColorHi
+
+theorem openPbrDielectricAlbedo_unit_range
+    (baseColor subsurfaceColor subsurfaceWeight : ℝ)
+    (hBaseLo : 0 ≤ baseColor) (hBaseHi : baseColor ≤ 1)
+    (hSubsurfaceColorLo : 0 ≤ subsurfaceColor)
+    (hSubsurfaceColorHi : subsurfaceColor ≤ 1)
+    (hWeightLo : 0 ≤ subsurfaceWeight) (hWeightHi : subsurfaceWeight ≤ 1) :
+    0 ≤ openPbrDielectricAlbedo baseColor subsurfaceColor subsurfaceWeight ∧
+      openPbrDielectricAlbedo baseColor subsurfaceColor subsurfaceWeight ≤ 1 := by
+  exact openPbrScalarMix_unit_range subsurfaceWeight subsurfaceColor baseColor
+    hWeightLo hWeightHi hSubsurfaceColorLo hSubsurfaceColorHi hBaseLo hBaseHi
+
+theorem openPbrBaseAlbedo_unit_range
+    (baseColor subsurfaceColor specularWeight subsurfaceWeight baseMetalness : ℝ)
+    (hBaseLo : 0 ≤ baseColor) (hBaseHi : baseColor ≤ 1)
+    (hSubsurfaceColorLo : 0 ≤ subsurfaceColor)
+    (hSubsurfaceColorHi : subsurfaceColor ≤ 1)
+    (hSpecularLo : 0 ≤ specularWeight) (hSpecularHi : specularWeight ≤ 1)
+    (hSubsurfaceLo : 0 ≤ subsurfaceWeight) (hSubsurfaceHi : subsurfaceWeight ≤ 1)
+    (hMetalnessLo : 0 ≤ baseMetalness) (hMetalnessHi : baseMetalness ≤ 1) :
+    0 ≤ openPbrBaseAlbedo baseColor subsurfaceColor specularWeight subsurfaceWeight baseMetalness ∧
+      openPbrBaseAlbedo baseColor subsurfaceColor specularWeight subsurfaceWeight baseMetalness ≤ 1 := by
+  apply openPbrScalarMix_unit_range baseMetalness
+  · exact hMetalnessLo
+  · exact hMetalnessHi
+  · exact (openPbrMetalAlbedo_unit_range baseColor specularWeight
+      hBaseLo hBaseHi hSpecularLo hSpecularHi).1
+  · exact (openPbrMetalAlbedo_unit_range baseColor specularWeight
+      hBaseLo hBaseHi hSpecularLo hSpecularHi).2
+  · exact (openPbrDielectricAlbedo_unit_range baseColor subsurfaceColor subsurfaceWeight
+      hBaseLo hBaseHi hSubsurfaceColorLo hSubsurfaceColorHi hSubsurfaceLo hSubsurfaceHi).1
+  · exact (openPbrDielectricAlbedo_unit_range baseColor subsurfaceColor subsurfaceWeight
+      hBaseLo hBaseHi hSubsurfaceColorLo hSubsurfaceColorHi hSubsurfaceLo hSubsurfaceHi).2
+
+theorem openPbrCoatKcoat_simplified (coatIor : ℝ) (hIor : 1 ≤ coatIor) :
+    openPbrCoatKcoat coatIor = 1 - 4 / (coatIor * (coatIor + 1) ^ 2) := by
+  unfold openPbrCoatKcoat openPbrCoatF0
+  have hIorNe : coatIor ≠ 0 := ne_of_gt (by linarith)
+  have hIorPlusOneNe : coatIor + 1 ≠ 0 := ne_of_gt (by linarith)
+  field_simp [hIorNe, hIorPlusOneNe]
+  ring
+
+theorem openPbrCoatKcoat_unit_bounds (coatIor : ℝ) (hIor : 1 ≤ coatIor) :
+    0 ≤ openPbrCoatKcoat coatIor ∧ openPbrCoatKcoat coatIor < 1 := by
+  rw [openPbrCoatKcoat_simplified coatIor hIor]
+  have hIorPos : 0 < coatIor := by linarith
+  have hIorPlusOnePos : 0 < coatIor + 1 := by linarith
+  have hSquare : 4 ≤ (coatIor + 1) ^ 2 := by
+    have hProduct : 0 ≤ (coatIor - 1) * (coatIor + 3) :=
+      mul_nonneg (by linarith) (by linarith)
+    nlinarith
+  have hDenominator : 4 ≤ coatIor * (coatIor + 1) ^ 2 := by
+    have hSquareNonneg : 0 ≤ (coatIor + 1) ^ 2 := sq_nonneg (coatIor + 1)
+    calc
+      4 ≤ (coatIor + 1) ^ 2 := hSquare
+      _ = 1 * (coatIor + 1) ^ 2 := by ring
+      _ ≤ coatIor * (coatIor + 1) ^ 2 :=
+        mul_le_mul_of_nonneg_right hIor hSquareNonneg
+  have hDenominatorPos : 0 < coatIor * (coatIor + 1) ^ 2 := by
+    exact mul_pos hIorPos (pow_pos hIorPlusOnePos 2)
+  have hQuotientLeOne : 4 / (coatIor * (coatIor + 1) ^ 2) ≤ 1 :=
+    (div_le_iff₀ hDenominatorPos).2 (by linarith)
+  have hQuotientPos : 0 < 4 / (coatIor * (coatIor + 1) ^ 2) :=
+    div_pos (by norm_num) hDenominatorPos
+  constructor <;> linarith
+
+theorem openPbrBaseDarkening_unit_range (kcoat baseAlbedo : ℝ)
+    (hKLo : 0 ≤ kcoat) (hKHi : kcoat < 1)
+    (_hAlbedoLo : 0 ≤ baseAlbedo) (hAlbedoHi : baseAlbedo ≤ 1) :
+    0 ≤ openPbrBaseDarkening kcoat baseAlbedo ∧
+      openPbrBaseDarkening kcoat baseAlbedo ≤ 1 := by
+  unfold openPbrBaseDarkening
+  have hAlbedoK : baseAlbedo * kcoat ≤ kcoat := by
+    simpa using mul_le_mul_of_nonneg_right hAlbedoHi hKLo
+  have hDenominator : 0 < 1 - baseAlbedo * kcoat := by
+    linarith
+  have hNumerator : 0 ≤ 1 - kcoat := by linarith
+  constructor
+  · exact div_nonneg hNumerator (le_of_lt hDenominator)
+  · apply (div_le_iff₀ hDenominator).2
+    linarith
+
+theorem openPbrModulatedBaseDarkening_unit_range
+    (baseDarkening coatWeight coatDarkening : ℝ)
+    (hBaseLo : 0 ≤ baseDarkening) (hBaseHi : baseDarkening ≤ 1)
+    (hCoatWeightLo : 0 ≤ coatWeight) (hCoatWeightHi : coatWeight ≤ 1)
+    (hCoatDarkeningLo : 0 ≤ coatDarkening) (hCoatDarkeningHi : coatDarkening ≤ 1) :
+    0 ≤ openPbrModulatedBaseDarkening baseDarkening coatWeight coatDarkening ∧
+      openPbrModulatedBaseDarkening baseDarkening coatWeight coatDarkening ≤ 1 := by
+  apply openPbrScalarMix_unit_range
+  · exact mul_nonneg hCoatWeightLo hCoatDarkeningLo
+  · calc
+      coatWeight * coatDarkening ≤ coatWeight * 1 :=
+        mul_le_mul_of_nonneg_left hCoatDarkeningHi hCoatWeightLo
+      _ ≤ 1 := by simpa using hCoatWeightHi
+  · exact hBaseLo
+  · exact hBaseHi
+  · norm_num
+  · norm_num
+
+theorem openPbrCoatAttenuation_unit_range (coatColor coatWeight : ℝ)
+    (hColorLo : 0 ≤ coatColor) (hColorHi : coatColor ≤ 1)
+    (hWeightLo : 0 ≤ coatWeight) (hWeightHi : coatWeight ≤ 1) :
+    0 ≤ openPbrCoatAttenuation coatColor coatWeight ∧
+      openPbrCoatAttenuation coatColor coatWeight ≤ 1 := by
+  exact openPbrScalarMix_unit_range coatWeight coatColor 1
+    hWeightLo hWeightHi hColorLo hColorHi (by norm_num) (by norm_num)
+
+theorem openPbrCoatF0_default_ior : openPbrCoatF0 (8 / 5) = 9 / 169 := by
+  norm_num [openPbrCoatF0]
+
+theorem openPbrCoatKcoat_default_ior : openPbrCoatKcoat (8 / 5) = 213 / 338 := by
+  norm_num [openPbrCoatKcoat, openPbrCoatF0]
 
 /-- A named leaf in the OpenPBR nested mix graph. -/
 inductive OpenPbrWeightLobe where

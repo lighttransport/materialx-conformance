@@ -1,11 +1,64 @@
 {
-  "schema": "openpbr-weights-1.1.2",
+  "schema": "openpbr-weights-and-coat-1.1.2",
   "vectors": [
     {
+      "coat": {
+        "Ebase": [
+          "114/125",
+          "457/500",
+          "23/25"
+        ],
+        "Edielectric": [
+          "114/125",
+          "457/500",
+          "23/25"
+        ],
+        "Emetal": [
+          "114/125",
+          "457/500",
+          "23/25"
+        ],
+        "F0": "9/169",
+        "Kcoat": "213/338",
+        "base_darkening": [
+          "15625/17968",
+          "62500/71659",
+          "3125/3551"
+        ],
+        "coat_attenuation": [
+          "1",
+          "1",
+          "1"
+        ],
+        "modulated_base_darkening": [
+          "1",
+          "1",
+          "1"
+        ]
+      },
       "inputs": {
+        "base_color": [
+          "114/125",
+          "457/500",
+          "23/25"
+        ],
         "base_metalness": "1",
         "base_weight": "1",
+        "coat_color": [
+          "1",
+          "1",
+          "1"
+        ],
+        "coat_darkening": "1",
+        "coat_ior": "8/5",
+        "coat_weight": "0",
         "geometry_thin_walled": false,
+        "specular_weight": "1",
+        "subsurface_color": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
         "subsurface_scatter_anisotropy": "0",
         "subsurface_weight": "0",
         "transmission_weight": "0"
@@ -22,10 +75,63 @@
       }
     },
     {
+      "coat": {
+        "Ebase": [
+          "1/10",
+          "3/5",
+          "9/10"
+        ],
+        "Edielectric": [
+          "1/10",
+          "3/5",
+          "9/10"
+        ],
+        "Emetal": [
+          "1/10",
+          "3/5",
+          "9/10"
+        ],
+        "F0": "9/169",
+        "Kcoat": "213/338",
+        "base_darkening": [
+          "1250/3167",
+          "625/1051",
+          "1250/1463"
+        ],
+        "coat_attenuation": [
+          "1",
+          "1",
+          "1"
+        ],
+        "modulated_base_darkening": [
+          "1250/3167",
+          "625/1051",
+          "1250/1463"
+        ]
+      },
       "inputs": {
+        "base_color": [
+          "1/10",
+          "3/5",
+          "9/10"
+        ],
         "base_metalness": "0",
         "base_weight": "1",
+        "coat_color": [
+          "1",
+          "1",
+          "1"
+        ],
+        "coat_darkening": "1",
+        "coat_ior": "8/5",
+        "coat_weight": "1",
         "geometry_thin_walled": false,
+        "specular_weight": "1",
+        "subsurface_color": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
         "subsurface_scatter_anisotropy": "0",
         "subsurface_weight": "0",
         "transmission_weight": "0"
@@ -42,10 +148,63 @@
       }
     },
     {
+      "coat": {
+        "Ebase": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
+        "Edielectric": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
+        "Emetal": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
+        "F0": "9/169",
+        "Kcoat": "213/338",
+        "base_darkening": [
+          "625/838",
+          "625/838",
+          "625/838"
+        ],
+        "coat_attenuation": [
+          "1",
+          "1",
+          "1"
+        ],
+        "modulated_base_darkening": [
+          "1",
+          "1",
+          "1"
+        ]
+      },
       "inputs": {
+        "base_color": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
         "base_metalness": "0",
         "base_weight": "1",
+        "coat_color": [
+          "1",
+          "1",
+          "1"
+        ],
+        "coat_darkening": "1",
+        "coat_ior": "8/5",
+        "coat_weight": "0",
         "geometry_thin_walled": false,
+        "specular_weight": "1",
+        "subsurface_color": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
         "subsurface_scatter_anisotropy": "0",
         "subsurface_weight": "0",
         "transmission_weight": "0"
@@ -62,10 +221,63 @@
       }
     },
     {
+      "coat": {
+        "Ebase": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
+        "Edielectric": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
+        "Emetal": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
+        "F0": "9/169",
+        "Kcoat": "213/338",
+        "base_darkening": [
+          "625/838",
+          "625/838",
+          "625/838"
+        ],
+        "coat_attenuation": [
+          "1",
+          "1",
+          "1"
+        ],
+        "modulated_base_darkening": [
+          "1",
+          "1",
+          "1"
+        ]
+      },
       "inputs": {
+        "base_color": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
         "base_metalness": "0",
         "base_weight": "1",
+        "coat_color": [
+          "1",
+          "1",
+          "1"
+        ],
+        "coat_darkening": "1",
+        "coat_ior": "8/5",
+        "coat_weight": "0",
         "geometry_thin_walled": false,
+        "specular_weight": "1",
+        "subsurface_color": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
         "subsurface_scatter_anisotropy": "0",
         "subsurface_weight": "0",
         "transmission_weight": "1"
@@ -82,10 +294,63 @@
       }
     },
     {
+      "coat": {
+        "Ebase": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
+        "Edielectric": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
+        "Emetal": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
+        "F0": "9/169",
+        "Kcoat": "213/338",
+        "base_darkening": [
+          "625/838",
+          "625/838",
+          "625/838"
+        ],
+        "coat_attenuation": [
+          "1",
+          "1",
+          "1"
+        ],
+        "modulated_base_darkening": [
+          "1",
+          "1",
+          "1"
+        ]
+      },
       "inputs": {
+        "base_color": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
         "base_metalness": "0",
         "base_weight": "1",
+        "coat_color": [
+          "1",
+          "1",
+          "1"
+        ],
+        "coat_darkening": "1",
+        "coat_ior": "8/5",
+        "coat_weight": "0",
         "geometry_thin_walled": false,
+        "specular_weight": "1",
+        "subsurface_color": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
         "subsurface_scatter_anisotropy": "0",
         "subsurface_weight": "0",
         "transmission_weight": "1"
@@ -102,10 +367,63 @@
       }
     },
     {
+      "coat": {
+        "Ebase": [
+          "41/250",
+          "3/500",
+          "1/500"
+        ],
+        "Edielectric": [
+          "41/250",
+          "3/500",
+          "1/500"
+        ],
+        "Emetal": [
+          "41/250",
+          "3/500",
+          "1/500"
+        ],
+        "F0": "9/169",
+        "Kcoat": "213/338",
+        "base_darkening": [
+          "31250/75767",
+          "62500/168361",
+          "62500/168787"
+        ],
+        "coat_attenuation": [
+          "1",
+          "1",
+          "1"
+        ],
+        "modulated_base_darkening": [
+          "1",
+          "1",
+          "1"
+        ]
+      },
       "inputs": {
+        "base_color": [
+          "41/250",
+          "3/500",
+          "1/500"
+        ],
         "base_metalness": "0",
         "base_weight": "1",
+        "coat_color": [
+          "1",
+          "1",
+          "1"
+        ],
+        "coat_darkening": "1",
+        "coat_ior": "8/5",
+        "coat_weight": "0",
         "geometry_thin_walled": false,
+        "specular_weight": "1",
+        "subsurface_color": [
+          "41/250",
+          "3/500",
+          "1/500"
+        ],
         "subsurface_scatter_anisotropy": "0",
         "subsurface_weight": "1",
         "transmission_weight": "0"
@@ -122,10 +440,63 @@
       }
     },
     {
+      "coat": {
+        "Ebase": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
+        "Edielectric": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
+        "Emetal": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
+        "F0": "9/169",
+        "Kcoat": "213/338",
+        "base_darkening": [
+          "625/838",
+          "625/838",
+          "625/838"
+        ],
+        "coat_attenuation": [
+          "1",
+          "1",
+          "1"
+        ],
+        "modulated_base_darkening": [
+          "1",
+          "1",
+          "1"
+        ]
+      },
       "inputs": {
+        "base_color": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
         "base_metalness": "0",
         "base_weight": "1",
+        "coat_color": [
+          "1",
+          "1",
+          "1"
+        ],
+        "coat_darkening": "1",
+        "coat_ior": "8/5",
+        "coat_weight": "0",
         "geometry_thin_walled": false,
+        "specular_weight": "1",
+        "subsurface_color": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
         "subsurface_scatter_anisotropy": "0",
         "subsurface_weight": "0",
         "transmission_weight": "0"
@@ -142,10 +513,63 @@
       }
     },
     {
+      "coat": {
+        "Ebase": [
+          "4/5",
+          "3/4",
+          "7/10"
+        ],
+        "Edielectric": [
+          "4/5",
+          "3/4",
+          "7/10"
+        ],
+        "Emetal": [
+          "4/5",
+          "3/4",
+          "7/10"
+        ],
+        "F0": "289/4489",
+        "Kcoat": "63019/94269",
+        "base_darkening": [
+          "156250/219269",
+          "125000/188019",
+          "312500/501557"
+        ],
+        "coat_attenuation": [
+          "1",
+          "1",
+          "1"
+        ],
+        "modulated_base_darkening": [
+          "156250/219269",
+          "125000/188019",
+          "312500/501557"
+        ]
+      },
       "inputs": {
+        "base_color": [
+          "4/5",
+          "3/4",
+          "7/10"
+        ],
         "base_metalness": "0",
         "base_weight": "1",
+        "coat_color": [
+          "1",
+          "1",
+          "1"
+        ],
+        "coat_darkening": "1",
+        "coat_ior": "42/25",
+        "coat_weight": "1",
         "geometry_thin_walled": false,
+        "specular_weight": "1",
+        "subsurface_color": [
+          "4/5",
+          "3/4",
+          "7/10"
+        ],
         "subsurface_scatter_anisotropy": "0",
         "subsurface_weight": "1",
         "transmission_weight": "0"
@@ -162,10 +586,63 @@
       }
     },
     {
+      "coat": {
+        "Ebase": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
+        "Edielectric": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
+        "Emetal": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
+        "F0": "9/169",
+        "Kcoat": "213/338",
+        "base_darkening": [
+          "625/838",
+          "625/838",
+          "625/838"
+        ],
+        "coat_attenuation": [
+          "1",
+          "1",
+          "1"
+        ],
+        "modulated_base_darkening": [
+          "1",
+          "1",
+          "1"
+        ]
+      },
       "inputs": {
+        "base_color": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
         "base_metalness": "0",
         "base_weight": "1",
+        "coat_color": [
+          "1",
+          "1",
+          "1"
+        ],
+        "coat_darkening": "1",
+        "coat_ior": "8/5",
+        "coat_weight": "0",
         "geometry_thin_walled": true,
+        "specular_weight": "1",
+        "subsurface_color": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
         "subsurface_scatter_anisotropy": "0",
         "subsurface_weight": "0",
         "transmission_weight": "1"
@@ -182,10 +659,63 @@
       }
     },
     {
+      "coat": {
+        "Ebase": [
+          "1/50",
+          "1/50",
+          "1/50"
+        ],
+        "Edielectric": [
+          "1/50",
+          "1/50",
+          "1/50"
+        ],
+        "Emetal": [
+          "1/50",
+          "1/50",
+          "1/50"
+        ],
+        "F0": "9/169",
+        "Kcoat": "213/338",
+        "base_darkening": [
+          "6250/16687",
+          "6250/16687",
+          "6250/16687"
+        ],
+        "coat_attenuation": [
+          "1",
+          "1",
+          "1"
+        ],
+        "modulated_base_darkening": [
+          "1",
+          "1",
+          "1"
+        ]
+      },
       "inputs": {
+        "base_color": [
+          "1/50",
+          "1/50",
+          "1/50"
+        ],
         "base_metalness": "0",
         "base_weight": "1",
+        "coat_color": [
+          "1",
+          "1",
+          "1"
+        ],
+        "coat_darkening": "1",
+        "coat_ior": "8/5",
+        "coat_weight": "0",
         "geometry_thin_walled": false,
+        "specular_weight": "1",
+        "subsurface_color": [
+          "4/5",
+          "4/5",
+          "4/5"
+        ],
         "subsurface_scatter_anisotropy": "0",
         "subsurface_weight": "0",
         "transmission_weight": "0"

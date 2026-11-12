@@ -26,7 +26,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 | `MtlxSpec/Ops.lean`, `MtlxSpec/OpsReal.lean` | StandardNodes L868-2318 | Rational-closed and real-valued standard operators, including powers, roots, logs, trigonometry, vector operations, HSV, ramps, splits and circle |
 | `MtlxSpec/Noise.lean` | StandardNodes L364-451 | Jenkins lookup3 hash over `UInt32`; Perlin, fractal, cell noise and 2D/3D Worley Distance and Solid styles over exact rationals; unified-noise composition for Perlin, Cell, Worley Distance/Solid and Fractal, with real-valued distance output and selected exact rational rotations |
 | `MtlxSpec/Bsdf.lean` | PBRSpec L150-153, L319-347, L478-502, L521-532, L572-590, L628-647, L697-710, L781-790, L840-861, L430-431, L952-1040, L1095-1165, L2186-2238 | GGX distribution, height-correlated Smith masking-shadowing and their proved invariants, dielectric and generalized Schlick Fresnel, qualitative and EON Oren–Nayar, Burley diffuse, conductor Fresnel, Conty–Kulla sheen with a proved nonnegative distribution on its physical domain, uniform/generalized EDF emission, Beer–Lambert absorption, extinction, single-scattering albedo, volume source and Henyey–Greenstein VDF, and pointwise BSDF mix/layer algebra |
-| `MtlxSpec/OpenPBR.lean` | PBRSpec L1972-2150; `libraries/bxdf/open_pbr_surface.mtlx` | OpenPBR 1.1.2 nested mix-expression evaluator, thin-walled subsurface, base transmission/subsurface/diffuse coefficients proved equal to their closed forms, metal/dielectric partition; ten example-material vectors |
+| `MtlxSpec/OpenPBR.lean` | PBRSpec L1972-2150; `libraries/bxdf/open_pbr_surface.mtlx` | OpenPBR 1.1.2 nested mix-expression evaluator, thin-walled subsurface and base-lobe coefficients; graph-derived coat F0, Kcoat, per-channel Emetal/Edielectric/Ebase, base darkening and coat attenuation with unit-range proofs; ten exact example-material vectors |
 | `MtlxSpec/Texture.lean` | Specification L346, L351-368; StandardNodes L81, L105-124, L195-207 | sRGB ↔ linear Rec.709 channel transfer, with decode range proofs and encode clamp/endpoints; exact-rational address maps, closest/linear/Catmull–Rom axis kernels, rectangular 2D image sampling with lower-left UV origin and constant-default behavior, and the tiledimage coordinate transform |
 | `MtlxSpec/Eval.lean` | Specification L611-625, L1019 | Documents to evaluable graphs: definition resolution and default binding per node |
 
@@ -80,7 +80,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 - **Texture addressing**: constant addressing is identity inside [0, 1] and rejects coordinates
   outside it; clamp, periodic and mirror maps return values in their specified ranges; clamp is
   idempotent.
-- **OpenPBR composition weights**: the thin-walled reflection/transmission mix partitions unity; the nested diffuse, subsurface and transmission coefficients are nonnegative and sum to at most one under unit-range authored weights; the metal/dielectric mix partitions unity. The 1.1.2 nodegraph wiring is checked in CTest against vendored and current MaterialX graph files, and ten material examples have exact drift-checked lobe-weight vectors. Full BSDF lobe responses are not modeled.
+- **OpenPBR composition and coat estimates**: the thin-walled reflection/transmission mix partitions unity; the nested diffuse, subsurface and transmission coefficients are nonnegative and sum to at most one under unit-range authored weights; the metal/dielectric mix partitions unity. The graph-derived coat F0/Kcoat expressions are bounded for coat IOR ≥ 1. Per-channel metal/dielectric/base albedo estimates, base darkening, modulated darkening, and coat attenuation preserve [0,1] for unit-range material inputs. CTest checks the 1.1.2 mixture, coat formula, and layer wiring against vendored and current MaterialX graphs; ten material examples have exact drift-checked lobe-weight and coat-formula vectors. Full BSDF responses and native renderer parity are not modeled.
 - **PBS equations**: GGX is nonnegative for positive roughness axes and even under either tangent
   slope sign reversal; Schlick stays between its endpoint reflectances for unit-range cosine and
   nonnegative exponent when `r0 ≤ r90`; the qualitative Oren–Nayar coefficients satisfy
@@ -116,7 +116,8 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   trianglewave, linear/bilinear ramps, split mattes and circle. Other shapes with texcoord, unified
   non-default-jitter Fractal noise, full texture-node semantics, energy-preserving Oren–Nayar and
   other pbrlib lobes remain unmodelled.
-  OpenPBR currently has a nested mix-expression evaluator whose key coefficients are proved equal to closed forms, structural checks against its nodegraph, and ten example vectors; it is not a complete BSDF response model. `Bsdf.lean`
+  OpenPBR now also models its graph-derived coat estimates and attenuation factors with range
+  proofs and exact vectors, but complete lobe responses and native parity remain open. `Bsdf.lean`
   formalizes selected analytic BSDF, EDF and VDF equations and pointwise invariants, but does not
   model hemispherical integration, energy compensation, or renderer sampling algorithms. The
   Henyey–Greenstein formula is certified only on its nonsingular physical domain; these PBS

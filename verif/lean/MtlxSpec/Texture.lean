@@ -3,7 +3,7 @@ import MtlxSpec.Ops
 /-!
 # MaterialX texture modes
 
-SPEC: MaterialX.StandardNodes.md L195-207
+SPEC: MaterialX.StandardNodes.md L81 (lower-left image corner maps to UV (0,0)); L195-207
 
 The spec gives coordinate-addressing rules and names the available filtering
 modes, but does not define linear/cubic reconstruction kernels. This module
@@ -102,6 +102,30 @@ def sampleCubic1D (samples : List ℚ) (u : ℚ) (mode : TextureAddressMode) : O
     let value ← samples[index]?
     pure (weight * value)
   pure (values.foldl (· + ·) 0)
+
+/-- Select the reconstruction kernel used for one normalized texture axis. The
+Catmull–Rom branch is the renderer choice recorded by `LEAN-501`. -/
+def sampleTextureAxis (filter : TextureFilter) (samples : List ℚ) (u : ℚ)
+    (mode : TextureAddressMode) : Option ℚ :=
+  match filter with
+  | .closest => sampleClosest1D samples u mode
+  | .linear => sampleLinear1D samples u mode
+  | .cubic => sampleCubic1D samples u mode
+
+/-- Sample a rectangular image whose rows are stored from top to bottom. The
+MaterialX coordinate origin is lower-left, so image row coordinates use `1-v`.
+Constant mode returns `none` when either input coordinate is outside [0,1];
+the image node then supplies its authored default. -/
+def sampleImage2D (rows : List (List ℚ)) (u v : ℚ)
+    (uMode vMode : TextureAddressMode) (filter : TextureFilter) : Option ℚ := do
+  if rows.isEmpty then none else
+  let some first := rows.head? | none
+  let width := first.length
+  if width == 0 || rows.any (fun row => row.length != width) then none else
+  if (uMode == .constant && (u < 0 || 1 < u)) ||
+     (vMode == .constant && (v < 0 || 1 < v)) then none else
+  let rowSamples ← rows.mapM fun row => sampleTextureAxis filter row u uMode
+  sampleTextureAxis filter rowSamples (1 - v) vMode
 
 theorem catmullRom_center (h : 0 ≤ (x : ℚ)) (h' : x < 1) :
     catmullRomWeight x = 3 / 2 * x ^ 3 - 5 / 2 * x ^ 2 + 1 := by

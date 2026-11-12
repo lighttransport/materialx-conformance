@@ -68,5 +68,14 @@ def main : IO UInt32 := do
   ok := (← check "cubic texel address mirror"
     (addressTexelIndex .mirror 4 (-1) == some 0 &&
      addressTexelIndex .mirror 4 4 == some 3)) && ok
+  let testImage : List (List ℚ) := [[1, 2], [3, 4]]
+  ok := (← check "2D texture row orientation and bilinear center"
+    (sampleImage2D testImage (1/4) (3/4) .clamp .clamp .closest == some 1 &&
+     sampleImage2D testImage (1/4) (1/4) .clamp .clamp .closest == some 3 &&
+     sampleImage2D testImage (1/2) (1/2) .clamp .clamp .linear == some (5/2) &&
+     sampleImage2D testImage (1/2) (1/2) .clamp .clamp .cubic == some (5/2))) && ok
+  ok := (← check "2D texture constant default and rectangular input"
+    (sampleImage2D testImage (-1/4) (1/2) .constant .clamp .linear == none &&
+     sampleImage2D [[1, 2], [3]] (1/2) (1/2) .clamp .clamp .linear == none)) && ok
   if ok then IO.println "mtlxspec-test: all checks passed"; return 0
   else return 1

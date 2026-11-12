@@ -63,10 +63,16 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   caller. `Denotes_flattenCall_caller_equiv` proves both directions for declared caller nodes
   whose ordinary dependencies resolve in the caller graph, given a bidirectional denotational
   call-output contract. A regression proves this for a body that is one evaluation level deeper.
-  Deriving the call-output contract from source-connected graph outputs and substituting call
-  `flattenCallSources` now preserves mapped inputs as caller literals, interfaces, or node ports,
-  with a connected-node regression. A general denotation theorem integrating this transform with
-  graph-call output contracts and arbitrary caller layouts remains open.
+  `flattenCallSources` preserves mapped inputs as caller literals, interfaces, or node ports.
+  `evalNode_sourceBind_denotes_forward` and `_reverse` prove body denotation equivalence when each
+  copied interface source denotes the value supplied to that body interface; the finite-input
+  helper reconciles caller/body fuel differences. `Denotes_graphCall_flattenCallSources_output_iff`
+  then derives a named graph-call output contract for the source-preserving transform, and
+  `Denotes_flattenCallSources_caller_equiv` handles declared caller nodes given that contract,
+  preserved lookups, and closed caller dependencies. `Test.GraphFlatten` checks a node-connected
+  input remains connected and the copied graph output retains its denotation. The interface-source
+  correspondence remains an explicit premise; deriving it for arbitrary upstream caller graphs
+  requires additional graph well-formedness conditions.
 
 - **Operator nodes**: `mix` endpoints; a blend with `mix = 0` returns the background; `clamp`
   lands in its range and is idempotent; `smoothstep` stays in [0, 1] and hits both endpoints;
@@ -110,8 +116,10 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   `Denotes_flattenCall_caller_equiv` proves both directions for declared caller nodes in graphs
   whose ordinary node references resolve locally. The toy regression proves this equivalence and
   demonstrates the depth shift. A separate `flattenCallSources` transformation preserves mapped
-  call inputs as original caller sources, and a regression checks that a node connection remains
-  connected and evaluates. Its general denotation proof is still open. The model still does not
+  call inputs as original caller sources. Forward and reverse body simulations prove equivalence
+  under a source-denotation correspondence; the named-output theorem connects that result to
+  graph-call semantics, and the caller-node theorem composes with a bidirectional call-output
+  contract. The connected-input regression checks the copied node connection and output. The model does not
   derive every call-output contract from arbitrary source graphs. The corpus checker
   still evaluates nodegraph definitions directly and compares selected definitions with their
   node formulas.

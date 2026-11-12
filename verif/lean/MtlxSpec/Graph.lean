@@ -90,6 +90,11 @@ def evalGraphOutput (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V
   | none => none
   | some output => evalSource sem g iface fuel output.src
 
+/-- A literal, interface, or node-port source denotes a value in a graph. -/
+def DenotesSource (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V)
+    (src : Src V) (value : V) : Prop :=
+  ∃ fuel, evalSource sem g iface fuel src = some value
+
 /-- Replacing each node's implementation with a pointwise equivalent semantic
 function preserves every demand-evaluated node output. This is the congruence
 lemma used when relating an inlined graph implementation to its node meaning. -/
@@ -258,6 +263,20 @@ def bindIfaceSourceGNode (bound : Str → Option (Src V)) (nd : GNode V) : GNode
 def bindIfaceSourceGraph (bound : Str → Option (Src V))
     (g : List (GNode V)) : List (GNode V) :=
   g.map (bindIfaceSourceGNode bound)
+
+/-- Namespace body-local node references and replace the body's interface sources with caller
+sources. The order matters: caller sources keep their caller-scope names. -/
+def renameBindIfaceSourceSrc (f : Str → Str) (bound : Str → Option (Src V))
+    (src : Src V) : Src V :=
+  bindIfaceSourceSrc bound (renameSrc f src)
+
+def renameBindIfaceSourceBinding (f : Str → Str) (bound : Str → Option (Src V))
+    (p : Str × Src V) : Str × Src V :=
+  (p.1, renameBindIfaceSourceSrc f bound p.2)
+
+def renameBindIfaceSourceGNode (f : Str → Str) (bound : Str → Option (Src V))
+    (nd : GNode V) : GNode V :=
+  { nd with name := f nd.name, ins := nd.ins.map (renameBindIfaceSourceBinding f bound) }
 
 /-- Resolve an implementation interface name to the source bound to the mapped call input.
 Unmapped or absent inputs remain interface references in the flattened graph. -/
@@ -636,6 +655,43 @@ theorem evalNode_le (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V
   | refl => exact h
   | step _ ih => exact evalNode_succ sem g iface _ n out v ih
 
+
+def evalSourceBinding (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V)
+    (fuel : Nat) (p : Str × Src V) : Option (Str × V) :=
+  (evalSource sem g iface fuel p.2).map fun value => (p.1, value)
+
+def evalSourceBindings (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V)
+    (fuel : Nat) (ins : List (Str × Src V)) : Option (List (Str × V)) :=
+  allSome (fun p => evalSourceBinding sem g iface fuel p) ins
+
+theorem evalSourceBinding_raw (sem : Sem V) (g : List (GNode V))
+    (iface : Str → Option V) (fuel : Nat) (p : Str × Src V) :
+    evalSourceBinding sem g iface fuel p =
+      match p.2 with
+      | .val v => some (p.1, v)
+      | .iface i => (iface i).map fun v => (p.1, v)
+      | .node m o => (evalNode sem g iface fuel m o).map fun v => (p.1, v) := by
+  cases p with
+  | mk name src => cases src <;> rfl
+
+theorem evalSource_succ (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V)
+    (fuel : Nat) (src : Src V) (value : V)
+    (h : evalSource sem g iface fuel src = some value) :
+    evalSource sem g iface (fuel + 1) src = some value := by
+  cases src with
+  | val v => simpa [evalSource] using h
+  | iface name => simpa [evalSource] using h
+  | node name output =>
+    simpa [evalSource] using evalNode_succ sem g iface fuel name output value h
+
+theorem evalSource_le (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V)
+    {fuel fuel' : Nat} (hle : fuel ≤ fuel') (src : Src V) (value : V)
+    (h : evalSource sem g iface fuel src = some value) :
+    evalSource sem g iface fuel' src = some value := by
+  induction hle with
+  | refl => exact h
+  | step _ ih => exact evalSource_succ sem g iface _ src value ih
+
 /-- If every input that succeeds at one fuel has a denotation in another evaluator, the whole
 finite input list succeeds there at a shared fuel. Fuel monotonicity lifts each input to the
 maximum needed by the list. -/
@@ -674,6 +730,337 @@ theorem allSome_at_common_fuel {α β : Type} (old new : Nat → α → Option �
             exact hmono fuelTail common x value (Nat.le_max_right _ _) hxValue
           · exact hTail
         exact ⟨common, by simp [allSome, hHead', hTail']⟩
+
+
+/-- Forward simulation for a source-preserving copy of a graph body. Each implementation
+interface source in the copied graph must denote the value supplied by the body interface
+environment. Caller node sources may take more fuel than the body graph, so the proof lifts
+successful inputs to a shared bound. -/
+theorem evalNode_sourceBind_denotes_forward (sem : Sem V)
+    (body flat : List (GNode V)) (iface : Str → Option V)
+    (f : Str → Str) (bound : Str → Option (Src V)) (resolved : Str → Option V)
+    (hlookup : ∀ n, findNode flat (f n) =
+      (findNode body n).map (renameBindIfaceSourceGNode f bound))
+    (hifaceSource : ∀ i value,
+      DenotesSource sem flat iface (bindIfaceSourceSrc bound (.iface i)) value ↔
+        mergeIface resolved iface i = some value) :
+    ∀ fuel n out value,
+      evalNode sem body (mergeIface resolved iface) fuel n out = some value →
+        Denotes sem flat iface (f n) out value := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro n out value h
+    simp [evalNode] at h
+  | succ fuel ih =>
+    intro n out value h
+    simp only [evalNode] at h
+    cases hnode : findNode body n with
+    | none => simp [hnode] at h
+    | some nd =>
+      simp only [hnode] at h
+      have hinputEq :
+          allSome (fun p =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (mergeIface resolved iface i).map fun v => (p.1, v)
+            | .node m o =>
+                (evalNode sem body (mergeIface resolved iface) fuel m o).map fun v => (p.1, v))
+              nd.ins =
+            allSome (fun p => evalSourceBinding sem body
+              (mergeIface resolved iface) fuel p) nd.ins := by
+        apply allSome_congruent
+        intro p
+        exact (evalSourceBinding_raw sem body (mergeIface resolved iface) fuel p).symm
+      rw [hinputEq] at h
+      let oldInput := fun k p =>
+        evalSourceBinding sem body (mergeIface resolved iface) k p
+      let newInput := fun k p =>
+        evalSourceBinding sem flat iface k (renameBindIfaceSourceBinding f bound p)
+      change (match allSome (oldInput fuel) nd.ins with
+        | none => none
+        | some args => sem nd.op args out) = some value at h
+      cases hinputs : allSome (oldInput fuel) nd.ins with
+      | none => simp [hinputs] at h
+      | some args =>
+        simp only [hinputs] at h
+        have hdenInput : ∀ p, p ∈ nd.ins → ∀ pair,
+            oldInput fuel p = some pair → ∃ k, newInput k p = some pair := by
+          intro p _ pair hp
+          have hp' : ∃ inputValue,
+              evalSource sem body (mergeIface resolved iface) fuel p.2 = some inputValue ∧
+                (p.1, inputValue) = pair := by
+            apply Option.map_eq_some_iff.mp
+            simpa [oldInput, evalSourceBinding] using hp
+          obtain ⟨inputValue, hsource, hpair⟩ := hp'
+          cases hsrc : p.2 with
+          | val v =>
+            have hsourceEq : v = inputValue := Option.some.inj (by
+              simpa [evalSource, hsrc] using hsource)
+            have hvalue : inputValue = v := hsourceEq.symm
+            subst inputValue
+            subst pair
+            exact ⟨0, by
+              simp only [newInput, evalSourceBinding, evalSource, bindIfaceSourceSrc,
+                renameBindIfaceSourceBinding, renameBindIfaceSourceSrc, renameSrc, hsrc]
+              rfl⟩
+          | iface i =>
+            have hvalue : mergeIface resolved iface i = some inputValue := by
+              simpa [evalSource, hsrc] using hsource
+            have hsourceDen : DenotesSource sem flat iface
+                (bindIfaceSourceSrc bound (.iface i)) inputValue :=
+              (hifaceSource i inputValue).mpr hvalue
+            obtain ⟨k, hk⟩ := hsourceDen
+            subst pair
+            have hmapped : Option.map (fun v => (p.1, v))
+                (evalSource sem flat iface k (bindIfaceSourceSrc bound (.iface i))) =
+                some (p.1, inputValue) := by
+              simp [hk]
+            exact ⟨k, by
+              simpa [newInput, evalSourceBinding, evalSource, bindIfaceSourceSrc,
+                renameBindIfaceSourceBinding, renameBindIfaceSourceSrc, renameSrc, hsrc]
+                using hmapped⟩
+          | node m o =>
+            have hbodyNode : evalNode sem body (mergeIface resolved iface) fuel m o =
+                some inputValue := by
+              simpa [evalSource, hsrc] using hsource
+            obtain ⟨k, hk⟩ := ih m o inputValue hbodyNode
+            subst pair
+            have hmapped : Option.map (fun v => (p.1, v))
+                (evalSource sem flat iface k (.node (f m) o)) =
+                some (p.1, inputValue) := by
+              simp [evalSource, hk]
+            exact ⟨k, by
+              simpa [newInput, evalSourceBinding, evalSource, bindIfaceSourceSrc,
+                renameBindIfaceSourceBinding, renameBindIfaceSourceSrc, renameSrc, hsrc]
+                using hmapped⟩
+        have hmonoInput : ∀ k k' p pair, k ≤ k' →
+            newInput k p = some pair → newInput k' p = some pair := by
+          intro k k' p pair hle hp
+          have hp' : ∃ inputValue,
+              evalSource sem flat iface k (renameBindIfaceSourceBinding f bound p).2 =
+                some inputValue ∧
+                  ((renameBindIfaceSourceBinding f bound p).1, inputValue) = pair := by
+            apply Option.map_eq_some_iff.mp
+            simpa [newInput, evalSourceBinding] using hp
+          obtain ⟨inputValue, hsource, hpair⟩ := hp'
+          have hnext := evalSource_le sem flat iface hle
+            (renameBindIfaceSourceBinding f bound p).2 inputValue hsource
+          apply Option.map_eq_some_iff.mpr
+          exact ⟨inputValue, hnext, by
+            simpa [renameBindIfaceSourceBinding] using hpair⟩
+        obtain ⟨newFuel, hinputsNew⟩ :=
+          allSome_at_common_fuel oldInput newInput nd.ins args fuel hinputs
+            hdenInput hmonoInput
+        have htargetInputs :
+            allSome (fun p => evalSourceBinding sem flat iface newFuel p)
+              (renameBindIfaceSourceGNode f bound nd).ins = some args := by
+          have hmap : allSome (fun p => evalSourceBinding sem flat iface newFuel p)
+                (nd.ins.map (renameBindIfaceSourceBinding f bound)) =
+              allSome (newInput newFuel) nd.ins := by
+            apply allSome_map_eq (renameBindIfaceSourceBinding f bound)
+              (evalSourceBinding sem flat iface newFuel) (newInput newFuel)
+            intro p
+            rfl
+          simpa [newInput, renameBindIfaceSourceGNode] using hmap.trans hinputsNew
+        have htargetInputsRaw :
+            allSome (fun p =>
+              match p.2 with
+              | .val v => some (p.1, v)
+              | .iface i => (iface i).map fun v => (p.1, v)
+              | .node m o =>
+                  (evalNode sem flat iface newFuel m o).map fun v => (p.1, v))
+              (nd.ins.map (renameBindIfaceSourceBinding f bound)) = some args := by
+          have hraw : allSome (fun p =>
+                match p.2 with
+                | .val v => some (p.1, v)
+                | .iface i => (iface i).map fun v => (p.1, v)
+                | .node m o =>
+                    (evalNode sem flat iface newFuel m o).map fun v => (p.1, v))
+              (nd.ins.map (renameBindIfaceSourceBinding f bound)) =
+              allSome (fun p => evalSourceBinding sem flat iface newFuel p)
+                (nd.ins.map (renameBindIfaceSourceBinding f bound)) := by
+            apply allSome_congruent
+            intro p
+            exact (evalSourceBinding_raw sem flat iface newFuel p).symm
+          rw [hraw]
+          simpa [renameBindIfaceSourceGNode] using htargetInputs
+        have hsem : sem nd.op args out = some value := h
+        refine ⟨newFuel + 1, ?_⟩
+        simp only [evalNode, hlookup n, hnode, Option.map_some,
+          renameBindIfaceSourceGNode]
+        rw [htargetInputsRaw]
+        exact hsem
+
+/-- Reverse simulation for a source-preserving copied graph body. The same interface-source
+relation ensures that a successful caller source supplies exactly the interface value observed by
+the original body. -/
+theorem evalNode_sourceBind_denotes_reverse (sem : Sem V)
+    (body flat : List (GNode V)) (iface : Str → Option V)
+    (f : Str → Str) (bound : Str → Option (Src V)) (resolved : Str → Option V)
+    (hlookup : ∀ n, findNode flat (f n) =
+      (findNode body n).map (renameBindIfaceSourceGNode f bound))
+    (hifaceSource : ∀ i value,
+      DenotesSource sem flat iface (bindIfaceSourceSrc bound (.iface i)) value ↔
+        mergeIface resolved iface i = some value) :
+    ∀ fuel n out value,
+      evalNode sem flat iface fuel (f n) out = some value →
+        Denotes sem body (mergeIface resolved iface) n out value := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro n out value h
+    simp [evalNode] at h
+  | succ fuel ih =>
+    intro n out value h
+    simp only [evalNode] at h
+    cases hnode : findNode body n with
+    | none =>
+      rw [hlookup n, hnode] at h
+      simp at h
+    | some nd =>
+      rw [hlookup n, hnode] at h
+      simp only [Option.map_some] at h
+      have hinputEq :
+          allSome (fun p =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (iface i).map fun v => (p.1, v)
+            | .node m o =>
+                (evalNode sem flat iface fuel m o).map fun v => (p.1, v))
+              (renameBindIfaceSourceGNode f bound nd).ins =
+            allSome (fun p => evalSourceBinding sem flat iface fuel p)
+              (renameBindIfaceSourceGNode f bound nd).ins := by
+        apply allSome_congruent
+        intro p
+        exact (evalSourceBinding_raw sem flat iface fuel p).symm
+      rw [hinputEq] at h
+      let oldInput := fun k p =>
+        evalSourceBinding sem flat iface k (renameBindIfaceSourceBinding f bound p)
+      let newInput := fun k p =>
+        evalSourceBinding sem body (mergeIface resolved iface) k p
+      cases hinputs : allSome (fun p => evalSourceBinding sem flat iface fuel p)
+          (renameBindIfaceSourceGNode f bound nd).ins with
+      | none => simp [hinputs] at h
+      | some args =>
+        simp only [hinputs] at h
+        have hmap : allSome (oldInput fuel) nd.ins =
+            allSome (fun p => evalSourceBinding sem flat iface fuel p)
+              (renameBindIfaceSourceGNode f bound nd).ins := by
+          have hmapped : allSome (fun p => evalSourceBinding sem flat iface fuel p)
+                (nd.ins.map (renameBindIfaceSourceBinding f bound)) =
+              allSome (oldInput fuel) nd.ins := by
+            apply allSome_map_eq (renameBindIfaceSourceBinding f bound)
+              (evalSourceBinding sem flat iface fuel) (oldInput fuel)
+            intro p
+            rfl
+          simpa [oldInput, renameBindIfaceSourceGNode] using hmapped.symm
+        have hinputsOld : allSome (oldInput fuel) nd.ins = some args := by
+          rw [hmap]
+          exact hinputs
+        have hdenInput : ∀ p, p ∈ nd.ins → ∀ pair,
+            oldInput fuel p = some pair → ∃ k, newInput k p = some pair := by
+          intro p _ pair hp
+          have hp' : ∃ inputValue,
+              evalSource sem flat iface fuel
+                (renameBindIfaceSourceSrc f bound p.2) = some inputValue ∧
+                  (p.1, inputValue) = pair := by
+            apply Option.map_eq_some_iff.mp
+            simpa [oldInput, evalSourceBinding, renameBindIfaceSourceBinding] using hp
+          obtain ⟨inputValue, hsource, hpair⟩ := hp'
+          cases hsrc : p.2 with
+          | val v =>
+            have hsourceEq : v = inputValue := Option.some.inj (by
+              simpa [evalSource, bindIfaceSourceSrc, renameBindIfaceSourceSrc,
+                renameSrc, hsrc] using hsource)
+            have hvalue : inputValue = v := hsourceEq.symm
+            subst inputValue
+            subst pair
+            exact ⟨0, by simp [newInput, evalSourceBinding, evalSource, hsrc]⟩
+          | iface i =>
+            have hsourceDen : DenotesSource sem flat iface
+                (bindIfaceSourceSrc bound (.iface i)) inputValue := ⟨fuel, by
+                  simpa [renameBindIfaceSourceSrc, renameSrc, hsrc] using hsource⟩
+            have hbodyIface := (hifaceSource i inputValue).mp hsourceDen
+            subst pair
+            exact ⟨0, by simp [newInput, evalSourceBinding, evalSource, hsrc, hbodyIface]⟩
+          | node m o =>
+            have hflatNode : evalNode sem flat iface fuel (f m) o =
+                some inputValue := by
+              simpa [evalSource, bindIfaceSourceSrc, renameBindIfaceSourceSrc, renameSrc, hsrc]
+                using hsource
+            obtain ⟨k, hk⟩ := ih m o inputValue hflatNode
+            subst pair
+            exact ⟨k, by
+              simpa [newInput, evalSourceBinding, evalSource, hsrc] using
+                (show Option.map (fun v => (p.1, v))
+                    (evalNode sem body (mergeIface resolved iface) k m o) =
+                    some (p.1, inputValue) from by simp [hk])⟩
+        have hmonoInput : ∀ k k' p pair, k ≤ k' →
+            newInput k p = some pair → newInput k' p = some pair := by
+          intro k k' p pair hle hp
+          have hp' : ∃ inputValue,
+              evalSource sem body (mergeIface resolved iface) k p.2 = some inputValue ∧
+                (p.1, inputValue) = pair := by
+            apply Option.map_eq_some_iff.mp
+            simpa [newInput, evalSourceBinding] using hp
+          obtain ⟨inputValue, hsource, hpair⟩ := hp'
+          have hnext := evalSource_le sem body (mergeIface resolved iface) hle
+            p.2 inputValue hsource
+          apply Option.map_eq_some_iff.mpr
+          exact ⟨inputValue, hnext, hpair⟩
+        obtain ⟨newFuel, hinputsNew⟩ :=
+          allSome_at_common_fuel oldInput newInput nd.ins args fuel hinputsOld
+            hdenInput hmonoInput
+        have hbodyInputs :
+            allSome (fun p =>
+              match p.2 with
+              | .val v => some (p.1, v)
+              | .iface i => (mergeIface resolved iface i).map fun v => (p.1, v)
+              | .node m o =>
+                  (evalNode sem body (mergeIface resolved iface) newFuel m o).map
+                    fun v => (p.1, v)) nd.ins = some args := by
+          have hmapBody : allSome (fun p =>
+                match p.2 with
+                | .val v => some (p.1, v)
+                | .iface i => (mergeIface resolved iface i).map fun v => (p.1, v)
+                | .node m o =>
+                    (evalNode sem body (mergeIface resolved iface) newFuel m o).map
+                      fun v => (p.1, v)) nd.ins =
+              allSome (newInput newFuel) nd.ins := by
+            apply allSome_congruent
+            intro p
+            exact (evalSourceBinding_raw sem body (mergeIface resolved iface) newFuel p).symm
+          rw [hmapBody]
+          exact hinputsNew
+        have hsem : sem nd.op args out = some value := by
+          simpa [renameBindIfaceSourceGNode] using h
+        refine ⟨newFuel + 1, ?_⟩
+        simp only [evalNode, hnode]
+        rw [hbodyInputs]
+        exact hsem
+
+/-- Denotation equivalence for a namespaced body whose mapped interface inputs remain connected
+to caller sources. The source-denotation premise is the semantic contract for each mapped
+interface; unlike value-bound flattening, no input source is prematurely reduced to a literal. -/
+theorem Denotes_inlineIfaceSources_into_congruent (sem : Sem V)
+    (body flat : List (GNode V)) (iface : Str → Option V)
+    (f : Str → Str) (bound : Str → Option (Src V)) (resolved : Str → Option V)
+    (hlookup : ∀ n, findNode flat (f n) =
+      (findNode body n).map (renameBindIfaceSourceGNode f bound))
+    (hifaceSource : ∀ i value,
+      DenotesSource sem flat iface (bindIfaceSourceSrc bound (.iface i)) value ↔
+        mergeIface resolved iface i = some value)
+    (n out : Str) (v : V) :
+    Denotes sem flat iface (f n) out v ↔
+      Denotes sem body (mergeIface resolved iface) n out v := by
+  constructor
+  · rintro ⟨fuel, h⟩
+    exact evalNode_sourceBind_denotes_reverse sem body flat iface f bound resolved
+      hlookup hifaceSource fuel n out v h
+  · rintro ⟨fuel, h⟩
+    exact evalNode_sourceBind_denotes_forward sem body flat iface f bound resolved
+      hlookup hifaceSource fuel n out v h
 
 /-- A successful source evaluation of a caller output still has a denotation after replacing a
 graph call by its copied implementation. The call output need only agree as a denotation: the
@@ -1083,6 +1470,24 @@ def graphCallIface (fallback : Str → Option V) (interfaceMap : List (Str × St
     | none => fallback ifaceName
     | some value => some value
 
+
+theorem graphCallIface_mergeIface (fallback : Str → Option V)
+    (interfaceMap : List (Str × Str)) (args : List (Str × V)) :
+    graphCallIface fallback interfaceMap args =
+      mergeIface (graphCallIface fallback interfaceMap args) fallback := by
+  funext name
+  unfold graphCallIface mergeIface
+  cases hmap : interfaceMap.lookup name with
+  | none =>
+    simp only [hmap]
+    cases fallback name <;> rfl
+  | some input =>
+    cases hargs : args.lookup input with
+    | none =>
+      simp only [hmap, hargs]
+      cases fallback name <;> rfl
+    | some value => simp only [hmap, hargs]
+
 /-- Evaluate a node's input bindings at one fuel bound. -/
 def evalGraphInputs (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V)
     (fuel : Nat) (ins : List (Str × Src V)) : Option (List (Str × V)) :=
@@ -1339,6 +1744,94 @@ theorem Denotes_graphCall_flattenCall_output_iff (sem : Sem V)
       bodyNode bodyPort hsrc value).mpr (hsame.mpr hbody)
     exact ⟨args, ⟨fuel, hargs⟩, hgraphOutput⟩
 
+
+/-- A connected-input graph call denotes the same named implementation output after
+source-preserving flattening, provided each copied interface source denotes the value observed by
+the call's evaluated inputs. The premise is stated for every successful caller-input evaluation,
+so the theorem does not assume a particular evaluation fuel. -/
+theorem Denotes_graphCall_flattenCallSources_output_iff (sem : Sem V)
+    (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (outputName : Str) (output : GOutput V)
+    (houtput : findGraphOutput outputs outputName = some output)
+    (bodyNode bodyPort : Str) (hsrc : output.src = .node bodyNode bodyPort)
+    (replacement : Str) (f : Str → Str)
+    (hlookup : ∀ n,
+      findNode (flattenCallSources callNode.name replacement f interfaceMap callNode.ins
+        caller body) (f n) =
+        (findNode body n).map
+          (renameBindIfaceSourceGNode f
+            (graphCallSourceMap interfaceMap callNode.ins)))
+    (hsource : ∀ args,
+      (∃ fuel, evalGraphInputs
+        (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface fuel callNode.ins = some args) →
+      ∀ name value,
+        DenotesSource sem
+          (flattenCallSources callNode.name replacement f interfaceMap callNode.ins
+            caller body)
+          callerIface
+          (bindIfaceSourceSrc (graphCallSourceMap interfaceMap callNode.ins) (.iface name))
+          value ↔
+        mergeIface (graphCallIface callerIface interfaceMap args) callerIface name =
+          some value)
+    (hinputs : ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface fuel callNode.ins = some args)
+    (value : V) :
+    Denotes (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface callNode.name outputName value ↔
+      Denotes sem
+        (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+        callerIface (f bodyNode) bodyPort value := by
+  have hcall := Denotes_graphCallSemWithInputs_call_iff sem callOp caller callerIface
+    callNode hfind hop body interfaceMap outputs outputName value
+  rw [hcall]
+  constructor
+  · rintro ⟨args, ⟨inputFuel, hargs⟩, hgraphOutput⟩
+    have hbodyOutput := (DenotesGraphOutput_node_iff sem body
+      (graphCallIface callerIface interfaceMap args) outputs outputName output houtput
+      bodyNode bodyPort hsrc value).mp hgraphOutput
+    have hbodyFlat := Denotes_inlineIfaceSources_into_congruent sem body
+      (flattenCallSources callNode.name replacement f interfaceMap callNode.ins
+        caller body)
+      callerIface f (graphCallSourceMap interfaceMap callNode.ins)
+      (graphCallIface callerIface interfaceMap args) hlookup (hsource args ⟨inputFuel, hargs⟩)
+      bodyNode bodyPort value
+    have hiface := graphCallIface_mergeIface callerIface interfaceMap args
+    have hbodyMerged : Denotes sem body
+        (mergeIface (graphCallIface callerIface interfaceMap args) callerIface)
+        bodyNode bodyPort value := by
+      obtain ⟨fuel, hbody⟩ := hbodyOutput
+      exact ⟨fuel, (evalNode_iface_congruent sem body
+        (graphCallIface callerIface interfaceMap args)
+        (mergeIface (graphCallIface callerIface interfaceMap args) callerIface)
+        (by intro name; exact congrFun hiface name) fuel bodyNode bodyPort).symm.trans hbody⟩
+    exact hbodyFlat.mpr hbodyMerged
+  · intro hflat
+    obtain ⟨args, inputFuel, hargs⟩ := hinputs
+    have hbodyFlat := Denotes_inlineIfaceSources_into_congruent sem body
+      (flattenCallSources callNode.name replacement f interfaceMap callNode.ins
+        caller body)
+      callerIface f (graphCallSourceMap interfaceMap callNode.ins)
+      (graphCallIface callerIface interfaceMap args) hlookup (hsource args ⟨inputFuel, hargs⟩)
+      bodyNode bodyPort value
+    have hbodyMerged := hbodyFlat.mp hflat
+    have hiface := graphCallIface_mergeIface callerIface interfaceMap args
+    have hbodyGraph : Denotes sem body
+        (graphCallIface callerIface interfaceMap args) bodyNode bodyPort value := by
+      obtain ⟨fuel, hbody⟩ := hbodyMerged
+      exact ⟨fuel, (evalNode_iface_congruent sem body
+        (graphCallIface callerIface interfaceMap args)
+        (mergeIface (graphCallIface callerIface interfaceMap args) callerIface)
+        (by intro name; exact congrFun hiface name) fuel bodyNode bodyPort).trans hbody⟩
+    exact ⟨args, ⟨inputFuel, hargs⟩,
+      (DenotesGraphOutput_node_iff sem body
+        (graphCallIface callerIface interfaceMap args) outputs outputName output houtput
+        bodyNode bodyPort hsrc value).mpr hbodyGraph⟩
+
 /-- Every caller output other than the removed call retains its denotation in the flattened graph,
 assuming the call output itself agrees at every fuel and ordinary caller lookups are preserved. -/
 theorem Denotes_flattenCall_caller (sem : Sem V) (caller body : List (GNode V))
@@ -1414,6 +1907,43 @@ theorem Denotes_flattenCall_caller_equiv (sem : Sem V)
   · exact Denotes_callSite_rewrite_reverse sem caller
       (flattenCall call replacement f bound caller body) iface call replacement
       hlookup hclosed hcall n out v hn nd hdecl
+
+
+/-- Caller-node denotation equivalence for source-preserving flattening. The call-output
+contract and ordinary lookup correspondence are explicit, while the transformation keeps caller
+input sources connected to their original declarations. -/
+theorem Denotes_flattenCallSources_caller_equiv (sem : Sem V)
+    (caller body : List (GNode V)) (iface : Str → Option V)
+    (call replacement : Str) (f : Str → Str)
+    (interfaceMap : List (Str × Str)) (callInputs : List (Str × Src V))
+    (hlookup : ∀ n nd, n ≠ call → findNode caller n = some nd →
+      findNode (flattenCallSources call replacement f interfaceMap callInputs caller body) n =
+        some (rewriteCallGNode call replacement nd))
+    (hclosed : ∀ nd ∈ caller, ∀ p ∈ nd.ins,
+      match p.2 with
+      | .node m _ => m = call ∨ ∃ md, findNode caller m = some md
+      | _ => True)
+    (hcall : ∀ out value,
+      Denotes sem caller iface call out value ↔
+        Denotes sem
+          (flattenCallSources call replacement f interfaceMap callInputs caller body)
+          iface replacement out value)
+    (n out : Str) (value : V) (hn : n ≠ call) (nd : GNode V)
+    (hdecl : findNode caller n = some nd) :
+    Denotes sem caller iface n out value ↔
+      Denotes sem
+        (flattenCallSources call replacement f interfaceMap callInputs caller body)
+        iface n out value := by
+  constructor
+  · intro h
+    exact Denotes_callSite_rewrite_forward sem caller
+      (flattenCallSources call replacement f interfaceMap callInputs caller body)
+      iface call replacement hlookup (fun out value => (hcall out value).mp)
+      n out value hn h
+  · intro h
+    exact Denotes_callSite_rewrite_reverse sem caller
+      (flattenCallSources call replacement f interfaceMap callInputs caller body)
+      iface call replacement hlookup hclosed hcall n out value hn nd hdecl h
 
 theorem Denotes_graph_congruent (sem : Sem V) (g₁ g₂ : List (GNode V))
     (iface : Str → Option V) (hfind : ∀ n, findNode g₁ n = findNode g₂ n)

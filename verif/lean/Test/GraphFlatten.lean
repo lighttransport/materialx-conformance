@@ -90,6 +90,64 @@ def connectedSourcesFlat : List (GNode Nat) :=
   flattenCallSources connectedCallName connectedReplacementName connectedNamespace
     connectedInterfaceMap connectedCallNode.ins connectedCaller connectedBody
 
+
+def connectedSourceBound : Str → Option (Src Nat) :=
+  graphCallSourceMap connectedInterfaceMap connectedCallNode.ins
+
+def connectedSourceBodyNode : GNode Nat :=
+  { connectedBodyNode with
+    name := connectedNamespace passName,
+    ins := [("in".toList, .node seedName outName)] }
+
+theorem connectedSourceDenotationMatches : ∀ name value,
+    DenotesSource testSem connectedSourcesFlat connectedCallerIface
+      (bindIfaceSourceSrc connectedSourceBound (.iface name)) value ↔
+    mergeIface connectedBound connectedCallerIface name = some value := by
+  intro name value
+  by_cases hname : name = bodyInterfaceName
+  · subst name
+    have hsource : bindIfaceSourceSrc connectedSourceBound
+        (.iface bodyInterfaceName) = .node seedName outName := by
+      simp [connectedSourceBound, graphCallSourceMap, bindIfaceSourceSrc,
+        connectedInterfaceMap, connectedCallNode, connectedInputName,
+        bodyInterfaceName, seedName, outName]
+    constructor
+    · rintro ⟨fuel, h⟩
+      have hnode : evalNode testSem connectedSourcesFlat connectedCallerIface
+          fuel seedName outName = some value := by
+        simpa [evalSource, hsource] using h
+      have hseed : Denotes testSem connectedSourcesFlat connectedCallerIface
+          seedName outName 6 := ⟨1, by decide⟩
+      have hvalue := Denotes.unique testSem connectedSourcesFlat connectedCallerIface
+        seedName outName value 6 ⟨fuel, hnode⟩ hseed
+      subst value
+      simp [mergeIface, connectedBound, bodyInterfaceName]
+    · intro h
+      have hvalue : value = 6 := by
+        exact (Option.some.inj (by
+          simpa [mergeIface, connectedBound, bodyInterfaceName] using h)).symm
+      subst value
+      exact ⟨1, by simp [evalSource, hsource]; decide⟩
+  · have hbound : connectedSourceBound name = none := by
+      have hx : name ≠ "x".toList := by
+        simpa [bodyInterfaceName] using hname
+      simp only [connectedSourceBound, graphCallSourceMap, connectedInterfaceMap,
+        connectedCallNode, connectedInputName, bodyInterfaceName, List.lookup]
+      cases hbeq : name == "x".toList with
+      | false => simp
+      | true =>
+        have heq : name = "x".toList := by
+          simpa only [beq_iff_eq] using hbeq
+        exact (hx heq).elim
+    have hsource : bindIfaceSourceSrc connectedSourceBound (.iface name) = .iface name := by
+      simp [hbound, bindIfaceSourceSrc]
+    have hx : name ≠ "x".toList := by
+      simpa [bodyInterfaceName] using hname
+    have hcbound : connectedBound name = none := by
+      simpa [connectedBound, bodyInterfaceName, beq_iff_eq] using hx
+    simp [DenotesSource, evalSource, hsource, connectedCallerIface, mergeIface,
+      hcbound]
+
 def connectedSourceInputIsNodeConnection : Bool :=
   match findNode connectedSourcesFlat (connectedNamespace passName) with
   | none => false
@@ -162,6 +220,116 @@ theorem connectedInterfaceMatches : ∀ args,
     simp [graphCallIface, connectedInterfaceMap, connectedInputName, connectedBound,
       bodyInterfaceName, connectedCallerIface, mergeIface]
 
+
+theorem connectedSourceFlattenLookup : ∀ n,
+    findNode connectedSourcesFlat (connectedNamespace n) =
+      (findNode connectedBody n).map
+        (renameBindIfaceSourceGNode connectedNamespace connectedSourceBound) := by
+  intro n
+  have hmap : graphCallSourceMap connectedInterfaceMap connectedCallNode.ins
+      bodyInterfaceName = some (.node seedName outName) := by
+    simp [graphCallSourceMap, connectedInterfaceMap,
+      connectedCallNode, connectedInputName, bodyInterfaceName]
+  have hbound : connectedSourceBound bodyInterfaceName = some (.node seedName outName) := by
+    simpa [connectedSourceBound] using hmap
+  have hsourceNode : bindIfaceSourceGNode connectedSourceBound
+      (renameGNode connectedNamespace connectedBodyNode) = connectedSourceBodyNode := by
+    simp only [bindIfaceSourceGNode, renameGNode, connectedBodyNode,
+      bindIfaceSourceBinding, renameBinding, renameSrc, bindIfaceSourceSrc,
+      List.map_cons, List.map_nil]
+    change GNode.mk (connectedNamespace passName) "identity".toList
+        [("in".toList, (connectedSourceBound bodyInterfaceName).getD (.iface bodyInterfaceName))] =
+      GNode.mk (connectedNamespace passName) "identity".toList
+        [("in".toList, .node seedName outName)]
+    simp [hbound]
+  have hflat : connectedSourcesFlat = [seedNode, connectedSourceBodyNode] := by
+    change rewriteCallSiteGraph connectedCallName connectedReplacementName connectedCaller ++
+      bindIfaceSourceGraph (graphCallSourceMap connectedInterfaceMap connectedCallNode.ins)
+        (renameGraph connectedNamespace connectedBody) = [seedNode, connectedSourceBodyNode]
+    rw [show graphCallSourceMap connectedInterfaceMap connectedCallNode.ins =
+      connectedSourceBound by rfl]
+    simp [rewriteCallSiteGraph, removeCallNode, rewriteCallGNode,
+      connectedCaller, connectedCallNode, connectedCallName, connectedReplacementName,
+      connectedCallOp, seedNode, seedName, bindIfaceSourceGraph, renameGraph,
+      connectedBody, hsourceNode]
+  have hrename : renameBindIfaceSourceGNode connectedNamespace connectedSourceBound
+      connectedBodyNode = connectedSourceBodyNode := by
+    rw [← hsourceNode]
+    rfl
+  have hseedPass : seedNode.name ≠ connectedNamespace passName := by
+    simp [seedNode, connectedNamespace, seedName, passName]
+  by_cases hpass : n = passName
+  · subst n
+    have hbody : findNode connectedBody passName = some connectedBodyNode := by
+      simp [findNode, connectedBody, connectedBodyNode]
+    rw [hflat, hbody]
+    simp only [Option.map_some]
+    rw [hrename]
+    change [seedNode, connectedSourceBodyNode].find?
+      (fun nd => nd.name == connectedNamespace passName) = some connectedSourceBodyNode
+    have hseedFalse : (seedNode.name == connectedNamespace passName) = false := by
+      cases hb : seedNode.name == connectedNamespace passName with
+      | false => rfl
+      | true =>
+        have heq : seedNode.name = connectedNamespace passName := by
+          simpa only [beq_iff_eq] using hb
+        exact (hseedPass heq).elim
+    have hcopyTrue : (connectedSourceBodyNode.name == connectedNamespace passName) = true := by
+      change connectedNamespace passName == connectedNamespace passName
+      simp
+    simp [hseedFalse, hcopyTrue]
+  · have hns : connectedNamespace n ≠ connectedNamespace passName := by
+      intro h
+      apply hpass
+      simpa [connectedNamespace] using h
+    have hns' : connectedNamespace passName ≠ connectedNamespace n := Ne.symm hns
+    have hseed : connectedNamespace n ≠ seedName := by
+      simp [connectedNamespace, seedName]
+    have hseed' : seedName ≠ connectedNamespace n := Ne.symm hseed
+    have hpass' : passName ≠ n := Ne.symm hpass
+    have hbody : findNode connectedBody n = none := by
+      simp [findNode, connectedBody, connectedBodyNode, hpass', beq_iff_eq]
+    rw [hflat]
+    have hcopy : connectedSourceBodyNode.name ≠ connectedNamespace n := by
+      change connectedNamespace passName ≠ connectedNamespace n
+      exact hns'
+    have hseedNode : seedNode.name ≠ connectedNamespace n := by
+      change seedName ≠ connectedNamespace n
+      exact hseed'
+    have hseedFalse : (seedNode.name == connectedNamespace n) = false := by
+      cases hb : seedNode.name == connectedNamespace n with
+      | false => rfl
+      | true =>
+        have heq : seedNode.name = connectedNamespace n := by
+          simpa only [beq_iff_eq] using hb
+        exact (hseedNode heq).elim
+    have hcopyFalse : (connectedSourceBodyNode.name == connectedNamespace n) = false := by
+      cases hb : connectedSourceBodyNode.name == connectedNamespace n with
+      | false => rfl
+      | true =>
+        have heq : connectedSourceBodyNode.name = connectedNamespace n := by
+          simpa only [beq_iff_eq] using hb
+        exact (hcopy heq).elim
+    have hleft : findNode [seedNode, connectedSourceBodyNode] (connectedNamespace n) = none := by
+      change [seedNode, connectedSourceBodyNode].find?
+        (fun nd => nd.name == connectedNamespace n) = none
+      simp [hseedFalse, hcopyFalse]
+    rw [hleft, hbody]
+    simp
+
+theorem connectedSourceInterfaceMatches : ∀ args,
+    (∃ fuel, evalGraphInputs connectedCallSem connectedCaller connectedCallerIface fuel
+      connectedCallNode.ins = some args) →
+    ∀ name value,
+      DenotesSource testSem connectedSourcesFlat connectedCallerIface
+        (bindIfaceSourceSrc connectedSourceBound (.iface name)) value ↔
+      mergeIface (graphCallIface connectedCallerIface connectedInterfaceMap args)
+        connectedCallerIface name = some value := by
+  intro args hargs name value
+  rw [← graphCallIface_mergeIface connectedCallerIface connectedInterfaceMap args]
+  rw [connectedInterfaceMatches args hargs]
+  exact connectedSourceDenotationMatches name value
+
 theorem connectedFlattenLookup : ∀ n,
     findNode connectedFlat (connectedNamespace n) =
       (findNode (bindIfaceGraph connectedBound connectedBody) n).map
@@ -199,6 +367,25 @@ theorem connectedCallFlatteningEquivalent :
 theorem connectedCallMatchesFlattenedBody :
     Denotes testSem connectedFlat connectedCallerIface (connectedNamespace passName) outName 6 :=
   connectedCallFlatteningEquivalent.mp connectedInputCallDenotes
+
+
+theorem connectedSourceCallFlatteningEquivalent :
+    Denotes connectedCallSem connectedCaller connectedCallerIface connectedCallName outName 6 ↔
+      Denotes testSem connectedSourcesFlat connectedCallerIface
+        (connectedNamespace passName) outName 6 := by
+  have houtput : findGraphOutput connectedOutputs outName = some connectedOutput := by
+    simp [findGraphOutput, connectedOutputs, connectedOutput, outName]
+  exact Denotes_graphCall_flattenCallSources_output_iff testSem connectedCallOp
+    connectedCaller connectedCallerIface connectedCallNode connectedCallLookup rfl
+    connectedBody connectedInterfaceMap connectedOutputs outName connectedOutput houtput
+    passName outName rfl connectedReplacementName connectedNamespace
+    connectedSourceFlattenLookup connectedSourceInterfaceMatches
+    connectedInputsEvaluable 6
+
+theorem connectedSourceCallMatchesFlattenedBody :
+    Denotes testSem connectedSourcesFlat connectedCallerIface
+      (connectedNamespace passName) outName 6 :=
+  connectedSourceCallFlatteningEquivalent.mp connectedInputCallDenotes
 
 def flat : List (GNode Nat) :=
   flattenCall callName replacementName namespaceName (fun _ => none) caller body

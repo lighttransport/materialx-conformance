@@ -116,12 +116,15 @@ a comparison against the reference running. Worley Distance and Solid styles are
 
 ## 4. What the Lean model covers
 
-5416 lines in 14 modules, 197 theorem/lemma declarations. See `verif/lean/README.md` for the list of
-results and for what is not proven. The main open proof obligation is that inlining a
-graph-defined node preserves the denotation of the enclosing graph. Value-bound `flattenCall` has
-separate body-output and caller-output preservation theorems. `flattenCallSources` now preserves
-mapped call inputs as original graph sources, but integrating it into a general caller-output
-proof and deriving call-output equality for arbitrary graph layouts remain open.
+5946 lines in 14 modules, 206 theorem/lemma declarations. See `verif/lean/README.md` for the
+current results and remaining premises. Value-bound
+`flattenCall` has body-output and caller-output preservation theorems. For `flattenCallSources`,
+forward and reverse body simulations prove denotation equivalence under a source-denotation
+correspondence, and `Denotes_graphCall_flattenCallSources_output_iff` connects that simulation to
+named graph-call outputs. `Denotes_flattenCallSources_caller_equiv` proves declared caller-node
+equivalence given a bidirectional call-output contract, preserved lookups and closed dependencies.
+Deriving the interface-source correspondence automatically for arbitrary upstream caller graphs
+remains open.
 
 ## 5. Findings registry
 
@@ -163,14 +166,19 @@ nodegraph definitions do not clamp (LEAN-203).
   `Denotes_flattenCall_caller_equiv` proves both directions for declared caller nodes when ordinary
   dependencies resolve in the caller and the call-output contract is bidirectional. The Lean
   graph-call model evaluates call-site input sources and maps their values onto body interfaces.
-  `Denotes_graphCall_flattenCall_output_iff` now connects that contract to the named body output
-  copied by `flattenCall`, assuming successful call-input evaluations agree with the flattening
-  bindings. A regression checks a connected caller input and its flattened implementation output.
+  `Denotes_graphCall_flattenCall_output_iff` connects the value-bound transform to named body
+  outputs. For source-preserving flattening, forward and reverse body simulations account for fuel
+  differences from caller node sources, and
+  `Denotes_graphCall_flattenCallSources_output_iff` connects the result to a named implementation
+  output when each copied interface source matches the value supplied by the evaluated call input.
+  `Denotes_flattenCallSources_caller_equiv` then handles declared caller nodes given a bidirectional
+  call-output contract, preserved lookups and closed caller dependencies. A regression checks a
+  connected caller input and its flattened implementation output.
   `flattenCallSources` now has a source map that rewrites mapped implementation interfaces to the
   caller's original literal, interface, or node-port sources. A regression proves a connected node
   input remains connected and evaluates to the same concrete output as the graph-call denotation.
-  Still open are a general denotation theorem integrating this transform with connected outputs,
-  and the universal caller-node contract for arbitrary upstream inputs and output layouts.
+  The interface-source correspondence and graph lookup/closedness conditions remain explicit;
+  deriving them from general graph well-formedness is open.
 - `ggxD_evenHx` and `ggxD_evenHy` prove the anisotropic GGX distribution is invariant under
   reversing either tangent slope; the full Lean build, runtime checks, generated-vector drift
   check and axiom audit pass after this addition.

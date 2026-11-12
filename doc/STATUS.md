@@ -116,9 +116,11 @@ a comparison against the reference running. Worley Distance and Solid styles are
 
 ## 4. What the Lean model covers
 
-4052 lines in 14 modules, 162 declared theorems. See `verif/lean/README.md` for the list of
+4167 lines in 14 modules, 164 declared theorems. See `verif/lean/README.md` for the list of
 results and for what is not proven. The main open proof obligation is that inlining a
-graph-defined node preserves the denotation of the enclosing graph.
+graph-defined node preserves the denotation of the enclosing graph. A body-level theorem now
+covers substitution of already-resolved interface values and namespacing; caller-site rewrites
+remain open.
 
 ## 5. Findings registry
 
@@ -151,7 +153,12 @@ nodegraph definitions do not clamp (LEAN-203).
 
 ## Open items
 
-- Prove graph flattening preserves denotation.
+- Prove graph flattening preserves denotation. The Lean graph model now substitutes already-
+  resolved call-site interface values into an implementation body and proves that copying the
+  body under a namespaced set of node names preserves its outputs (`evalNode_inlineIface_congruent`,
+  `Denotes_inlineIface_congruent`). Lookup preservation for interface binding is derived; the
+  no-collision lookup condition for namespacing is explicit. Rewriting caller nodes that reference
+  the graph-defined call and relating that call's semantics to the implementation body remain open.
 - `ggxD_evenHx` and `ggxD_evenHy` prove the anisotropic GGX distribution is invariant under
   reversing either tangent slope; the full Lean build, runtime checks, generated-vector drift
   check and axiom audit pass after this addition.

@@ -53,8 +53,12 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   graph interface inputs pointwise preserves evaluation and denotation too
   (`evalNode_iface_congruent`, `Denotes_iface_congruent`). Renaming every node and internal node
   reference preserves denotation under a matching lookup condition (`evalNode_rename_congruent`,
-  `Denotes_rename_congruent`). These are foundations; the theorem for flattening that changes call
-  sites remains open.
+  `Denotes_rename_congruent`). `bindIfaceGraph` substitutes already-resolved call-site values
+  into an implementation body, and `evalNode_inlineIface_congruent` / `Denotes_inlineIface_congruent`
+  prove that the copied, namespaced body keeps the same output under the resulting interface
+  environment. The lookup condition for binding is derived automatically; the namespace condition
+  remains explicit. Rewriting caller nodes that reference the call site, and relating the call
+  node's semantics to the implementation body, remain open.
 
 - **Operator nodes**: `mix` endpoints; a blend with `mix = 0` returns the background; `clamp`
   lands in its range and is idempotent; `smoothstep` stays in [0, 1] and hits both endpoints;
@@ -90,10 +94,13 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 
 - The XML reader is executable tooling (`partial def`); its agreement with the printer is
   tested at run time, not proven.
-- Flattening a graph-defined node into its caller is not implemented in the Lean graph model yet.
-  The corpus checker evaluates nodegraph definitions directly and compares selected definitions
-  with their node formulas; it does not inline implementations into caller graphs. Preservation
-  across call-site rewriting remains the main graph proof obligation.
+- The Lean model now substitutes already-resolved interface values into a graph body and proves
+  that the copied body keeps its denotation under namespacing (`Denotes_inlineIface_congruent`).
+  The caller graph is still not flattened: caller nodes that reference the graph-defined call are
+  not rewritten, and the call node's semantics are not yet connected to the implementation body's
+  output. The corpus checker continues to evaluate nodegraph definitions directly and compare
+  selected definitions with their node formulas. Full preservation across call-site rewriting
+  remains the main graph proof obligation.
 - Approximate real-valued standard nodes are checked against LightRT with tolerance 1e-4. Coverage
   includes powers, roots, logs, trig, vector math, HSV, range, reflect/refract, place2d and
   trianglewave, linear/bilinear ramps, split mattes and circle. Other shapes with texcoord, unified

@@ -198,6 +198,39 @@ def renameGNode (f : Str → Str) (nd : GNode V) : GNode V :=
 def renameGraph (f : Str → Str) (g : List (GNode V)) : List (GNode V) :=
   g.map (renameGNode f)
 
+/-- Replace graph interface references whose call-site values are already known. Unbound
+interfaces stay explicit so the enclosing interface environment can still supply them. -/
+def bindIfaceSrc (bound : Str → Option V) : Src V → Src V
+  | .val v => .val v
+  | .node n out => .node n out
+  | .iface n => match bound n with
+    | some v => .val v
+    | none => .iface n
+
+def bindIfaceBinding (bound : Str → Option V) (p : Str × Src V) : Str × Src V :=
+  (p.1, bindIfaceSrc bound p.2)
+
+def bindIfaceGNode (bound : Str → Option V) (nd : GNode V) : GNode V :=
+  { nd with ins := nd.ins.map (bindIfaceBinding bound) }
+
+def bindIfaceGraph (bound : Str → Option V) (g : List (GNode V)) : List (GNode V) :=
+  g.map (bindIfaceGNode bound)
+
+def mergeIface (bound iface : Str → Option V) (n : Str) : Option V :=
+  match bound n with
+  | some v => some v
+  | none => iface n
+
+theorem findNode_map_preserve_name (g : List (GNode V)) (f : GNode V → GNode V)
+    (hname : ∀ nd, (f nd).name = nd.name) (n : Str) :
+    findNode (g.map f) n = (findNode g n).map f := by
+  simp only [findNode, List.find?_map, Function.comp_def]
+  have hpred : (fun nd : GNode V => (f nd).name == n) =
+      (fun nd => nd.name == n) := by
+    funext nd
+    rw [hname nd]
+  rw [hpred]
+
 private theorem allSome_map_eq {α β γ : Type} (f : α → β)
     (lhs : β → Option γ) (rhs : α → Option γ)
     (h : ∀ x, lhs (f x) = rhs x) :
@@ -254,6 +287,74 @@ theorem evalNode_rename_congruent (sem : Sem V) (g : List (GNode V))
           | iface i => rfl
           | node m o => simp [renameBinding, renameSrc, ih m o]
       rw [hargs]
+
+/-- Binding a subset of graph interface values preserves evaluation when those inputs are
+replaced by constants. The unbound interface names continue to use the supplied environment. -/
+theorem evalNode_bindIface_congruent (sem : Sem V) (g : List (GNode V))
+    (bound iface : Str → Option V) :
+    ∀ fuel n out,
+      evalNode sem (bindIfaceGraph bound g) iface fuel n out =
+        evalNode sem g (mergeIface bound iface) fuel n out := by
+  intro fuel
+  induction fuel with
+  | zero => intro n out; rfl
+  | succ fuel ih =>
+    intro n out
+    simp only [evalNode]
+    have hfind : findNode (bindIfaceGraph bound g) n =
+        (findNode g n).map (bindIfaceGNode bound) :=
+      findNode_map_preserve_name g (bindIfaceGNode bound) (by intro nd; rfl) n
+    rw [hfind]
+    cases hnode : findNode g n with
+    | none => rfl
+    | some nd =>
+      simp only [Option.map_some, bindIfaceGNode]
+      have hargs :
+          allSome (fun (p : Str × Src V) =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (iface i).map fun v => (p.1, v)
+            | .node m o =>
+                (evalNode sem (bindIfaceGraph bound g) iface fuel m o).map fun v => (p.1, v))
+            (nd.ins.map (bindIfaceBinding bound)) =
+          allSome (fun (p : Str × Src V) =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (mergeIface bound iface i).map fun v => (p.1, v)
+            | .node m o =>
+                (evalNode sem g (mergeIface bound iface) fuel m o).map fun v => (p.1, v))
+            nd.ins := by
+        apply allSome_map_eq (bindIfaceBinding bound)
+        intro p
+        cases p with
+        | mk name src =>
+          cases src with
+          | val v => rfl
+          | iface i =>
+            cases hb : bound i <;>
+              simp [bindIfaceBinding, bindIfaceSrc, mergeIface, hb]
+          | node m o => simp [bindIfaceBinding, bindIfaceSrc, ih m o]
+      rw [hargs]
+
+/-- Inlining a graph body after its call-site inputs have been evaluated preserves each body
+output. The lookup premise is the freshness condition for the copied node namespace. This is the
+body simulation used by flattening; rewriting caller nodes that reference the call site is a
+separate step. -/
+theorem evalNode_inlineIface_congruent (sem : Sem V) (g : List (GNode V))
+    (f : Str → Str) (bound iface : Str → Option V)
+    (hlookup : ∀ n,
+      findNode (renameGraph f (bindIfaceGraph bound g)) (f n) =
+        (findNode (bindIfaceGraph bound g) n).map (renameGNode f)) :
+    ∀ fuel n out,
+      evalNode sem (renameGraph f (bindIfaceGraph bound g)) iface fuel (f n) out =
+        evalNode sem g (mergeIface bound iface) fuel n out := by
+  intro fuel n out
+  calc
+    evalNode sem (renameGraph f (bindIfaceGraph bound g)) iface fuel (f n) out =
+        evalNode sem (bindIfaceGraph bound g) iface fuel n out :=
+      evalNode_rename_congruent sem (bindIfaceGraph bound g) f iface hlookup fuel n out
+    _ = evalNode sem g (mergeIface bound iface) fuel n out :=
+      evalNode_bindIface_congruent sem g bound iface fuel n out
 
 /-- The denotation of a node output: the value some amount of fuel produces. -/
 def Denotes (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V) (n out : Str) (v : V) :
@@ -340,7 +441,21 @@ theorem Denotes_rename_congruent (sem : Sem V) (g : List (GNode V))
   · rintro ⟨fuel, h⟩
     exact ⟨fuel, (evalNode_rename_congruent sem g f iface hlookup fuel n out).trans h⟩
 
-/-- Denotation is preserved by graph rewrites that preserve every name lookup. -/
+/-- Denotation is preserved when a graph body is copied under a fresh namespace and its
+resolved call-site interface values are substituted. -/
+theorem Denotes_inlineIface_congruent (sem : Sem V) (g : List (GNode V))
+    (f : Str → Str) (bound iface : Str → Option V)
+    (hlookup : ∀ n,
+      findNode (renameGraph f (bindIfaceGraph bound g)) (f n) =
+        (findNode (bindIfaceGraph bound g) n).map (renameGNode f)) (n out : Str) (v : V) :
+    Denotes sem (renameGraph f (bindIfaceGraph bound g)) iface (f n) out v ↔
+      Denotes sem g (mergeIface bound iface) n out v := by
+  constructor
+  · rintro ⟨fuel, h⟩
+    exact ⟨fuel, (evalNode_inlineIface_congruent sem g f bound iface hlookup fuel n out).symm.trans h⟩
+  · rintro ⟨fuel, h⟩
+    exact ⟨fuel, (evalNode_inlineIface_congruent sem g f bound iface hlookup fuel n out).trans h⟩
+
 theorem Denotes_graph_congruent (sem : Sem V) (g₁ g₂ : List (GNode V))
     (iface : Str → Option V) (hfind : ∀ n, findNode g₁ n = findNode g₂ n)
     (n out : Str) (v : V) :

@@ -1,5 +1,6 @@
 import MtlxSpec.Ops
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Data.List.GetD
 
 /-!
 # MaterialX texture modes
@@ -16,7 +17,7 @@ namespace MtlxSpec
 /-- Apply a column-major 3×3 color matrix to RGB channels. The standard
 MaterialX cmlib conversion graphs encode these coefficients as matrix33 values
 and evaluate them with transformmatrix. -/
-def colorMatrix3Apply (matrix rgb : List ℚ) : List ℚ :=
+def colorMatrix3Apply {α : Type} [Semiring α] (matrix rgb : List α) : List α :=
   (List.range 3).map fun row =>
     (List.range 3).foldl (fun sum col =>
       sum + matrix.getD (col * 3 + row) 0 * rgb.getD col 0) 0
@@ -39,7 +40,7 @@ def linAdobeRGBToLinRec709Matrix : List ℚ :=
    -429289893/10000000000, 0, 0, 104292899/100000000]
 
 /-- cmlib's color4 wrappers transform RGB and preserve alpha unchanged. -/
-def colorMatrix3ApplyColor4 (matrix rgba : List ℚ) : List ℚ :=
+def colorMatrix3ApplyColor4 {α : Type} [Semiring α] (matrix rgba : List α) : List α :=
   colorMatrix3Apply matrix (rgba.take 3) ++ [rgba.getD 3 1]
 
 theorem colorMatrix3Apply_length (matrix rgb : List ℚ) :
@@ -49,6 +50,49 @@ theorem colorMatrix3Apply_length (matrix rgb : List ℚ) :
 theorem colorMatrix3ApplyColor4_alpha (matrix rgba : List ℚ) :
     (colorMatrix3ApplyColor4 matrix rgba).getD 3 1 = rgba.getD 3 1 := by
   simp [colorMatrix3ApplyColor4, colorMatrix3Apply]
+
+/-- Per-channel gamma decoding used by the MaterialX cmlib curves. Negative
+encoded values are first clamped to zero in the reference graphs. -/
+noncomputable def gammaColorToLinear (gamma : ℝ) (rgb : List ℝ) : List ℝ :=
+  rgb.map fun channel => Real.rpow (max 0 channel) gamma
+
+theorem gammaColorToLinear_channel_nonneg (gamma channel : ℝ) :
+    0 ≤ Real.rpow (max 0 channel) gamma := by
+  apply Real.rpow_nonneg
+  exact le_max_left 0 channel
+
+/-- The color4 cmlib wrappers convert RGB and pass alpha through. -/
+noncomputable def gammaColorToLinearColor4 (gamma : ℝ) (rgba : List ℝ) : List ℝ :=
+  gammaColorToLinear gamma [rgba.getD 0 0, rgba.getD 1 0, rgba.getD 2 0] ++
+    [rgba.getD 3 1]
+
+theorem gammaColorToLinearColor4_alpha (gamma : ℝ) (rgba : List ℝ) :
+    (gammaColorToLinearColor4 gamma rgba).getD 3 1 = rgba.getD 3 1 := by
+  unfold gammaColorToLinearColor4
+  rw [List.getD_append_right _ _ _ _ (by simp [gammaColorToLinear])]
+  simp [gammaColorToLinear]
+
+/-- Rec.709 encoded curves and AP1/AdobeRGB encoded-to-linear conversions from
+the corresponding MaterialX cmlib graphs. Their exponents and matrix values
+are implementation data from the reference graph. -/
+noncomputable def g18Rec709ToLinear (rgb : List ℝ) : List ℝ :=
+  gammaColorToLinear (9 / 5) rgb
+
+noncomputable def g22Rec709ToLinear (rgb : List ℝ) : List ℝ :=
+  gammaColorToLinear (11 / 5) rgb
+
+noncomputable def rec709DisplayToLinear (rgb : List ℝ) : List ℝ :=
+  gammaColorToLinear (12 / 5) rgb
+
+noncomputable def g22Ap1ToLinRec709 (rgb : List ℝ) : List ℝ :=
+  colorMatrix3Apply
+    (acescgToLinRec709Matrix.map fun coefficient => (coefficient : ℝ))
+    (gammaColorToLinear (11 / 5) rgb)
+
+noncomputable def adobeRGBToLinRec709 (rgb : List ℝ) : List ℝ :=
+  colorMatrix3Apply
+    (linAdobeRGBToLinRec709Matrix.map fun coefficient => (coefficient : ℝ))
+    (gammaColorToLinear (563 / 256) rgb)
 
 /-- SPEC: MaterialX.Specification.md L346, L351-368. Channel transfer for the
 legacy `srgb_texture` color space into linear Rec.709. The transfer curve is

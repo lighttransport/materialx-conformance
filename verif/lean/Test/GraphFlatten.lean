@@ -85,6 +85,28 @@ def connectedBound (name : Str) : Option Nat :=
 def connectedFlat : List (GNode Nat) :=
   flattenCall connectedCallName connectedReplacementName connectedNamespace connectedBound
     connectedCaller connectedBody
+
+def connectedSourcesFlat : List (GNode Nat) :=
+  flattenCallSources connectedCallName connectedReplacementName connectedNamespace
+    connectedInterfaceMap connectedCallNode.ins connectedCaller connectedBody
+
+def connectedSourceInputIsNodeConnection : Bool :=
+  match findNode connectedSourcesFlat (connectedNamespace passName) with
+  | none => false
+  | some nd =>
+    match nd.ins with
+    | [(_, .node name output)] => name == seedName && output == outName
+    | _ => false
+
+theorem connectedSourceSubstitutionKeepsNodeReference :
+    connectedSourceInputIsNodeConnection = true := by
+  decide
+
+theorem connectedSourceFlattenedOutput :
+    evalNode testSem connectedSourcesFlat connectedCallerIface 2
+      (connectedNamespace passName) outName = some 6 := by
+  decide
+
 noncomputable def connectedCallSem : Sem Nat :=
   graphCallSemWithInputs testSem connectedCallOp connectedBody connectedCallerIface
     connectedInterfaceMap connectedOutputs

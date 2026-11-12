@@ -21,7 +21,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 | `MtlxSpec/Xml.lean` | Specification L303-326 | Element tree, entity coding, executable reader and canonical printer |
 | `MtlxSpec/Doc.lean` | Specification L326-381, L537-581 | Scoped attributes (colorspace, fileprefix), interface tokens, versions, XInclude expansion |
 | `MtlxSpec/NodeDef.lean` | Specification L589-625, L950-1020 | Node definitions, inheritance, versions, namespaces, signature resolution |
-| `MtlxSpec/Graph.lean` | Specification L110, L611-658, L1157-1224 | Node graph evaluation semantics, fuel and totality results, and semantic congruence |
+| `MtlxSpec/Graph.lean` | Specification L110, L611-658, L1157-1224 | Node graph evaluation semantics, fuel and totality results, semantic congruence, and both value-bound and source-preserving graph-call flattening transforms |
 | `MtlxSpec/Dump.lean` | — | The canonical resolved-document dump compared across implementations |
 | `MtlxSpec/Ops.lean`, `MtlxSpec/OpsReal.lean` | StandardNodes L868-2318 | Rational-closed and real-valued standard operators, including powers, roots, logs, trigonometry, vector operations, HSV, ramps, splits and circle |
 | `MtlxSpec/Noise.lean` | StandardNodes L364-451 | Jenkins lookup3 hash over `UInt32`; Perlin, fractal, cell noise and 2D/3D Worley Distance and Solid styles over exact rationals; unified-noise composition for Perlin, Cell, Worley Distance/Solid and Fractal, with real-valued distance output and selected exact rational rotations |
@@ -64,7 +64,9 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   whose ordinary dependencies resolve in the caller graph, given a bidirectional denotational
   call-output contract. A regression proves this for a body that is one evaluation level deeper.
   Deriving the call-output contract from source-connected graph outputs and substituting call
-  inputs that are graph connections rather than pre-resolved values remain open.
+  `flattenCallSources` now preserves mapped inputs as caller literals, interfaces, or node ports,
+  with a connected-node regression. A general denotation theorem integrating this transform with
+  graph-call output contracts and arbitrary caller layouts remains open.
 
 - **Operator nodes**: `mix` endpoints; a blend with `mix = 0` returns the background; `clamp`
   lands in its range and is idempotent; `smoothstep` stays in [0, 1] and hits both endpoints;
@@ -107,8 +109,10 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   the flattened body needs additional fuel; the finite-input helper chooses a shared target fuel.
   `Denotes_flattenCall_caller_equiv` proves both directions for declared caller nodes in graphs
   whose ordinary node references resolve locally. The toy regression proves this equivalence and
-  demonstrates the depth shift. The model still assumes pre-resolved interface values, and does
-  not yet derive the call-output contract from a source graph's declared outputs. The corpus checker
+  demonstrates the depth shift. A separate `flattenCallSources` transformation preserves mapped
+  call inputs as original caller sources, and a regression checks that a node connection remains
+  connected and evaluates. Its general denotation proof is still open. The model still does not
+  derive every call-output contract from arbitrary source graphs. The corpus checker
   still evaluates nodegraph definitions directly and compares selected definitions with their
   node formulas.
 - Approximate real-valued standard nodes are checked against LightRT with tolerance 1e-4. Coverage

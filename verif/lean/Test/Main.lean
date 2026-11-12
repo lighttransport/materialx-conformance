@@ -51,6 +51,12 @@ def main : IO UInt32 := do
      evalGraphOutput GraphFlattenRegression.testSem GraphFlattenRegression.connectedBody
         connectedBodyIface GraphFlattenRegression.connectedOutputs 1
         GraphFlattenRegression.outName == some 6)) && ok
+  ok := (← check "flattening preserves a connected call input source"
+    (GraphFlattenRegression.connectedSourceInputIsNodeConnection &&
+     evalNode GraphFlattenRegression.testSem GraphFlattenRegression.connectedSourcesFlat
+       GraphFlattenRegression.connectedCallerIface 2
+       (GraphFlattenRegression.connectedNamespace GraphFlattenRegression.passName)
+       GraphFlattenRegression.outName == some 6)) && ok
   ok := (← check "flattened graph call may need more fuel"
     (evalNode GraphFlattenRegression.testSem GraphFlattenRegression.caller
         GraphFlattenRegression.iface 2 GraphFlattenRegression.sinkName

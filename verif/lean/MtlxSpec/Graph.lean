@@ -240,6 +240,33 @@ def bindIfaceGNode (bound : Str → Option V) (nd : GNode V) : GNode V :=
 def bindIfaceGraph (bound : Str → Option V) (g : List (GNode V)) : List (GNode V) :=
   g.map (bindIfaceGNode bound)
 
+/-- Replace implementation interface references with their original caller sources. Unlike
+`bindIfaceSrc`, this keeps node and interface connections intact instead of evaluating them to
+constants. -/
+def bindIfaceSourceSrc (bound : Str → Option (Src V)) : Src V → Src V
+  | .val v => .val v
+  | .node n out => .node n out
+  | .iface n => (bound n).getD (.iface n)
+
+def bindIfaceSourceBinding (bound : Str → Option (Src V))
+    (p : Str × Src V) : Str × Src V :=
+  (p.1, bindIfaceSourceSrc bound p.2)
+
+def bindIfaceSourceGNode (bound : Str → Option (Src V)) (nd : GNode V) : GNode V :=
+  { nd with ins := nd.ins.map (bindIfaceSourceBinding bound) }
+
+def bindIfaceSourceGraph (bound : Str → Option (Src V))
+    (g : List (GNode V)) : List (GNode V) :=
+  g.map (bindIfaceSourceGNode bound)
+
+/-- Resolve an implementation interface name to the source bound to the mapped call input.
+Unmapped or absent inputs remain interface references in the flattened graph. -/
+def graphCallSourceMap (interfaceMap : List (Str × Str))
+    (callInputs : List (Str × Src V)) : Str → Option (Src V) := fun ifaceName =>
+  match interfaceMap.lookup ifaceName with
+  | none => none
+  | some inputName => callInputs.lookup inputName
+
 def mergeIface (bound iface : Str → Option V) (n : Str) : Option V :=
   match bound n with
   | some v => some v
@@ -503,6 +530,15 @@ fresh namespace. -/
 def flattenCall (call replacement : Str) (f : Str → Str) (bound : Str → Option V)
     (caller body : List (GNode V)) : List (GNode V) :=
   rewriteCallSiteGraph call replacement caller ++ renameGraph f (bindIfaceGraph bound body)
+
+/-- Flatten a graph call while preserving each call input's original source connection. The body
+is first namespaced, then its mapped interface inputs are replaced with the caller's literal,
+interface, or node-port sources. -/
+def flattenCallSources (call replacement : Str) (f : Str → Str)
+    (interfaceMap : List (Str × Str)) (callInputs : List (Str × Src V))
+    (caller body : List (GNode V)) : List (GNode V) :=
+  rewriteCallSiteGraph call replacement caller ++
+    bindIfaceSourceGraph (graphCallSourceMap interfaceMap callInputs) (renameGraph f body)
 
 /-- The copied body keeps its output when evaluated inside the graph produced by flattening. The
 lookup premise prevents caller nodes from shadowing the namespaced implementation nodes. -/

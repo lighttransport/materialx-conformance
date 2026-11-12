@@ -116,11 +116,12 @@ a comparison against the reference running. Worley Distance and Solid styles are
 
 ## 4. What the Lean model covers
 
-5379 lines in 14 modules, 197 theorem/lemma declarations. See `verif/lean/README.md` for the list of
+5416 lines in 14 modules, 197 theorem/lemma declarations. See `verif/lean/README.md` for the list of
 results and for what is not proven. The main open proof obligation is that inlining a
-graph-defined node preserves the denotation of the enclosing graph. `flattenCall` now has separate
-body-output and caller-output preservation theorems; deriving call-output equality from the body
-semantics and composing these theorems remain open.
+graph-defined node preserves the denotation of the enclosing graph. Value-bound `flattenCall` has
+separate body-output and caller-output preservation theorems. `flattenCallSources` now preserves
+mapped call inputs as original graph sources, but integrating it into a general caller-output
+proof and deriving call-output equality for arbitrary graph layouts remain open.
 
 ## 5. Findings registry
 
@@ -165,8 +166,11 @@ nodegraph definitions do not clamp (LEAN-203).
   `Denotes_graphCall_flattenCall_output_iff` now connects that contract to the named body output
   copied by `flattenCall`, assuming successful call-input evaluations agree with the flattening
   bindings. A regression checks a connected caller input and its flattened implementation output.
-  Still open are preserving call inputs as graph sources instead of evaluated values, and deriving
-  the universal caller-node contract for graphs with arbitrary upstream inputs and output layouts.
+  `flattenCallSources` now has a source map that rewrites mapped implementation interfaces to the
+  caller's original literal, interface, or node-port sources. A regression proves a connected node
+  input remains connected and evaluates to the same concrete output as the graph-call denotation.
+  Still open are a general denotation theorem integrating this transform with connected outputs,
+  and the universal caller-node contract for arbitrary upstream inputs and output layouts.
 - `ggxD_evenHx` and `ggxD_evenHy` prove the anisotropic GGX distribution is invariant under
   reversing either tangent slope; the full Lean build, runtime checks, generated-vector drift
   check and axiom audit pass after this addition.
@@ -361,8 +365,9 @@ connected to a node port has exactly that port's denotation. `Test.GraphFlatten`
 implementation output connected to an internal node port, and `mtlxspec-test` checks that
 connection at runtime. This prepares the implementation graph for call-output contract proofs;
 the follow-on `graphCallSem` model and `Denotes_graphCallSem_call_iff` now derive the contract
-for inputless graph-call nodes. General integration with `flattenCall` and substituting call inputs
-that remain graph connections are still open.
+for inputless graph-call nodes. `flattenCallSources` now substitutes mapped call inputs as original graph sources, with a concrete
+connected-node regression. General denotation integration with call outputs and caller-node
+rewrites remains open.
 `lake exe mtlxspec-test` reports all checks passed, and full conformance CTest passes **19/19**
 in 118.67 seconds, including the axiom audit and 252-document dump differential.
 
@@ -382,7 +387,9 @@ implementation interfaces; its denotation theorem states the input-source and ou
 conditions explicitly. `Test.GraphFlatten` proves an output-backed call with a node-connected
 input and a body interface. This remains a noncomputable denotational model, not the production
 MaterialX evaluator. The general flattening theorem still receives its call-output contract as a
-premise, and it does not yet preserve call-site inputs as graph sources in the flattened graph.
+premise, and that theorem does not yet use the new source-preserving `flattenCallSources` transformation.
+The source-preserving transform has a connected-node regression, but its general denotation link
+remains open.
 `lake exe mtlxspec-test` reports all checks passed. Full conformance CTest passes **19/19** in
 121.77 seconds, including the Lean axiom audit and 252-document dump differential.
 
@@ -392,9 +399,9 @@ premise, and it does not yet preserve call-site inputs as graph sources in the f
 `Denotes_graphCall_flattenCall_output_iff` composes the connected-input call contract with
 `Denotes_flattenCall_body`: when every successful evaluation of the call inputs yields the
 interface bindings supplied to `flattenCall`, a call output connected to a named implementation
-node port denotes exactly the copied node port in the flattened graph. `Test.GraphFlatten` checks
-the connected seed → call input → implementation interface → named output path. Call-input
-connections are still evaluated into fixed values for this proof; source-preserving substitution
-and a generic caller-graph theorem remain open. `lake exe mtlxspec-test`, the generator drift
+node port denotes exactly the copied node port in the value-bound flattened graph. A separate
+`flattenCallSources` now retains a caller node source through interface substitution; `Test.GraphFlatten`
+checks that the copied body still reads the seed node and produces its value. A generic denotation
+link for source-preserving substitution and arbitrary caller graphs remains open. `lake exe mtlxspec-test`, the generator drift
 check, page build, and full CTest all pass; CTest reports **19/19** in 225.24 seconds, including
 the axiom audit and 252-document dump differential.

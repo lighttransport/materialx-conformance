@@ -30,6 +30,18 @@ def implNode : GNode Nat :=
      ("in2".toList, .node "leaf".toList outName)]⟩
 def body : List (GNode Nat) := [leafNode, implNode]
 
+def implOutput : GOutput Nat := ⟨outName, .node "impl".toList outName⟩
+def implOutputs : List (GOutput Nat) := [implOutput]
+
+theorem implOutputConnectsToImplNode :
+    DenotesGraphOutput testSem body iface implOutputs outName 6 := by
+  have hfind : findGraphOutput implOutputs outName = some implOutput := by
+    simp [findGraphOutput, implOutputs, implOutput, outName]
+  have hnode : Denotes testSem body iface "impl".toList outName 6 := by
+    exact ⟨2, by decide⟩
+  exact (DenotesGraphOutput_node_iff testSem body iface implOutputs outName implOutput hfind
+    "impl".toList outName rfl 6).2 hnode
+
 def flat : List (GNode Nat) :=
   flattenCall callName replacementName namespaceName (fun _ => none) caller body
 

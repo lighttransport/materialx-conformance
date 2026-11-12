@@ -66,6 +66,30 @@ def evalNode (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V) :
       | none => none
       | some args => sem nd.op args out
 
+/-- A named output on a nodegraph, connected either to a node output, an interface input,
+or a literal value. -/
+structure GOutput (V : Type) where
+  name : Str
+  src : Src V
+  deriving Repr
+
+def findGraphOutput (outputs : List (GOutput V)) (name : Str) : Option (GOutput V) :=
+  outputs.find? (·.name == name)
+
+/-- Resolve one graph-output connection using the graph's ordinary source semantics. -/
+def evalSource (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V)
+    (fuel : Nat) (src : Src V) : Option V :=
+  match src with
+  | .val v => some v
+  | .iface name => iface name
+  | .node node output => evalNode sem g iface fuel node output
+
+def evalGraphOutput (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V)
+    (outputs : List (GOutput V)) (fuel : Nat) (name : Str) : Option V :=
+  match findGraphOutput outputs name with
+  | none => none
+  | some output => evalSource sem g iface fuel output.src
+
 /-- Replacing each node's implementation with a pointwise equivalent semantic
 function preserves every demand-evaluated node output. This is the congruence
 lemma used when relating an inlined graph implementation to its node meaning. -/
@@ -502,6 +526,23 @@ theorem evalNode_inlineIface_into_congruent (sem : Sem V) (body flat : List (GNo
 def Denotes (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V) (n out : Str) (v : V) :
     Prop :=
   ∃ fuel, evalNode sem g iface fuel n out = some v
+
+/-- A graph output denotes a value when its connected source does. -/
+def DenotesGraphOutput (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V)
+    (outputs : List (GOutput V)) (name : Str) (v : V) : Prop :=
+  ∃ fuel, evalGraphOutput sem g iface outputs fuel name = some v
+
+/-- A named graph output connected to a node port has exactly that node-port denotation. -/
+theorem DenotesGraphOutput_node_iff (sem : Sem V) (g : List (GNode V))
+    (iface : Str → Option V) (outputs : List (GOutput V)) (name : Str)
+    (output : GOutput V) (hfind : findGraphOutput outputs name = some output)
+    (node port : Str) (hsrc : output.src = .node node port) (v : V) :
+    DenotesGraphOutput sem g iface outputs name v ↔ Denotes sem g iface node port v := by
+  constructor
+  · rintro ⟨fuel, h⟩
+    exact ⟨fuel, by simpa [DenotesGraphOutput, evalGraphOutput, hfind, evalSource, hsrc] using h⟩
+  · rintro ⟨fuel, h⟩
+    exact ⟨fuel, by simpa [DenotesGraphOutput, evalGraphOutput, hfind, evalSource, hsrc] using h⟩
 
 theorem allSome_mono {α β : Type} (f g : α → Option β) (l : List α) (r : List β)
     (hfg : ∀ a ∈ l, ∀ b, f a = some b → g a = some b) (h : allSome f l = some r) :

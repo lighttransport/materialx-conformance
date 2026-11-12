@@ -36,6 +36,10 @@ def main : IO UInt32 := do
   ok := (← check "graph eval" (evalNode sem g iface 3 "b".toList "out".toList == some 22)) && ok
   ok := (← check "graph eval needs fuel"
     (evalNode sem g iface 1 "b".toList "out".toList == none)) && ok
+  ok := (← check "connected graph output resolves its node source"
+    (evalGraphOutput GraphFlattenRegression.testSem GraphFlattenRegression.body
+      GraphFlattenRegression.iface GraphFlattenRegression.implOutputs 2
+      GraphFlattenRegression.outName == some 6)) && ok
   ok := (← check "flattened graph call may need more fuel"
     (evalNode GraphFlattenRegression.testSem GraphFlattenRegression.caller
         GraphFlattenRegression.iface 2 GraphFlattenRegression.sinkName

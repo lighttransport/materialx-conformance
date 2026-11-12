@@ -243,10 +243,15 @@ introduce fresh names.
 `Test.GraphFlatten` constructs a call with a depth-one constant implementation and a two-node
 copied body. The original caller output evaluates at fuel 2 while the flattened caller needs fuel
 3. Lean proves caller denotation equivalence under a bidirectional call-output contract and
-well-formed ordinary dependencies; the executable test checks the depth shift. Full
+well-formed ordinary dependencies; the executable test checks the depth shift. `GOutput` now
+represents a named connection to a literal, interface value, or node port, and
+`DenotesGraphOutput_node_iff` connects a named node-port output to the node denotation. The
+regression models the implementation output as `out` connected to `impl.out`. This establishes
+source-connected output semantics, but the call's output contract is still supplied to the
+flattening theorem rather than derived from that graph output; source-connected call-input
+substitution also remains open. Full
 `ctest --test-dir build -j4 --output-on-failure` passes **19/19** in 117.11 seconds, including the
-axiom audit and 252-document comparison. `node pages/build.mjs` and `git diff --check` pass. The
-remaining source-connected graph-call output contract and call-input substitution are still open.
+axiom audit and 252-document comparison. `node pages/build.mjs` and `git diff --check` pass.
 
 ## 7. How to reproduce
 
@@ -343,3 +348,15 @@ LightUSD commits `cf31a7cf1` and `f8d0a4617` complete the current CPU spatial-re
 ### Expanded non-default unified Fractal vectors — 2026-11-12
 
 The Lean vector generator adds 2D Fractal at jitter 1.12345 and 3D Fractal at jitter 1.25. It also serializes boolean MaterialX ports as `true`/`false`; the prior numeric spelling was rejected as false by LightRT's XML reader. The corpus now has 120 approximate rows, including 26 unified-noise cases. LightRT replays 1,256 total rows with zero failures, and LightUSD's Tydra constant folder replays 120/120 supported approximate rows. The generator drift check and all eight canonical/native copy checks pass. Full conformance CTest passes 19/19 (106.31 seconds), including the 252-document dump differential and axiom audit; LightUSD `core_test_tydra` CTest passes 1/1. General arbitrary jitter-angle proof and broader noise coverage remain open.
+
+
+### Named source-connected graph outputs — 2026-11-12
+
+`MtlxSpec.Graph` now represents named graph-output connections and evaluates their literal,
+interface, and node-port sources. `DenotesGraphOutput_node_iff` proves that a named output
+connected to a node port has exactly that port's denotation. `Test.GraphFlatten` exercises an
+implementation output connected to an internal node port, and `mtlxspec-test` checks that
+connection at runtime. This prepares the implementation graph for call-output contract proofs;
+deriving that contract and substituting call inputs that remain graph connections are still open.
+`lake exe mtlxspec-test` reports all checks passed, and full conformance CTest passes **19/19**
+in 118.67 seconds, including the axiom audit and 252-document dump differential.

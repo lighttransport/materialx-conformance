@@ -131,6 +131,33 @@ def crosshatchCase (u v tx ty ox oy thickness : Float) (staggered : Bool) : ACas
       ("staggered", "boolean", [if staggered then 1 else 0])],
     expect := [value, value, value] }
 
+def hexagonFactorF (u v cx cy radius : Float) : Float :=
+  let kx := -0.866025
+  let ky := 0.5
+  let kz := 0.57735
+  let px := Float.abs (v - cy)
+  let py := Float.abs (u - cx)
+  let projection := if kx * px + ky * py < 0 then kx * px + ky * py else 0
+  let p1x := px - 2 * projection * kx
+  let p1y := py - 2 * projection * ky
+  let reflectedX := -kx
+  let reflectedProjection :=
+    if reflectedX * p1x + ky * p1y < 0 then reflectedX * p1x + ky * p1y else 0
+  let p2x := p1x - 2 * reflectedProjection * reflectedX
+  let p2y := p1y - 2 * reflectedProjection * ky
+  let high := kz * radius
+  let low := -high
+  let clamped := max low (min p2x high)
+  let p3x := p2x - clamped
+  let p3y := p2y - radius
+  if p3x + p3y <= 0 then 1 else 0
+
+def hexagonCase (u v cx cy radius : Float) : ACase :=
+  { body := node "hexagon" "float" [
+      ("texcoord", "vector2", [u, v]), ("center", "vector2", [cx, cy]),
+      ("radius", "float", [radius])],
+    expect := [hexagonFactorF u v cx cy radius] }
+
 def hash01F (h : UInt32) : Float := Float.ofNat h.toNat / 4294967295.0
 
 def insertSortedFloat (x : Float) : List Float → List Float
@@ -374,7 +401,11 @@ def cases : List ACase :=
     crosshatchCase (-0.25) 0.75 1 1 0 0 0.1 false,
     crosshatchCase 0.125 1.625 1 1 0 0 0.1 true,
     crosshatchCase 0.125 1.625 1 1 0 0 0.1 false,
-    crosshatchCase 0.25 0 1 1 0.125 0 0.25 false ]
+    crosshatchCase 0.25 0 1 1 0.125 0 0.25 false,
+    hexagonCase 0 0 0 0 0.5,
+    hexagonCase 0.5 0 0 0 0.5,
+    hexagonCase 0.6 0.2 0 0 0.5,
+    hexagonCase 0.6 0.2 0.1 0.2 0.5 ]
 
 def rows : String := Id.run do
   let mut out := ""

@@ -158,6 +158,44 @@ theorem crosshatchR_unstaggeredOddRow :
     crosshatchR (1 / 8, 13 / 8) (1, 1) (0, 0) (1 / 10) false = [0, 0, 0] := by
   norm_num [crosshatchR, crosshatchFactorQ, moduloQ, floorQ]
 
+/-- SPEC: MaterialX Standard Library `NG_hexagon_float` (stdlib_ng.mtlx L2401-2518).
+SPEC-ISSUE: LEAN-208. The graph's final `sqrt(p3.x+p3.y)` receives a negative value for interior
+points and relies on the following comparison being false for NaN. The real-number model uses the
+intended shape classification: the post-clamp residual sum is nonpositive inside. The graph uses
+rounded decimal constants from the Inigo Quilez hexagon SDF. -/
+def hexagonFactorQ (texcoord center : ℚ × ℚ) (radius : ℚ) : ℚ := Id.run do
+  let kx : ℚ := -866025 / 1000000
+  let ky : ℚ := 1 / 2
+  let kz : ℚ := 57735 / 100000
+  let px := abs (texcoord.2 - center.2)
+  let py := abs (texcoord.1 - center.1)
+  let projection := min (kx * px + ky * py) 0
+  let p1x := px - 2 * projection * kx
+  let p1y := py - 2 * projection * ky
+  let reflectedX := -kx
+  let reflectedProjection := min (reflectedX * p1x + ky * p1y) 0
+  let p2x := p1x - 2 * reflectedProjection * reflectedX
+  let p2y := p1y - 2 * reflectedProjection * ky
+  let p3x := p2x - clampQ p2x (-kz * radius) (kz * radius)
+  let p3y := p2y - radius
+  return if p3x + p3y ≤ 0 then 1 else 0
+
+theorem hexagonFactorQ_center_inside :
+    hexagonFactorQ (0, 0) (0, 0) (1 / 2) = 1 := by
+  norm_num [hexagonFactorQ, clampQ]
+
+theorem hexagonFactorQ_radiusVertex_inside :
+    hexagonFactorQ (1 / 2, 0) (0, 0) (1 / 2) = 1 := by
+  norm_num [hexagonFactorQ, clampQ]
+
+theorem hexagonFactorQ_outside_circumscribedCircle :
+    hexagonFactorQ (3 / 5, 1 / 5) (0, 0) (1 / 2) = 0 := by
+  norm_num [hexagonFactorQ, clampQ]
+
+theorem hexagonFactorQ_translatedCenter :
+    hexagonFactorQ (3 / 5, 1 / 5) (1 / 10, 1 / 5) (1 / 2) = 1 := by
+  norm_num [hexagonFactorQ, clampQ]
+
 /-- SPEC: MaterialX.StandardNodes.md L1638
 CLAIM: "Output a smooth, hermite-interpolated remapping of input values from [`low`, `high`] to [0,1]." (L1638) -/
 def smoothstepQ (x lo hi : ℚ) : ℚ :=
@@ -486,6 +524,13 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
     | [u, v], [tu, tv], [ou, ov] =>
       mkVal outTy (crosshatchR (u, v) (tu, tv) (ou, ov) thickness (staggered != 0))
     | _, _, _ => none
+  else if cat == ("hexagon" : Str) then do
+    let texcoord ← a "texcoord"
+    let center ← a "center"
+    let radius ← s "radius"
+    match texcoord, center with
+    | [u, v], [cx, cy] => mkVal outTy [hexagonFactorQ (u, v) (cx, cy) radius]
+    | _, _ => none
   else if cat == ("contrast" : Str) then do
     let x ← a "in"
     let am ← a "amount"

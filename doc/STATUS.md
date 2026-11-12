@@ -239,13 +239,14 @@ nodegraph definitions do not clamp (LEAN-203).
   the ray-query shader and hardware parity remain unverified.
 - Continue spec-compatible version upgrades, units and look/assignment elements. LightUSD
   commits `2147f0943`, `5655469f7`, `34ed8e5ff`, `d7bc380db`, `4e8177ffd`, `3fd090260`,
-  `ac8487ec3`, `449209f0b` and `5b17c0bf7` implement staged 1.37/1.38 migrations, including
-  atan2, color2 channels, graph bindings, normalmaps, thin-film layers and channel selectors.
-  The new `upgrade_diff_legacy` gate compares upgraded LightUSD and MaterialX 1.39.5 dumps for
-  the TestSuite `syntax_1_37.mtlx` and `syntax_1_38.mtlx` fixtures; both are byte-identical.
-  `native_lean_vectors` passes 208 checks. Full conformance CTest now passes **24/24** in 61.84
+  `ac8487ec3`, `449209f0b`, `5b17c0bf7` and `089097baa` implement 1.36–1.38 migrations, including
+  matrix inversion, rotate/compare/transform nodes, combine/separate, `geomattrvalue`, atan2,
+  color2 channels, graph bindings, normalmaps, thin-film layers and channel selectors. The
+  `upgrade_diff_legacy` gate compares upgraded LightUSD and MaterialX 1.39.5 dumps for TestSuite
+  `syntax_1_36.mtlx`, `syntax_1_37.mtlx` and `syntax_1_38.mtlx`; all three are byte-identical.
+  `native_lean_vectors` passes 208 checks. Full conformance CTest passes **24/24** in 63.70
   seconds, including the 252-document unupgraded corpus comparison and Lean axiom audit. The
-  upgrade differential does not yet cover 1.22, 1.25 or 1.36 documents. Units, look/assignment
+  upgrade differential does not yet cover 1.22 or 1.25 documents. Units, look/assignment
   elements and a broader pre-1.39 corpus differential remain open. The exploratory MaterialX
   TestSuite graph scan passes 145/146; the remaining failure is the malformed matrix literal in
   `vector_math.mtlx`.
@@ -542,12 +543,13 @@ texture decoder and non-MaterialX consumers remain outside this increment.
 
 ### Legacy MaterialX upgrade differential — 2026-11-13
 
-`lmtlxinfo --upgrade` now exposes LightUSD's 1.37/1.38 upgrade path to the dump harness, and
+`lmtlxinfo --upgrade` exposes LightUSD's supported legacy upgrade path to the dump harness, and
 `oracle_dump.py --upgrade` enables the corresponding MaterialX 1.39.5 reference path. The new
-`upgrade_diff_legacy` CTest compares `syntax_1_37.mtlx` and `syntax_1_38.mtlx` against the reference
-with the TestSuite libraries loaded; both upgraded dumps are byte-identical. The oracle comparison
-exposed and fixed migration gaps for 1.37 shaderrefs and node parameters, 1.38 legacy swizzle
-nodes, preservation of authored normal/tangent frame inputs, and generated-node insertion and
-naming. LightUSD `test_mtlx_lean_vectors` passes 208 checks. Full conformance CTest passes **24/24**
-in 61.84 seconds. Upgrade support/differential coverage for 1.22, 1.25, 1.36, units, and
+`upgrade_diff_legacy` CTest compares `syntax_1_36.mtlx`, `syntax_1_37.mtlx` and
+`syntax_1_38.mtlx` against the reference with the TestSuite libraries loaded; all three upgraded
+dumps are byte-identical. The oracle comparison exposed and fixed 1.36 matrix inversion,
+rotate/compare/transform, combine/separate and geomprop migrations; 1.37 shaderrefs and node
+parameters; and 1.38 legacy swizzle nodes, authored normal/tangent frame preservation, and generated
+node ordering/naming. LightUSD `test_mtlx_lean_vectors` passes 208 checks. Full conformance CTest
+passes **24/24** in 63.70 seconds. Upgrade support/differential coverage for 1.22, 1.25, units, and
 look/assignment elements remains open.

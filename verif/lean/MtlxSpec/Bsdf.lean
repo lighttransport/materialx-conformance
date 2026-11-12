@@ -314,12 +314,87 @@ noncomputable def burleyDiffuseFactor
     (roughness dotWiHalf cosine : ℝ) : ℝ :=
   1 + (burleyDiffuseFd90 roughness dotWiHalf - 1) * (1 - cosine) ^ 5
 
+theorem burleyDiffuseFd90_bounds (roughness dotWiHalf : ℝ)
+    (hRoughLo : 0 ≤ roughness) (hRoughHi : roughness ≤ 1)
+    (hDotLo : 0 ≤ dotWiHalf) (hDotHi : dotWiHalf ≤ 1) :
+    1 / 2 ≤ burleyDiffuseFd90 roughness dotWiHalf ∧
+      burleyDiffuseFd90 roughness dotWiHalf ≤ 5 / 2 := by
+  have hDotSq : 0 ≤ dotWiHalf ^ 2 := sq_nonneg _
+  have hDotSqHi : dotWiHalf ^ 2 ≤ 1 := by nlinarith
+  have hProductLo : 0 ≤ roughness * dotWiHalf ^ 2 := mul_nonneg hRoughLo hDotSq
+  have hProductHi : roughness * dotWiHalf ^ 2 ≤ 1 := by
+    calc
+      roughness * dotWiHalf ^ 2 ≤ 1 * dotWiHalf ^ 2 :=
+        mul_le_mul_of_nonneg_right hRoughHi hDotSq
+      _ ≤ 1 := by nlinarith
+  unfold burleyDiffuseFd90
+  constructor <;> nlinarith
+
+/-- An affine response with coefficient in `[-1/2, 3/2]` stays in
+`[1/2, 5/2]` when its weight is in the unit interval. -/
+theorem unitWeightAffineBounds (coefficient weight : ℝ)
+    (hCoefficientLo : -(1 / 2 : ℝ) ≤ coefficient)
+    (hCoefficientHi : coefficient ≤ 3 / 2)
+    (hWeightLo : 0 ≤ weight) (hWeightHi : weight ≤ 1) :
+    1 / 2 ≤ 1 + coefficient * weight ∧ 1 + coefficient * weight ≤ 5 / 2 := by
+  constructor
+  · by_cases hCoefficient : 0 ≤ coefficient
+    · nlinarith [mul_nonneg hCoefficient hWeightLo]
+    · have hProduct : 0 ≤ (-coefficient) * (1 - weight) :=
+        mul_nonneg (by linarith) (by linarith)
+      nlinarith
+  · by_cases hCoefficient : 0 ≤ coefficient
+    · have hProduct : 0 ≤ coefficient * (1 - weight) :=
+        mul_nonneg hCoefficient (by linarith)
+      nlinarith
+    · have hProduct : 0 ≤ (-coefficient) * weight :=
+        mul_nonneg (by linarith) hWeightLo
+      nlinarith
+
+theorem burleyDiffuseFactor_bounds (roughness dotWiHalf cosine : ℝ)
+    (hRoughLo : 0 ≤ roughness) (hRoughHi : roughness ≤ 1)
+    (hDotLo : 0 ≤ dotWiHalf) (hDotHi : dotWiHalf ≤ 1)
+    (hCosLo : 0 ≤ cosine) (hCosHi : cosine ≤ 1) :
+    1 / 2 ≤ burleyDiffuseFactor roughness dotWiHalf cosine ∧
+      burleyDiffuseFactor roughness dotWiHalf cosine ≤ 5 / 2 := by
+  have hFd := burleyDiffuseFd90_bounds roughness dotWiHalf
+    hRoughLo hRoughHi hDotLo hDotHi
+  have hCoefficientLo :
+      -(1 / 2 : ℝ) ≤ burleyDiffuseFd90 roughness dotWiHalf - 1 := by linarith
+  have hCoefficientHi :
+      burleyDiffuseFd90 roughness dotWiHalf - 1 ≤ 3 / 2 := by linarith
+  have hBaseLo : 0 ≤ 1 - cosine := by linarith
+  have hBaseHi : 1 - cosine ≤ 1 := by linarith
+  have hWeightLo : 0 ≤ (1 - cosine) ^ 5 := pow_nonneg hBaseLo _
+  have hWeightHi : (1 - cosine) ^ 5 ≤ 1 := pow_le_one₀ hBaseLo hBaseHi
+  simpa [burleyDiffuseFactor] using
+    unitWeightAffineBounds (burleyDiffuseFd90 roughness dotWiHalf - 1)
+      ((1 - cosine) ^ 5) hCoefficientLo hCoefficientHi hWeightLo hWeightHi
+
 /-- SPEC: MaterialX.PBRSpec.md L529-532. Burley diffuse BRDF for a fixed
 half-vector dot product and incident/exitant cosines. -/
 noncomputable def burleyDiffuseBrdf
     (albedo roughness dotWiHalf cosI cosO : ℝ) : ℝ :=
   albedo / π * burleyDiffuseFactor roughness dotWiHalf cosI *
     burleyDiffuseFactor roughness dotWiHalf cosO
+
+theorem burleyDiffuseBrdf_nonneg (albedo roughness dotWiHalf cosI cosO : ℝ)
+    (hAlbedo : 0 ≤ albedo)
+    (hRoughLo : 0 ≤ roughness) (hRoughHi : roughness ≤ 1)
+    (hDotLo : 0 ≤ dotWiHalf) (hDotHi : dotWiHalf ≤ 1)
+    (hCosILo : 0 ≤ cosI) (hCosIHi : cosI ≤ 1)
+    (hCosOLo : 0 ≤ cosO) (hCosOHi : cosO ≤ 1) :
+    0 ≤ burleyDiffuseBrdf albedo roughness dotWiHalf cosI cosO := by
+  have hFactorI := burleyDiffuseFactor_bounds roughness dotWiHalf cosI
+    hRoughLo hRoughHi hDotLo hDotHi hCosILo hCosIHi
+  have hFactorO := burleyDiffuseFactor_bounds roughness dotWiHalf cosO
+    hRoughLo hRoughHi hDotLo hDotHi hCosOLo hCosOHi
+  unfold burleyDiffuseBrdf
+  exact mul_nonneg
+    (mul_nonneg
+      (div_nonneg hAlbedo (le_of_lt Real.pi_pos))
+      (by linarith [hFactorI.1]))
+    (by linarith [hFactorO.1])
 
 theorem burleyDiffuseBrdf_at_normal (albedo roughness : ℝ) :
     burleyDiffuseBrdf albedo roughness 1 1 1 = albedo / π := by

@@ -196,7 +196,16 @@ nodegraph definitions do not clamp (LEAN-203).
   handling, zero-axis rotation, zero-vector normalization, degenerate smoothstep and CPU-compatible modulo in Vulkan shader paths.
   Static parity checks pass, and software-BVH compute plus raster shaders compile locally;
   the ray-query shader and hardware parity remain unverified.
-- Complete spec-compatible version upgrades, units and look/assignment elements. LightUSD commit `2147f0943` adds a partial 1.37/1.38 to 1.39 upgrade path; the direct vector executable passes 202 checks and focused CTest passes 1/1. Commit `5655469f7` now applies 1.37→1.38 and 1.38→1.39 transformations as separate passes; a MaterialX 1.39.5 oracle probe exposed the version-dependent `atan2` port/value mapping, and new LightUSD regressions match both source versions. The focused 12-test headless MaterialX/lusdrender
+- Complete spec-compatible version upgrades, units and look/assignment elements. LightUSD
+  commit `2147f0943` added a partial 1.37/1.38 to 1.39 path; commit `5655469f7` separated
+  1.37→1.38 and 1.38→1.39 passes after a MaterialX 1.39.5 oracle exposed the version-dependent
+  `atan2` port/value mapping. Commit `34ed8e5ff` also remaps 1.37 `color2` channels and lowers
+  tested vector2 `channels` bindings to the same `separate2`/`combine2` graph as the reference.
+  The affected LightUSD test passes, and the 12-test headless MaterialX/lusdrender selection had
+  10 passes and 2 device/asset skips. Full legacy upgrade coverage, scalar/constant swizzles,
+  units, look/assignment elements and a pre-1.39 document dump differential remain open. The
+  exploratory MaterialX TestSuite graph scan passes 145/146; the remaining failure is the
+  malformed matrix literal in `vector_math.mtlx`.
   set passes (10 passed, 2 device/asset tests skipped). An exploratory MaterialX TestSuite graph scan passes 145/146; the remaining failure is the malformed matrix literal in `vector_math.mtlx`. Full spec-compatible upgrade coverage, units, look/assignment elements, and a full pre-1.39 document dump comparison remain open.
 - Phases 2b, 3 and 4 remain incomplete. The OpenPBR model covers nested mix weights for thin-walled subsurface, diffuse/subsurface/transmission selection and metal/dielectric selection, with range and partition proofs; ten exact example-material parameter-to-lobe-weight vectors are checked for drift. `openpbr_structure` checks the corresponding mix/layer wiring in both the vendored 1.39 library and current MaterialX source; complete OpenPBR lobe response, renderer validation, remaining pbrlib work, non-default-jitter Fractal parity, broad UV/color-space semantics and cross-renderer cubic parity remain open.
 

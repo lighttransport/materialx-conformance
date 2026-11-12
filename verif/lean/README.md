@@ -53,15 +53,13 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   graph interface inputs pointwise preserves evaluation and denotation too
   (`evalNode_iface_congruent`, `Denotes_iface_congruent`). Renaming every node and internal node
   reference preserves denotation under a matching lookup condition (`evalNode_rename_congruent`,
-  `Denotes_rename_congruent`). `bindIfaceGraph` substitutes already-resolved call-site values
-  into an implementation body, and `evalNode_inlineIface_congruent` / `Denotes_inlineIface_congruent`
-  prove that the copied, namespaced body keeps the same output under the resulting interface
-  environment. `rewriteCallSiteGraph` redirects caller references and removes the call declaration;
-  `evalNode_callSite_rewrite_congruent` / `Denotes_callSite_rewrite_congruent` prove every other
-  caller output is preserved when the call output agrees at every fuel and ordinary lookups are
-  preserved. The namespace condition and caller lookup condition are explicit. Proving that
-  pointwise call-output simulation from the implementation body, then composing the two rewrites,
-  remains open.
+  `Denotes_rename_congruent`). The `flattenCall` transformation substitutes resolved interface
+  values, removes the call declaration, redirects caller references, and appends the copied body
+  under a namespace. `Denotes_flattenCall_body` proves the implementation output is preserved in
+  the combined graph. `Denotes_flattenCall_caller` proves every other caller output is preserved
+  when the call output agrees at every fuel and ordinary lookups are preserved. The namespace and
+  caller lookup conditions are explicit. Deriving that pointwise call-output simulation from the
+  implementation body and composing the results into one flattening theorem remain open.
 
 - **Operator nodes**: `mix` endpoints; a blend with `mix = 0` returns the background; `clamp`
   lands in its range and is idempotent; `smoothstep` stays in [0, 1] and hits both endpoints;
@@ -97,14 +95,13 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 
 - The XML reader is executable tooling (`partial def`); its agreement with the printer is
   tested at run time, not proven.
-- The Lean model substitutes already-resolved interface values into a graph body and proves
-  that the copied body keeps its denotation under namespacing (`Denotes_inlineIface_congruent`).
-  A separate caller-context theorem redirects call references and removes the call declaration,
-  preserving every other output when the call output agrees at every fuel
-  (`Denotes_callSite_rewrite_congruent`). The two simulations are not yet connected: proving the
-  call node's pointwise evaluation from the implementation body and composing the flattened graph
-  remain open. The corpus checker still evaluates nodegraph definitions directly and compares
-  selected definitions with their node formulas.
+- `flattenCall` substitutes resolved interface values, removes the call declaration, redirects
+  caller references and appends the copied body under a namespace. `Denotes_flattenCall_body`
+  proves body-output preservation in the combined graph; `Denotes_flattenCall_caller` proves
+  preservation of every other caller output, given pointwise call-output equality at every fuel
+  and lookup preservation. Deriving that equality from the implementation body and composing both
+  results into a complete flattening proof remain open. The corpus checker still evaluates
+  nodegraph definitions directly and compares selected definitions with their node formulas.
 - Approximate real-valued standard nodes are checked against LightRT with tolerance 1e-4. Coverage
   includes powers, roots, logs, trig, vector math, HSV, range, reflect/refract, place2d and
   trianglewave, linear/bilinear ramps, split mattes and circle. Other shapes with texcoord, unified

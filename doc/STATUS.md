@@ -116,11 +116,11 @@ a comparison against the reference running. Worley Distance and Solid styles are
 
 ## 4. What the Lean model covers
 
-4261 lines in 14 modules, 166 declared theorems. See `verif/lean/README.md` for the list of
+4388 lines in 14 modules, 171 declared theorems. See `verif/lean/README.md` for the list of
 results and for what is not proven. The main open proof obligation is that inlining a
-graph-defined node preserves the denotation of the enclosing graph. Body-level interface
-substitution/namespacing and caller-context rewiring now each have simulation theorems; deriving
-the call-output simulation from the body and composing them remain open.
+graph-defined node preserves the denotation of the enclosing graph. `flattenCall` now has separate
+body-output and caller-output preservation theorems; deriving call-output equality from the body
+semantics and composing these theorems remain open.
 
 ## 5. Findings registry
 
@@ -153,15 +153,13 @@ nodegraph definitions do not clamp (LEAN-203).
 
 ## Open items
 
-- Prove graph flattening preserves denotation. The Lean graph model substitutes already-
-  resolved call-site interface values into an implementation body and proves that copying the
-  body under a namespaced set of node names preserves its outputs (`evalNode_inlineIface_congruent`,
-  `Denotes_inlineIface_congruent`). Lookup preservation for interface binding is derived; the
-  no-collision lookup condition for namespacing is explicit. `rewriteCallSiteGraph` redirects
-  caller references and removes the call declaration; `evalNode_callSite_rewrite_congruent` and
-  `Denotes_callSite_rewrite_congruent` prove every other caller output is preserved given explicit
-  lookup preservation and pointwise call-output equality at every fuel. Proving that call-output
-  simulation from the implementation body and composing the two transformations remain open.
+- Prove graph flattening preserves denotation. The Lean `flattenCall` transformation substitutes
+  resolved call-site values, removes the graph-call declaration, redirects caller references and
+  appends the copied body under a namespace. `Denotes_flattenCall_body` proves implementation
+  output preservation in the combined graph; `Denotes_flattenCall_caller` proves preservation of
+  every other caller output given explicit lookup preservation and pointwise call-output equality
+  at every fuel. Deriving that equality from the implementation body and composing the two results
+  remain open.
 - `ggxD_evenHx` and `ggxD_evenHy` prove the anisotropic GGX distribution is invariant under
   reversing either tangent slope; the full Lean build, runtime checks, generated-vector drift
   check and axiom audit pass after this addition.

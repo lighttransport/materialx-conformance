@@ -306,6 +306,50 @@ theorem evalNode_rename_congruent (sem : Sem V) (g : List (GNode V))
           | node m o => simp [renameBinding, renameSrc, ih m o]
       rw [hargs]
 
+/-- Evaluate a namespaced body inside any containing graph, provided its renamed lookups
+resolve to the copied declarations. This supports evaluation after the body has been appended to
+caller nodes. -/
+theorem evalNode_rename_into_congruent (sem : Sem V) (g flat : List (GNode V))
+    (f : Str → Str) (iface : Str → Option V)
+    (hlookup : ∀ n, findNode flat (f n) =
+      (findNode g n).map (renameGNode f)) :
+    ∀ fuel n out,
+      evalNode sem flat iface fuel (f n) out = evalNode sem g iface fuel n out := by
+  intro fuel
+  induction fuel with
+  | zero => intro n out; rfl
+  | succ fuel ih =>
+    intro n out
+    simp only [evalNode]
+    rw [hlookup n]
+    cases hfind : findNode g n with
+    | none => simp
+    | some nd =>
+      simp only [Option.map_some, renameGNode]
+      have hargs :
+          allSome (fun (p : Str × Src V) =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (iface i).map fun v => (p.1, v)
+            | .node m o =>
+                (evalNode sem flat iface fuel m o).map fun v => (p.1, v))
+            (nd.ins.map (renameBinding f)) =
+          allSome (fun (p : Str × Src V) =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (iface i).map fun v => (p.1, v)
+            | .node m o =>
+                (evalNode sem g iface fuel m o).map fun v => (p.1, v)) nd.ins := by
+        apply allSome_map_eq (renameBinding f)
+        intro p
+        cases p with
+        | mk name src =>
+          cases src with
+          | val v => rfl
+          | iface i => rfl
+          | node m o => simp [renameBinding, renameSrc, ih m o]
+      rw [hargs]
+
 /-- Binding a subset of graph interface values preserves evaluation when those inputs are
 replaced by constants. The unbound interface names continue to use the supplied environment. -/
 theorem evalNode_bindIface_congruent (sem : Sem V) (g : List (GNode V))
@@ -429,6 +473,31 @@ theorem evalNode_callSite_rewrite_congruent (sem : Sem V) (caller flat : List (G
             · simp [rewriteCallBinding, rewriteCallSrc, hmc, ih m o hmc]
       rw [hargs]
 
+/-- A single-call flattening transformation: remove the graph-call declaration, redirect
+caller references to its replacement output, then append the bound implementation body under a
+fresh namespace. -/
+def flattenCall (call replacement : Str) (f : Str → Str) (bound : Str → Option V)
+    (caller body : List (GNode V)) : List (GNode V) :=
+  rewriteCallSiteGraph call replacement caller ++ renameGraph f (bindIfaceGraph bound body)
+
+/-- The copied body keeps its output when evaluated inside the graph produced by flattening. The
+lookup premise prevents caller nodes from shadowing the namespaced implementation nodes. -/
+theorem evalNode_inlineIface_into_congruent (sem : Sem V) (body flat : List (GNode V))
+    (f : Str → Str) (bound iface : Str → Option V)
+    (hlookup : ∀ n, findNode flat (f n) =
+      (findNode (bindIfaceGraph bound body) n).map (renameGNode f)) :
+    ∀ fuel n out,
+      evalNode sem flat iface fuel (f n) out =
+        evalNode sem body (mergeIface bound iface) fuel n out := by
+  intro fuel n out
+  calc
+    evalNode sem flat iface fuel (f n) out =
+        evalNode sem (bindIfaceGraph bound body) iface fuel n out :=
+      evalNode_rename_into_congruent sem (bindIfaceGraph bound body) flat f iface hlookup
+        fuel n out
+    _ = evalNode sem body (mergeIface bound iface) fuel n out :=
+      evalNode_bindIface_congruent sem body bound iface fuel n out
+
 /-- The denotation of a node output: the value some amount of fuel produces. -/
 def Denotes (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V) (n out : Str) (v : V) :
     Prop :=
@@ -549,6 +618,64 @@ theorem Denotes_callSite_rewrite_congruent (sem : Sem V)
   · rintro ⟨fuel, h⟩
     exact ⟨fuel, (evalNode_callSite_rewrite_congruent sem caller flat iface call replacement
       hlookup hcall fuel n out hn).trans h⟩
+
+/-- The copied implementation body retains its denotation inside the flattened caller graph. -/
+theorem Denotes_inlineIface_into_congruent (sem : Sem V) (body flat : List (GNode V))
+    (f : Str → Str) (bound iface : Str → Option V)
+    (hlookup : ∀ n, findNode flat (f n) =
+      (findNode (bindIfaceGraph bound body) n).map (renameGNode f)) (n out : Str) (v : V) :
+    Denotes sem flat iface (f n) out v ↔
+      Denotes sem body (mergeIface bound iface) n out v := by
+  constructor
+  · rintro ⟨fuel, h⟩
+    exact ⟨fuel, (evalNode_inlineIface_into_congruent sem body flat f bound iface hlookup
+      fuel n out).symm.trans h⟩
+  · rintro ⟨fuel, h⟩
+    exact ⟨fuel, (evalNode_inlineIface_into_congruent sem body flat f bound iface hlookup
+      fuel n out).trans h⟩
+
+/-- The implementation body retains its denotation in the concrete single-call flattened graph. -/
+theorem Denotes_flattenCall_body (sem : Sem V) (caller body : List (GNode V))
+    (iface : Str → Option V) (call replacement : Str) (f : Str → Str)
+    (bound : Str → Option V)
+    (hlookup : ∀ n, findNode (flattenCall call replacement f bound caller body) (f n) =
+      (findNode (bindIfaceGraph bound body) n).map (renameGNode f))
+    (n out : Str) (v : V) :
+    Denotes sem (flattenCall call replacement f bound caller body) iface (f n) out v ↔
+      Denotes sem body (mergeIface bound iface) n out v := by
+  exact Denotes_inlineIface_into_congruent sem body
+    (flattenCall call replacement f bound caller body) f bound iface hlookup n out v
+
+/-- Every caller output other than the removed call retains its denotation in the flattened graph,
+assuming the call output itself agrees at every fuel and ordinary caller lookups are preserved. -/
+theorem Denotes_flattenCall_caller (sem : Sem V) (caller body : List (GNode V))
+    (iface : Str → Option V) (call replacement : Str) (f : Str → Str)
+    (bound : Str → Option V)
+    (hlookup : ∀ n, n ≠ call →
+      findNode (flattenCall call replacement f bound caller body) n =
+        (findNode caller n).map (rewriteCallGNode call replacement))
+    (hcall : ∀ fuel out,
+      evalNode sem caller iface fuel call out =
+        evalNode sem (flattenCall call replacement f bound caller body) iface fuel replacement out)
+    (n out : Str) (v : V) (hn : n ≠ call) :
+    Denotes sem (flattenCall call replacement f bound caller body) iface n out v ↔
+      Denotes sem caller iface n out v := by
+  have hlookup' : ∀ m, m ≠ call →
+      findNode (rewriteCallSiteGraph call replacement caller ++
+        renameGraph f (bindIfaceGraph bound body)) m =
+        (findNode caller m).map (rewriteCallGNode call replacement) := by
+    intro m hm
+    simpa [flattenCall] using hlookup m hm
+  have hcall' : ∀ fuel out,
+      evalNode sem caller iface fuel call out =
+        evalNode sem (rewriteCallSiteGraph call replacement caller ++
+          renameGraph f (bindIfaceGraph bound body)) iface fuel replacement out := by
+    intro fuel out
+    simpa [flattenCall] using hcall fuel out
+  simpa [flattenCall] using
+    (Denotes_callSite_rewrite_congruent sem caller
+      (renameGraph f (bindIfaceGraph bound body)) iface call replacement
+      hlookup' hcall' n out v hn)
 
 theorem Denotes_graph_congruent (sem : Sem V) (g₁ g₂ : List (GNode V))
     (iface : Str → Option V) (hfind : ∀ n, findNode g₁ n = findNode g₂ n)

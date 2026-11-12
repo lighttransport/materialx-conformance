@@ -42,6 +42,24 @@ theorem implOutputConnectsToImplNode :
   exact (DenotesGraphOutput_node_iff testSem body iface implOutputs outName implOutput hfind
     "impl".toList outName rfl 6).2 hnode
 
+def outputBackedCallOp : Str := "graph_call".toList
+def outputBackedCallName : Str := "graph_call_node".toList
+def outputBackedCallNode : GNode Nat :=
+  ⟨outputBackedCallName, outputBackedCallOp, []⟩
+noncomputable def outputBackedSem : Sem Nat :=
+  graphCallSem testSem outputBackedCallOp body iface implOutputs
+
+theorem outputBackedCallContract :
+    Denotes outputBackedSem [outputBackedCallNode] iface outputBackedCallName outName 6 ↔
+      DenotesGraphOutput testSem body iface implOutputs outName 6 := by
+  simpa [outputBackedSem, outputBackedCallNode, outputBackedCallName, outputBackedCallOp] using
+    (Denotes_graphCallSem_call_iff testSem outputBackedCallOp outputBackedCallName
+      body iface implOutputs outName 6)
+
+theorem outputBackedCallDenotes :
+    Denotes outputBackedSem [outputBackedCallNode] iface outputBackedCallName outName 6 :=
+  outputBackedCallContract.mpr implOutputConnectsToImplNode
+
 def flat : List (GNode Nat) :=
   flattenCall callName replacementName namespaceName (fun _ => none) caller body
 

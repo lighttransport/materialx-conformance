@@ -161,9 +161,11 @@ nodegraph definitions do not clamp (LEAN-203).
   takes more fuel; its lookup premise covers names declared in the original caller. A concrete
   `Denotes_flattenCall_caller_equiv` now proves both directions for declared caller nodes when
   ordinary dependencies resolve in the caller and the call-output contract is bidirectional. A
-  Lean regression proves the equivalence across a one-level depth shift. Still open are deriving
-  the call-output contract from source-connected graph outputs and substituting graph-connected
-  call inputs rather than already-resolved values.
+  Lean regression proves the equivalence across a one-level depth shift. `graphCallSem` now gives
+  inputless graph-call nodes a noncomputable denotational interpretation from named graph outputs;
+  `Denotes_graphCallSem_call_iff` proves their denotations equal those outputs. Still open are
+  connecting this contract to the general `flattenCall` theorem and substituting call inputs that
+  remain graph connections rather than already-resolved values.
 - `ggxD_evenHx` and `ggxD_evenHy` prove the anisotropic GGX distribution is invariant under
   reversing either tangent slope; the full Lean build, runtime checks, generated-vector drift
   check and axiom audit pass after this addition.
@@ -357,7 +359,9 @@ interface, and node-port sources. `DenotesGraphOutput_node_iff` proves that a na
 connected to a node port has exactly that port's denotation. `Test.GraphFlatten` exercises an
 implementation output connected to an internal node port, and `mtlxspec-test` checks that
 connection at runtime. This prepares the implementation graph for call-output contract proofs;
-deriving that contract and substituting call inputs that remain graph connections are still open.
+the follow-on `graphCallSem` model and `Denotes_graphCallSem_call_iff` now derive the contract
+for inputless graph-call nodes. General integration with `flattenCall` and substituting call inputs
+that remain graph connections are still open.
 `lake exe mtlxspec-test` reports all checks passed, and full conformance CTest passes **19/19**
 in 118.67 seconds, including the axiom audit and 252-document dump differential.
 
@@ -365,3 +369,15 @@ in 118.67 seconds, including the axiom audit and 252-document dump differential.
 ### Non-default unified Worley Solid vectors — 2026-11-12
 
 The Lean generator adds 2D and 3D unified-noise Worley Solid cases at feature jitter 1.25. Both native evaluators pass: LightRT replays 1,258 total vectors with zero failures, and LightUSD's Tydra constant folder replays 122/122 approximate vectors. The corpus now contains 28 unified-noise cases, including 20 selected non-default cases. Generator drift, all eight native-copy checks, the focused LightUSD CTest, and the full conformance suite pass; the latter is 19/19 in 103.41 seconds, including the axiom audit and 252-document dump differential. General arbitrary jitter-angle proofs, mip/derivative filtering and broader color-space coverage remain open.
+
+
+### Inputless graph-call contract from connected outputs — 2026-11-12
+
+`graphOutputValue` selects the unique denoted value of a named graph output, and `graphCallSem`
+uses that value as the semantics of an inputless graph-call node. `Denotes_graphCallSem_call_iff`
+proves the call denotation is equivalent to the output's source denotation. The regression derives
+an output-backed call contract from `out -> impl.out`; this is a noncomputable denotational model,
+not the production MaterialX evaluator. The flattening theorem still receives its call-output
+contract as a premise, and call-site inputs that are graph connections remain unhandled.
+`lake exe mtlxspec-test` reports all checks passed. Full conformance CTest passes **19/19** in
+144.81 seconds, including the Lean axiom audit and 252-document dump differential.

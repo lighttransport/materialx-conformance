@@ -961,6 +961,102 @@ theorem Denotes.unique (sem : Sem V) (g : List (GNode V)) (iface : Str → Optio
   rw [a] at b
   exact Option.some.inj b
 
+theorem DenotesGraphOutput_unique (sem : Sem V) (g : List (GNode V))
+    (iface : Str → Option V) (outputs : List (GOutput V)) (name : Str)
+    (v w : V) (hv : DenotesGraphOutput sem g iface outputs name v)
+    (hw : DenotesGraphOutput sem g iface outputs name w) : v = w := by
+  obtain ⟨fuelV, hv⟩ := hv
+  obtain ⟨fuelW, hw⟩ := hw
+  cases hfind : findGraphOutput outputs name with
+  | none => simp [evalGraphOutput, hfind] at hv
+  | some output =>
+    cases hsrc : output.src with
+    | val value =>
+      have hv' : some value = some v := by
+        simpa [DenotesGraphOutput, evalGraphOutput, hfind, evalSource, hsrc] using hv
+      have hw' : some value = some w := by
+        simpa [DenotesGraphOutput, evalGraphOutput, hfind, evalSource, hsrc] using hw
+      exact (Option.some.inj hv').symm.trans (Option.some.inj hw')
+    | iface input =>
+      cases hvalue : iface input with
+      | none => simp [evalGraphOutput, hfind, evalSource, hsrc, hvalue] at hv
+      | some value =>
+        have hv' : some value = some v := by
+          simpa [DenotesGraphOutput, evalGraphOutput, hfind, evalSource, hsrc, hvalue] using hv
+        have hw' : some value = some w := by
+          simpa [DenotesGraphOutput, evalGraphOutput, hfind, evalSource, hsrc, hvalue] using hw
+        exact (Option.some.inj hv').symm.trans (Option.some.inj hw')
+    | node node port =>
+      have hv' : evalNode sem g iface fuelV node port = some v := by
+        simpa [DenotesGraphOutput, evalGraphOutput, hfind, evalSource, hsrc] using hv
+      have hw' : evalNode sem g iface fuelW node port = some w := by
+        simpa [DenotesGraphOutput, evalGraphOutput, hfind, evalSource, hsrc] using hw
+      have hv'' := evalNode_le sem g iface (Nat.le_max_left fuelV fuelW) node port v hv'
+      have hw'' := evalNode_le sem g iface (Nat.le_max_right fuelV fuelW) node port w hw'
+      rw [hv''] at hw''
+      exact Option.some.inj hw''
+
+/-- Choose the unique value denoted by a graph output, if that output is defined. -/
+noncomputable def graphOutputValue (sem : Sem V) (g : List (GNode V))
+    (iface : Str → Option V) (outputs : List (GOutput V)) (name : Str) : Option V := by
+  classical
+  exact if h : ∃ value, DenotesGraphOutput sem g iface outputs name value then
+    some (Classical.choose h)
+  else none
+
+theorem graphOutputValue_spec (sem : Sem V) (g : List (GNode V))
+    (iface : Str → Option V) (outputs : List (GOutput V)) (name : Str) (value : V) :
+    graphOutputValue sem g iface outputs name = some value ↔
+      DenotesGraphOutput sem g iface outputs name value := by
+  classical
+  unfold graphOutputValue
+  by_cases h : ∃ candidate, DenotesGraphOutput sem g iface outputs name candidate
+  · simp only [dite_eq_left h]
+    have hchosen := Classical.choose_spec h
+    constructor
+    · intro heq
+      have hv : Classical.choose h = value := Option.some.inj heq
+      simpa [hv] using hchosen
+    · intro hvalue
+      have hv := DenotesGraphOutput_unique sem g iface outputs name
+        (Classical.choose h) value hchosen hvalue
+      simp [hv]
+  · simp only [dite_eq_right h]
+    constructor
+    · intro hnone
+      cases hnone
+    · intro hvalue
+      exact (h ⟨value, hvalue⟩).elim
+
+/-- The semantics of a graph-implemented node with no interface inputs. Its output is the
+denotation of the named source connected to the implementation graph's corresponding output. -/
+noncomputable def graphCallSem (sem : Sem V) (callOp : Str)
+    (body : List (GNode V)) (bodyIface : Str → Option V) (outputs : List (GOutput V)) : Sem V :=
+  fun op args out =>
+    if op == callOp then graphOutputValue sem body bodyIface outputs out
+    else sem op args out
+
+/-- A graph-call node with no inputs denotes exactly the value of its source-connected
+implementation output. This derives the call-output contract from the named graph output. -/
+theorem Denotes_graphCallSem_call_iff (sem : Sem V) (callOp callName : Str)
+    (body : List (GNode V)) (bodyIface : Str → Option V) (outputs : List (GOutput V))
+    (out : Str) (value : V) :
+    Denotes (graphCallSem sem callOp body bodyIface outputs)
+        [⟨callName, callOp, []⟩] bodyIface callName out value ↔
+      DenotesGraphOutput sem body bodyIface outputs out value := by
+  constructor
+  · rintro ⟨fuel, heval⟩
+    cases fuel with
+    | zero => simp [evalNode] at heval
+    | succ fuel =>
+      have hvalue : graphOutputValue sem body bodyIface outputs out = some value := by
+        simpa [evalNode, findNode, allSome, graphCallSem] using heval
+      exact (graphOutputValue_spec sem body bodyIface outputs out value).mp hvalue
+  · intro hdenotes
+    have hvalue := (graphOutputValue_spec sem body bodyIface outputs out value).mpr hdenotes
+    refine ⟨1, ?_⟩
+    simp [evalNode, findNode, allSome, graphCallSem, hvalue]
+
 /-- Denotation also commutes with a consistent node-name remapping. -/
 theorem Denotes_rename_congruent (sem : Sem V) (g : List (GNode V))
     (f : Str → Str) (iface : Str → Option V)

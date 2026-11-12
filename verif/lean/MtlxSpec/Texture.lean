@@ -7,8 +7,8 @@ SPEC: MaterialX.StandardNodes.md L195-207
 
 The spec gives coordinate-addressing rules and names the available filtering
 modes, but does not define linear/cubic reconstruction kernels. This module
-models the coordinate maps over exact rationals and records filter selection
-without choosing an unspecified cubic kernel.
+models the coordinate maps over exact rationals and records the implementation's
+Catmull-Rom cubic reconstruction choice separately from the normative token.
 -/
 namespace MtlxSpec
 
@@ -37,8 +37,80 @@ def addressTextureCoordinate (mode : TextureAddressMode) (u : ℚ) : Option ℚ 
       let q := u - 2 * (⌊u / 2⌋ : ℤ)
       some (if q ≤ 1 then q else 2 - q)
 
-/-- SPEC: MaterialX.StandardNodes.md L205-207. `cubic`'s kernel is unspecified. -/
+/-- SPEC: MaterialX.StandardNodes.md L205-207. `cubic`'s kernel is unspecified;
+the renderer selects Catmull-Rom cubic convolution as its implementation kernel. -/
 def textureFilter (filter : TextureFilter) : TextureFilter := filter
+
+/-- Catmull-Rom cubic-convolution weight with parameter a = -1/2. This is an
+implementation choice because MaterialX specifies the `cubic` token but not
+its kernel. -/
+def catmullRomWeight (x : ℚ) : ℚ :=
+  let a := abs x
+  if a < 1 then 3 / 2 * a ^ 3 - 5 / 2 * a ^ 2 + 1
+  else if a < 2 then -1 / 2 * a ^ 3 + 5 / 2 * a ^ 2 - 4 * a + 2
+  else 0
+
+/-- Resolve a discrete texel index. Constant mode clamps filter taps at an
+in-range image edge; callers return the authored node default when the input
+UV itself lies outside the unit square. -/
+def addressTexelIndex (mode : TextureAddressMode) (count : Nat) (i : ℤ) : Option Nat :=
+  if count == 0 then none else
+  let n : ℤ := count
+  match mode with
+  | .constant | .clamp => some (Int.toNat (min (n - 1) (max 0 i)))
+  | .periodic => some (Int.toNat (Int.emod i n))
+  | .mirror =>
+      let period := 2 * n
+      let p := Int.emod i period
+      some (Int.toNat (if p < n then p else period - 1 - p))
+
+/-- Nearest-neighbor sampling over equally spaced texel cells. Constant-mode
+out-of-domain UVs are handled by the image node before this sampler is called. -/
+def sampleClosest1D (samples : List ℚ) (u : ℚ) (mode : TextureAddressMode) : Option ℚ := do
+  if samples.isEmpty then none else
+  let index := ⌊u * samples.length⌋
+  let addressed ← addressTexelIndex mode samples.length index
+  samples[addressed]?
+
+/-- Bilinear-axis linear reconstruction over equally spaced texel centers. -/
+def sampleLinear1D (samples : List ℚ) (u : ℚ) (mode : TextureAddressMode) : Option ℚ := do
+  if samples.isEmpty then none else
+  let position := u * samples.length - 1 / 2
+  let base := ⌊position⌋
+  let t := position - (base : ℤ)
+  let i0 ← addressTexelIndex mode samples.length base
+  let i1 ← addressTexelIndex mode samples.length (base + 1)
+  let v0 ← samples[i0]?
+  let v1 ← samples[i1]?
+  pure (v0 * (1 - t) + v1 * t)
+
+/-- One-dimensional Catmull-Rom reconstruction over equally spaced texel
+centers. `u` is normalized to the image width; constant-mode out-of-domain UVs
+are handled by the image node before this sampler is called. -/
+def sampleCubic1D (samples : List ℚ) (u : ℚ) (mode : TextureAddressMode) : Option ℚ := do
+  if samples.isEmpty then none else
+  let position := u * samples.length - 1 / 2
+  let base := ⌊position⌋
+  let t := position - (base : ℤ)
+  let taps : List (ℤ × ℚ) :=
+    [(base - 1, catmullRomWeight (1 + t)),
+     (base, catmullRomWeight t),
+     (base + 1, catmullRomWeight (1 - t)),
+     (base + 2, catmullRomWeight (2 - t))]
+  let values ← taps.mapM fun (i, weight) => do
+    let index ← addressTexelIndex mode samples.length i
+    let value ← samples[index]?
+    pure (weight * value)
+  pure (values.foldl (· + ·) 0)
+
+theorem catmullRom_center (h : 0 ≤ (x : ℚ)) (h' : x < 1) :
+    catmullRomWeight x = 3 / 2 * x ^ 3 - 5 / 2 * x ^ 2 + 1 := by
+  simp [catmullRomWeight, abs_of_nonneg h, h']
+
+theorem catmullRom_support (x : ℚ) (h : 2 ≤ abs x) : catmullRomWeight x = 0 := by
+  have h1 : ¬ abs x < 1 := by linarith
+  have h2 : ¬ abs x < 2 := not_lt.mpr h
+  simp [catmullRomWeight, h1, h2]
 
 theorem constantAddress_inside (u : ℚ) (h0 : 0 ≤ u) (h1 : u ≤ 1) :
     addressTextureCoordinate .constant u = some u := by

@@ -27,7 +27,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 | `MtlxSpec/Noise.lean` | StandardNodes L364-451 | Jenkins lookup3 hash over `UInt32`; Perlin, fractal, cell noise and 2D/3D Worley Distance and Solid styles over exact rationals; unified-noise composition for Perlin, Cell, Worley Distance/Solid and Fractal, with real-valued distance output and selected exact rational rotations |
 | `MtlxSpec/Bsdf.lean` | PBRSpec L150-153, L319-347, L478-502, L521-532, L572-590, L628-647, L697-710, L781-790, L840-861, L430-431, L952-1040, L1095-1165, L2186-2238 | GGX distribution, height-correlated Smith masking-shadowing and their proved invariants, dielectric and generalized Schlick Fresnel, qualitative and EON Oren–Nayar, Burley diffuse, conductor Fresnel, Conty–Kulla sheen, uniform/generalized EDF emission, Beer–Lambert absorption, extinction, single-scattering albedo, volume source and Henyey–Greenstein VDF, and pointwise BSDF mix/layer algebra |
 | `MtlxSpec/OpenPBR.lean` | PBRSpec L1972-2150; `libraries/bxdf/open_pbr_surface.mtlx` | OpenPBR 1.1.2 nested mix-expression evaluator, thin-walled subsurface, base transmission/subsurface/diffuse coefficients proved equal to their closed forms, metal/dielectric partition; ten example-material vectors |
-| `MtlxSpec/Texture.lean` | StandardNodes L195-207 | Exact-rational constant, clamp, periodic and mirror coordinate maps (including range and clamp-idempotence proofs); filter-token enumeration |
+| `MtlxSpec/Texture.lean` | StandardNodes L195-207 | Exact-rational constant, clamp, periodic and mirror coordinate maps (including range and clamp-idempotence proofs); exact closest, linear and Catmull-Rom cubic 1D sampling kernels |
 | `MtlxSpec/Eval.lean` | Specification L611-625, L1019 | Documents to evaluable graphs: definition resolution and default binding per node |
 
 ## What is proven
@@ -89,16 +89,17 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 - Approximate real-valued standard nodes are checked against LightRT with tolerance 1e-4. Coverage
   includes powers, roots, logs, trig, vector math, HSV, range, reflect/refract, place2d and
   trianglewave, linear/bilinear ramps, split mattes and circle. Other shapes with texcoord, unified
-  non-default unified-noise jitter, unified Worley Distance, texture nodes, energy-preserving
-  Oren–Nayar and other pbrlib lobes remain unmodelled.
+  non-default-jitter Fractal noise, full texture-node semantics, energy-preserving Oren–Nayar and
+  other pbrlib lobes remain unmodelled.
   OpenPBR currently has a nested mix-expression evaluator whose key coefficients are proved equal to closed forms, structural checks against its nodegraph, and ten example vectors; it is not a complete BSDF response model. `Bsdf.lean`
   formalizes selected analytic BSDF, EDF and VDF equations and pointwise invariants, but does not
   model hemispherical integration, energy compensation, or renderer sampling algorithms. The
   Henyey–Greenstein formula is certified only on its nonsingular physical domain; these PBS
   equations have not yet been replayed against LightRT or LightUSD implementations.
-- Texture address maps are defined over exact rationals. The spec names `closest`, `linear` and
-  `cubic` but does not define linear/cubic reconstruction kernels; only LightRT's `closest` and
-  bilinear paths are implemented. `LEAN-501` records the cubic-kernel gap.
+- Texture address maps and one-dimensional closest, linear and Catmull-Rom cubic kernels are
+  defined over exact rationals. The spec names `cubic` but does not define its reconstruction
+  kernel; LightRT chooses Catmull-Rom as an implementation detail. `LEAN-501` records that the
+  choice cannot be claimed as uniquely specified behavior.
 - No bound on the range of Perlin noise is proven (the reference's normalization constants are
   described as experimentally calculated).
 - Binary32 rounding of literals is outside the model; vectors carry exact rationals and the

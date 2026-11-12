@@ -60,5 +60,13 @@ def main : IO UInt32 := do
     3 0 2 2 (1/2) 0 1 true
   ok := (← check "unified noise 2D fractal branch"
     (unifiedFractal2 == some (fractal (perlinAt id) 2 [1/4, 3/4, 0] 2 (1/2) 1))) && ok
+  ok := (← check "Catmull-Rom cubic sample"
+    (sampleCubic1D [0, 0, 1, 0] (7/16) .clamp == some (29/128))) && ok
+  ok := (← check "linear and closest texture samples"
+    (sampleLinear1D [0, 0, 1, 0] (7/16) .clamp == some (1/4) &&
+     sampleClosest1D [0, 1] (1/4) .clamp == some 0)) && ok
+  ok := (← check "cubic texel address mirror"
+    (addressTexelIndex .mirror 4 (-1) == some 0 &&
+     addressTexelIndex .mirror 4 4 == some 3)) && ok
   if ok then IO.println "mtlxspec-test: all checks passed"; return 0
   else return 1

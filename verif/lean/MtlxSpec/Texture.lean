@@ -70,6 +70,38 @@ theorem srgbTextureToLinear_le_one {x : ℝ} (hx1 : x ≤ 1) :
         Real.rpow_le_rpow hbase0 hbase1 hexp
       _ = 1 := by simp
 
+/-- Inverse sRGB transfer from linear Rec.709, including the input clamp used
+by LightRT's `linear_to_srgb_f`. -/
+noncomputable def linearToSrgbTexture (x : ℝ) : ℝ :=
+  let c := max 0 (min 1 x)
+  if c ≤ (7827 / 2500000 : ℝ) then c * (323 / 25 : ℝ)
+  else (211 / 200 : ℝ) * Real.rpow c (5 / 12 : ℝ) - (11 / 200 : ℝ)
+
+theorem linearToSrgbTexture_linearBranch (x : ℝ)
+    (h : max 0 (min 1 x) ≤ (7827 / 2500000 : ℝ)) :
+    linearToSrgbTexture x = max 0 (min 1 x) * (323 / 25 : ℝ) := by
+  simp [linearToSrgbTexture, h]
+
+theorem linearToSrgbTexture_powerBranch (x : ℝ)
+    (h : (7827 / 2500000 : ℝ) < max 0 (min 1 x)) :
+    linearToSrgbTexture x =
+      (211 / 200 : ℝ) * Real.rpow (max 0 (min 1 x)) (5 / 12 : ℝ) - (11 / 200 : ℝ) := by
+  simp [linearToSrgbTexture, not_le_of_gt h]
+
+theorem linearToSrgbTexture_zero : linearToSrgbTexture 0 = 0 := by
+  norm_num [linearToSrgbTexture]
+
+theorem linearToSrgbTexture_one : linearToSrgbTexture 1 = 1 := by
+  have h : ¬ (1 : ℝ) ≤ (7827 / 2500000 : ℝ) := by norm_num
+  simp [linearToSrgbTexture, h]
+  norm_num
+
+theorem clampedLinearChannel_bounds (x : ℝ) :
+    0 ≤ max 0 (min 1 x) ∧ max 0 (min 1 x) ≤ 1 := by
+  constructor
+  · exact le_max_left _ _
+  · exact max_le (by norm_num) (min_le_left _ _)
+
 inductive TextureAddressMode where
   | constant
   | clamp

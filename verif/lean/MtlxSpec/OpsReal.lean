@@ -184,6 +184,30 @@ noncomputable def circleR (texcoord center : ℝ × ℝ) (radius : ℝ) : ℝ :=
   if (texcoord.1 - center.1) ^ 2 + (texcoord.2 - center.2) ^ 2 ≤ radius ^ 2
   then 1 else 0
 
+/-- SPEC: MaterialX.StandardNodes.md L592-600. The graph evaluator's safe
+projection uses a `1e-12` squared-length threshold for a degenerate segment. -/
+noncomputable def lineR (texcoord center : ℝ × ℝ) (radius : ℝ)
+    (point1 point2 : ℝ × ℝ) : ℝ :=
+  let px := texcoord.1 - center.1 - point1.1
+  let py := texcoord.2 - center.2 - point1.2
+  let bx := point2.1 - point1.1
+  let bY := point2.2 - point1.2
+  let lengthSquared := bx ^ 2 + bY ^ 2
+  let projection := if lengthSquared > (1 / 1000000000000 : ℝ) then
+      max 0 (min 1 ((px * bx + py * bY) / lengthSquared))
+    else 0
+  let dx := px - bx * projection
+  let dy := py - bY * projection
+  if sqrt (dx ^ 2 + dy ^ 2) > radius then 0 else 1
+
+/-- SPEC-ISSUE: LEAN-206. The shipped line nodegraph returns one on the exact
+radius boundary, although the prose says "less than". Derived from
+`NG_line_float`: `ifgreater` returns zero only when distance is strictly greater
+than radius. -/
+theorem lineR_radiusBoundary_isInside :
+    lineR (1 / 2, 1 / 4) (0, 0) (1 / 4) (1 / 4, 1 / 2) (3 / 4, 1 / 2) = 1 := by
+  norm_num [lineR]
+
 theorem rampLRR_left (left right : List ℝ) : rampLRR left right 0 =
     List.zipWith (fun l _ => l) left right := by
   simp [rampLRR]

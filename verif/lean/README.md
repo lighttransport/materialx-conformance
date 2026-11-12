@@ -23,7 +23,7 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 | `MtlxSpec/NodeDef.lean` | Specification L589-625, L950-1020 | Node definitions, inheritance, versions, namespaces, signature resolution |
 | `MtlxSpec/Graph.lean` | Specification L110, L611-658, L1157-1224 | Node graph evaluation semantics, fuel and totality results, semantic congruence, and both value-bound and source-preserving graph-call flattening transforms |
 | `MtlxSpec/Dump.lean` | — | The canonical resolved-document dump compared across implementations |
-| `MtlxSpec/Ops.lean`, `MtlxSpec/OpsReal.lean` | StandardNodes L868-2318 | Rational-closed and real-valued standard operators, including powers, roots, logs, trigonometry, vector operations, HSV, ramps, splits and circle |
+| `MtlxSpec/Ops.lean`, `MtlxSpec/OpsReal.lean` | StandardNodes L868-2318 | Rational-closed and real-valued standard operators, including powers, roots, logs, trigonometry, vector operations, HSV, ramps, splits, circle and line |
 | `MtlxSpec/Noise.lean` | StandardNodes L364-451 | Jenkins lookup3 hash over `UInt32`; Perlin, fractal, cell noise and 2D/3D Worley Distance and Solid styles over exact rationals; unified-noise composition for Perlin, Cell, Worley Distance/Solid and Fractal, with real-valued distance output and selected exact rational rotations |
 | `MtlxSpec/Bsdf.lean` | PBRSpec L150-153, L319-347, L478-502, L521-532, L572-590, L628-647, L697-710, L781-790, L840-861, L430-431, L952-1040, L1095-1165, L2186-2238 | GGX distribution, height-correlated Smith masking-shadowing and their proved invariants, dielectric and generalized Schlick Fresnel, qualitative and EON Oren–Nayar, Burley diffuse with physical-domain response bounds, conductor Fresnel, Conty–Kulla sheen with a proved nonnegative distribution on its physical domain, uniform/generalized EDF emission, Beer–Lambert absorption, extinction, single-scattering albedo, volume source and Henyey–Greenstein VDF, and pointwise BSDF mix/layer algebra |
 | `MtlxSpec/OpenPBR.lean` | PBRSpec L1972-2150; `libraries/bxdf/open_pbr_surface.mtlx` | OpenPBR 1.1.2 nested mix-expression evaluator, thin-walled subsurface and base-lobe coefficients; graph-derived coat F0, Kcoat, per-channel Emetal/Edielectric/Ebase, base darkening and coat attenuation with unit-range proofs; ten exact example-material vectors |
@@ -125,9 +125,9 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   node formulas.
 - Approximate real-valued standard nodes are checked against LightRT with tolerance 1e-4. Coverage
   includes powers, roots, logs, trig, vector math, HSV, range, reflect/refract, place2d and
-  trianglewave, linear/bilinear ramps, split mattes and circle. Other texcoord shapes, unified
-  non-default-jitter Fractal noise, mip-pyramid selection, energy-preserving Oren–Nayar and other
-  pbrlib lobes remain unmodelled.
+  trianglewave, linear/bilinear ramps, split mattes, circle and line. Checkerboard, hexagon, grid,
+  crosshatch, unified non-default-jitter Fractal noise, mip-pyramid selection, energy-preserving
+  Oren–Nayar and other pbrlib lobe models remain unmodelled.
   OpenPBR now also models its graph-derived coat estimates and attenuation factors with range
   proofs and exact vectors, but complete lobe responses and native parity remain open. `Bsdf.lean`
   formalizes selected analytic BSDF, EDF and VDF equations and pointwise invariants, but does not

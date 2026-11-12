@@ -54,6 +54,28 @@ def safepow (x y : Float) : Float := sign x * Float.pow (Float.abs x) y
 def mag (xs : List Float) : Float := Float.sqrt (xs.foldl (fun a x => a + x * x) 0)
 def pi : Float := 3.141592653589793
 
+/-- LightRT's rounded-end segment-distance nodegraph evaluation. -/
+def line2F (u v cx cy radius x1 y1 x2 y2 : Float) : Float := Id.run do
+  let px := u - cx - x1
+  let py := v - cy - y1
+  let bx := x2 - x1
+  let bvy := y2 - y1
+  let lengthSquared := bx * bx + bvy * bvy
+  let projection := if lengthSquared > 1e-12 then
+      let t := (px * bx + py * bvy) / lengthSquared
+      if t < 0 then 0 else if t > 1 then 1 else t
+    else 0
+  let dx := px - bx * projection
+  let dy := py - bvy * projection
+  return if Float.sqrt (dx * dx + dy * dy) > radius then 0 else 1
+
+def lineCase (u v cx cy radius x1 y1 x2 y2 : Float) : ACase :=
+  { body := node "line" "float" [
+      ("texcoord", "vector2", [u, v]), ("center", "vector2", [cx, cy]),
+      ("radius", "float", [radius]), ("point1", "vector2", [x1, y1]),
+      ("point2", "vector2", [x2, y2])],
+    expect := [line2F u v cx cy radius x1 y1 x2 y2] }
+
 def hash01F (h : UInt32) : Float := Float.ofNat h.toNat / 4294967295.0
 
 def insertSortedFloat (x : Float) : List Float → List Float
@@ -236,6 +258,11 @@ def cases : List ACase :=
     { body := node "splittb" "float" [("valuet", "float", [9]), ("valueb", "float", [2]), ("center", "float", [0.5]), ("texcoord", "vector2", [0, 0.25])], expect := [2] },
     { body := node "circle" "float" [("texcoord", "vector2", [0.3, 0.4]), ("center", "vector2", [0.3, 0.4]), ("radius", "float", [0.5])], expect := [1] },
     { body := node "circle" "float" [("texcoord", "vector2", [1, 1]), ("center", "vector2", [0, 0]), ("radius", "float", [0.5])], expect := [0] },
+    lineCase 0.5 0.5 0 0 0.1 0.25 0.25 0.75 0.75,
+    -- The shipped graph is inclusive at the radius boundary (LEAN-206).
+    lineCase 0.5 0.75 0 0 0.25 0.25 0.5 0.75 0.5,
+    lineCase 1 0.5 0 0 0.125 0.25 0.5 0.75 0.5,
+    lineCase 0.5 0.5 0 0 0.1 0.5 0.5 0.5 0.5,
     { body := node "worleynoise2d" "float" [("texcoord", "vector2", [0.25, 0.75])], expect := [(worley2UnitF 0.25 0.75 1)[0]!] },
     { body := node "worleynoise2d" "vector2" [("texcoord", "vector2", [0.25, 0.75])], expect := (worley2UnitF 0.25 0.75 1).take 2 },
     { body := node "worleynoise2d" "vector3" [("texcoord", "vector2", [0.75, 0.25])], expect := worley2UnitF 0.75 0.25 1 },

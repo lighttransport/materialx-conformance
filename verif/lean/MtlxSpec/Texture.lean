@@ -217,6 +217,48 @@ def sampleImage2D (rows : List (List ℚ)) (u v : ℚ)
   let rowSamples ← rows.mapM fun row => sampleTextureAxis filter row u uMode
   sampleTextureAxis filter rowSamples (1 - v) vMode
 
+/-- Subpixel offsets for LightRT's bounded derivative footprint integration.
+They are the centers of four equal bins over `[-1/2, 1/2]`. -/
+def textureFootprintOffsets : List ℚ := [-3 / 8, -1 / 8, 1 / 8, 3 / 8]
+
+/-- Sample one UV while retaining the renderer's edge-tap behavior. Constant
+addressing rejects an out-of-range center in the caller, but filter taps at an
+in-range edge are clamped by `addressTexelIndex`. -/
+def sampleImage2DAtFootprint (rows : List (List ℚ)) (u v : ℚ)
+    (uMode vMode : TextureAddressMode) (filter : TextureFilter) : Option ℚ := do
+  if rows.isEmpty then none else
+  let some first := rows.head? | none
+  let width := first.length
+  if width == 0 || rows.any (fun row => row.length != width) then none else
+  let rowSamples ← rows.mapM fun row => sampleTextureAxis filter row u uMode
+  sampleTextureAxis filter rowSamples (1 - v) vMode
+
+/-- Derivative-aware image sampling as implemented by LightRT's CPU texture
+path. The footprint span is the largest absolute UV derivative on each axis.
+If both spans cover at most one texel, the chosen point filter is used; wider
+footprints are integrated with the renderer's fixed 4×4 center grid. This is
+bounded supersampling, not mipmap selection. -/
+def sampleImage2DGrad (rows : List (List ℚ)) (u v duDx dvDx duDy dvDy : ℚ)
+    (uMode vMode : TextureAddressMode) (filter : TextureFilter) : Option ℚ := do
+  if rows.isEmpty then none else
+  let some first := rows.head? | none
+  let width := first.length
+  let height := rows.length
+  if width == 0 || rows.any (fun row => row.length != width) then none else
+  if (uMode == .constant && (u < 0 || 1 < u)) ||
+     (vMode == .constant && (v < 0 || 1 < v)) then none else
+  let spanU := max |duDx| |duDy|
+  let spanV := max |dvDx| |dvDy|
+  if spanU * width ≤ 1 && spanV * height ≤ 1 then
+    sampleImage2DAtFootprint rows u v uMode vMode filter
+  else
+    let samples ← (textureFootprintOffsets.flatMap fun oy =>
+      textureFootprintOffsets.map fun ox =>
+        (u + ox * duDx + oy * duDy, v + ox * dvDx + oy * dvDy)).mapM
+        fun (su, sv) => sampleImage2DAtFootprint rows su sv uMode vMode filter
+    pure (samples.sum / samples.length)
+
+
 /-- SPEC: MaterialX.StandardNodes.md L105-124. The 1.39 `NG_tiledimage_*`
 reference graphs transform coordinates as `(texcoord * uvtiling - uvoffset) /
 realworldimagesize * realworldtilesize` before sampling with periodic address

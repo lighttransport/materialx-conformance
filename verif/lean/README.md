@@ -125,9 +125,9 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   node formulas.
 - Approximate real-valued standard nodes are checked against LightRT with tolerance 1e-4. Coverage
   includes powers, roots, logs, trig, vector math, HSV, range, reflect/refract, place2d and
-  trianglewave, linear/bilinear ramps, split mattes and circle. Other shapes with texcoord, unified
-  non-default-jitter Fractal noise, full texture-node semantics, energy-preserving Oren–Nayar and
-  other pbrlib lobes remain unmodelled.
+  trianglewave, linear/bilinear ramps, split mattes and circle. Other texcoord shapes, unified
+  non-default-jitter Fractal noise, mip-pyramid selection, energy-preserving Oren–Nayar and other
+  pbrlib lobes remain unmodelled.
   OpenPBR now also models its graph-derived coat estimates and attenuation factors with range
   proofs and exact vectors, but complete lobe responses and native parity remain open. `Bsdf.lean`
   formalizes selected analytic BSDF, EDF and VDF equations and pointwise invariants, but does not
@@ -137,9 +137,11 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 - Texture address maps, one-dimensional closest/linear/Catmull-Rom cubic kernels, and rectangular
   2D image sampling over exact rationals are defined. The 2D model records top-down image rows,
   MaterialX's lower-left UV origin, independent U/V address modes, and constant-mode default
-  behavior. The spec names `cubic` but does not define its reconstruction kernel; LightRT chooses
-  Catmull-Rom as an implementation detail. `LEAN-501` records that the choice cannot be claimed as
-  uniquely specified behavior.
+  behavior. `sampleImage2DGrad` models LightRT's current derivative policy: point filtering up to
+  one texel per axis, then bounded 4×4 footprint supersampling. It does not model mip selection.
+  The spec names `cubic` but does not define its reconstruction kernel; LightRT chooses Catmull-Rom
+  as an implementation detail. `LEAN-501` records that the choice cannot be claimed as uniquely
+  specified behavior.
 - No bound on the range of Perlin noise is proven (the reference's normalization constants are
   described as experimentally calculated).
 - Binary32 rounding of literals is outside the model; vectors carry exact rationals and the

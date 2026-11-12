@@ -135,7 +135,9 @@ lookup preservation now follows from the transformation. Interface-source corres
 from preservation of caller node-port inputs, derived by a fuel-by-fuel simulation of a closed
 upstream region. Caller-region and body lookups now follow from declaration, closure and namespace
 conditions. Deriving those structural conditions and the full call-output contract from general
-graph well-formedness remains open.
+graph well-formedness remains open. A source-level theorem now covers every declared output kind
+(node port, literal or interface), and undeclared outputs are undefined. Routing different caller
+ports to different flattened sources and full caller equivalence remain open.
 
 ## 5. Findings registry
 
@@ -638,3 +640,8 @@ Successful call-input evaluation now determines each looked-up source and its va
 ### Structural graph lookup derivations — 2026-11-13
 
 Retained caller lookups in `flattenCallSources` now follow from the transformation, even if appended body names collide; this removes the caller-lookup premise from the existing closed-caller equivalence theorem. An injective namespace disjoint from retained caller declarations derives the body lookup condition. The combined graph-call output theorem derives both caller-region and body lookup equalities from explicit namespace, declared-region, closure, exclusion, non-call and successful-input assumptions. A two-hop regression instantiates the structural theorem and separately checks caller precedence under a body-name collision. The Lean build and regression suite pass, generated vectors are unchanged, and the axiom audit covers 950 theorems using only allowed foundations. The general multi-output call contract, automatic structural well-formedness and full caller equivalence remain open.
+
+
+### Source-level graph-call outputs — 2026-11-13
+
+Source-preserving graph-call output equivalence now applies to any declared output source: a renamed body node port, a literal, or a caller-mapped or fallback interface. Under the existing structural conditions it derives the source correspondence and body lookups, and it proves undeclared outputs have no call denotation. A multi-output regression covers all source kinds, an unmapped interface fallback and a missing output. The Lean build and regression suite pass, generated vectors are unchanged, and the axiom audit covers 956 theorems with only allowed foundations. This is a per-output source theorem: the current caller rewrite still routes every call port to one replacement node, so general per-port caller rewiring and full caller equivalence are not yet proved.

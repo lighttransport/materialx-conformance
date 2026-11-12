@@ -79,6 +79,10 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   is fuel-by-fuel and does not assume acyclicity. The call-output theorem still assumes those
   structural conditions, non-call operations and successful input evaluation; deriving these
   conditions from general graph well-formedness and full caller equivalence remain open.
+  A source-level call-output theorem handles node, literal and interface output connections
+  independently for any declared output; undeclared outputs are shown undefined. A multi-output
+  regression covers all three kinds plus a caller-interface fallback. This does not yet provide
+  a caller-port rewrite that routes different outputs to different flattened sources.
 
 - **Operator nodes**: `mix` endpoints; a blend with `mix = 0` returns the background; `clamp`
   lands in its range and is idempotent; `smoothstep` stays in [0, 1] and hits both endpoints;

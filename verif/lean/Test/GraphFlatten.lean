@@ -729,4 +729,92 @@ theorem regionCallStructuralEquivalent :
     exact upstreamRegionNonCall n hn nd ((upstreamRegionLookup n hn).trans hcaller)
 
 
+
+def litOutName : Str := "lit".toList
+def boundOutName : Str := "bound".toList
+def fallbackOutName : Str := "fallback".toList
+def fallbackIfaceName : Str := "external".toList
+def mixedIface : Str → Option Nat := fun n => if n == fallbackIfaceName then some 23 else none
+def mixedLit : GOutput Nat := ⟨litOutName, .val 17⟩
+def mixedBound : GOutput Nat := ⟨boundOutName, .iface bodyInterfaceName⟩
+def mixedFallback : GOutput Nat := ⟨fallbackOutName, .iface fallbackIfaceName⟩
+def mixedOutputs : List (GOutput Nat) := [connectedOutput, mixedLit, mixedBound, mixedFallback]
+noncomputable def mixedCallSem : Sem Nat :=
+  graphCallSemWithInputs testSem connectedCallOp connectedBody mixedIface
+    connectedInterfaceMap mixedOutputs
+
+theorem mixedOutputStructural (name : Str) (output : GOutput Nat)
+    (houtput : findGraphOutput mixedOutputs name = some output) (value : Nat) :
+    Denotes mixedCallSem regionCaller mixedIface connectedCallName name value ↔
+      DenotesSource testSem regionFlat mixedIface
+        (renameBindIfaceSourceSrc connectedNamespace
+          (graphCallSourceMap connectedInterfaceMap regionCall.ins) output.src) value := by
+  have hcall : findNode regionCaller regionCall.name = some regionCall := by
+    simp [findNode, regionCaller, regionCall, regionMiddle, regionMiddleName, seedNode,
+      seedName, connectedCallName]
+  apply Denotes_graphCall_flattenCallSources_any_output_of_structural_conditions
+    testSem connectedCallOp regionCaller mixedIface regionCall hcall rfl connectedBody
+    connectedInterfaceMap mixedOutputs name output houtput connectedReplacementName
+    connectedNamespace ?_ ?_ upstreamRegion ?_ ?_ ?_ ?_ ?_ ?_ value
+  · intro a b h; exact List.append_cancel_left h
+  · intro nd hnd hne n
+    simp [regionCaller] at hnd
+    rcases hnd with rfl | rfl | rfl
+    · simp [seedNode, seedName, connectedNamespace]
+    · simp [regionMiddle, regionMiddleName, connectedNamespace]
+    · exact (hne rfl).elim
+  · intro input node port hinput
+    simp [regionCall, connectedInputName, List.lookup] at hinput
+    split at hinput
+    next => cases hinput; exact Or.inr rfl
+    next => contradiction
+  · intro n hn
+    rcases hn with rfl | rfl
+    · exact ⟨seedNode, by simp [findNode, regionCaller, seedNode, seedName]⟩
+    · exact ⟨regionMiddle, by simp [findNode, regionCaller, seedNode, seedName,
+        regionMiddle, regionMiddleName]⟩
+  · intro n hn
+    rcases hn with rfl | rfl <;>
+      simp [seedName, regionMiddleName, regionCall, connectedCallName]
+  · intro n hn nd hcaller p hp dep out hsrc
+    exact upstreamRegionClosed n hn nd ((upstreamRegionLookup n hn).trans hcaller)
+      p hp dep out hsrc
+  · intro n hn nd hcaller
+    exact upstreamRegionNonCall n hn nd ((upstreamRegionLookup n hn).trans hcaller)
+  · exact ⟨[(connectedInputName, 6)], 2, by decide⟩
+
+theorem mixedLiteralOutput : Denotes mixedCallSem regionCaller mixedIface
+    connectedCallName litOutName 17 := by
+  apply (mixedOutputStructural litOutName mixedLit (by simp [findGraphOutput, mixedOutputs, mixedLit, mixedBound, mixedFallback,
+      connectedOutput, litOutName, boundOutName, fallbackOutName, outName]) 17).mpr
+  exact ⟨0, by decide⟩
+
+theorem mixedBoundInterfaceOutput : Denotes mixedCallSem regionCaller mixedIface
+    connectedCallName boundOutName 6 := by
+  apply (mixedOutputStructural boundOutName mixedBound (by simp [findGraphOutput, mixedOutputs, mixedLit, mixedBound, mixedFallback,
+      connectedOutput, litOutName, boundOutName, fallbackOutName, outName]) 6).mpr
+  exact ⟨2, by decide⟩
+
+theorem mixedFallbackInterfaceOutput : Denotes mixedCallSem regionCaller mixedIface
+    connectedCallName fallbackOutName 23 := by
+  apply (mixedOutputStructural fallbackOutName mixedFallback (by simp [findGraphOutput, mixedOutputs, mixedLit, mixedBound, mixedFallback,
+      connectedOutput, litOutName, boundOutName, fallbackOutName, outName]) 23).mpr
+  exact ⟨0, by decide⟩
+
+theorem mixedNodeOutput : Denotes mixedCallSem regionCaller mixedIface
+    connectedCallName outName 6 := by
+  apply (mixedOutputStructural outName connectedOutput (by simp [findGraphOutput, mixedOutputs, mixedLit, mixedBound, mixedFallback,
+      connectedOutput, litOutName, boundOutName, fallbackOutName, outName]) 6).mpr
+  exact ⟨3, by decide⟩
+theorem mixedMissingOutput (value : Nat) :
+    ¬ Denotes mixedCallSem regionCaller mixedIface connectedCallName "missing".toList value := by
+  have hcall : findNode regionCaller regionCall.name = some regionCall := by
+    simp [findNode, regionCaller, regionCall, regionMiddle, regionMiddleName, seedNode,
+      seedName, connectedCallName]
+  apply graphCall_missing_output_undefined testSem connectedCallOp regionCaller mixedIface
+    regionCall hcall rfl connectedBody connectedInterfaceMap mixedOutputs "missing".toList ?_ value
+  simp [findGraphOutput, mixedOutputs, mixedLit, mixedBound, mixedFallback, connectedOutput,
+    litOutName, boundOutName, fallbackOutName, outName]
+
+
 end GraphFlattenRegression

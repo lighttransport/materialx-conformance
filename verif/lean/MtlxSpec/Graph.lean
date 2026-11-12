@@ -2755,4 +2755,176 @@ theorem Denotes_graphCall_flattenCallSources_output_of_structural_conditions
     interfaceMap callNode.ins caller body hfresh
 
 
+
+theorem DenotesGraphOutput_source_iff (sem : Sem V) (g : List (GNode V))
+    (iface : Str → Option V) (outputs : List (GOutput V)) (name : Str)
+    (output : GOutput V) (hfind : findGraphOutput outputs name = some output) (value : V) :
+    DenotesGraphOutput sem g iface outputs name value ↔
+      DenotesSource sem g iface output.src value := by
+  simp [DenotesGraphOutput, evalGraphOutput, hfind, DenotesSource]
+
+/-- Source-preserving inlining also preserves graph-output sources, including
+literal and interface outputs as well as node ports. -/
+theorem DenotesSource_inlineIfaceSources_into_congruent (sem : Sem V)
+    (body flat : List (GNode V)) (iface : Str → Option V)
+    (f : Str → Str) (bound : Str → Option (Src V)) (resolved : Str → Option V)
+    (hlookup : ∀ n, findNode flat (f n) =
+      (findNode body n).map (renameBindIfaceSourceGNode f bound))
+    (hifaceSource : ∀ i value,
+      DenotesSource sem flat iface (bindIfaceSourceSrc bound (.iface i)) value ↔
+        mergeIface resolved iface i = some value)
+    (src : Src V) (value : V) :
+    DenotesSource sem flat iface (renameBindIfaceSourceSrc f bound src) value ↔
+      DenotesSource sem body (mergeIface resolved iface) src value := by
+  cases src with
+  | val v => simp [renameBindIfaceSourceSrc, renameSrc, bindIfaceSourceSrc, DenotesSource, evalSource]
+  | iface i =>
+    simpa [renameBindIfaceSourceSrc, renameSrc, DenotesSource, evalSource] using hifaceSource i value
+  | node n out =>
+    simpa [renameBindIfaceSourceSrc, renameSrc, bindIfaceSourceSrc, DenotesSource, evalSource, Denotes] using
+      Denotes_inlineIfaceSources_into_congruent sem body flat iface f bound resolved
+        hlookup hifaceSource n out value
+
+/-- A named graph-call output of any source kind has the same denotation as
+its source-preserving, namespaced copy. -/
+theorem Denotes_graphCall_flattenCallSources_any_output_iff (sem : Sem V)
+    (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (outputName : Str) (output : GOutput V)
+    (houtput : findGraphOutput outputs outputName = some output)
+    (replacement : Str) (f : Str → Str)
+    (hlookup : ∀ n,
+      findNode (flattenCallSources callNode.name replacement f interfaceMap callNode.ins
+        caller body) (f n) =
+        (findNode body n).map
+          (renameBindIfaceSourceGNode f (graphCallSourceMap interfaceMap callNode.ins)))
+    (hsource : ∀ args,
+      (∃ fuel, evalGraphInputs
+        (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface fuel callNode.ins = some args) →
+      ∀ name value,
+        DenotesSource sem
+          (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+          callerIface
+          (bindIfaceSourceSrc (graphCallSourceMap interfaceMap callNode.ins) (.iface name)) value ↔
+        mergeIface (graphCallIface callerIface interfaceMap args) callerIface name = some value)
+    (hinputs : ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface fuel callNode.ins = some args)
+    (value : V) :
+    Denotes (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface callNode.name outputName value ↔
+      DenotesSource sem
+        (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+        callerIface
+        (renameBindIfaceSourceSrc f (graphCallSourceMap interfaceMap callNode.ins) output.src)
+        value := by
+  rw [Denotes_graphCallSemWithInputs_call_iff sem callOp caller callerIface
+    callNode hfind hop body interfaceMap outputs outputName value]
+  constructor
+  · rintro ⟨args, ⟨fuel, hargs⟩, houtputValue⟩
+    have hbody := (DenotesGraphOutput_source_iff sem body
+      (graphCallIface callerIface interfaceMap args) outputs outputName output houtput value).mp houtputValue
+    have hsim := DenotesSource_inlineIfaceSources_into_congruent sem body
+      (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+      callerIface f (graphCallSourceMap interfaceMap callNode.ins)
+      (graphCallIface callerIface interfaceMap args) hlookup (hsource args ⟨fuel, hargs⟩)
+      output.src value
+    rw [← graphCallIface_mergeIface callerIface interfaceMap args] at hsim
+    exact hsim.mpr hbody
+  · intro hflat
+    obtain ⟨args, fuel, hargs⟩ := hinputs
+    have hsim := DenotesSource_inlineIfaceSources_into_congruent sem body
+      (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+      callerIface f (graphCallSourceMap interfaceMap callNode.ins)
+      (graphCallIface callerIface interfaceMap args) hlookup (hsource args ⟨fuel, hargs⟩)
+      output.src value
+    rw [← graphCallIface_mergeIface callerIface interfaceMap args] at hsim
+    exact ⟨args, ⟨fuel, hargs⟩,
+      (DenotesGraphOutput_source_iff sem body
+        (graphCallIface callerIface interfaceMap args) outputs outputName output houtput value).mpr
+        (hsim.mp hflat)⟩
+
+/-- Structural source-preserving flattening covers every declared graph-output
+source kind under the same namespace and caller-region assumptions. -/
+theorem Denotes_graphCall_flattenCallSources_any_output_of_structural_conditions
+    (sem : Sem V) (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (outputName : Str) (output : GOutput V)
+    (houtput : findGraphOutput outputs outputName = some output)
+    (replacement : Str) (f : Str → Str) (hinj : Function.Injective f)
+    (hfresh : ∀ nd ∈ caller, nd.name ≠ callNode.name → ∀ n, nd.name ≠ f n)
+    (region : Str → Prop)
+    (hroots : ∀ input node port, callNode.ins.lookup input = some (.node node port) → region node)
+    (hdecl : ∀ n, region n → ∃ nd, findNode caller n = some nd)
+    (hexclude : ∀ n, region n → n ≠ callNode.name)
+    (hclosed : ∀ n, region n → ∀ nd, findNode caller n = some nd →
+      ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → region dep)
+    (hnoncall : ∀ n, region n → ∀ nd, findNode caller n = some nd → nd.op ≠ callOp)
+    (hinputs : ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface fuel callNode.ins = some args)
+    (value : V) :
+    Denotes (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface callNode.name outputName value ↔
+      DenotesSource sem
+        (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+        callerIface
+        (renameBindIfaceSourceSrc f (graphCallSourceMap interfaceMap callNode.ins) output.src)
+        value := by
+  have hregion := flattenCallSources_region_lookup callNode.name replacement f interfaceMap
+    callNode.ins caller body region hdecl hexclude hclosed
+  have hpreserve : ∀ input src, callNode.ins.lookup input = some src → ∀ v,
+      DenotesSource sem
+        (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+        callerIface src v ↔
+      DenotesSource (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface src v := by
+    intro input src hinput v
+    cases src with
+    | val x => simp [DenotesSource, evalSource]
+    | iface x => simp [DenotesSource, evalSource]
+    | node n port =>
+      apply DenotesSource_node_region_congruent sem
+        (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+        caller callerIface region hregion ?_ ?_ n (hroots input n port hinput) port v
+      · intro name hn nd hflat p hp dep out hs
+        have hc : findNode caller name = some nd := by rw [← hregion name hn]; exact hflat
+        exact hclosed name hn nd hc p hp dep out hs
+      · intro name hn nd hflat args out
+        have hc : findNode caller name = some nd := by rw [← hregion name hn]; exact hflat
+        simp [graphCallSemWithInputs, hnoncall name hn nd hc]
+  apply Denotes_graphCall_flattenCallSources_any_output_iff sem callOp caller callerIface
+    callNode hfind hop body interfaceMap outputs outputName output houtput replacement f
+    (findNode_flattenCallSources_body_fresh callNode.name replacement f hinj interfaceMap
+      callNode.ins caller body hfresh) ?_ hinputs value
+  intro args hargs name v
+  obtain ⟨fuel, hargs⟩ := hargs
+  exact graphCall_source_correspondence_of_input_preservation
+    (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs) sem caller
+    (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+    callerIface interfaceMap callNode.ins args fuel hargs hpreserve name v
+
+
+/-- An undeclared graph output cannot be produced by a connected graph call. -/
+theorem graphCall_missing_output_undefined (sem : Sem V)
+    (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (outputName : Str) (hmissing : findGraphOutput outputs outputName = none) (value : V) :
+    ¬ Denotes (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface callNode.name outputName value := by
+  intro h
+  obtain ⟨args, _, fuel, hvalue⟩ :=
+    (Denotes_graphCallSemWithInputs_call_iff sem callOp caller callerIface
+      callNode hfind hop body interfaceMap outputs outputName value).mp h
+  simp [evalGraphOutput, hmissing] at hvalue
+
+
 end MtlxSpec

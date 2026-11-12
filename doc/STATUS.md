@@ -242,8 +242,9 @@ nodegraph definitions do not clamp (LEAN-203).
   `ac8487ec3`, `449209f0b`, `5b17c0bf7` and `089097baa` implement 1.36–1.38 migrations, including
   matrix inversion, rotate/compare/transform nodes, combine/separate, `geomattrvalue`, atan2,
   color2 channels, graph bindings, normalmaps, thin-film layers and channel selectors. LightUSD
-  commit `1ff76163b` adds 1.22 opgraph/shader conversion and 1.25 shader override migration. The
-  `upgrade_diff_legacy` compares upgraded LightUSD and MaterialX 1.39.5 dumps for TestSuite
+  commit `1ff76163b` adds 1.22 opgraph/shader conversion and 1.25 shader override migration;
+  `71a92ad18` adds native document-upgrade assertions. The `upgrade_diff_legacy` compares upgraded
+  LightUSD and MaterialX 1.39.5 dumps for TestSuite
   `syntax_1_22.mtlx`, `syntax_1_25.mtlx`, and `syntax_1_36.mtlx` through
   `syntax_1_38.mtlx`; all five are byte-identical. The 1.22 migration lowers opgraphs, legacy
   parameters, shader graph bindings and shader/material elements; 1.25 migrates shader inputs and
@@ -549,11 +550,12 @@ texture decoder and non-MaterialX consumers remain outside this increment.
 `oracle_dump.py --upgrade` enables the corresponding MaterialX 1.39.5 reference path. The
 `upgrade_diff_legacy` CTest compares `syntax_1_22.mtlx`, `syntax_1_25.mtlx`, and
 `syntax_1_36.mtlx` through `syntax_1_38.mtlx` against the reference with TestSuite libraries
-loaded; all five upgraded dumps are byte-identical. LightUSD commit `1ff76163b` adds 1.22 opgraph,
-parameter, graph-output, shader and material conversion, and 1.25 shader-input and material-override
-migration. The earlier 1.36–1.38 oracle comparisons exposed and fixed matrix inversion,
+loaded; all five upgraded dumps are byte-identical. LightUSD commits `1ff76163b` and `71a92ad18`
+add 1.22 opgraph, parameter, graph-output, shader and material conversion, 1.25 shader-input and
+material-override migration, and direct `MtlxDocument` assertions for both formats. The earlier
+1.36–1.38 oracle comparisons exposed and fixed matrix inversion,
 rotate/compare/transform, combine/separate and geomprop migrations; 1.37 shaderrefs and node
 parameters; and 1.38 legacy swizzle nodes, authored normal/tangent frame preservation, and generated
-node ordering/naming. LightUSD `test_mtlx_lean_vectors` passes 208 checks. Full conformance CTest
-passes **24/24** in 131.70 seconds, including the 252-document corpus comparison and Lean axiom
+node ordering/naming. LightUSD `test_mtlx_lean_vectors` passes 210 checks. Full conformance CTest
+passes **24/24** in 135.53 seconds, including the 252-document corpus comparison and Lean axiom
 audit. Units, look/assignment elements, and broader pre-1.39 differential coverage remain open.

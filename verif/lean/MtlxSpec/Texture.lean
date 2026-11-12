@@ -127,6 +127,16 @@ def sampleImage2D (rows : List (List ℚ)) (u v : ℚ)
   let rowSamples ← rows.mapM fun row => sampleTextureAxis filter row u uMode
   sampleTextureAxis filter rowSamples (1 - v) vMode
 
+/-- SPEC: MaterialX.StandardNodes.md L105-124. The 1.39 `NG_tiledimage_*`
+reference graphs transform coordinates as `(texcoord * uvtiling - uvoffset) /
+realworldimagesize * realworldtilesize` before sampling with periodic address
+modes. A zero image dimension has no usable coordinate and returns `none`. -/
+def tiledImageCoordinates (uv uvtiling uvOffset imageSize tileSize : ℚ × ℚ) :
+    Option (ℚ × ℚ) := do
+  if imageSize.1 == 0 || imageSize.2 == 0 then none else
+  pure (((uv.1 * uvtiling.1 - uvOffset.1) / imageSize.1 * tileSize.1,
+         (uv.2 * uvtiling.2 - uvOffset.2) / imageSize.2 * tileSize.2))
+
 theorem catmullRom_center (h : 0 ≤ (x : ℚ)) (h' : x < 1) :
     catmullRomWeight x = 3 / 2 * x ^ 3 - 5 / 2 * x ^ 2 + 1 := by
   simp [catmullRomWeight, abs_of_nonneg h, h']

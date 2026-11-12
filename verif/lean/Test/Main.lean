@@ -77,5 +77,9 @@ def main : IO UInt32 := do
   ok := (← check "2D texture constant default and rectangular input"
     (sampleImage2D testImage (-1/4) (1/2) .constant .clamp .linear == none &&
      sampleImage2D [[1, 2], [3]] (1/2) (1/2) .clamp .clamp .linear == none)) && ok
+  ok := (← check "tiledimage UV transform and zero image size"
+    (tiledImageCoordinates (1/2, 3/4) (2, 2) (1/2, 0) (2, 2) (1, 1) ==
+       some (1/4, 3/4) &&
+     tiledImageCoordinates (1/2, 3/4) (2, 2) (0, 0) (0, 2) (1, 1) == none)) && ok
   if ok then IO.println "mtlxspec-test: all checks passed"; return 0
   else return 1

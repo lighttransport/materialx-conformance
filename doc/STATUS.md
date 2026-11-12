@@ -241,13 +241,15 @@ nodegraph definitions do not clamp (LEAN-203).
   commits `2147f0943`, `5655469f7`, `34ed8e5ff`, `d7bc380db`, `4e8177ffd`, `3fd090260`,
   `ac8487ec3`, `449209f0b`, `5b17c0bf7` and `089097baa` implement 1.36–1.38 migrations, including
   matrix inversion, rotate/compare/transform nodes, combine/separate, `geomattrvalue`, atan2,
-  color2 channels, graph bindings, normalmaps, thin-film layers and channel selectors. The
-  `upgrade_diff_legacy` gate compares upgraded LightUSD and MaterialX 1.39.5 dumps for TestSuite
-  `syntax_1_36.mtlx`, `syntax_1_37.mtlx` and `syntax_1_38.mtlx`; all three are byte-identical.
-  `native_lean_vectors` passes 208 checks. Full conformance CTest passes **24/24** in 63.70
-  seconds, including the 252-document unupgraded corpus comparison and Lean axiom audit. The
-  upgrade differential does not yet cover 1.22 or 1.25 documents. Units, look/assignment
-  elements and a broader pre-1.39 corpus differential remain open. The exploratory MaterialX
+  color2 channels, graph bindings, normalmaps, thin-film layers and channel selectors. LightUSD
+  commit `1ff76163b` adds 1.22 opgraph/shader conversion and 1.25 shader override migration. The
+  `upgrade_diff_legacy` compares upgraded LightUSD and MaterialX 1.39.5 dumps for TestSuite
+  `syntax_1_22.mtlx`, `syntax_1_25.mtlx`, and `syntax_1_36.mtlx` through
+  `syntax_1_38.mtlx`; all five are byte-identical. The 1.22 migration lowers opgraphs, legacy
+  parameters, shader graph bindings and shader/material elements; 1.25 migrates shader inputs and
+  material overrides. `native_lean_vectors` passes 208 checks. Full conformance CTest passes
+  **24/24** in 131.70 seconds, including the 252-document unupgraded corpus comparison and Lean
+  axiom audit. Units, look/assignment elements and broader pre-1.39 corpus coverage remain open. The exploratory MaterialX
   TestSuite graph scan passes 145/146; the remaining failure is the malformed matrix literal in
   `vector_math.mtlx`.
 - Phases 2b, 3 and 4 remain incomplete. The OpenPBR model covers nested mix weights for thin-walled subsurface, diffuse/subsurface/transmission selection and metal/dielectric selection, plus graph-derived coat F0/Kcoat and per-channel base/coat attenuation with unit-range proofs. Ten exact example-material vectors now cover both lobe weights and coat formulas. `openpbr_structure` checks the mixture, coat, and layer wiring in both the vendored 1.39 library and current MaterialX source. Complete OpenPBR lobe responses and native parity, renderer validation, remaining pbrlib work, arbitrary-jitter Fractal parity, broad UV/color-space semantics and cross-renderer cubic parity remain open.
@@ -544,12 +546,14 @@ texture decoder and non-MaterialX consumers remain outside this increment.
 ### Legacy MaterialX upgrade differential — 2026-11-13
 
 `lmtlxinfo --upgrade` exposes LightUSD's supported legacy upgrade path to the dump harness, and
-`oracle_dump.py --upgrade` enables the corresponding MaterialX 1.39.5 reference path. The new
-`upgrade_diff_legacy` CTest compares `syntax_1_36.mtlx`, `syntax_1_37.mtlx` and
-`syntax_1_38.mtlx` against the reference with the TestSuite libraries loaded; all three upgraded
-dumps are byte-identical. The oracle comparison exposed and fixed 1.36 matrix inversion,
+`oracle_dump.py --upgrade` enables the corresponding MaterialX 1.39.5 reference path. The
+`upgrade_diff_legacy` CTest compares `syntax_1_22.mtlx`, `syntax_1_25.mtlx`, and
+`syntax_1_36.mtlx` through `syntax_1_38.mtlx` against the reference with TestSuite libraries
+loaded; all five upgraded dumps are byte-identical. LightUSD commit `1ff76163b` adds 1.22 opgraph,
+parameter, graph-output, shader and material conversion, and 1.25 shader-input and material-override
+migration. The earlier 1.36–1.38 oracle comparisons exposed and fixed matrix inversion,
 rotate/compare/transform, combine/separate and geomprop migrations; 1.37 shaderrefs and node
 parameters; and 1.38 legacy swizzle nodes, authored normal/tangent frame preservation, and generated
 node ordering/naming. LightUSD `test_mtlx_lean_vectors` passes 208 checks. Full conformance CTest
-passes **24/24** in 63.70 seconds. Upgrade support/differential coverage for 1.22, 1.25, units, and
-look/assignment elements remains open.
+passes **24/24** in 131.70 seconds, including the 252-document corpus comparison and Lean axiom
+audit. Units, look/assignment elements, and broader pre-1.39 differential coverage remain open.

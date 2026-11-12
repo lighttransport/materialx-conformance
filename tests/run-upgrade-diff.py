@@ -30,7 +30,7 @@ def main():
         return 77
 
     fixture_dir = Path(args.materialx_root) / 'resources/Materials/TestSuite/stdlib/upgrade'
-    fixtures = [fixture_dir / f'syntax_1_{minor}.mtlx' for minor in (36, 37, 38)]
+    fixtures = [fixture_dir / f'syntax_1_{minor}.mtlx' for minor in (22, 25, 36, 37, 38)]
     missing = [str(path) for path in fixtures if not path.is_file()]
     if missing:
         print('missing legacy upgrade fixture(s): ' + ', '.join(missing))

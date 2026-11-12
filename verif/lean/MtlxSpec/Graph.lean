@@ -1230,6 +1230,79 @@ theorem Denotes_flattenCall_body (sem : Sem V) (caller body : List (GNode V))
   exact Denotes_inlineIface_into_congruent sem body
     (flattenCall call replacement f bound caller body) f bound iface hlookup n out v
 
+/-- A connected graph call denotes the corresponding copied body output after flattening, when
+every successful evaluation of the call inputs binds the implementation interfaces to the same
+values used by the flattening substitution. This connects the graph-call output contract to the
+concrete flattened body, while leaving the caller-input evaluation and freshness obligations
+explicit. -/
+theorem Denotes_graphCall_flattenCall_output_iff (sem : Sem V)
+    (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (outputName : Str) (output : GOutput V)
+    (houtput : findGraphOutput outputs outputName = some output)
+    (bodyNode bodyPort : Str) (hsrc : output.src = .node bodyNode bodyPort)
+    (replacement : Str) (f : Str → Str) (bound iface : Str → Option V)
+    (hlookup : ∀ n,
+      findNode (flattenCall callNode.name replacement f bound caller body) (f n) =
+        (findNode (bindIfaceGraph bound body) n).map (renameGNode f))
+    (hiface : ∀ args,
+      (∃ fuel, evalGraphInputs
+        (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface fuel callNode.ins = some args) →
+      ∀ name, graphCallIface callerIface interfaceMap args name = mergeIface bound iface name)
+    (hinputs : ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface fuel callNode.ins = some args)
+    (value : V) :
+    Denotes (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface callNode.name outputName value ↔
+      Denotes sem (flattenCall callNode.name replacement f bound caller body) iface
+        (f bodyNode) bodyPort value := by
+  have hcall := Denotes_graphCallSemWithInputs_call_iff sem callOp caller callerIface
+    callNode hfind hop body interfaceMap outputs outputName value
+  have hbodyFlat := Denotes_flattenCall_body sem caller body iface callNode.name replacement f
+    bound hlookup bodyNode bodyPort value
+  rw [hcall]
+  constructor
+  · rintro ⟨args, ⟨fuel, hargs⟩, hgraphOutput⟩
+    have hbodyOutput := (DenotesGraphOutput_node_iff sem body
+      (graphCallIface callerIface interfaceMap args) outputs outputName output houtput
+      bodyNode bodyPort hsrc value).mp hgraphOutput
+    have hsame : Denotes sem body (graphCallIface callerIface interfaceMap args)
+        bodyNode bodyPort value ↔ Denotes sem body (mergeIface bound iface)
+        bodyNode bodyPort value := by
+      constructor
+      · rintro ⟨bodyFuel, hbody⟩
+        exact ⟨bodyFuel, (evalNode_iface_congruent sem body
+          (graphCallIface callerIface interfaceMap args) (mergeIface bound iface)
+          (hiface args ⟨fuel, hargs⟩) bodyFuel bodyNode bodyPort).symm.trans hbody⟩
+      · rintro ⟨bodyFuel, hbody⟩
+        exact ⟨bodyFuel, (evalNode_iface_congruent sem body
+          (graphCallIface callerIface interfaceMap args) (mergeIface bound iface)
+          (hiface args ⟨fuel, hargs⟩) bodyFuel bodyNode bodyPort).trans hbody⟩
+    exact hbodyFlat.mpr (hsame.mp hbodyOutput)
+  · intro hflat
+    have hbody := hbodyFlat.mp hflat
+    obtain ⟨args, fuel, hargs⟩ := hinputs
+    have hsame : Denotes sem body (graphCallIface callerIface interfaceMap args)
+        bodyNode bodyPort value ↔ Denotes sem body (mergeIface bound iface)
+        bodyNode bodyPort value := by
+      constructor
+      · rintro ⟨bodyFuel, hbody⟩
+        exact ⟨bodyFuel, (evalNode_iface_congruent sem body
+          (graphCallIface callerIface interfaceMap args) (mergeIface bound iface)
+          (hiface args ⟨fuel, hargs⟩) bodyFuel bodyNode bodyPort).symm.trans hbody⟩
+      · rintro ⟨bodyFuel, hbody⟩
+        exact ⟨bodyFuel, (evalNode_iface_congruent sem body
+          (graphCallIface callerIface interfaceMap args) (mergeIface bound iface)
+          (hiface args ⟨fuel, hargs⟩) bodyFuel bodyNode bodyPort).trans hbody⟩
+    have hgraphOutput := (DenotesGraphOutput_node_iff sem body
+      (graphCallIface callerIface interfaceMap args) outputs outputName output houtput
+      bodyNode bodyPort hsrc value).mpr (hsame.mpr hbody)
+    exact ⟨args, ⟨fuel, hargs⟩, hgraphOutput⟩
+
 /-- Every caller output other than the removed call retains its denotation in the flattened graph,
 assuming the call output itself agrees at every fuel and ordinary caller lookups are preserved. -/
 theorem Denotes_flattenCall_caller (sem : Sem V) (caller body : List (GNode V))

@@ -40,6 +40,17 @@ def main : IO UInt32 := do
     (evalGraphOutput GraphFlattenRegression.testSem GraphFlattenRegression.body
       GraphFlattenRegression.iface GraphFlattenRegression.implOutputs 2
       GraphFlattenRegression.outName == some 6)) && ok
+  let connectedArgs := [(GraphFlattenRegression.connectedInputName, 6)]
+  let connectedBodyIface := graphCallIface GraphFlattenRegression.connectedCallerIface
+    GraphFlattenRegression.connectedInterfaceMap connectedArgs
+  ok := (← check "graph-connected call input reaches implementation interface"
+    (evalGraphInputs GraphFlattenRegression.testSem GraphFlattenRegression.connectedCaller
+        GraphFlattenRegression.connectedCallerIface 1 GraphFlattenRegression.connectedCallNode.ins ==
+        some connectedArgs &&
+     connectedBodyIface GraphFlattenRegression.bodyInterfaceName == some 6 &&
+     evalGraphOutput GraphFlattenRegression.testSem GraphFlattenRegression.connectedBody
+        connectedBodyIface GraphFlattenRegression.connectedOutputs 1
+        GraphFlattenRegression.outName == some 6)) && ok
   ok := (← check "flattened graph call may need more fuel"
     (evalNode GraphFlattenRegression.testSem GraphFlattenRegression.caller
         GraphFlattenRegression.iface 2 GraphFlattenRegression.sinkName

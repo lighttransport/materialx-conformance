@@ -7,6 +7,7 @@ namespace GraphFlattenRegression
 def testSem : Sem Nat := fun op args _ =>
   if op == "six".toList then some 6
   else if op == "three".toList then some 3
+  else if op == "identity".toList then args.lookup "in".toList
   else if op == "add".toList then some ((args.map (·.2)).foldl (· + ·) 0)
   else none
 
@@ -59,6 +60,38 @@ theorem outputBackedCallContract :
 theorem outputBackedCallDenotes :
     Denotes outputBackedSem [outputBackedCallNode] iface outputBackedCallName outName 6 :=
   outputBackedCallContract.mpr implOutputConnectsToImplNode
+
+def connectedCallOp : Str := "graph_call_with_inputs".toList
+def connectedCallName : Str := "connected_call".toList
+def connectedInputName : Str := "input".toList
+def bodyInterfaceName : Str := "x".toList
+def seedName : Str := "seed".toList
+def passName : Str := "pass".toList
+def connectedCallerIface : Str → Option Nat := fun _ => none
+def seedNode : GNode Nat := ⟨seedName, "six".toList, []⟩
+def connectedCallNode : GNode Nat :=
+  ⟨connectedCallName, connectedCallOp, [(connectedInputName, .node seedName outName)]⟩
+def connectedCaller : List (GNode Nat) := [seedNode, connectedCallNode]
+def connectedBodyNode : GNode Nat :=
+  ⟨passName, "identity".toList, [("in".toList, .iface bodyInterfaceName)]⟩
+def connectedBody : List (GNode Nat) := [connectedBodyNode]
+def connectedOutputs : List (GOutput Nat) := [⟨outName, .node passName outName⟩]
+def connectedInterfaceMap : List (Str × Str) := [(bodyInterfaceName, connectedInputName)]
+noncomputable def connectedCallSem : Sem Nat :=
+  graphCallSemWithInputs testSem connectedCallOp connectedBody connectedCallerIface
+    connectedInterfaceMap connectedOutputs
+
+theorem connectedInputCallDenotes :
+    Denotes connectedCallSem connectedCaller connectedCallerIface connectedCallName outName 6 := by
+  have hfind : findNode connectedCaller connectedCallName = some connectedCallNode := by
+    simp [findNode, connectedCaller, seedNode, connectedCallNode, connectedCallName, seedName,
+      connectedCallOp, connectedInputName, outName]
+  apply (Denotes_graphCallSemWithInputs_call_iff testSem connectedCallOp connectedCaller
+    connectedCallerIface connectedCallNode hfind rfl connectedBody connectedInterfaceMap
+    connectedOutputs outName 6).mpr
+  refine ⟨[(connectedInputName, 6)], ?_, ?_⟩
+  · exact ⟨1, by decide⟩
+  · exact ⟨1, by decide⟩
 
 def flat : List (GNode Nat) :=
   flattenCall callName replacementName namespaceName (fun _ => none) caller body

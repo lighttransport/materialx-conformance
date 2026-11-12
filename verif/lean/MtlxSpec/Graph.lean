@@ -1036,6 +1036,37 @@ noncomputable def graphCallSem (sem : Sem V) (callOp : Str)
     if op == callOp then graphOutputValue sem body bodyIface outputs out
     else sem op args out
 
+/-- Resolve an implementation interface from the call node's authored input arguments, falling
+back to the caller's interface environment when no mapped argument is present. -/
+def graphCallIface (fallback : Str → Option V) (interfaceMap : List (Str × Str))
+    (args : List (Str × V)) : Str → Option V := fun ifaceName =>
+  match interfaceMap.lookup ifaceName with
+  | none => fallback ifaceName
+  | some inputName =>
+    match args.lookup inputName with
+    | none => fallback ifaceName
+    | some value => some value
+
+/-- Evaluate a node's input bindings at one fuel bound. -/
+def evalGraphInputs (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V)
+    (fuel : Nat) (ins : List (Str × Src V)) : Option (List (Str × V)) :=
+  allSome (fun (p : Str × Src V) =>
+    match p.2 with
+    | .val value => some (p.1, value)
+    | .iface name => (iface name).map fun value => (p.1, value)
+    | .node node output =>
+        (evalNode sem g iface fuel node output).map fun value => (p.1, value)) ins
+
+/-- Graph-call semantics whose implementation interfaces read the call's evaluated input
+arguments through an explicit interface-to-input map. -/
+noncomputable def graphCallSemWithInputs (sem : Sem V) (callOp : Str)
+    (body : List (GNode V)) (callerIface : Str → Option V)
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V)) : Sem V :=
+  fun op args out =>
+    if op == callOp then
+      graphOutputValue sem body (graphCallIface callerIface interfaceMap args) outputs out
+    else sem op args out
+
 /-- A graph-call node with no inputs denotes exactly the value of its source-connected
 implementation output. This derives the call-output contract from the named graph output. -/
 theorem Denotes_graphCallSem_call_iff (sem : Sem V) (callOp callName : Str)
@@ -1056,6 +1087,59 @@ theorem Denotes_graphCallSem_call_iff (sem : Sem V) (callOp callName : Str)
     have hvalue := (graphOutputValue_spec sem body bodyIface outputs out value).mpr hdenotes
     refine ⟨1, ?_⟩
     simp [evalNode, findNode, allSome, graphCallSem, hvalue]
+
+/-- A graph call with connected inputs denotes an implementation output evaluated under the
+interface environment obtained from those evaluated call arguments. This exposes caller-side
+connections explicitly in the denotation contract. -/
+theorem Denotes_graphCallSemWithInputs_call_iff (sem : Sem V) (callOp : Str)
+    (g : List (GNode V)) (callerIface : Str → Option V) (callNode : GNode V)
+    (hfind : findNode g callNode.name = some callNode) (hop : callNode.op = callOp)
+    (body : List (GNode V)) (interfaceMap : List (Str × Str))
+    (outputs : List (GOutput V)) (out : Str) (value : V) :
+    Denotes (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        g callerIface callNode.name out value ↔
+      ∃ args, (∃ fuel, evalGraphInputs
+          (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+          g callerIface fuel callNode.ins = some args) ∧
+        DenotesGraphOutput sem body (graphCallIface callerIface interfaceMap args)
+          outputs out value := by
+  constructor
+  · rintro ⟨fuel, hvalue⟩
+    cases fuel with
+    | zero => simp [evalNode] at hvalue
+    | succ fuel =>
+      have hnode := hvalue
+      rw [evalNode, hfind] at hnode
+      change (match evalGraphInputs
+          (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+          g callerIface fuel callNode.ins with
+        | none => none
+        | some args => graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs
+            callNode.op args out) = some value at hnode
+      cases hargs : evalGraphInputs
+          (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+          g callerIface fuel callNode.ins with
+      | none => simp [hargs] at hnode
+      | some args =>
+        have houtput : graphOutputValue sem body
+            (graphCallIface callerIface interfaceMap args) outputs out = some value := by
+          simpa [hargs, graphCallSemWithInputs, hop] using hnode
+        exact ⟨args, ⟨fuel, hargs⟩,
+          (graphOutputValue_spec sem body
+            (graphCallIface callerIface interfaceMap args) outputs out value).mp houtput⟩
+  · rintro ⟨args, ⟨fuel, hargs⟩, houtput⟩
+    have hvalue := graphOutputValue_spec sem body
+      (graphCallIface callerIface interfaceMap args) outputs out value |>.mpr houtput
+    refine ⟨fuel + 1, ?_⟩
+    rw [evalNode, hfind]
+    change (match evalGraphInputs
+        (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        g callerIface fuel callNode.ins with
+      | none => none
+      | some args => graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs
+          callNode.op args out) = some value
+    rw [hargs]
+    simpa [graphCallSemWithInputs, hop] using hvalue
 
 /-- Denotation also commutes with a consistent node-name remapping. -/
 theorem Denotes_rename_congruent (sem : Sem V) (g : List (GNode V))

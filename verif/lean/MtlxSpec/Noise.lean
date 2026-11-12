@@ -303,6 +303,10 @@ be evaluated exactly over `ℚ`. -/
 def unifiedRotateExact (is3d : Bool) (p : List ℚ) (jitter : ℚ) : Option (List ℚ) :=
   if jitter == 1 then some p
   else if jitter == 251 / 250 then some p
+  else if jitter == 5 / 4 && !is3d then
+    match p with
+    | [x, y] => some [-x, -y]
+    | _ => none
   else if jitter == 501 / 500 then
     if is3d then
       match p with

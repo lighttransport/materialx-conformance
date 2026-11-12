@@ -254,6 +254,8 @@ def cases : List ACase :=
    unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 2, 1] [0, 0.25, 0] (501/500) 0 0,
    unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] (501/500) 1 0,
    unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] (501/500) 2 1,
+   unifiedCaseAtJitter false [0.25, 0.75] [1, 1] [0, 0] (5/4) 0 0,
+   unifiedCaseAtJitter false [0.25, 0.75] [1, 1] [0, 0] (5/4) 1 0,
    unifiedCaseAtJitter false [0.25, 0.75] [1, 1] [0, 0] (5/4) 3 0,
    unifiedDistanceCase false 1.25,
    unifiedDistanceCase true 1.25 ]

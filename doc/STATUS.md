@@ -601,3 +601,7 @@ distinguishes the two. The Lean model and runtime checks build and pass; the axi
 ### LightUSD sampled volume API — 2026-11-13
 
 LightUSD `cd2dbb7f3` exposes sampled RGB absorption, scattering, emission and anisotropy through Tydra, using resolver-backed texture reads, a decoded-memory limit and bounded graph traversal. Its Tydra, evaluator and viewer bridge executables pass, and the full `lusdview` target builds and links. CTest reports both focused tests passed; the Xvfb wrapper exits 1 after CTest finishes. The API uses fixed position and directions and does not yet apply volume materials to render scenes or implement volume transport. Reference-image and GPU parity remain open.
+
+### CPU MaterialX volume preview — 2026-11-13
+
+LightUSD `5752ab2c7` evaluates retained volume look graphs against resolved VDB fields during CPU ray marching and integrates RGB absorption, scattering and EDF emission. The preview assumes unit isotropic incident radiance; scene-light scattering, multiple scattering, overlapping-volume ordering and GPU parity remain open. An OpenUSD VDB regression covers field-driven and zero-extinction emission, RGB absorption, defaults, invalid coefficients, time, view transforms and worker determinism. CTest reports three focused tests passed; its Xvfb wrapper exits 1 after CTest finishes.

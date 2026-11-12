@@ -49,8 +49,10 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   (`denotes_total`); a self-loop has no value. Replacing a node semantics with a pointwise-equal
   implementation preserves evaluation and denotation (`evalNode_sem_congruent`,
   `Denotes_sem_congruent`); preserving each name lookup across a graph rewrite also preserves
-  evaluation and denotation (`evalNode_graph_congruent`, `Denotes_graph_congruent`). These are
-  congruence foundations; the theorem for flattening that changes call sites remains open.
+  evaluation and denotation (`evalNode_graph_congruent`, `Denotes_graph_congruent`). Rebinding
+  graph interface inputs pointwise preserves evaluation and denotation too
+  (`evalNode_iface_congruent`, `Denotes_iface_congruent`). These are congruence foundations; the
+  theorem for flattening that changes call sites remains open.
 
 - **Operator nodes**: `mix` endpoints; a blend with `mix = 0` returns the background; `clamp`
   lands in its range and is idempotent; `smoothstep` stays in [0, 1] and hits both endpoints;
@@ -86,8 +88,10 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 
 - The XML reader is executable tooling (`partial def`); its agreement with the printer is
   tested at run time, not proven.
-- Inlining a graph-defined node into its caller (flattening) is implemented and tested through
-  the corpus, but the preservation theorem is not yet proven.
+- Flattening a graph-defined node into its caller is not implemented in the Lean graph model yet.
+  The corpus checker evaluates nodegraph definitions directly and compares selected definitions
+  with their node formulas; it does not inline implementations into caller graphs. Preservation
+  across call-site rewriting remains the main graph proof obligation.
 - Approximate real-valued standard nodes are checked against LightRT with tolerance 1e-4. Coverage
   includes powers, roots, logs, trig, vector math, HSV, range, reflect/refract, place2d and
   trianglewave, linear/bilinear ramps, split mattes and circle. Other shapes with texcoord, unified

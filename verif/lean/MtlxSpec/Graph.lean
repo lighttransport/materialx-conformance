@@ -147,6 +147,42 @@ theorem evalNode_graph_congruent (sem : Sem V) (g₁ g₂ : List (GNode V))
         | node m o => simp [ih m o]
       rw [hargs]
 
+/-- If two interface environments bind every name to the same value, graph
+outputs agree. Interface substitution is the part of nodegraph inlining that
+rebinds implementation `interfacename` ports to the caller's inputs. -/
+theorem evalNode_iface_congruent (sem : Sem V) (g : List (GNode V))
+    (iface₁ iface₂ : Str → Option V)
+    (hiface : ∀ n, iface₁ n = iface₂ n) :
+    ∀ fuel n out, evalNode sem g iface₁ fuel n out = evalNode sem g iface₂ fuel n out := by
+  intro fuel
+  induction fuel with
+  | zero => intro n out; rfl
+  | succ fuel ih =>
+    intro n out
+    simp only [evalNode]
+    cases hnode : findNode g n with
+    | none => rfl
+    | some nd =>
+      simp only
+      have hargs :
+          allSome (fun (p : Str × Src V) =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (iface₁ i).map fun v => (p.1, v)
+            | .node m o => (evalNode sem g iface₁ fuel m o).map fun v => (p.1, v)) nd.ins =
+          allSome (fun (p : Str × Src V) =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (iface₂ i).map fun v => (p.1, v)
+            | .node m o => (evalNode sem g iface₂ fuel m o).map fun v => (p.1, v)) nd.ins := by
+        apply allSome_congruent
+        intro p
+        cases hp : p.2 with
+        | val v => rfl
+        | iface i => simp [hiface i]
+        | node m o => simp [ih m o]
+      rw [hargs]
+
 /-- The denotation of a node output: the value some amount of fuel produces. -/
 def Denotes (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V) (n out : Str) (v : V) :
     Prop :=
@@ -230,6 +266,17 @@ theorem Denotes_graph_congruent (sem : Sem V) (g₁ g₂ : List (GNode V))
     exact ⟨fuel, (evalNode_graph_congruent sem g₁ g₂ iface hfind fuel n out).symm.trans h⟩
   · rintro ⟨fuel, h⟩
     exact ⟨fuel, (evalNode_graph_congruent sem g₁ g₂ iface hfind fuel n out).trans h⟩
+
+/-- Denotation is preserved by pointwise-equal interface rebinding. -/
+theorem Denotes_iface_congruent (sem : Sem V) (g : List (GNode V))
+    (iface₁ iface₂ : Str → Option V) (hiface : ∀ n, iface₁ n = iface₂ n)
+    (n out : Str) (v : V) :
+    Denotes sem g iface₁ n out v ↔ Denotes sem g iface₂ n out v := by
+  constructor
+  · rintro ⟨fuel, h⟩
+    exact ⟨fuel, (evalNode_iface_congruent sem g iface₁ iface₂ hiface fuel n out).symm.trans h⟩
+  · rintro ⟨fuel, h⟩
+    exact ⟨fuel, (evalNode_iface_congruent sem g iface₁ iface₂ hiface fuel n out).trans h⟩
 
 /-- Denotation is invariant under pointwise-equivalent node implementations. -/
 theorem Denotes_sem_congruent (sem₁ sem₂ : Sem V) (g : List (GNode V))

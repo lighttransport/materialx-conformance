@@ -245,19 +245,23 @@ nodegraph definitions do not clamp (LEAN-203).
   commit `1ff76163b` adds 1.22 opgraph/shader conversion and 1.25 shader override migration;
   `71a92ad18` adds native document-upgrade assertions; `5f6308945` parses typed looks and
   materialassign records; `78dfaab81` exposes authored input unit metadata; `ca5859c83` adds
-  document-level linear conversion for authored scalar/vector inputs. The `upgrade_diff_legacy`
+  document-level linear conversion for authored scalar/vector inputs; `1d5207bac` parses geometry
+  collections and resolves matching direct look assignments while retaining authored order. The
+  `upgrade_diff_legacy`
   compares upgraded LightUSD and MaterialX 1.39.5 dumps for TestSuite
   `syntax_1_22.mtlx`, `syntax_1_25.mtlx`, and `syntax_1_36.mtlx` through
   `syntax_1_38.mtlx`; all five are byte-identical. The 1.22 migration lowers opgraphs, legacy
   parameters, shader graph bindings and shader/material elements; 1.25 migrates shader inputs and
-  material overrides. `native_lean_vectors` now passes 214 checks. Full conformance CTest passes
-  **24/24** in 138.23 seconds, including the 252-document unupgraded corpus comparison and Lean
+  material overrides. `native_lean_vectors` now passes 216 checks. Full conformance CTest passes
+  **24/24** in 135.44 seconds, including the 252-document unupgraded corpus comparison and Lean
   axiom audit. `MtlxDocument::ConvertToUnit` converts valued float/vector2/3/4 node inputs and
   clears their unit annotations; native tests cover centimeter-to-meter scalar/vector values,
   nodegraph-interface and nodedef exclusions, and atomic failure for an unknown target. The
-  MaterialX 1.39.5 converter agrees on the scalar/vector results. Typed look/materialassign parsing
-  and unit conversion are covered; assignment resolution/application remains open, as does broader
-  pre-1.39 coverage.
+  MaterialX 1.39.5 converter agrees on the scalar/vector results. `GetMaterialAssignmentsForGeometry`
+  resolves direct look assignments by literal path or nested named collections, including collection
+  exclusions and cycle detection; the MaterialX 1.39.5 collection matcher agrees on the tested paths.
+  Typed look/materialassign parsing, unit conversion, and direct assignment resolution are covered.
+  Render-scene application, inherited look behavior, and broader pre-1.39 coverage remain open.
   MaterialX TestSuite graph scan passes 145/146; the remaining failure is the malformed matrix
   literal in `vector_math.mtlx`.
 - Phases 2b, 3 and 4 remain incomplete. The OpenPBR model covers nested mix weights for thin-walled subsurface, diffuse/subsurface/transmission selection and metal/dielectric selection, plus graph-derived coat F0/Kcoat and per-channel base/coat attenuation with unit-range proofs. Ten exact example-material vectors now cover both lobe weights and coat formulas. `openpbr_structure` checks the mixture, coat, and layer wiring in both the vendored 1.39 library and current MaterialX source. Complete OpenPBR lobe responses and native parity, renderer validation, remaining pbrlib work, arbitrary-jitter Fractal parity, broad UV/color-space semantics and cross-renderer cubic parity remain open.

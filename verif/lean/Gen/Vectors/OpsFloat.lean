@@ -133,20 +133,26 @@ def ratToFloat (q : ℚ) : Float :=
   let mag := Float.ofNat q.num.natAbs / Float.ofNat q.den
   if q < 0 then -mag else mag
 
-def unifiedCase (is3d : Bool) (coord freq offset : List Float) (kind style : Nat) : ACase :=
+def unifiedCaseAtJitter (is3d : Bool) (coord freq offset : List Float)
+    (jitter : ℚ) (kind style : Nat) : ACase :=
   let cat := if is3d then "unifiednoise3d" else "unifiednoise2d"
   let ptype := if is3d then "vector3" else "vector2"
   let params := [(if is3d then "position" else "texcoord", ptype, coord),
-    ("freq", ptype, freq), ("offset", ptype, offset), ("jitter", "float", [1]),
+    ("freq", ptype, freq), ("offset", ptype, offset),
+    ("jitter", "float", [ratToFloat jitter]),
     ("type", "integer", [Float.ofNat kind]), ("style", "integer", [Float.ofNat style]),
     ("octaves", "integer", [3]), ("lacunarity", "float", [2]),
     ("diminish", "float", [0.5]), ("outmin", "float", [-0.25]),
     ("outmax", "float", [1.25]), ("clampoutput", "boolean", [1])]
-  let c := coord.map fun x => (if x == 0.25 then (1/4 : ℚ) else if x == 0.5 then (1/2 : ℚ) else if x == 0.75 then (3/4 : ℚ) else 0)
+  let c := coord.map fun x => (if x == 0.25 then (1/4 : ℚ) else if x == 0.75 then (3/4 : ℚ) else if x == 0.5 then (1/2 : ℚ) else 0)
   let f := freq.map fun x => if x == 2 then (2 : ℚ) else 1
   let o := offset.map fun x => if x == 0.25 then (1/4 : ℚ) else 0
-  let val := MtlxSpec.unifiedNoiseAtUnitJitter is3d c f o kind style 3 2 (1/2) (-1/4) (5/4) true |>.getD 0
+  let val := MtlxSpec.unifiedNoiseAtJitter is3d c f o jitter kind style 3 2 (1/2)
+    (-1/4) (5/4) true |>.getD 0
   { body := node cat "float" params, expect := [ratToFloat val] }
+
+def unifiedCase (is3d : Bool) (coord freq offset : List Float) (kind style : Nat) : ACase :=
+  unifiedCaseAtJitter is3d coord freq offset 1 kind style
 
 def cases : List ACase :=
   [bin "power" Float.pow [2] [0.5], bin "power" Float.pow [0.25] [2], bin "power" Float.pow [3] [-1],
@@ -221,7 +227,13 @@ def cases : List ACase :=
     unifiedCase true [0.25, 0.75, 0.5] [1, 2, 1] [0, 0.25, 0] 0 0,
     unifiedCase true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] 1 0,
     unifiedCase true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] 2 1,
-    unifiedCase true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] 3 0 ]
+    unifiedCase true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] 3 0,
+   unifiedCaseAtJitter false [0.25, 0.75] [2, 1] [0.25, 0] (501/500) 0 0,
+   unifiedCaseAtJitter false [0.25, 0.75] [1, 1] [0, 0] (501/500) 1 0,
+   unifiedCaseAtJitter false [0.25, 0.75] [1, 1] [0, 0] (501/500) 2 1,
+   unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 2, 1] [0, 0.25, 0] (501/500) 0 0,
+   unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] (501/500) 1 0,
+   unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] (501/500) 2 1 ]
 
 def rows : String := Id.run do
   let mut out := ""

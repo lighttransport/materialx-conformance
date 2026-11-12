@@ -296,36 +296,65 @@ def perlinAt (sel : UInt32 → UInt32) (p : List ℚ) : ℚ :=
   | [x, y, z] => perlin3With sel x y z
   | _ => 0
 
-/-- The unified-noise nodegraph at its default jitter. The graph's jitter rotation is
-`(jitter - 1) * 90000` degrees, so at jitter 1 it is the identity and all coordinates remain
-rational. This exact fragment covers Perlin, Cell, Worley Solid and Fractal selections; the
-Worley Distance branch requires square roots and is intentionally left to approximate vectors. -/
-def unifiedNoiseAtUnitJitter (is3d : Bool) (coord freq offset : List ℚ)
-    (kind style octaves : Nat) (lacunarity diminish outmin outmax : ℚ)
+/-- The nodegraph rotation is the identity at jitter 1, a half-turn at
+jitter 501/500, and a full turn at jitter 251/250 (the graph multiplies
+`jitter - 1` by 90000 degrees). These cases have rational transforms and can
+be evaluated exactly over `ℚ`. -/
+def unifiedRotateExact (is3d : Bool) (p : List ℚ) (jitter : ℚ) : Option (List ℚ) :=
+  if jitter == 1 then some p
+  else if jitter == 251 / 250 then some p
+  else if jitter == 501 / 500 then
+    if is3d then
+      match p with
+      | [x, y, z] => some [(-99 / 101 : ℚ) * x + (20 / 101 : ℚ) * y,
+          (20 / 101 : ℚ) * x + (99 / 101 : ℚ) * y, -z]
+      | _ => none
+    else
+      match p with
+      | [x, y] => some [-x, -y]
+      | _ => none
+  else none
+
+/-- Exact-rational fragment of the unified-noise nodegraph. It models the
+identity rotation (jitter 1 and 251/250) and a rational half-turn (jitter
+501/500), for Perlin, Cell, Worley Solid and Fractal. Worley Distance requires
+square roots and other jitter values require transcendental rotation
+coefficients. -/
+def unifiedNoiseAtJitter (is3d : Bool) (coord freq offset : List ℚ)
+    (jitter : ℚ) (kind style octaves : Nat) (lacunarity diminish outmin outmax : ℚ)
     (clampOutput : Bool) : Option ℚ := do
   if coord.length != (if is3d then 3 else 2) || freq.length != coord.length ||
       offset.length != coord.length then none else
   let p := List.zipWith (fun x f => x * f) coord freq |>.zipWith (· + ·) offset
+  let rotated ← unifiedRotateExact is3d p jitter
+  let angle := (jitter - 1) * 90000
   let raw ← match kind, is3d, style with
-    | 0, false, _ => some (perlin2With id p[0]! p[1]! / 2 + 1/2)
-    | 0, true, _ => some (perlin3With id p[0]! p[1]! p[2]! / 2 + 1/2)
-    | 1, false, _ => some (cell2 p[0]! p[1]!)
-    | 1, true, _ => some (cell3 p[0]! p[1]! p[2]!)
-    | 2, false, 1 => (worley2Solid p[0]! p[1]! 1).head?
-    | 2, true, 1 => (worley3Solid p[0]! p[1]! p[2]! 1).head?
-    | 3, false, _ => some (fractal (perlinAt id) octaves [p[0]!, p[1]!, 0]
+    | 0, false, _ => some (perlin2With id rotated[0]! rotated[1]! / 2 + 1/2)
+    | 0, true, _ => some (perlin3With id rotated[0]! rotated[1]! rotated[2]! / 2 + 1/2)
+    | 1, false, _ => some (cell2 rotated[0]! rotated[1]!)
+    | 1, true, _ => some (cell3 rotated[0]! rotated[1]! rotated[2]!)
+    | 2, false, 1 => (worley2Solid p[0]! p[1]! jitter).head?
+    | 2, true, 1 => (worley3Solid p[0]! p[1]! p[2]! jitter).head?
+    | 3, false, _ => some (fractal (perlinAt id) octaves [p[0]!, p[1]!, angle]
         lacunarity diminish 1)
-    | 3, true, _ => some (fractal (perlinAt id) octaves p lacunarity diminish 1)
+    | 3, true, _ => some (fractal (perlinAt id) octaves rotated lacunarity diminish 1)
     | _, _, _ => none
   let mapped := outmin + raw * (outmax - outmin)
   if clampOutput then some (max (min outmin outmax) (min mapped (max outmin outmax)))
   else some mapped
 
+/-- Compatibility name for the original unit-jitter exact fragment. -/
+def unifiedNoiseAtUnitJitter (is3d : Bool) (coord freq offset : List ℚ)
+    (kind style octaves : Nat) (lacunarity diminish outmin outmax : ℚ)
+    (clampOutput : Bool) : Option ℚ :=
+  unifiedNoiseAtJitter is3d coord freq offset 1 kind style octaves lacunarity
+    diminish outmin outmax clampOutput
+
 /-! ## Node dispatch -/
 
 /-- Noise-node semantics for the modeled scalar/three-channel categories and the selected
-unified-noise exact fragment. Worley Distance in unified noise and non-default jitter are not
-rationally modeled here. -/
+unified-noise exact fragment. Worley Distance and jitter values other than 1, 251/250 and
+501/500 are not rationally modeled here. -/
 def noiseNode (cat outTy : Str) (args : List (Str × Val)) : Option Val :=
   let a (n : String) : Option Chans := (args.lookup n.toList).bind Val.chans
   let pos : Option Chans := (a "texcoord").or (a "position")
@@ -373,8 +402,8 @@ def noiseNode (cat outTy : Str) (args : List (Str × Val)) : Option Val :=
     let outmin := (a "outmin").getD [0]
     let outmax := (a "outmax").getD [1]
     let clampOutput := (a "clampoutput").getD [1]
-    if jit != [1] then none else
-    let value ← unifiedNoiseAtUnitJitter is3d p f o ⌊kind[0]!⌋.toNat
+    if jit.length != 1 || (jit[0]! != 1 && jit[0]! != 251 / 250 && jit[0]! != 501 / 500) then none else
+    let value ← unifiedNoiseAtJitter is3d p f o jit[0]! ⌊kind[0]!⌋.toNat
       ⌊style[0]!⌋.toNat ⌊octaves[0]!⌋.toNat lacunarity[0]!
       diminish[0]! outmin[0]! outmax[0]! (clampOutput[0]! != 0)
     mkVal outTy [value]

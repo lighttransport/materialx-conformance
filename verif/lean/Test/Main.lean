@@ -128,5 +128,22 @@ def main : IO UInt32 := do
      textureMipLevels .roundUp 5 == 4 &&
      textureMipMapLevelCount .roundDown 5 3 == 3 &&
      textureMipMapLevelCount .roundUp 5 3 == 4)) && ok
+  let mipLevels := textureMipPyramid .roundUp testImage
+  let oddMipSource : List (List ℚ) := [[0, 1, 2], [3, 4, 5], [6, 7, 8]]
+  ok := (← check "mipmap box generation and odd-edge policies"
+    (mipLevels == [testImage, [[5/2]]] &&
+     textureMipDownsample .roundUp oddMipSource == [[2, 7/2], [13/2, 8]] &&
+     textureMipDownsample .roundDown oddMipSource == [[2]])) && ok
+  ok := (← check "trilinear mip sample and LOD clamping"
+    (sampleTextureMipPyramid mipLevels (1/4) (3/4) 0
+        .clamp .clamp .closest == some 1 &&
+     sampleTextureMipPyramid mipLevels (1/4) (3/4) (1/2)
+        .clamp .clamp .closest == some (7/4) &&
+     sampleTextureMipPyramid mipLevels (1/4) (3/4) 1
+        .clamp .clamp .closest == some (5/2) &&
+     sampleTextureMipPyramid mipLevels (1/4) (3/4) (-2)
+        .clamp .clamp .closest == some 1 &&
+     sampleTextureMipPyramid mipLevels (1/4) (3/4) 4
+        .clamp .clamp .closest == some (5/2))) && ok
   if ok then IO.println "mtlxspec-test: all checks passed"; return 0
   else return 1

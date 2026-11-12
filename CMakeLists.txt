@@ -87,6 +87,7 @@ if(LIGHTRT_ROOT)
     --lightrt ${LIGHTRT_ROOT})
   conf_test(lightrt_lean_vectors make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-lean)
   conf_test(lightrt_bsdf_response make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-bsdf-response)
+  conf_test(lightrt_texture make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-texture)
   conf_test(lightrt_node_truth sh -c "cd ${LIGHTRT_ROOT}/examples/mtlxrender && cc -std=c11 -O2 -D_POSIX_C_SOURCE=200809L -I. -o ${CMAKE_BINARY_DIR}/lightrt_node_truth tests/node_truth.c tests/texture_stub.c mtlx_doc.c mtlx_xml.c mtlx_eval.c color.c -lm && ${CMAKE_BINARY_DIR}/lightrt_node_truth")
 endif()
 

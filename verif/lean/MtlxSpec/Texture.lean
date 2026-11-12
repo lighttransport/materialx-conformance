@@ -349,6 +349,74 @@ theorem textureMipMapLevelCount_pos (rounding : TextureMipRounding) (width heigh
     0 < textureMipMapLevelCount rounding width height :=
   Nat.lt_of_lt_of_le (textureMipLevels_pos rounding width) (Nat.le_max_left ..)
 
+/-- A scalar texture image stored top row first, matching `sampleImage2D`. -/
+abbrev TextureMipImage := List (List ℚ)
+
+def textureMipWidth (image : TextureMipImage) : Nat :=
+  (image.head?).map List.length |>.getD 0
+
+def textureMipHeight (image : TextureMipImage) : Nat := image.length
+
+/-- Average the 2×2 source footprint for a destination texel. Coordinates past
+an odd edge clamp to its last texel, matching the round-up implementation policy. -/
+def textureMipBoxTexel (image : TextureMipImage) (x y : Nat) : ℚ := Id.run do
+  let width := textureMipWidth image
+  let height := textureMipHeight image
+  if width == 0 || height == 0 then return 0
+  let x0 := min (2 * x) (width - 1)
+  let x1 := min (2 * x + 1) (width - 1)
+  let y0 := min (2 * y) (height - 1)
+  let y1 := min (2 * y + 1) (height - 1)
+  let a := (image.getD y0 []).getD x0 0
+  let b := (image.getD y0 []).getD x1 0
+  let c := (image.getD y1 []).getD x0 0
+  let d := (image.getD y1 []).getD x1 0
+  return (a + b + c + d) / 4
+
+/-- One box-filtered mip level. Round-down drops an unmatched odd edge;
+round-up retains it by repeating the edge texel in the final filter footprint. -/
+def textureMipDownsample (rounding : TextureMipRounding)
+    (image : TextureMipImage) : TextureMipImage := Id.run do
+  let width := textureMipWidth image
+  let height := textureMipHeight image
+  if width == 0 || height == 0 || image.any (fun row => row.length != width) then
+    return []
+  let nextWidth := textureMipHalf rounding width
+  let nextHeight := textureMipHalf rounding height
+  return (List.range nextHeight).map fun y =>
+    (List.range nextWidth).map fun x => textureMipBoxTexel image x y
+
+/-- Bounded mip-pyramid construction through the terminal 1×1 image. -/
+def textureMipPyramidAux (rounding : TextureMipRounding) :
+    Nat → TextureMipImage → List TextureMipImage
+  | 0, image => [image]
+  | fuel + 1, image =>
+    let width := textureMipWidth image
+    let height := textureMipHeight image
+    if width == 0 || height == 0 || image.any (fun row => row.length != width) ||
+        (width ≤ 1 && height ≤ 1) then [image]
+    else image :: textureMipPyramidAux rounding fuel (textureMipDownsample rounding image)
+
+def textureMipPyramid (rounding : TextureMipRounding)
+    (image : TextureMipImage) : List TextureMipImage :=
+  textureMipPyramidAux rounding (max (textureMipWidth image) (textureMipHeight image) + 1) image
+
+/-- Trilinearly sample a mip pyramid at an explicit continuous LOD. The LOD is
+clamped to the available chain; each level uses the chosen 2D point filter. -/
+def sampleTextureMipPyramid (levels : List TextureMipImage) (u v lod : ℚ)
+    (uMode vMode : TextureAddressMode) (filter : TextureFilter) : Option ℚ := do
+  if levels.isEmpty then none else
+  let maxLevel : ℚ := (levels.length - 1 : Nat)
+  let boundedLod := max 0 (min maxLevel lod)
+  let low := boundedLod.floor.toNat
+  let high := min (low + 1) (levels.length - 1)
+  let blend := boundedLod - (low : ℚ)
+  let lowImage ← levels[low]?
+  let highImage ← levels[high]?
+  let lowValue ← sampleImage2D lowImage u v uMode vMode filter
+  let highValue ← sampleImage2D highImage u v uMode vMode filter
+  pure ((1 - blend) * lowValue + blend * highValue)
+
 theorem catmullRom_center (h : 0 ≤ (x : ℚ)) (h' : x < 1) :
     catmullRomWeight x = 3 / 2 * x ^ 3 - 5 / 2 * x ^ 2 + 1 := by
   simp [catmullRomWeight, abs_of_nonneg h, h']

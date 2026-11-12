@@ -1,4 +1,5 @@
 import MtlxSpec.Ops
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # MaterialX texture modes
@@ -11,6 +12,63 @@ models the coordinate maps over exact rationals and records the implementation's
 Catmull-Rom cubic reconstruction choice separately from the normative token.
 -/
 namespace MtlxSpec
+
+/-- SPEC: MaterialX.Specification.md L346, L351-368. Channel transfer for the
+legacy `srgb_texture` color space into linear Rec.709. The transfer curve is
+the standard sRGB piecewise power law; LightRT uses the same constants in
+`srgb_to_linear_f`. -/
+noncomputable def srgbTextureToLinear (x : ℝ) : ℝ :=
+  if x ≤ (809 / 20000 : ℝ) then x / (323 / 25 : ℝ)
+  else Real.rpow ((x + 11 / 200) / (211 / 200)) (12 / 5 : ℝ)
+
+theorem srgbTextureToLinear_linearBranch (x : ℝ) (h : x ≤ (809 / 20000 : ℝ)) :
+    srgbTextureToLinear x = x / (323 / 25 : ℝ) := by
+  simp [srgbTextureToLinear, h]
+
+theorem srgbTextureToLinear_powerBranch (x : ℝ) (h : (809 / 20000 : ℝ) < x) :
+    srgbTextureToLinear x = Real.rpow ((x + 11 / 200) / (211 / 200)) (12 / 5 : ℝ) := by
+  simp [srgbTextureToLinear, not_le_of_gt h]
+
+theorem srgbTextureToLinear_zero : srgbTextureToLinear 0 = 0 := by
+  norm_num [srgbTextureToLinear]
+
+theorem srgbTextureToLinear_one : srgbTextureToLinear 1 = 1 := by
+  have h : ¬ (1 : ℝ) ≤ (809 / 20000 : ℝ) := by norm_num
+  have hbase : ((1 + 11 / 200 : ℝ) / (211 / 200 : ℝ)) = 1 := by norm_num
+  simp [srgbTextureToLinear, h, hbase]
+
+theorem srgbTextureToLinear_nonneg {x : ℝ} (hx : 0 ≤ x) :
+    0 ≤ srgbTextureToLinear x := by
+  by_cases h : x ≤ (809 / 20000 : ℝ)
+  · simp [srgbTextureToLinear, h]
+    positivity
+  · simp [srgbTextureToLinear, h]
+    apply Real.rpow_nonneg
+    positivity
+
+theorem srgbTextureToLinear_le_one {x : ℝ} (hx1 : x ≤ 1) :
+    srgbTextureToLinear x ≤ 1 := by
+  by_cases h : x ≤ (809 / 20000 : ℝ)
+  · simp [srgbTextureToLinear, h]
+    have hden : 0 < (323 / 25 : ℝ) := by norm_num
+    rw [div_le_iff₀ hden]
+    nlinarith
+  · simp [srgbTextureToLinear, h]
+    have hlow : (809 / 20000 : ℝ) < x := lt_of_not_ge h
+    let base : ℝ := (x + 11 / 200) / (211 / 200)
+    have hbase0 : 0 ≤ base := by
+      dsimp [base]
+      positivity
+    have hbase1 : base ≤ 1 := by
+      dsimp [base]
+      have hden : 0 < (211 / 200 : ℝ) := by norm_num
+      rw [div_le_iff₀ hden]
+      nlinarith
+    have hexp : 0 ≤ (12 / 5 : ℝ) := by norm_num
+    calc
+      Real.rpow base (12 / 5 : ℝ) ≤ Real.rpow 1 (12 / 5 : ℝ) :=
+        Real.rpow_le_rpow hbase0 hbase1 hexp
+      _ = 1 := by simp
 
 inductive TextureAddressMode where
   | constant

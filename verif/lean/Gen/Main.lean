@@ -2,6 +2,7 @@ import Gen.Vectors.Value
 import Gen.Vectors.Doc
 import Gen.Vectors.Ops
 import Gen.Vectors.OpsFloat
+import Gen.Vectors.BsdfFloat
 
 /-!
 `mtlxspec-gen --out DIR [--check]`
@@ -17,7 +18,8 @@ def stdlibPath : System.FilePath := "../../materialx/1.39/libraries/stdlib/stdli
 
 def allFiles : IO (List (String × String)) := do
   let stdlib ← IO.FS.readFile stdlibPath
-  pure (ValueVec.files ++ DocVec.files ++ OpsVec.files stdlib ++ OpsFloatVec.files)
+  pure (ValueVec.files ++ DocVec.files ++ OpsVec.files stdlib ++ OpsFloatVec.files ++
+    BsdfFloatVec.files)
 
 def main (args : List String) : IO UInt32 := do
   let mut out : Option String := none

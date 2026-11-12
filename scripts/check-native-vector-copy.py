@@ -19,6 +19,7 @@ if args.lightusd:
 if args.lightrt:
     copies.append(('mtlx-eval.inc', args.lightrt / 'examples/mtlxrender/tests/generated/mtlx-eval.inc'))
     copies.append(('mtlx-eval-approx.inc', args.lightrt / 'examples/mtlxrender/tests/generated/mtlx-eval-approx.inc'))
+    copies.append(('bsdf-response.inc', args.lightrt / 'examples/mtlxrender/tests/generated/bsdf-response.inc'))
     copies.append(('mtlx-stdlib-defs.inc', args.lightrt / 'examples/mtlxrender/mtlx_stdlib_defs.inc'))
 if not copies:
     parser.exit(77, 'no implementation given\n')

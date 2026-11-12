@@ -163,6 +163,35 @@ theorem ggxG2_nonneg (alphaX alphaY ix iy iz ox oy oz : ℝ)
   · positivity
   · exact le_of_lt hDenom
 
+/-- LightRT CPU implementation model for the isotropic GGX visibility term.
+This renderer uses the separable Smith approximation; the MaterialX PBRSpec
+defines the height-correlated G2 above. Keep this implementation model named
+separately so native vector checks cannot be mistaken for full spec parity. -/
+noncomputable def lightRtGgxSmithG1 (alpha nDot : ℝ) : ℝ :=
+  if nDot ≤ 0 then 0 else
+    2 * nDot / (nDot + sqrt (alpha ^ 2 + (1 - alpha ^ 2) * nDot ^ 2))
+
+/-- LightRT's Schlick approximation used by its isotropic dielectric GGX lobe. -/
+noncomputable def lightRtSchlick (f0 f90 cosine : ℝ) : ℝ :=
+  let m := max 0 (min 1 (1 - cosine))
+  f0 + (f90 - f0) * m ^ 5
+
+/-- LightRT's isotropic GGX distribution in the N·H form used by `bsdf.c`.
+`alpha` is the squared authored roughness after the renderer's clamp. -/
+noncomputable def lightRtGgxD (alpha nDotH : ℝ) : ℝ :=
+  if nDotH ≤ 0 then 0 else
+    let alpha2 := alpha ^ 2
+    alpha2 / (π * (nDotH ^ 2 * (alpha2 - 1) + 1) ^ 2)
+
+/-- Pointwise LightRT specular response before material-layer attenuation.
+Its G term is separable Smith, distinct from `ggxG2`'s height-correlated term. -/
+noncomputable def lightRtGgxSpecular
+    (alpha nDotH nDotV nDotL vDotH f0 f90 : ℝ) : ℝ :=
+  if nDotV ≤ 0 ∨ nDotL ≤ 0 then 0 else
+    lightRtSchlick f0 f90 vDotH * lightRtGgxD alpha nDotH *
+      lightRtGgxSmithG1 alpha nDotV * lightRtGgxSmithG1 alpha nDotL /
+        (4 * nDotV * nDotL)
+
 /-- SPEC: MaterialX.PBRSpec.md L572-590. Total internal reflection is handled explicitly. -/
 noncomputable def dielectricFresnel (eta cosine : ℝ) : ℝ :=
   if eta ^ 2 + cosine ^ 2 < 1 then 1 else

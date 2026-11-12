@@ -152,9 +152,12 @@ nodegraph definitions do not clamp (LEAN-203).
   The Tydra constant folder replays all 147 canonical approximate vectors, including unified-noise cases at default and non-default jitter, grid/crosshatch negative-UV cases, and hexagon center/radius cases; non-default rotation cases use 1e-4 tolerance for binary32 conversion. `./build_ninja/src/test_tydra` is the direct regression command for this vector gate. The optional OpenUSD VDB fixture is skipped unless `LIGHTUSD_OPENUSD_VDB_FIXTURES` points at the upstream fixture directory. The `lusdrender --mtlx` entry point has a focused CPU validation CTest. It resolves nested XIncludes, upgrades and validates the graph, evaluates each sphere hit with world position, normals, UVs and derivatives, and retains UVs for MaterialX image nodes. The CTest checks connected emission and analytic Lambert values, position/image spatial variation, named-node PFM output, lobe-selection weight AOVs, missing-node rejection, and unsupported GPU-path rejection. External MaterialXView/OSL image comparisons remain open; their renderer dependencies are not installed on this host. A new deterministic CPU quadrature CTest covers diffuse, dielectric, metal, subsurface, coat, sheen, no-specular, and colored cases at normal and grazing views. It caught a grazing diffuse+specular energy of 1.163; LightRT now applies Fresnel attenuation to diffuse/subsurface, and the gate passes.
 - **LightRT**, branch `mtlx-conformance` (off `formal-lean`, separate worktree): loader and
   evaluator fixes, `tests/lean_vectors.c`, `mtlx_stdlib_defs.inc`, and the BSDF white-furnace
-  regression. LightRT `make test-lean` passed 1,258 vectors with 0 failures;
+  regression. LightRT `make test-lean` passed 1,304 vectors with 0 failures;
   `make test-white-furnace` passed its deterministic hemisphere integration after the weighted
-  Fresnel diffuse-energy fix. The full CPU renderer was built with local TinyGLTF/TinyEXR
+  Fresnel diffuse-energy fix. Four Lean-generated pointwise response vectors now check the
+  isolated isotropic dielectric GGX lobe through `bsdf_eval_lobes`; the formal implementation
+  model names the renderer's separable Smith term separately from MaterialX's correlated G2.
+  The full CPU renderer was built with local TinyGLTF/TinyEXR
   dependencies; it exposed uninitialized optional `ShadeContext` fields in both integrators.
   After zero-initialization, repeated onyx renders are identical and all 26 regenerated golden
   scenes pass at zero RMSE. LightUSD GPU parity remains unverified on this host.
@@ -457,3 +460,16 @@ exitant cosines in `[0,1]`. `burleyDiffuseBrdf_nonneg` then proves nonnegative p
 for nonnegative albedo. This is a formula-level physical-domain result; hemispherical energy and
 native LightRT parity remain open. Full conformance CTest passes 19/19 in 76.82 seconds, including
 the axiom audit and 252-document differential; `node pages/build.mjs` also passes.
+
+
+### Isolated LightRT GGX point-response vectors — 2026-11-12
+
+`MtlxSpec.Bsdf` now names LightRT's separable-Smith isotropic GGX response separately from the
+MaterialX height-correlated `ggxG2`. The Lean generator emits four point-response fixtures for
+the native CPU dielectric lobe, covering multiple roughnesses, IORs, specular weights, colors and
+direction pairs. The LightRT test calls `bsdf_eval_lobes` and compares its specular result to these
+fixtures; the conformance suite checks the canonical generated copy and runs the native test.
+`make test-bsdf-response`, `make test-white-furnace`, and full conformance CTest pass (**20/20**,
+73.07 seconds), including the axiom audit and 252-document corpus differential; `node pages/build.mjs`
+passes. This is a narrow renderer-model regression: height-correlated visibility, coat, sheen,
+transmission, diffuse responses and LightUSD GPU parity remain outside this check.

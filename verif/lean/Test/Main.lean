@@ -164,5 +164,24 @@ def main : IO UInt32 := do
        [-398355744/1000000000, 1, -429289893/10000000000] &&
      colorMatrix3Apply linAdobeRGBToLinRec709Matrix [0, 0, 1] ==
        [0, 0, 104292899/100000000])) && ok
+  ok := (← check "linear Display P3, AP0, Rec.2020 and XYZ D65 cmlib matrices"
+    (linearDisplayP3ToLinRec709Matrix.length == 9 &&
+     linearAP0ToLinRec709Matrix.length == 9 &&
+     linearRec2020ToLinRec709Matrix.length == 9 &&
+     linearXYZD65ToLinRec709Matrix.length == 9 &&
+     colorMatrix3Apply linearDisplayP3ToLinRec709Matrix [1, 0, 0] ==
+       [1224940176281/1000000000000, -4205695470969/100000000000000,
+        -1963755459033/100000000000000] &&
+     colorMatrix3Apply linearAP0ToLinRec709Matrix [1, 0, 0] ==
+       [2521686186744/1000000000000, -276479914230/1000000000000,
+        -15378064966/1000000000000] &&
+     colorMatrix3Apply linearRec2020ToLinRec709Matrix [0, 1, 0] ==
+       [-587641138788/1000000000000, 1132899897126/1000000000000,
+        -100578898008/1000000000000] &&
+     colorMatrix3Apply linearXYZD65ToLinRec709Matrix [0, 0, 1] ==
+       [-498610760293/1000000000000, 41555057407/1000000000000,
+        1056971514243/1000000000000] &&
+     colorMatrix3ApplyColor4 linearAP0ToLinRec709Matrix [1/4, 1/2, 3/4, 7/8] ==
+       colorMatrix3Apply linearAP0ToLinRec709Matrix [1/4, 1/2, 3/4] ++ [7/8])) && ok
   if ok then IO.println "mtlxspec-test: all checks passed"; return 0
   else return 1

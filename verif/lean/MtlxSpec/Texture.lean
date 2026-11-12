@@ -39,6 +39,57 @@ def linAdobeRGBToLinRec709Matrix : List ℚ :=
    277555756/10000000000000000000000000, -398355744/1000000000, 1,
    -429289893/10000000000, 0, 0, 104292899/100000000]
 
+/-- Exact decimal-rational coefficients from cmlib's linear Display P3-to-linear
+Rec.709 matrix. -/
+def linearDisplayP3ToLinRec709Matrix : List ℚ :=
+  [1224940176281/1000000000000, -4205695470969/100000000000000,
+   -1963755459033/100000000000000, -2249401762806/10000000000000,
+   1042056954710/1000000000000, -7863604555063/100000000000000,
+   0, 0, 1098273600141/1000000000000]
+
+/-- Exact decimal-rational coefficients from cmlib's linear ACES2065-1
+(AP0)-to-linear Rec.709 matrix. -/
+def linearAP0ToLinRec709Matrix : List ℚ :=
+  [2521686186744/1000000000000, -276479914230/1000000000000,
+   -15378064966/1000000000000, -1134130988240/1000000000000,
+   1372719087668/1000000000000, -152975335867/1000000000000,
+   -387555198504/1000000000000, -96239173438/1000000000000,
+   1168353400830/1000000000000]
+
+/-- Exact decimal-rational coefficients from cmlib's linear Rec.2020-to-linear
+Rec.709 matrix. -/
+def linearRec2020ToLinRec709Matrix : List ℚ :=
+  [1660491002108/1000000000000, -124550474522/1000000000000,
+   -18150763355/1000000000000, -587641138788/1000000000000,
+   1132899897126/1000000000000, -100578898008/1000000000000,
+   -72849863320/1000000000000, -8349422604/1000000000000,
+   1118729661360/1000000000000]
+
+/-- Exact decimal-rational coefficients from cmlib's CIE XYZ D65-to-linear
+Rec.709 matrix. -/
+def linearXYZD65ToLinRec709Matrix : List ℚ :=
+  [3240969941905/1000000000000, -969243636281/1000000000000,
+   55630079697/1000000000000, -1537383177570/1000000000000,
+   1875967501508/1000000000000, -203976958889/1000000000000,
+   -498610760293/1000000000000, 41555057407/1000000000000,
+   1056971514243/1000000000000]
+
+/-- Apply a cmlib matrix conversion to linear RGB channels. -/
+def matrixColorToLinRec709 (matrix rgb : List ℚ) : List ℚ :=
+  colorMatrix3Apply matrix rgb
+
+noncomputable def linearDisplayP3ToLinRec709 (rgb : List ℝ) : List ℝ :=
+  colorMatrix3Apply (linearDisplayP3ToLinRec709Matrix.map fun c => (c : ℝ)) rgb
+
+noncomputable def linearAP0ToLinRec709 (rgb : List ℝ) : List ℝ :=
+  colorMatrix3Apply (linearAP0ToLinRec709Matrix.map fun c => (c : ℝ)) rgb
+
+noncomputable def linearRec2020ToLinRec709 (rgb : List ℝ) : List ℝ :=
+  colorMatrix3Apply (linearRec2020ToLinRec709Matrix.map fun c => (c : ℝ)) rgb
+
+noncomputable def linearXYZD65ToLinRec709 (rgb : List ℝ) : List ℝ :=
+  colorMatrix3Apply (linearXYZD65ToLinRec709Matrix.map fun c => (c : ℝ)) rgb
+
 /-- cmlib's color4 wrappers transform RGB and preserve alpha unchanged. -/
 def colorMatrix3ApplyColor4 {α : Type} [Semiring α] (matrix rgba : List α) : List α :=
   colorMatrix3Apply matrix (rgba.take 3) ++ [rgba.getD 3 1]

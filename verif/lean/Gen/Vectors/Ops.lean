@@ -191,6 +191,13 @@ def noiseCases : List Case :=
      f1 "fractal3d" "float" [("amplitude", "float", "2"), ("octaves", "integer", "4"), ("lacunarity", "float", "3"), ("diminish", "float", "0.75"), ("position", "vector3", p)],
      f1 "fractal3d" "color3" [("octaves", "integer", "2"), ("position", "vector3", p)]])
 
+/-- Exact cases kept after the existing node and noise rows so their IDs stay stable. -/
+def checkerboardCases : List Case :=
+  [f1 "checkerboard" "color3" [("color1", "color3", "1,0.25,0.5"), ("color2", "color3", "0,0.5,1"), ("texcoord", "vector2", "0.0625,0.0625"), ("uvtiling", "vector2", "8,8"), ("uvoffset", "vector2", "0,0")],
+   f1 "checkerboard" "color3" [("color1", "color3", "1,0.25,0.5"), ("color2", "color3", "0,0.5,1"), ("texcoord", "vector2", "0.1875,0.0625"), ("uvtiling", "vector2", "8,8"), ("uvoffset", "vector2", "0,0")],
+   f1 "checkerboard" "color3" [("color1", "color3", "1,0.25,0.5"), ("color2", "color3", "0,0.5,1"), ("texcoord", "vector2", "0.125,0"), ("uvtiling", "vector2", "8,8"), ("uvoffset", "vector2", "0.25,0")],
+   f1 "checkerboard" "color3" [("color1", "color3", "1,0.25,0.5"), ("color2", "color3", "0,0.5,1"), ("texcoord", "vector2", "-0.125,0"), ("uvtiling", "vector2", "8,8"), ("uvoffset", "vector2", "0,0")]]
+
 def constNode : Elem → Elem := id
 
 /-- `constant` is the identity on its `value` input. It is not an operator node, so it is
@@ -260,7 +267,7 @@ def autoCases (lib : List NodeDef) : List Case :=
 def rows (lib : List NodeDef) : String := Id.run do
   let mut out := ""
   let mut id := 0
-  for c in cases ++ autoCases lib ++ noiseCases do
+  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases do
     let r := evalCase lib c
     let (kind, payload) := match r with
       | some v => ValueVec.canon v

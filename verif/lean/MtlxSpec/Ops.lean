@@ -50,6 +50,31 @@ def clampQ (x lo hi : ℚ) : ℚ := max lo (min x hi)
 CLAIM: "according to the mix amount, returning Fm+B(1-m)" (L1997) -/
 def mixQ (fg bg m : ℚ) : ℚ := fg * m + bg * (1 - m)
 
+/-- SPEC: MaterialX.StandardNodes.md L577-587.
+SPEC-ISSUE: LEAN-207. The prose names the pattern and calls `uvoffset` an offset
+without fixing its sign or checkerboard phase. The shipped
+`NG_checkerboard_color3` graph subtracts the offset before flooring, then selects
+`color1` on odd cells and `color2` on even cells. -/
+def checkerboardFactorQ (texcoord tiling offset : ℚ × ℚ) : ℚ :=
+  moduloQ (floorQ (texcoord.1 * tiling.1 - offset.1) +
+    floorQ (texcoord.2 * tiling.2 - offset.2)) 2
+
+def checkerboardR (color1 color2 : Chans) (texcoord tiling offset : ℚ × ℚ) : Chans :=
+  let amount := checkerboardFactorQ texcoord tiling offset
+  List.zipWith (fun fg bg => mixQ fg bg amount) color1 color2
+
+theorem checkerboardR_evenCell :
+    checkerboardR [1, 2, 3] [0, 0, 0] (1 / 16, 1 / 16) (8, 8) (0, 0) = [0, 0, 0] := by
+  norm_num [checkerboardR, checkerboardFactorQ, moduloQ, floorQ, mixQ]
+
+theorem checkerboardR_oddCell :
+    checkerboardR [1, 2, 3] [0, 0, 0] (3 / 16, 1 / 16) (8, 8) (0, 0) = [1, 2, 3] := by
+  norm_num [checkerboardR, checkerboardFactorQ, moduloQ, floorQ, mixQ]
+
+theorem checkerboardR_subtractsOffset :
+    checkerboardR [1] [0] (1 / 8, 0) (8, 8) (1 / 4, 0) = [0] := by
+  norm_num [checkerboardR, checkerboardFactorQ, moduloQ, floorQ, mixQ]
+
 /-- SPEC: MaterialX.StandardNodes.md L1638
 CLAIM: "Output a smooth, hermite-interpolated remapping of input values from [`low`, `high`] to [0,1]." (L1638) -/
 def smoothstepQ (x lo hi : ℚ) : ℚ :=
@@ -348,6 +373,16 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
     if f.length ≠ b.length then none else
     let ms ← if m.length = f.length then some m else match m with | [x] => some (f.map fun _ => x) | _ => none
     mkVal outTy ((f.zip (b.zip ms)).map fun (x, y, t) => mixQ x y t)
+  else if cat == ("checkerboard" : Str) then do
+    let color1 ← a "color1"
+    let color2 ← a "color2"
+    let texcoord ← a "texcoord"
+    let tiling ← a "uvtiling"
+    let offset ← a "uvoffset"
+    match texcoord, tiling, offset with
+    | [u, v], [tu, tv], [ou, ov] =>
+      mkVal outTy (checkerboardR color1 color2 (u, v) (tu, tv) (ou, ov))
+    | _, _, _ => none
   else if cat == ("contrast" : Str) then do
     let x ← a "in"
     let am ← a "amount"

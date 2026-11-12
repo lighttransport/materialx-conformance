@@ -2,9 +2,9 @@ import MtlxSpec
 import Gen.Inc
 
 /-!
-Evaluation vectors for the nodes that leave the rationals (`MtlxSpec/OpsReal.lean`). The
-expected values are the same formulas evaluated in binary64 here; consumers compare with a
-tolerance. Inputs are dyadic, so their decimal text is exact.
+Evaluation vectors for nodes checked through binary64: the real-valued operators in
+`MtlxSpec/OpsReal.lean` and selected procedural nodes that need native float parity. Expected
+values are evaluated here and carry a tolerance. Inputs are dyadic, so their decimal text is exact.
 -/
 namespace Gen.OpsFloatVec
 open Gen
@@ -75,6 +75,20 @@ def lineCase (u v cx cy radius x1 y1 x2 y2 : Float) : ACase :=
       ("radius", "float", [radius]), ("point1", "vector2", [x1, y1]),
       ("point2", "vector2", [x2, y2])],
     expect := [line2F u v cx cy radius x1 y1 x2 y2] }
+
+def checkerboardFactorF (u v tx ty ox oy : Float) : Float :=
+  let ix := Float.floor (u * tx - ox)
+  let iy := Float.floor (v * ty - oy)
+  let total := ix + iy
+  total - 2 * Float.floor (total / 2)
+
+def checkerboardCase (u v tx ty ox oy : Float) (color1 color2 : List Float) : ACase :=
+  let factor := checkerboardFactorF u v tx ty ox oy
+  { body := node "checkerboard" "color3" [
+      ("color1", "color3", color1), ("color2", "color3", color2),
+      ("texcoord", "vector2", [u, v]), ("uvtiling", "vector2", [tx, ty]),
+      ("uvoffset", "vector2", [ox, oy])],
+    expect := if factor == 0 then color2 else color1 }
 
 def hash01F (h : UInt32) : Float := Float.ofNat h.toNat / 4294967295.0
 
@@ -300,7 +314,12 @@ def cases : List ACase :=
    unifiedCaseAtJitter false [0.25, 0.75] [1, 1] [0, 0] (5/4) 3 0,
    unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] (5/4) 2 1,
    unifiedDistanceCase false 1.25,
-   unifiedDistanceCase true 1.25 ]
+   unifiedDistanceCase true 1.25,
+    checkerboardCase 0.0625 0.0625 8 8 0 0 [1, 0.25, 0.5] [0, 0.5, 1],
+    checkerboardCase 0.1875 0.0625 8 8 0 0 [1, 0.25, 0.5] [0, 0.5, 1],
+    -- Nonzero fractional offset distinguishes the reference graph's subtraction order.
+    checkerboardCase 0.125 0 8 8 0.25 0 [1, 0.25, 0.5] [0, 0.5, 1],
+    checkerboardCase (-0.125) 0 8 8 0 0 [1, 0.25, 0.5] [0, 0.5, 1] ]
 
 def rows : String := Id.run do
   let mut out := ""
@@ -314,7 +333,7 @@ def rows : String := Id.run do
 def files : List (String × String) :=
   [("mtlx-eval-approx.inc", header "Gen.Vectors.OpsFloat" ++
       "// MTLX_EVAL_APPROX(id, nodegraph_body, node, payload)\n" ++
-      "//   Nodes defined over the reals (MtlxSpec/OpsReal.lean). The payload is the formula\n" ++
+      "//   Real-valued operators and selected procedural nodes checked through binary64.\n" ++
       "//   evaluated in binary64, written as fractions over 2^40; compare with a tolerance.\n" ++
       rows)]
 

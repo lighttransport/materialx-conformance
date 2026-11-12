@@ -35,7 +35,8 @@ if(MTLXSPEC_REQUIRE_FULL_SUITE)
   foreach(path ${LMTLXINFO} ${NATIVE_VECTORS} ${ORACLE_PYTHONPATH}/MaterialX/__init__.py
                ${MATERIALX_ROOT}/resources/Materials/TestSuite ${LIGHTUSD_ROOT}/src/core/mtlx-resolve.cc
                ${LIGHTRT_ROOT}/examples/mtlxrender/tests/lean_vectors.c
-               ${LIGHTUSD_BUILD_DIR}/src/test_schemas)
+               ${LIGHTUSD_BUILD_DIR}/src/test_schemas
+               ${LIGHTUSD_BUILD_DIR}/mtlx_mip_evaluator_test)
     if(NOT EXISTS "${path}")
       message(FATAL_ERROR "Full suite requires: ${path}")
     endif()
@@ -84,6 +85,12 @@ endif()
 if(EXISTS ${LIGHTUSD_BUILD_DIR}/src/test_schemas)
   conf_test(lightusd_schema_tests bash ${LIGHTUSD_ROOT}/scripts/xctest.sh
     ${LIGHTUSD_BUILD_DIR}/src/test_schemas)
+endif()
+set(LIGHTUSD_MTLX_MIP_TEST
+  ${LIGHTUSD_BUILD_DIR}/mtlx_mip_evaluator_test)
+if(EXISTS ${LIGHTUSD_MTLX_MIP_TEST})
+  conf_test(lightusd_mtlx_mip_tests bash ${LIGHTUSD_ROOT}/scripts/xctest.sh
+    ${LIGHTUSD_MTLX_MIP_TEST})
 endif()
 
 # ---- LightRT node evaluator ----

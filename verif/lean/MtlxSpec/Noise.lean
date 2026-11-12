@@ -326,7 +326,9 @@ def unifiedNoiseAtJitter (is3d : Bool) (coord freq offset : List ℚ)
   if coord.length != (if is3d then 3 else 2) || freq.length != coord.length ||
       offset.length != coord.length then none else
   let p := List.zipWith (fun x f => x * f) coord freq |>.zipWith (· + ·) offset
-  let rotated ← unifiedRotateExact is3d p jitter
+  -- Worley consumes the unrotated position and uses `jitter` for feature
+  -- placement. Its result does not depend on the artist rotation.
+  let rotated ← if kind == 2 then some p else unifiedRotateExact is3d p jitter
   let angle := (jitter - 1) * 90000
   let raw ← match kind, is3d, style with
     | 0, false, _ => some (perlin2With id rotated[0]! rotated[1]! / 2 + 1/2)
@@ -343,6 +345,29 @@ def unifiedNoiseAtJitter (is3d : Bool) (coord freq offset : List ℚ)
   if clampOutput then some (max (min outmin outmax) (min mapped (max outmin outmax)))
   else some mapped
 
+/-- Real-valued unified Worley Distance branch. The graph passes the unrotated
+position and jitter to the Worley node, then remaps and optionally clamps its
+first Euclidean feature distance. -/
+noncomputable def unifiedWorleyDistanceAtJitter (is3d : Bool)
+    (coord freq offset : List ℚ) (jitter outmin outmax : ℚ)
+    (clampOutput : Bool) : Option ℝ := do
+  if coord.length != (if is3d then 3 else 2) || freq.length != coord.length ||
+      offset.length != coord.length then none else
+  let p := List.zipWith (fun x f => x * f) coord freq |>.zipWith (· + ·) offset
+  let raw ← if is3d then
+      match p with
+      | [x, y, z] => (worley3R x y z jitter).head?
+      | _ => none
+    else
+      match p with
+      | [x, y] => (worley2R x y jitter).head?
+      | _ => none
+  let lo : ℝ := outmin
+  let hi : ℝ := outmax
+  let mapped := lo + raw * (hi - lo)
+  if clampOutput then some (max (min lo hi) (min mapped (max lo hi)))
+  else some mapped
+
 /-- Compatibility name for the original unit-jitter exact fragment. -/
 def unifiedNoiseAtUnitJitter (is3d : Bool) (coord freq offset : List ℚ)
     (kind style octaves : Nat) (lacunarity diminish outmin outmax : ℚ)
@@ -353,8 +378,8 @@ def unifiedNoiseAtUnitJitter (is3d : Bool) (coord freq offset : List ℚ)
 /-! ## Node dispatch -/
 
 /-- Noise-node semantics for the modeled scalar/three-channel categories and the selected
-unified-noise exact fragment. Worley Distance and jitter values other than 1, 251/250 and
-501/500 are not rationally modeled here. -/
+unified-noise exact fragment. Worley Distance has real-valued semantics in
+`unifiedWorleyDistanceAtJitter`; all jitter values are supported by its unrotated branch. -/
 def noiseNode (cat outTy : Str) (args : List (Str × Val)) : Option Val :=
   let a (n : String) : Option Chans := (args.lookup n.toList).bind Val.chans
   let pos : Option Chans := (a "texcoord").or (a "position")
@@ -402,8 +427,10 @@ def noiseNode (cat outTy : Str) (args : List (Str × Val)) : Option Val :=
     let outmin := (a "outmin").getD [0]
     let outmax := (a "outmax").getD [1]
     let clampOutput := (a "clampoutput").getD [1]
-    if jit.length != 1 || (jit[0]! != 1 && jit[0]! != 251 / 250 && jit[0]! != 501 / 500) then none else
-    let value ← unifiedNoiseAtJitter is3d p f o jit[0]! ⌊kind[0]!⌋.toNat
+    let noiseKind := ⌊kind[0]!⌋
+    if jit.length != 1 || (noiseKind.toNat != 2 && jit[0]! != 1 &&
+        jit[0]! != 251 / 250 && jit[0]! != 501 / 500) then none else
+    let value ← unifiedNoiseAtJitter is3d p f o jit[0]! noiseKind.toNat
       ⌊style[0]!⌋.toNat ⌊octaves[0]!⌋.toNat lacunarity[0]!
       diminish[0]! outmin[0]! outmax[0]! (clampOutput[0]! != 0)
     mkVal outTy [value]

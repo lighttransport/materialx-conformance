@@ -154,6 +154,26 @@ def unifiedCaseAtJitter (is3d : Bool) (coord freq offset : List Float)
 def unifiedCase (is3d : Bool) (coord freq offset : List Float) (kind style : Nat) : ACase :=
   unifiedCaseAtJitter is3d coord freq offset 1 kind style
 
+def unifiedDistanceCase (is3d : Bool) (jitter : Float) : ACase :=
+  let cat := if is3d then "unifiednoise3d" else "unifiednoise2d"
+  let ptype := if is3d then "vector3" else "vector2"
+  let coord := if is3d then [0.25, 0.75, 0.5] else [0.25, 0.75]
+  let distance := if is3d then
+      (worley3UnitF coord[0]! coord[1]! coord[2]! jitter).headD 0
+    else
+      (worley2UnitF coord[0]! coord[1]! jitter).headD 0
+  let mapped := -0.25 + distance * 1.5
+  let value := if mapped < -0.25 then -0.25 else if mapped > 1.25 then 1.25 else mapped
+  { body := node cat "float" [
+      (if is3d then "position" else "texcoord", ptype, coord),
+      ("freq", ptype, List.replicate coord.length 1),
+      ("offset", ptype, List.replicate coord.length 0),
+      ("jitter", "float", [jitter]), ("type", "integer", [2]),
+      ("style", "integer", [0]), ("octaves", "integer", [3]),
+      ("lacunarity", "float", [2]), ("diminish", "float", [0.5]),
+      ("outmin", "float", [-0.25]), ("outmax", "float", [1.25]),
+      ("clampoutput", "boolean", [1])], expect := [value] }
+
 def cases : List ACase :=
   [bin "power" Float.pow [2] [0.5], bin "power" Float.pow [0.25] [2], bin "power" Float.pow [3] [-1],
    bin "power" Float.pow [0.75] [2.5], bin "power" Float.pow [0] [2], bin "power" Float.pow [1.5] [0],
@@ -233,7 +253,9 @@ def cases : List ACase :=
    unifiedCaseAtJitter false [0.25, 0.75] [1, 1] [0, 0] (501/500) 2 1,
    unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 2, 1] [0, 0.25, 0] (501/500) 0 0,
    unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] (501/500) 1 0,
-   unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] (501/500) 2 1 ]
+   unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] (501/500) 2 1,
+   unifiedDistanceCase false 1.25,
+   unifiedDistanceCase true 1.25 ]
 
 def rows : String := Id.run do
   let mut out := ""

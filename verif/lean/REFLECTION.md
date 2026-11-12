@@ -24,7 +24,7 @@ resolved-document dump (`tests/run-dump-diff.py`).
 
 ## Node evaluation: Lean ↔ LightRT
 
-`MTLX_EVAL` vectors (`tests/generated/lean/mtlx-eval.inc`, 1,136 exact rows, and `mtlx-eval-approx.inc`, 108 approximate rows (tolerance 1e-4)) are replayed by LightRT's
+`MTLX_EVAL` vectors (`tests/generated/lean/mtlx-eval.inc`, 1,136 exact rows, and `mtlx-eval-approx.inc`, 110 approximate rows (tolerance 1e-4)) are replayed by LightRT's
 `examples/mtlxrender/tests/lean_vectors.c` (`make test-lean`): each row is a nodegraph body that
 goes through LightRT's XML reader, document builder and evaluator. Two rows are generated for
 every standard-library definition of a modelled category (no inputs set; every input set), plus
@@ -45,13 +45,13 @@ every standard-library definition of a modelled category (no inputs set; every i
 | `perlin2With`, `perlin3With`, `gradient2`, `gradient3`, `fade`, `bilerp`, `trilerp` | `vnoise2`, `vnoise_channel`, `gradient2`, `mx_gradient`, `mx_fade`, `mx_trilerp` | `noise2d`/`noise3d` rows, float and three-channel, at 6 + 5 dyadic points |
 | `fractal`, `perlinAt` | `OP_FRACTAL2D`, `OP_FRACTAL3D` | `fractal2d`/`fractal3d` rows |
 | `cell2`, `cell3`, `bitsTo01` | `OP_CELLNOISE2D`, `OP_CELLNOISE3D` | `cellnoise2d`/`cellnoise3d` float rows |
-| `unifiedNoiseAtJitter` | LightRT `OP_UNIFIEDNOISE2D` / `OP_UNIFIEDNOISE3D` | eight default-jitter vectors plus six non-default half-turn vectors for Perlin, Cell and Worley Solid; Fractal at non-default jitter remains open because binary32 angle conversion changes its values beyond tolerance |
+| `unifiedNoiseAtJitter`, `unifiedWorleyDistanceAtJitter` | LightRT `OP_UNIFIEDNOISE2D` / `OP_UNIFIEDNOISE3D` | eight default-jitter vectors, six non-default half-turn vectors for Perlin/Cell/Worley Solid, and two Worley Distance vectors at jitter 1.25; Fractal at non-default jitter remains open because binary32 angle conversion changes its values beyond tolerance |
 | `worley2Squared`/`worley3Squared`, `worley2Solid`/`worley3Solid`, `cell2Vec3`/`cell3Vec3` | `mx_worley_noise_float` / `_vec2` / `_vec3` in reference `mx_noise.glsl` | 10 approximate 2D/3D Distance and Solid-style Worley vectors (1e-4 tolerance) |
 | `OpsReal` (`power`, `sqrt`, `exp`, `ln`, trig, `atan2`, vector normalize/magnitude/distance, `rotate2d`, `range`, `reflect`, `refract`, `place2d`, `trianglewave`, HSV, ramps/splits, circle) | LightRT `mtlx_eval.c` | 94 non-unified approximate `MTLX_EVAL_APPROX` vectors (1e-4 tolerance) |
 | `stdNode` against `stdlib_ng.mtlx` | — (reference data, evaluated in Lean) | `nodegraph_formulas`: 176 agree, 16 `switch` differences allowlisted (LEAN-203) |
 | OpenPBR nested mixture weights (`MtlxSpec/OpenPBR.lean`) | `NG_open_pbr_surface_surfaceshader` in vendored and current MaterialX `open_pbr_surface.mtlx` | Lean mix-tree evaluation proves diffuse/subsurface/transmission coefficients equal their closed forms; thin-wall and metal/dielectric partitions; 10 exact example-material vectors; structural and drift gates pass; full responses and native parity remain open |
 | `uniformEdf`, Beer–Lambert, extinction, single-scattering albedo, volume source, Henyey–Greenstein, light emission, `ggxD`, `ggxG2` (height-correlated Smith), Schlick/generalized Schlick, dielectric and conductor Fresnel, qualitative/EON Oren–Nayar, Burley diffuse, sheen, `mixBsdf`, `layerBsdf` (`MtlxSpec/Bsdf.lean`) | No native parity mapping yet; LightRT `bsdf.c` uses a simplified OpenPBR-style model | Lean proofs for EDF/VDF identities, albedo bounds and volume-source positivity, GGX distribution nonnegativity, evenness under either tangent-slope sign reversal, and G2 symmetry/nonnegativity; Schlick endpoints/dip and bounds between endpoint reflectances on the unit cosine range; Oren–Nayar A/B coefficient ranges; mix endpoints/complement symmetry/response positivity, layer associativity/positivity and total internal reflection, EON zero-roughness endpoints, Burley diffuse normal-incidence Lambertian limit; native PBS vector replay remains open |
 
-LightUSD's constant folder (`src/tydra/render-converter-mtlx-eval.cc`) replays 94 non-unified
+LightUSD's constant folder (`src/tydra/render-converter-mtlx-eval.cc`) replays all 110
 approximate evaluation vectors, including 2D/3D Worley Distance and Solid styles. LightRT replays
-all 108 approximate vectors, including all 14 unified-noise cases.
+all 110 approximate vectors, including all 16 unified-noise cases.

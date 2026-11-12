@@ -2376,4 +2376,115 @@ theorem Denotes_graphCall_flattenCallSources_output_of_leaf_inputs
   simp [graphCallSemWithInputs, hnotcall]
 
 
+
+/-- Fuel-by-fuel equivalence for a dependency-closed region. No acyclicity
+is needed: both sides fail or succeed together at each finite fuel. -/
+theorem evalNode_region_congruent (sem₁ sem₂ : Sem V) (g₁ g₂ : List (GNode V))
+    (iface : Str → Option V) (region : Str → Prop)
+    (hlookup : ∀ n, region n → findNode g₁ n = findNode g₂ n)
+    (hclosed : ∀ n, region n → ∀ nd, findNode g₁ n = some nd →
+      ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → region dep)
+    (hsem : ∀ n, region n → ∀ nd, findNode g₁ n = some nd →
+      ∀ args out, sem₁ nd.op args out = sem₂ nd.op args out) :
+    ∀ fuel n, region n → ∀ out,
+      evalNode sem₁ g₁ iface fuel n out = evalNode sem₂ g₂ iface fuel n out := by
+  intro fuel
+  induction fuel with
+  | zero => intro n hn out; rfl
+  | succ fuel ih =>
+    intro n hn out
+    simp only [evalNode]
+    rw [hlookup n hn]
+    cases hf : findNode g₂ n with
+    | none => rfl
+    | some nd =>
+      simp only
+      have hf₁ : findNode g₁ n = some nd := (hlookup n hn).trans hf
+      have hargs : evalGraphInputs sem₁ g₁ iface fuel nd.ins =
+          evalGraphInputs sem₂ g₂ iface fuel nd.ins := by
+        unfold evalGraphInputs
+        apply allSome_congruent_on
+        intro p hp
+        cases hs : p.2 with
+        | val x => simp
+        | iface x => simp
+        | node dep port =>
+          have hdep := hclosed n hn nd hf₁ p hp dep port hs
+          simp [ih dep hdep port]
+      change (match evalGraphInputs sem₁ g₁ iface fuel nd.ins with
+        | none => none | some args => sem₁ nd.op args out) =
+        (match evalGraphInputs sem₂ g₂ iface fuel nd.ins with
+        | none => none | some args => sem₂ nd.op args out)
+      rw [hargs]
+      cases evalGraphInputs sem₂ g₂ iface fuel nd.ins with
+      | none => rfl
+      | some args => exact hsem n hn nd hf₁ args out
+
+/-- The same closed-region simulation lifts to source denotations. -/
+theorem DenotesSource_node_region_congruent (sem₁ sem₂ : Sem V) (g₁ g₂ : List (GNode V))
+    (iface : Str → Option V) (region : Str → Prop)
+    (hlookup : ∀ n, region n → findNode g₁ n = findNode g₂ n)
+    (hclosed : ∀ n, region n → ∀ nd, findNode g₁ n = some nd →
+      ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → region dep)
+    (hsem : ∀ n, region n → ∀ nd, findNode g₁ n = some nd →
+      ∀ args out, sem₁ nd.op args out = sem₂ nd.op args out)
+    (node : Str) (hn : region node) (out : Str) (value : V) :
+    DenotesSource sem₁ g₁ iface (.node node out) value ↔
+      DenotesSource sem₂ g₂ iface (.node node out) value := by
+  simp only [DenotesSource, evalSource]
+  constructor <;> rintro ⟨fuel, h⟩
+  · exact ⟨fuel, (evalNode_region_congruent sem₁ sem₂ g₁ g₂ iface region
+      hlookup hclosed hsem fuel node hn out).symm.trans h⟩
+  · exact ⟨fuel, (evalNode_region_congruent sem₁ sem₂ g₁ g₂ iface region
+      hlookup hclosed hsem fuel node hn out).trans h⟩
+
+/-- Connected call inputs may depend on an arbitrary dependency-closed caller
+region whose lookups are unchanged and whose operations are not the removed call.
+The region may contain cycles; the successful-call-input premise remains explicit. -/
+theorem Denotes_graphCall_flattenCallSources_output_of_caller_region
+    (sem : Sem V) (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (outputName : Str) (output : GOutput V)
+    (houtput : findGraphOutput outputs outputName = some output)
+    (bodyNode bodyPort : Str) (hsrc : output.src = .node bodyNode bodyPort)
+    (replacement : Str) (f : Str → Str)
+    (hbodyLookup : ∀ n,
+      findNode (flattenCallSources callNode.name replacement f interfaceMap callNode.ins
+        caller body) (f n) =
+        (findNode body n).map
+          (renameBindIfaceSourceGNode f (graphCallSourceMap interfaceMap callNode.ins)))
+    (region : Str → Prop)
+    (hroots : ∀ input node port, callNode.ins.lookup input = some (.node node port) → region node)
+    (hregionLookup : ∀ n, region n →
+      findNode (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body) n =
+        findNode caller n)
+    (hregionClosed : ∀ n, region n → ∀ nd,
+      findNode (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body) n =
+        some nd →
+      ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → region dep)
+    (hregionNonCall : ∀ n, region n → ∀ nd,
+      findNode (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body) n =
+        some nd → nd.op ≠ callOp)
+    (hinputs : ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface fuel callNode.ins = some args)
+    (value : V) :
+    Denotes (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface callNode.name outputName value ↔
+      Denotes sem
+        (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+        callerIface (f bodyNode) bodyPort value := by
+  apply Denotes_graphCall_flattenCallSources_output_of_node_input_preservation
+    sem callOp caller callerIface callNode hfind hop body interfaceMap outputs outputName
+    output houtput bodyNode bodyPort hsrc replacement f hbodyLookup ?_ hinputs value
+  intro input node port hinput v
+  apply DenotesSource_node_region_congruent sem
+    (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+    (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+    caller callerIface region hregionLookup hregionClosed ?_ node (hroots input node port hinput) port v
+  intro n hn nd hfind args out
+  simp [graphCallSemWithInputs, hregionNonCall n hn nd hfind]
+
 end MtlxSpec

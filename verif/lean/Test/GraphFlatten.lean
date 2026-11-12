@@ -528,4 +528,148 @@ theorem connectedSourceCallLeafProof :
     · simp [seedNode]
   next => contradiction
 
+
+def regionMiddleName : Str := "middle".toList
+def regionMiddle : GNode Nat :=
+  ⟨regionMiddleName, "identity".toList, [("in".toList, .node seedName outName)]⟩
+def regionCall : GNode Nat :=
+  ⟨connectedCallName, connectedCallOp, [(connectedInputName, .node regionMiddleName outName)]⟩
+def regionCaller : List (GNode Nat) := [seedNode, regionMiddle, regionCall]
+def regionFlat : List (GNode Nat) :=
+  flattenCallSources connectedCallName connectedReplacementName connectedNamespace
+    connectedInterfaceMap regionCall.ins regionCaller connectedBody
+def upstreamRegion (n : Str) : Prop := n = seedName ∨ n = regionMiddleName
+
+theorem upstreamRegionLookup : ∀ n, upstreamRegion n →
+    findNode regionFlat n = findNode regionCaller n := by
+  intro n hn
+  rcases hn with rfl | rfl <;>
+    simp [findNode, regionFlat, flattenCallSources, rewriteCallSiteGraph,
+      removeCallNode, rewriteCallGNode, rewriteCallBinding, rewriteCallSrc,
+      regionCaller, regionCall, regionMiddle, regionMiddleName, seedNode, seedName,
+      connectedCallName, connectedCallOp, connectedInputName, outName]
+
+theorem upstreamRegionClosed : ∀ n, upstreamRegion n → ∀ nd,
+    findNode regionFlat n = some nd →
+    ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → upstreamRegion dep := by
+  intro n hn nd hf p hp dep out hsrc
+  rw [upstreamRegionLookup n hn] at hf
+  rcases hn with rfl | rfl
+  · simp [findNode, regionCaller, seedNode, seedName] at hf
+    subst nd
+    simp at hp
+  · simp [findNode, regionCaller, seedNode, seedName, regionMiddle, regionMiddleName] at hf
+    subst nd
+    simp at hp
+    subst p
+    simp only [Src.node.injEq] at hsrc
+    rcases hsrc with ⟨rfl, rfl⟩
+    exact Or.inl rfl
+
+theorem upstreamRegionSem : ∀ n, upstreamRegion n → ∀ nd,
+    findNode regionFlat n = some nd → ∀ args out,
+    testSem nd.op args out =
+      graphCallSemWithInputs testSem connectedCallOp connectedBody connectedCallerIface
+        connectedInterfaceMap connectedOutputs nd.op args out := by
+  intro n hn nd hf args out
+  rw [upstreamRegionLookup n hn] at hf
+  rcases hn with rfl | rfl
+  · simp [findNode, regionCaller, seedNode, seedName] at hf
+    subst nd
+    simp [graphCallSemWithInputs, connectedCallOp]
+  · simp [findNode, regionCaller, seedNode, seedName, regionMiddle, regionMiddleName] at hf
+    subst nd
+    simp [graphCallSemWithInputs, connectedCallOp]
+
+theorem regionBodyLookup : ∀ n,
+    findNode regionFlat (connectedNamespace n) =
+      (findNode connectedBody n).map
+        (renameBindIfaceSourceGNode connectedNamespace
+          (graphCallSourceMap connectedInterfaceMap regionCall.ins)) := by
+  intro n
+  simp [findNode, regionFlat, flattenCallSources, rewriteCallSiteGraph, removeCallNode,
+    rewriteCallGNode, rewriteCallBinding, rewriteCallSrc, regionCaller, regionCall,
+    regionMiddle, regionMiddleName, seedNode, seedName, connectedCallName,
+    connectedReplacementName, connectedCallOp, connectedInputName, connectedBody,
+    connectedBodyNode, connectedNamespace, graphCallSourceMap, connectedInterfaceMap,
+    bodyInterfaceName, bindIfaceSourceGraph, bindIfaceSourceGNode, bindIfaceSourceBinding,
+    bindIfaceSourceSrc, renameGraph, renameGNode, renameBinding, renameSrc,
+    renameBindIfaceSourceGNode, renameBindIfaceSourceBinding, renameBindIfaceSourceSrc,
+    passName, outName]
+
+theorem upstreamRegionNonCall : ∀ n, upstreamRegion n → ∀ nd,
+    findNode regionFlat n = some nd → nd.op ≠ connectedCallOp := by
+  intro n hn nd hf
+  rw [upstreamRegionLookup n hn] at hf
+  rcases hn with rfl | rfl
+  · simp [findNode, regionCaller, seedNode, seedName] at hf
+    subst nd
+    simp [connectedCallOp]
+  · simp [findNode, regionCaller, seedNode, seedName, regionMiddle, regionMiddleName] at hf
+    subst nd
+    simp [connectedCallOp]
+
+theorem upstreamCallInputs : ∃ args, ∃ fuel,
+    evalGraphInputs
+      (graphCallSemWithInputs testSem connectedCallOp connectedBody connectedCallerIface
+        connectedInterfaceMap connectedOutputs)
+      regionCaller connectedCallerIface fuel regionCall.ins = some args := by
+  exact ⟨[(connectedInputName, 6)], 2, by decide⟩
+
+theorem regionCallFlatteningEquivalent :
+    Denotes (graphCallSemWithInputs testSem connectedCallOp connectedBody connectedCallerIface
+      connectedInterfaceMap connectedOutputs)
+      regionCaller connectedCallerIface connectedCallName outName 6 ↔
+    Denotes testSem regionFlat connectedCallerIface (connectedNamespace passName) outName 6 := by
+  have hcall : findNode regionCaller regionCall.name = some regionCall := by
+    simp [findNode, regionCaller, regionCall, regionMiddle, regionMiddleName, seedNode,
+      seedName, connectedCallName]
+  have houtput : findGraphOutput connectedOutputs outName = some connectedOutput := by
+    simp [findGraphOutput, connectedOutputs, connectedOutput, outName]
+  apply Denotes_graphCall_flattenCallSources_output_of_caller_region testSem connectedCallOp
+    regionCaller connectedCallerIface regionCall hcall rfl connectedBody connectedInterfaceMap
+    connectedOutputs outName connectedOutput houtput passName outName rfl
+    connectedReplacementName connectedNamespace regionBodyLookup upstreamRegion ?_
+    upstreamRegionLookup upstreamRegionClosed upstreamRegionNonCall upstreamCallInputs 6
+  intro input node port hinput
+  simp [regionCall, connectedInputName, List.lookup] at hinput
+  split at hinput
+  next =>
+    cases hinput
+    exact Or.inr rfl
+  next => contradiction
+
+theorem regionCallDenotes :
+    Denotes (graphCallSemWithInputs testSem connectedCallOp connectedBody connectedCallerIface
+      connectedInterfaceMap connectedOutputs)
+      regionCaller connectedCallerIface connectedCallName outName 6 := by
+  have hcall : findNode regionCaller regionCall.name = some regionCall := by
+    simp [findNode, regionCaller, regionCall, regionMiddle, regionMiddleName, seedNode,
+      seedName, connectedCallName]
+  apply (Denotes_graphCallSemWithInputs_call_iff testSem connectedCallOp regionCaller
+    connectedCallerIface regionCall hcall rfl connectedBody connectedInterfaceMap
+    connectedOutputs outName 6).mpr
+  exact ⟨[(connectedInputName, 6)], ⟨2, by decide⟩, ⟨1, by decide⟩⟩
+
+theorem regionCallFlattenedDenotes :
+    Denotes testSem regionFlat connectedCallerIface (connectedNamespace passName) outName 6 :=
+  regionCallFlatteningEquivalent.mp regionCallDenotes
+
+theorem upstreamTwoHopPreserved : ∀ fuel,
+    evalNode testSem regionFlat connectedCallerIface fuel regionMiddleName outName =
+      evalNode (graphCallSemWithInputs testSem connectedCallOp connectedBody connectedCallerIface
+        connectedInterfaceMap connectedOutputs) regionCaller connectedCallerIface
+        fuel regionMiddleName outName := by
+  intro fuel
+  exact evalNode_region_congruent testSem
+    (graphCallSemWithInputs testSem connectedCallOp connectedBody connectedCallerIface
+      connectedInterfaceMap connectedOutputs)
+    regionFlat regionCaller connectedCallerIface upstreamRegion upstreamRegionLookup
+    upstreamRegionClosed upstreamRegionSem fuel regionMiddleName (Or.inr rfl) outName
+
+theorem upstreamTwoHopValue :
+    evalNode testSem regionFlat connectedCallerIface 2 regionMiddleName outName = some 6 := by
+  rw [upstreamTwoHopPreserved]
+  decide
+
 end GraphFlattenRegression

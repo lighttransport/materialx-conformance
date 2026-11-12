@@ -132,8 +132,9 @@ correspondence, and `Denotes_graphCall_flattenCallSources_output_iff` connects t
 named graph-call outputs. `Denotes_flattenCallSources_caller_equiv` proves declared caller-node
 equivalence given a bidirectional call-output contract, preserved lookups and closed dependencies.
 The interface-source correspondence now follows from preservation of the caller's node-port
-inputs; it follows from explicit lookup conditions when those inputs are unchanged non-call leaf
-nodes. Deriving node-source preservation for arbitrary upstream caller graphs remains open.
+inputs; a fuel-by-fuel simulation now derives that preservation for dependency-closed regions of
+arbitrary depth with unchanged lookups and non-call operations. Deriving these region conditions
+from general graph well-formedness remains open.
 
 ## 5. Findings registry
 
@@ -190,8 +191,9 @@ nodegraph definitions do not clamp (LEAN-203).
   caller's original literal, interface, or node-port sources. A regression proves a connected node
   input remains connected and evaluates to the same concrete output as the graph-call denotation.
   Interface-source correspondence now follows from preservation of caller node-port inputs; a
-  leaf-input specialization derives that preservation from unchanged lookups and non-call leaf
-  operations. General upstream preservation and graph lookup/closedness conditions remain open.
+  closed-region theorem derives that preservation at arbitrary depth from unchanged lookups,
+  dependency closure and non-call operations, without assuming acyclicity. General graph
+  well-formedness and lookup/closedness derivations remain open.
 - `ggxD_evenHx` and `ggxD_evenHy` prove the anisotropic GGX distribution is invariant under
   reversing either tangent slope; the full Lean build, runtime checks, generated-vector drift
   check and axiom audit pass after this addition.
@@ -624,3 +626,8 @@ LightRT `35b50a3` ports LightUSD's volume-specific closure validation, RGB VDF/E
 ### Source-connected graph-call input correspondence — 2026-11-13
 
 Successful call-input evaluation now determines each looked-up source and its value, including duplicate input names under the existing first-lookup semantics. Source-preserving graph-call flattening derives interface correspondence from preservation of caller node-port inputs; literal and interface sources require no separate premise. A leaf-input theorem discharges node-source preservation when caller and flattened lookups resolve to the same non-call leaf, and a concrete connected-input regression uses it. The Lean project builds, its regression suite passes, generated vectors are unchanged, and the axiom audit checks 930 theorems using only the allowed foundations. Preservation for deeper upstream graphs, namespace/lookups, successful input evaluation, and general caller output equivalence retain explicit assumptions.
+
+
+### Upstream caller-region graph preservation — 2026-11-13
+
+`evalNode_region_congruent` proves equal finite-fuel evaluation for dependency-closed regions with preserved lookup and operation semantics; cycles are permitted. Its graph-call specialization derives the input-source preservation needed by source-connected flattening for a region of arbitrary depth whose lookups are unchanged and whose operations are not the removed call. A concrete regression proves a call output equivalent to its flattened body when fed through two upstream nodes. Body and region lookup conditions, region closure, successful input evaluation, and general caller equivalence remain assumptions; this is not yet a full well-formedness-to-flattening theorem. The Lean build and regression suite pass, generated vectors are unchanged, and the axiom audit covers 933 theorems with only allowed foundations.

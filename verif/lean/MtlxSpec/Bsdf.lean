@@ -376,6 +376,19 @@ noncomputable def sheenD (roughness cosHalf : ℝ) : ℝ :=
   (2 + 1 / roughness) * (1 - cosHalf ^ 2) ^ (1 / (2 * roughness)) /
     (2 * π)
 
+/-- The sheen distribution is nonnegative for positive roughness and a valid
+half-angle cosine. SPEC: PBRSpec.md L781-790. -/
+theorem sheenD_nonneg (roughness cosHalf : ℝ) (hRoughness : 0 < roughness)
+    (hCosLo : -1 ≤ cosHalf) (hCosHi : cosHalf ≤ 1) :
+    0 ≤ sheenD roughness cosHalf := by
+  have hBase : 0 ≤ 1 - cosHalf ^ 2 := by nlinarith
+  have hPower : 0 ≤ (1 - cosHalf ^ 2) ^ (1 / (2 * roughness)) :=
+    Real.rpow_nonneg hBase _
+  have hScale : 0 ≤ 2 + 1 / roughness := by positivity
+  have hDenominator : 0 < 2 * π := by positivity
+  unfold sheenD
+  exact div_nonneg (mul_nonneg hScale hPower) (le_of_lt hDenominator)
+
 /-- SPEC: MaterialX.PBRSpec.md L788-790. -/
 noncomputable def sheenBRDF (tint roughness cosHalf cosI cosO : ℝ) : ℝ :=
   tint * sheenD roughness cosHalf /

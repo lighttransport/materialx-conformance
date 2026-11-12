@@ -116,7 +116,7 @@ a comparison against the reference running. Worley Distance and Solid styles are
 
 ## 4. What the Lean model covers
 
-3968 lines in 14 modules, 159 declared theorems. See `verif/lean/README.md` for the list of
+4052 lines in 14 modules, 162 declared theorems. See `verif/lean/README.md` for the list of
 results and for what is not proven. The main open proof obligation is that inlining a
 graph-defined node preserves the denotation of the enclosing graph.
 
@@ -164,10 +164,13 @@ nodegraph definitions do not clamp (LEAN-203).
   implementations preserve graph evaluation and denotation. New `evalNode_graph_congruent` and
   `Denotes_graph_congruent` lemmas prove the same when every node-name lookup is preserved across
   the graph rewrite. `evalNode_iface_congruent` and `Denotes_iface_congruent` also prove
-  pointwise-equal interface rebinding preserves evaluation and denotation. These are foundations
-  for, but do not yet prove, flattening that replaces graph-defined calls with namespaced
-  implementation nodes. Full conformance CTest passed 19/19 after both graph and interface
-  congruence additions (240.72 seconds), including the axiom audit and corpus comparisons.
+  pointwise-equal interface rebinding preserves evaluation and denotation. New
+  `evalNode_rename_congruent` and `Denotes_rename_congruent` show that renaming every node and its
+  internal node references preserves denotation when each renamed lookup resolves to the matching
+  renamed declaration. This supplies the namespacing simulation step, but does not yet prove
+  flattening that substitutes implementation interfaces and rewrites caller call sites. Full
+  conformance CTest passed 19/19 after these additions (137.91 seconds), including the axiom
+  audit and corpus comparisons.
 - LightUSD commit `86c2fedc9` routes `MtlxDocument` file parsing, `.mtlx` composition-layer
   loading and Tydra file conversion through `mtlx-resolve` for nested XIncludes. The regression
   checks root → nested library → node library, composition-layer import and rejection of unsafe

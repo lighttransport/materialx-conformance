@@ -183,6 +183,78 @@ theorem evalNode_iface_congruent (sem : Sem V) (g : List (GNode V))
         | node m o => simp [ih m o]
       rw [hargs]
 
+/-- Rename node references while leaving values, outputs, and interface names unchanged. -/
+def renameSrc (f : Str → Str) : Src V → Src V
+  | .val v => .val v
+  | .node n out => .node (f n) out
+  | .iface n => .iface n
+
+def renameBinding (f : Str → Str) (p : Str × Src V) : Str × Src V :=
+  (p.1, renameSrc f p.2)
+
+def renameGNode (f : Str → Str) (nd : GNode V) : GNode V :=
+  { nd with name := f nd.name, ins := nd.ins.map (renameBinding f) }
+
+def renameGraph (f : Str → Str) (g : List (GNode V)) : List (GNode V) :=
+  g.map (renameGNode f)
+
+private theorem allSome_map_eq {α β γ : Type} (f : α → β)
+    (lhs : β → Option γ) (rhs : α → Option γ)
+    (h : ∀ x, lhs (f x) = rhs x) :
+    ∀ xs, allSome lhs (xs.map f) = allSome rhs xs := by
+  intro xs
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [List.map_cons, allSome]
+    rw [h x, ih]
+
+/-- Evaluation commutes with consistent node namespacing. The lookup premise makes the
+no-collision condition explicit: each renamed lookup must resolve to the renamed original node.
+The result is the name-remapping simulation needed when implementation nodes are inserted into
+an enclosing graph under a fresh namespace. -/
+theorem evalNode_rename_congruent (sem : Sem V) (g : List (GNode V))
+    (f : Str → Str) (iface : Str → Option V)
+    (hlookup : ∀ n, findNode (renameGraph f g) (f n) =
+      (findNode g n).map (renameGNode f)) :
+    ∀ fuel n out,
+      evalNode sem (renameGraph f g) iface fuel (f n) out =
+        evalNode sem g iface fuel n out := by
+  intro fuel
+  induction fuel with
+  | zero => intro n out; rfl
+  | succ fuel ih =>
+    intro n out
+    simp only [evalNode]
+    rw [hlookup n]
+    cases hfind : findNode g n with
+    | none => simp
+    | some nd =>
+      simp only [Option.map_some, renameGNode]
+      have hargs :
+          allSome (fun (p : Str × Src V) =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (iface i).map fun v => (p.1, v)
+            | .node m o =>
+                (evalNode sem (renameGraph f g) iface fuel m o).map fun v => (p.1, v))
+            (nd.ins.map (renameBinding f)) =
+          allSome (fun (p : Str × Src V) =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (iface i).map fun v => (p.1, v)
+            | .node m o =>
+                (evalNode sem g iface fuel m o).map fun v => (p.1, v)) nd.ins := by
+        apply allSome_map_eq (renameBinding f)
+        intro p
+        cases p with
+        | mk name src =>
+          cases src with
+          | val v => rfl
+          | iface i => rfl
+          | node m o => simp [renameBinding, renameSrc, ih m o]
+      rw [hargs]
+
 /-- The denotation of a node output: the value some amount of fuel produces. -/
 def Denotes (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V) (n out : Str) (v : V) :
     Prop :=
@@ -255,6 +327,18 @@ theorem Denotes.unique (sem : Sem V) (g : List (GNode V)) (iface : Str → Optio
   have b := evalNode_le sem g iface (Nat.le_max_right f1 f2) n out w h2
   rw [a] at b
   exact Option.some.inj b
+
+/-- Denotation also commutes with a consistent node-name remapping. -/
+theorem Denotes_rename_congruent (sem : Sem V) (g : List (GNode V))
+    (f : Str → Str) (iface : Str → Option V)
+    (hlookup : ∀ n, findNode (renameGraph f g) (f n) =
+      (findNode g n).map (renameGNode f)) (n out : Str) (v : V) :
+    Denotes sem (renameGraph f g) iface (f n) out v ↔ Denotes sem g iface n out v := by
+  constructor
+  · rintro ⟨fuel, h⟩
+    exact ⟨fuel, (evalNode_rename_congruent sem g f iface hlookup fuel n out).symm.trans h⟩
+  · rintro ⟨fuel, h⟩
+    exact ⟨fuel, (evalNode_rename_congruent sem g f iface hlookup fuel n out).trans h⟩
 
 /-- Denotation is preserved by graph rewrites that preserve every name lookup. -/
 theorem Denotes_graph_congruent (sem : Sem V) (g₁ g₂ : List (GNode V))

@@ -51,8 +51,10 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   `Denotes_sem_congruent`); preserving each name lookup across a graph rewrite also preserves
   evaluation and denotation (`evalNode_graph_congruent`, `Denotes_graph_congruent`). Rebinding
   graph interface inputs pointwise preserves evaluation and denotation too
-  (`evalNode_iface_congruent`, `Denotes_iface_congruent`). These are congruence foundations; the
-  theorem for flattening that changes call sites remains open.
+  (`evalNode_iface_congruent`, `Denotes_iface_congruent`). Renaming every node and internal node
+  reference preserves denotation under a matching lookup condition (`evalNode_rename_congruent`,
+  `Denotes_rename_congruent`). These are foundations; the theorem for flattening that changes call
+  sites remains open.
 
 - **Operator nodes**: `mix` endpoints; a blend with `mix = 0` returns the background; `clamp`
   lands in its range and is idempotent; `smoothstep` stays in [0, 1] and hits both endpoints;

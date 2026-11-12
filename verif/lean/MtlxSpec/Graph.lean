@@ -2487,4 +2487,272 @@ theorem Denotes_graphCall_flattenCallSources_output_of_caller_region
   intro n hn nd hfind args out
   simp [graphCallSemWithInputs, hregionNonCall n hn nd hfind]
 
+
+theorem findNode_remove_other (g : List (GNode V)) (call n : Str) (hne : n ≠ call) :
+    findNode (removeCallNode call g) n = findNode g n := by
+  simp only [findNode, removeCallNode, List.find?_filter]
+  congr 1
+  funext nd
+  cases hmatch : (nd.name == n) with
+  | false => simp
+  | true =>
+    have heq : nd.name = n := beq_iff_eq.mp hmatch
+    have hcall : (nd.name == call) = false := beq_eq_false_iff_ne.mpr (heq ▸ hne)
+    simp [hcall]
+
+theorem findNode_append_some (xs ys : List (GNode V)) (n : Str) (nd : GNode V)
+    (h : findNode xs n = some nd) : findNode (xs ++ ys) n = some nd := by
+  unfold findNode at h ⊢
+  rw [List.find?_append, h]
+  rfl
+
+theorem rewriteCallGNode_no_reference (call replacement : Str) (nd : GNode V)
+    (h : ∀ p ∈ nd.ins, ∀ n out, p.2 = .node n out → n ≠ call) :
+    rewriteCallGNode call replacement nd = nd := by
+  cases nd with
+  | mk name op ins =>
+    have hm : ins.map (rewriteCallBinding call replacement) = ins := by
+      induction ins with
+      | nil => rfl
+      | cons p ps ih =>
+        have hp : rewriteCallBinding call replacement p = p := by
+          cases p with
+          | mk key src =>
+            cases src with
+            | val x => rfl
+            | iface x => rfl
+            | node n out =>
+              have hn := h (key, .node n out) (List.mem_cons_self) n out rfl
+              simp [rewriteCallBinding, rewriteCallSrc, beq_eq_false_iff_ne.mpr hn]
+        have ht : ps.map (rewriteCallBinding call replacement) = ps := by
+          apply ih
+          intro p hp n out hs
+          exact h p (List.mem_cons_of_mem _ hp) n out hs
+        simp [hp, ht]
+    simp [rewriteCallGNode, hm]
+
+/-- Lookup of any retained caller declaration is determined by the rewrite.
+The appended implementation body cannot shadow it, even if names collide. -/
+theorem findNode_flattenCallSources_rewritten
+    (call replacement : Str) (f : Str → Str) (interfaceMap : List (Str × Str))
+    (inputs : List (Str × Src V)) (caller body : List (GNode V))
+    (n : Str) (nd : GNode V) (hne : n ≠ call) (hfind : findNode caller n = some nd) :
+    findNode (flattenCallSources call replacement f interfaceMap inputs caller body) n =
+      some (rewriteCallGNode call replacement nd) := by
+  have hr : findNode (removeCallNode call caller) n = some nd := by
+    rw [findNode_remove_other caller call n hne]
+    exact hfind
+  have hm : findNode (rewriteCallSiteGraph call replacement caller) n =
+      some (rewriteCallGNode call replacement nd) := by
+    unfold rewriteCallSiteGraph
+    rw [findNode_map_preserve_name _ _ (by intro x; rfl), hr]
+    rfl
+  exact findNode_append_some (rewriteCallSiteGraph call replacement caller)
+    (bindIfaceSourceGraph (graphCallSourceMap interfaceMap inputs) (renameGraph f body))
+    n (rewriteCallGNode call replacement nd) hm
+
+/-- A caller declaration with no direct reference to the removed call is unchanged. -/
+theorem findNode_flattenCallSources_preserved
+    (call replacement : Str) (f : Str → Str) (interfaceMap : List (Str × Str))
+    (inputs : List (Str × Src V)) (caller body : List (GNode V))
+    (n : Str) (nd : GNode V) (hne : n ≠ call) (hfind : findNode caller n = some nd)
+    (hno : ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → dep ≠ call) :
+    findNode (flattenCallSources call replacement f interfaceMap inputs caller body) n = some nd := by
+  simpa [rewriteCallGNode_no_reference call replacement nd hno] using
+    findNode_flattenCallSources_rewritten call replacement f interfaceMap inputs caller body n nd hne hfind
+
+/-- The caller-side lookup obligation for source-preserving flattening follows
+from the transformation itself; closure and call-output correspondence remain. -/
+theorem Denotes_flattenCallSources_caller_equiv_of_closed
+    (sem : Sem V) (caller body : List (GNode V)) (iface : Str → Option V)
+    (call replacement : Str) (f : Str → Str)
+    (interfaceMap : List (Str × Str)) (callInputs : List (Str × Src V))
+    (hclosed : ∀ nd ∈ caller, ∀ p ∈ nd.ins,
+      match p.2 with
+      | .node m _ => m = call ∨ ∃ md, findNode caller m = some md
+      | _ => True)
+    (hcall : ∀ out value,
+      Denotes sem caller iface call out value ↔
+        Denotes sem (flattenCallSources call replacement f interfaceMap callInputs caller body)
+          iface replacement out value)
+    (n out : Str) (value : V) (hn : n ≠ call) (nd : GNode V)
+    (hdecl : findNode caller n = some nd) :
+    Denotes sem caller iface n out value ↔
+      Denotes sem (flattenCallSources call replacement f interfaceMap callInputs caller body)
+        iface n out value := by
+  apply Denotes_flattenCallSources_caller_equiv sem caller body iface call replacement f
+    interfaceMap callInputs ?_ hclosed hcall n out value hn nd hdecl
+  intro node decl hnotcall hnode
+  exact findNode_flattenCallSources_rewritten call replacement f interfaceMap callInputs
+    caller body node decl hnotcall hnode
+
+/-- A declared caller region closed away from the removed call has unchanged
+lookups after flattening. -/
+theorem flattenCallSources_region_lookup
+    (call replacement : Str) (f : Str → Str) (interfaceMap : List (Str × Str))
+    (inputs : List (Str × Src V)) (caller body : List (GNode V))
+    (region : Str → Prop)
+    (hdecl : ∀ n, region n → ∃ nd, findNode caller n = some nd)
+    (hexclude : ∀ n, region n → n ≠ call)
+    (hclosed : ∀ n, region n → ∀ nd, findNode caller n = some nd →
+      ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → region dep) :
+    ∀ n, region n →
+      findNode (flattenCallSources call replacement f interfaceMap inputs caller body) n =
+        findNode caller n := by
+  intro n hn
+  obtain ⟨nd, hnode⟩ := hdecl n hn
+  rw [hnode]
+  apply findNode_flattenCallSources_preserved call replacement f interfaceMap inputs
+    caller body n nd (hexclude n hn) hnode
+  intro p hp dep out hsrc
+  exact hexclude dep (hclosed n hn nd hnode p hp dep out hsrc)
+
+/-- The call-output theorem for a declared caller region whose dependencies stay
+inside the region. Its region lookup preservation is derived, not assumed. -/
+theorem Denotes_graphCall_flattenCallSources_output_of_closed_caller_region
+    (sem : Sem V) (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (outputName : Str) (output : GOutput V)
+    (houtput : findGraphOutput outputs outputName = some output)
+    (bodyNode bodyPort : Str) (hsrc : output.src = .node bodyNode bodyPort)
+    (replacement : Str) (f : Str → Str)
+    (hbodyLookup : ∀ n,
+      findNode (flattenCallSources callNode.name replacement f interfaceMap callNode.ins
+        caller body) (f n) =
+        (findNode body n).map
+          (renameBindIfaceSourceGNode f (graphCallSourceMap interfaceMap callNode.ins)))
+    (region : Str → Prop)
+    (hroots : ∀ input node port, callNode.ins.lookup input = some (.node node port) → region node)
+    (hdecl : ∀ n, region n → ∃ nd, findNode caller n = some nd)
+    (hexclude : ∀ n, region n → n ≠ callNode.name)
+    (hclosed : ∀ n, region n → ∀ nd, findNode caller n = some nd →
+      ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → region dep)
+    (hnoncall : ∀ n, region n → ∀ nd, findNode caller n = some nd → nd.op ≠ callOp)
+    (hinputs : ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface fuel callNode.ins = some args)
+    (value : V) :
+    Denotes (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface callNode.name outputName value ↔
+      Denotes sem
+        (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+        callerIface (f bodyNode) bodyPort value := by
+  have hlookup := flattenCallSources_region_lookup callNode.name replacement f interfaceMap
+    callNode.ins caller body region hdecl hexclude hclosed
+  apply Denotes_graphCall_flattenCallSources_output_of_caller_region sem callOp caller callerIface
+    callNode hfind hop body interfaceMap outputs outputName output houtput bodyNode bodyPort hsrc
+    replacement f hbodyLookup region hroots hlookup ?_ ?_ hinputs value
+  · intro n hn nd hflat p hp dep out hsrc
+    have hcaller : findNode caller n = some nd := by
+      rw [← hlookup n hn]
+      exact hflat
+    exact hclosed n hn nd hcaller p hp dep out hsrc
+  · intro n hn nd hflat
+    have hcaller : findNode caller n = some nd := by
+      rw [← hlookup n hn]
+      exact hflat
+    exact hnoncall n hn nd hcaller
+
+
+theorem findNode_rename_injective (g : List (GNode V)) (f : Str → Str)
+    (hinj : Function.Injective f) (n : Str) :
+    findNode (renameGraph f g) (f n) = (findNode g n).map (renameGNode f) := by
+  simp only [findNode, renameGraph, List.find?_map, Function.comp_def]
+  have hp : (fun nd : GNode V => (renameGNode f nd).name == f n) =
+      (fun nd => nd.name == n) := by
+    funext nd
+    change (f nd.name == f n) = (nd.name == n)
+    by_cases heq : nd.name = n
+    · subst n; simp
+    · have hf : f nd.name ≠ f n := fun h => heq (hinj h)
+      simp [beq_eq_false_iff_ne.mpr heq, beq_eq_false_iff_ne.mpr hf]
+  rw [hp]
+
+theorem bindIfaceSourceGNode_rename (f : Str → Str) (bound : Str → Option (Src V))
+    (nd : GNode V) :
+    bindIfaceSourceGNode bound (renameGNode f nd) = renameBindIfaceSourceGNode f bound nd := by
+  cases nd with
+  | mk name op ins =>
+    simp [bindIfaceSourceGNode, renameGNode, renameBindIfaceSourceGNode, List.map_map,
+      Function.comp_def, bindIfaceSourceBinding, renameBinding,
+      renameBindIfaceSourceBinding, renameBindIfaceSourceSrc]
+
+theorem findNode_rewritten_fresh (call replacement : Str) (caller : List (GNode V))
+    (f : Str → Str)
+    (hfresh : ∀ nd ∈ caller, nd.name ≠ call → ∀ n, nd.name ≠ f n) (n : Str) :
+    findNode (rewriteCallSiteGraph call replacement caller) (f n) = none := by
+  unfold findNode rewriteCallSiteGraph removeCallNode
+  apply List.find?_eq_none.mpr
+  intro nd hnd
+  obtain ⟨original, horiginal, heq⟩ := List.mem_map.mp hnd
+  obtain ⟨hmem, hnot⟩ := List.mem_filter.mp horiginal
+  have hne : original.name ≠ call := by
+    simpa using hnot
+  intro hmatch
+  have hname : original.name = f n := by
+    have h := beq_iff_eq.mp hmatch
+    simpa [← heq, rewriteCallGNode] using h
+  exact hfresh original hmem hne n hname
+
+theorem findNode_flattenCallSources_body_fresh
+    (call replacement : Str) (f : Str → Str) (hinj : Function.Injective f)
+    (interfaceMap : List (Str × Str)) (inputs : List (Str × Src V))
+    (caller body : List (GNode V))
+    (hfresh : ∀ nd ∈ caller, nd.name ≠ call → ∀ n, nd.name ≠ f n) :
+    ∀ n, findNode (flattenCallSources call replacement f interfaceMap inputs caller body) (f n) =
+      (findNode body n).map (renameBindIfaceSourceGNode f (graphCallSourceMap interfaceMap inputs)) := by
+  intro n
+  unfold flattenCallSources
+  unfold findNode at *
+  rw [List.find?_append]
+  have hnone : (rewriteCallSiteGraph call replacement caller).find?
+      (fun nd => nd.name == f n) = none :=
+    findNode_rewritten_fresh call replacement caller f hfresh n
+  rw [hnone]
+  simp only [Option.none_or]
+  change findNode (bindIfaceSourceGraph (graphCallSourceMap interfaceMap inputs) (renameGraph f body)) (f n) = _
+  unfold bindIfaceSourceGraph
+  rw [findNode_map_preserve_name _ _ (by intro nd; rfl), findNode_rename_injective body f hinj n]
+  cases h : body.find? (fun x => x.name == n) with
+  | none => simp [findNode, h]
+  | some nd => simp [findNode, h, bindIfaceSourceGNode_rename]
+
+/-- Source-preserving call-output flattening from structural caller-region and
+namespace assumptions, without assuming caller-region or body lookup equalities. -/
+theorem Denotes_graphCall_flattenCallSources_output_of_structural_conditions
+    (sem : Sem V) (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (outputName : Str) (output : GOutput V)
+    (houtput : findGraphOutput outputs outputName = some output)
+    (bodyNode bodyPort : Str) (hsrc : output.src = .node bodyNode bodyPort)
+    (replacement : Str) (f : Str → Str) (hinj : Function.Injective f)
+    (hfresh : ∀ nd ∈ caller, nd.name ≠ callNode.name → ∀ n, nd.name ≠ f n)
+    (region : Str → Prop)
+    (hroots : ∀ input node port, callNode.ins.lookup input = some (.node node port) → region node)
+    (hdecl : ∀ n, region n → ∃ nd, findNode caller n = some nd)
+    (hexclude : ∀ n, region n → n ≠ callNode.name)
+    (hclosed : ∀ n, region n → ∀ nd, findNode caller n = some nd →
+      ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → region dep)
+    (hnoncall : ∀ n, region n → ∀ nd, findNode caller n = some nd → nd.op ≠ callOp)
+    (hinputs : ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface fuel callNode.ins = some args)
+    (value : V) :
+    Denotes (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface callNode.name outputName value ↔
+      Denotes sem
+        (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+        callerIface (f bodyNode) bodyPort value := by
+  apply Denotes_graphCall_flattenCallSources_output_of_closed_caller_region
+    sem callOp caller callerIface callNode hfind hop body interfaceMap outputs outputName
+    output houtput bodyNode bodyPort hsrc replacement f ?_ region hroots hdecl hexclude
+    hclosed hnoncall hinputs value
+  exact findNode_flattenCallSources_body_fresh callNode.name replacement f hinj
+    interfaceMap callNode.ins caller body hfresh
+
+
 end MtlxSpec

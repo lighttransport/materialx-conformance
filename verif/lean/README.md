@@ -73,11 +73,12 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   input remains connected and the copied graph output retains its denotation. Successful input
   evaluation now derives the interface-source correspondence from preservation of the caller's
   node-port input denotations; literals and caller interfaces require no extra premise. A further
-  theorem proves preservation for a dependency-closed upstream region of arbitrary depth when
-  lookups are unchanged and its operations do not use the removed call. This simulation is
-  fuel-by-fuel and does not assume acyclicity. The call-output theorem still requires these region
-  conditions, body lookup correspondence and successful input evaluation; deriving them from
-  general graph well-formedness remains open.
+  theorem proves preservation for a dependency-closed upstream region of arbitrary depth. Its
+  caller lookups follow from declared nodes, closure and exclusion of the removed call; body
+  lookups follow from an injective namespace disjoint from retained caller names. The simulation
+  is fuel-by-fuel and does not assume acyclicity. The call-output theorem still assumes those
+  structural conditions, non-call operations and successful input evaluation; deriving these
+  conditions from general graph well-formedness and full caller equivalence remain open.
 
 - **Operator nodes**: `mix` endpoints; a blend with `mix = 0` returns the background; `clamp`
   lands in its range and is idempotent; `smoothstep` stays in [0, 1] and hits both endpoints;

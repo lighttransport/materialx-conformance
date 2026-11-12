@@ -130,11 +130,12 @@ current results and remaining premises. Value-bound
 forward and reverse body simulations prove denotation equivalence under a source-denotation
 correspondence, and `Denotes_graphCall_flattenCallSources_output_iff` connects that simulation to
 named graph-call outputs. `Denotes_flattenCallSources_caller_equiv` proves declared caller-node
-equivalence given a bidirectional call-output contract, preserved lookups and closed dependencies.
-The interface-source correspondence now follows from preservation of the caller's node-port
-inputs; a fuel-by-fuel simulation now derives that preservation for dependency-closed regions of
-arbitrary depth with unchanged lookups and non-call operations. Deriving these region conditions
-from general graph well-formedness remains open.
+equivalence given a bidirectional call-output contract and closed dependencies; retained caller
+lookup preservation now follows from the transformation. Interface-source correspondence follows
+from preservation of caller node-port inputs, derived by a fuel-by-fuel simulation of a closed
+upstream region. Caller-region and body lookups now follow from declaration, closure and namespace
+conditions. Deriving those structural conditions and the full call-output contract from general
+graph well-formedness remains open.
 
 ## 5. Findings registry
 
@@ -191,9 +192,10 @@ nodegraph definitions do not clamp (LEAN-203).
   caller's original literal, interface, or node-port sources. A regression proves a connected node
   input remains connected and evaluates to the same concrete output as the graph-call denotation.
   Interface-source correspondence now follows from preservation of caller node-port inputs; a
-  closed-region theorem derives that preservation at arbitrary depth from unchanged lookups,
-  dependency closure and non-call operations, without assuming acyclicity. General graph
-  well-formedness and lookup/closedness derivations remain open.
+  closed-region theorem derives that preservation at arbitrary depth, without assuming
+  acyclicity. Retained caller and namespaced body lookups follow from the transformation and
+  explicit declaration, closure, injectivity and freshness conditions. General graph
+  well-formedness and full call-output contract derivations remain open.
 - `ggxD_evenHx` and `ggxD_evenHy` prove the anisotropic GGX distribution is invariant under
   reversing either tangent slope; the full Lean build, runtime checks, generated-vector drift
   check and axiom audit pass after this addition.
@@ -631,3 +633,8 @@ Successful call-input evaluation now determines each looked-up source and its va
 ### Upstream caller-region graph preservation — 2026-11-13
 
 `evalNode_region_congruent` proves equal finite-fuel evaluation for dependency-closed regions with preserved lookup and operation semantics; cycles are permitted. Its graph-call specialization derives the input-source preservation needed by source-connected flattening for a region of arbitrary depth whose lookups are unchanged and whose operations are not the removed call. A concrete regression proves a call output equivalent to its flattened body when fed through two upstream nodes. Body and region lookup conditions, region closure, successful input evaluation, and general caller equivalence remain assumptions; this is not yet a full well-formedness-to-flattening theorem. The Lean build and regression suite pass, generated vectors are unchanged, and the axiom audit covers 933 theorems with only allowed foundations.
+
+
+### Structural graph lookup derivations — 2026-11-13
+
+Retained caller lookups in `flattenCallSources` now follow from the transformation, even if appended body names collide; this removes the caller-lookup premise from the existing closed-caller equivalence theorem. An injective namespace disjoint from retained caller declarations derives the body lookup condition. The combined graph-call output theorem derives both caller-region and body lookup equalities from explicit namespace, declared-region, closure, exclusion, non-call and successful-input assumptions. A two-hop regression instantiates the structural theorem and separately checks caller precedence under a body-name collision. The Lean build and regression suite pass, generated vectors are unchanged, and the axiom audit covers 950 theorems using only allowed foundations. The general multi-output call contract, automatic structural well-formedness and full caller equivalence remain open.

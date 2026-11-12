@@ -672,4 +672,61 @@ theorem upstreamTwoHopValue :
   rw [upstreamTwoHopPreserved]
   decide
 
+
+/-- A copied body that collides with a retained caller name cannot shadow it. -/
+theorem callerWinsBodyCollision :
+    findNode (flattenCallSources connectedCallName connectedReplacementName
+      (fun _ => seedName) connectedInterfaceMap regionCall.ins regionCaller connectedBody)
+      seedName = some seedNode := by
+  have hfind : findNode regionCaller seedName = some seedNode := by
+    simp [findNode, regionCaller, seedNode, seedName]
+  have hne : seedName ≠ connectedCallName := by simp [seedName, connectedCallName]
+  simpa [rewriteCallGNode, seedNode] using
+    findNode_flattenCallSources_rewritten connectedCallName connectedReplacementName
+      (fun _ => seedName) connectedInterfaceMap regionCall.ins regionCaller connectedBody
+      seedName seedNode hne hfind
+
+theorem regionCallStructuralEquivalent :
+    Denotes (graphCallSemWithInputs testSem connectedCallOp connectedBody connectedCallerIface
+      connectedInterfaceMap connectedOutputs)
+      regionCaller connectedCallerIface connectedCallName outName 6 ↔
+    Denotes testSem regionFlat connectedCallerIface (connectedNamespace passName) outName 6 := by
+  have hcall : findNode regionCaller regionCall.name = some regionCall := by
+    simp [findNode, regionCaller, regionCall, regionMiddle, regionMiddleName, seedNode,
+      seedName, connectedCallName]
+  have houtput : findGraphOutput connectedOutputs outName = some connectedOutput := by
+    simp [findGraphOutput, connectedOutputs, connectedOutput, outName]
+  apply Denotes_graphCall_flattenCallSources_output_of_structural_conditions testSem connectedCallOp
+    regionCaller connectedCallerIface regionCall hcall rfl connectedBody connectedInterfaceMap
+    connectedOutputs outName connectedOutput houtput passName outName rfl
+    connectedReplacementName connectedNamespace ?_ ?_ upstreamRegion ?_ ?_ ?_ ?_ ?_
+    upstreamCallInputs 6
+  · intro a b h
+    exact List.append_cancel_left h
+  · intro nd hnd hne n
+    simp [regionCaller] at hnd
+    rcases hnd with rfl | rfl | rfl
+    · simp [seedNode, seedName, connectedNamespace]
+    · simp [regionMiddle, regionMiddleName, connectedNamespace]
+    · exact (hne rfl).elim
+  · intro input node port hinput
+    simp [regionCall, connectedInputName, List.lookup] at hinput
+    split at hinput
+    next => cases hinput; exact Or.inr rfl
+    next => contradiction
+  · intro n hn
+    rcases hn with rfl | rfl
+    · exact ⟨seedNode, by simp [findNode, regionCaller, seedNode, seedName]⟩
+    · exact ⟨regionMiddle, by simp [findNode, regionCaller, seedNode, seedName,
+        regionMiddle, regionMiddleName]⟩
+  · intro n hn
+    rcases hn with rfl | rfl <;>
+      simp [seedName, regionMiddleName, regionCall, connectedCallName]
+  · intro n hn nd hcaller p hp dep out hsrc
+    exact upstreamRegionClosed n hn nd ((upstreamRegionLookup n hn).trans hcaller)
+      p hp dep out hsrc
+  · intro n hn nd hcaller
+    exact upstreamRegionNonCall n hn nd ((upstreamRegionLookup n hn).trans hcaller)
+
+
 end GraphFlattenRegression

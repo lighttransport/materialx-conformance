@@ -116,11 +116,11 @@ a comparison against the reference running. Worley Distance and Solid styles are
 
 ## 4. What the Lean model covers
 
-4167 lines in 14 modules, 164 declared theorems. See `verif/lean/README.md` for the list of
+4261 lines in 14 modules, 166 declared theorems. See `verif/lean/README.md` for the list of
 results and for what is not proven. The main open proof obligation is that inlining a
-graph-defined node preserves the denotation of the enclosing graph. A body-level theorem now
-covers substitution of already-resolved interface values and namespacing; caller-site rewrites
-remain open.
+graph-defined node preserves the denotation of the enclosing graph. Body-level interface
+substitution/namespacing and caller-context rewiring now each have simulation theorems; deriving
+the call-output simulation from the body and composing them remain open.
 
 ## 5. Findings registry
 
@@ -153,12 +153,15 @@ nodegraph definitions do not clamp (LEAN-203).
 
 ## Open items
 
-- Prove graph flattening preserves denotation. The Lean graph model now substitutes already-
+- Prove graph flattening preserves denotation. The Lean graph model substitutes already-
   resolved call-site interface values into an implementation body and proves that copying the
   body under a namespaced set of node names preserves its outputs (`evalNode_inlineIface_congruent`,
   `Denotes_inlineIface_congruent`). Lookup preservation for interface binding is derived; the
-  no-collision lookup condition for namespacing is explicit. Rewriting caller nodes that reference
-  the graph-defined call and relating that call's semantics to the implementation body remain open.
+  no-collision lookup condition for namespacing is explicit. `rewriteCallSiteGraph` redirects
+  caller references and removes the call declaration; `evalNode_callSite_rewrite_congruent` and
+  `Denotes_callSite_rewrite_congruent` prove every other caller output is preserved given explicit
+  lookup preservation and pointwise call-output equality at every fuel. Proving that call-output
+  simulation from the implementation body and composing the two transformations remain open.
 - `ggxD_evenHx` and `ggxD_evenHy` prove the anisotropic GGX distribution is invariant under
   reversing either tangent slope; the full Lean build, runtime checks, generated-vector drift
   check and axiom audit pass after this addition.

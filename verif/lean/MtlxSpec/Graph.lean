@@ -221,6 +221,24 @@ def mergeIface (bound iface : Str → Option V) (n : Str) : Option V :=
   | some v => some v
   | none => iface n
 
+/-- Redirect references to one graph-defined call to the namespaced implementation output. -/
+def rewriteCallSrc (call replacement : Str) : Src V → Src V
+  | .val v => .val v
+  | .iface n => .iface n
+  | .node n out => if n == call then .node replacement out else .node n out
+
+def rewriteCallBinding (call replacement : Str) (p : Str × Src V) : Str × Src V :=
+  (p.1, rewriteCallSrc call replacement p.2)
+
+def rewriteCallGNode (call replacement : Str) (nd : GNode V) : GNode V :=
+  { nd with ins := nd.ins.map (rewriteCallBinding call replacement) }
+
+def removeCallNode (call : Str) (g : List (GNode V)) : List (GNode V) :=
+  g.filter fun nd => !(nd.name == call)
+
+def rewriteCallSiteGraph (call replacement : Str) (g : List (GNode V)) : List (GNode V) :=
+  (removeCallNode call g).map (rewriteCallGNode call replacement)
+
 theorem findNode_map_preserve_name (g : List (GNode V)) (f : GNode V → GNode V)
     (hname : ∀ nd, (f nd).name = nd.name) (n : Str) :
     findNode (g.map f) n = (findNode g n).map f := by
@@ -356,6 +374,61 @@ theorem evalNode_inlineIface_congruent (sem : Sem V) (g : List (GNode V))
     _ = evalNode sem g (mergeIface bound iface) fuel n out :=
       evalNode_bindIface_congruent sem g bound iface fuel n out
 
+/-- Rewriting caller references preserves every non-call output, provided the call output is
+already simulated by the copied implementation output. `hlookup` states that ordinary caller
+nodes still resolve to their rewritten declarations in the combined graph. -/
+theorem evalNode_callSite_rewrite_congruent (sem : Sem V) (caller flat : List (GNode V))
+    (iface : Str → Option V) (call replacement : Str)
+    (hlookup : ∀ n, n ≠ call →
+      findNode (rewriteCallSiteGraph call replacement caller ++ flat) n =
+        (findNode caller n).map (rewriteCallGNode call replacement))
+    (hcall : ∀ fuel out,
+      evalNode sem caller iface fuel call out =
+        evalNode sem (rewriteCallSiteGraph call replacement caller ++ flat)
+          iface fuel replacement out) :
+    ∀ fuel n out, n ≠ call →
+      evalNode sem (rewriteCallSiteGraph call replacement caller ++ flat) iface fuel n out =
+        evalNode sem caller iface fuel n out := by
+  intro fuel
+  induction fuel with
+  | zero => intro n out hnc; rfl
+  | succ fuel ih =>
+    intro n out hnc
+    simp only [evalNode]
+    rw [hlookup n hnc]
+    cases hnode : findNode caller n with
+    | none => rfl
+    | some nd =>
+      simp only [Option.map_some, rewriteCallGNode]
+      have hargs :
+          allSome (fun (p : Str × Src V) =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (iface i).map fun v => (p.1, v)
+            | .node m o =>
+                (evalNode sem (rewriteCallSiteGraph call replacement caller ++ flat)
+                  iface fuel m o).map fun v => (p.1, v))
+            (nd.ins.map (rewriteCallBinding call replacement)) =
+          allSome (fun (p : Str × Src V) =>
+            match p.2 with
+            | .val v => some (p.1, v)
+            | .iface i => (iface i).map fun v => (p.1, v)
+            | .node m o =>
+                (evalNode sem caller iface fuel m o).map fun v => (p.1, v)) nd.ins := by
+        apply allSome_map_eq (rewriteCallBinding call replacement)
+        intro p
+        cases p with
+        | mk name src =>
+          cases src with
+          | val v => rfl
+          | iface i => rfl
+          | node m o =>
+            by_cases hmc : m = call
+            · subst m
+              simp [rewriteCallBinding, rewriteCallSrc, hcall fuel o]
+            · simp [rewriteCallBinding, rewriteCallSrc, hmc, ih m o hmc]
+      rw [hargs]
+
 /-- The denotation of a node output: the value some amount of fuel produces. -/
 def Denotes (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V) (n out : Str) (v : V) :
     Prop :=
@@ -455,6 +528,27 @@ theorem Denotes_inlineIface_congruent (sem : Sem V) (g : List (GNode V))
     exact ⟨fuel, (evalNode_inlineIface_congruent sem g f bound iface hlookup fuel n out).symm.trans h⟩
   · rintro ⟨fuel, h⟩
     exact ⟨fuel, (evalNode_inlineIface_congruent sem g f bound iface hlookup fuel n out).trans h⟩
+
+/-- The caller-context rewrite preserves denotation for every node other than the removed call.
+The call-output simulation is the only semantic premise. -/
+theorem Denotes_callSite_rewrite_congruent (sem : Sem V)
+    (caller flat : List (GNode V)) (iface : Str → Option V) (call replacement : Str)
+    (hlookup : ∀ n, n ≠ call →
+      findNode (rewriteCallSiteGraph call replacement caller ++ flat) n =
+        (findNode caller n).map (rewriteCallGNode call replacement))
+    (hcall : ∀ fuel out,
+      evalNode sem caller iface fuel call out =
+        evalNode sem (rewriteCallSiteGraph call replacement caller ++ flat)
+          iface fuel replacement out) (n out : Str) (v : V) (hn : n ≠ call) :
+    Denotes sem (rewriteCallSiteGraph call replacement caller ++ flat) iface n out v ↔
+      Denotes sem caller iface n out v := by
+  constructor
+  · rintro ⟨fuel, h⟩
+    exact ⟨fuel, (evalNode_callSite_rewrite_congruent sem caller flat iface call replacement
+      hlookup hcall fuel n out hn).symm.trans h⟩
+  · rintro ⟨fuel, h⟩
+    exact ⟨fuel, (evalNode_callSite_rewrite_congruent sem caller flat iface call replacement
+      hlookup hcall fuel n out hn).trans h⟩
 
 theorem Denotes_graph_congruent (sem : Sem V) (g₁ g₂ : List (GNode V))
     (iface : Str → Option V) (hfind : ∀ n, findNode g₁ n = findNode g₂ n)

@@ -331,6 +331,39 @@ def unifiedRotate2dBinary32 (p : List ℚ) (jitter : ℚ) : Option (List ℚ) :=
       float32ToRat (x32 * sine + y32 * cosine)]
   | _ => none
 
+/-- The renderer's binary32 3D axis-angle rotation. It uses the normalized
+axis `(0.1, 1, 0)` and Rodrigues' formula in the same operation order as
+`unifiednoise3d`. -/
+def unifiedRotate3dBinary32 (p : List ℚ) (jitter : ℚ) : Option (List ℚ) :=
+  match p with
+  | [x, y, z] =>
+    let x32 := ratToFloat32 x
+    let y32 := ratToFloat32 y
+    let z32 := ratToFloat32 z
+    let ax0 := ratToFloat32 (1 / 10)
+    let ay0 := ratToFloat32 1
+    let az0 := ratToFloat32 0
+    let axisLength := Float32.sqrt (ax0 * ax0 + ay0 * ay0 + az0 * az0)
+    let axisInvLength := 1.0 / axisLength
+    let ax := ax0 * axisInvLength
+    let ay := ay0 * axisInvLength
+    let az := az0 * axisInvLength
+    let jitter32 := ratToFloat32 jitter
+    let angle := (jitter32 - 1.0) * 90000.0
+    let radians := angle * 3.14159265358979323846 / 180.0
+    let cosine := Float32.cos radians
+    let sine := Float32.sin radians
+    let dot := ax * x32 + ay * y32 + az * z32
+    let crossX := ay * z32 - az * y32
+    let crossY := az * x32 - ax * z32
+    let crossZ := ax * y32 - ay * x32
+    let factor := dot * (1.0 - cosine)
+    let rotatedX := (x32 * cosine + crossX * sine) + ax * factor
+    let rotatedY := (y32 * cosine + crossY * sine) + ay * factor
+    let rotatedZ := (z32 * cosine + crossZ * sine) + az * factor
+    some [float32ToRat rotatedX, float32ToRat rotatedY, float32ToRat rotatedZ]
+  | _ => none
+
 /-- The nodegraph rotation is the identity at jitter 1 and 251/250, and a
 half-turn at jitter 501/500 and 5/4 for 2D inputs (the graph multiplies
 `jitter - 1` by 90000 degrees). These selected cases have rational transforms
@@ -356,9 +389,9 @@ def unifiedRotateExact (is3d : Bool) (p : List ℚ) (jitter : ℚ) : Option (Lis
 
 /-- Unified-noise fragment. It models selected rational rotations over `ℚ`.
 Approximate 2D Perlin/Cell vectors with other jitter values use the renderer's
-binary32 angle and trigonometric path, then feed dyadic rotated coordinates to
-the rational noise definitions. Three-dimensional non-special axis rotations
-remain outside this fragment. -/
+binary32 angle/trigonometric and axis-angle paths, then feed dyadic rotated
+coordinates to the rational noise definitions. These are generator/runtime
+semantics for selected vectors, not real-number proofs of the float operations. -/
 def unifiedNoiseAtJitter (is3d : Bool) (coord freq offset : List ℚ)
     (jitter : ℚ) (kind style octaves : Nat) (lacunarity diminish outmin outmax : ℚ)
     (clampOutput : Bool) : Option ℚ := do
@@ -369,11 +402,16 @@ def unifiedNoiseAtJitter (is3d : Bool) (coord freq offset : List ℚ)
   -- placement. Its result does not depend on the artist rotation.
   -- The 2D Fractal branch reads the unrotated coordinates and appends its
   -- angle as the third coordinate; it does not consume the rotated 2D point.
-  -- Non-special 2D Perlin/Cell vectors use the renderer's binary32 trig path.
-  let rotated ← if kind == 2 || (kind == 3 && !is3d) then some p
-    else match unifiedRotateExact is3d p jitter with
+  -- Non-special Perlin/Cell/3D-Fractal vectors use the renderer's binary32
+  -- trigonometric path and axis-angle operation order.
+  let rotated ←
+    if kind == 2 || (kind == 3 && !is3d) then some p
+    else
+      match unifiedRotateExact is3d p jitter with
       | some exact => some exact
-      | none => if is3d then none else unifiedRotate2dBinary32 p jitter
+      | none =>
+        if is3d then unifiedRotate3dBinary32 p jitter
+        else unifiedRotate2dBinary32 p jitter
   let angle := (jitter - 1) * 90000
   let raw ← match kind, is3d, style with
     | 0, false, _ => some (perlin2With id rotated[0]! rotated[1]! / 2 + 1/2)

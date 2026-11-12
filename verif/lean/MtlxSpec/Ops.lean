@@ -116,6 +116,48 @@ theorem gridR_subtractsOffset :
     gridR (1 / 4, 1 / 2) (1, 1) (1 / 4, 0) (1 / 10) false = [1, 1, 1] := by
   norm_num [gridR, gridFactorQ, moduloQ, floorQ]
 
+/-- SPEC: MaterialX Standard Library `NG_crosshatch_color3` (stdlib_ng.mtlx L2624-2693).
+The graph reduces two `line` nodes to diagonals in the centered tile. Squaring both sides removes
+the square root in point-to-segment distance: for points in `[-1,1]^2`, the projected foot stays
+on the segment, so a diagonal hits iff `(x±y)^2 ≤ 2 * thickness^2`. -/
+def crosshatchFactorQ (texcoord tiling offset : ℚ × ℚ) (thickness : ℚ)
+    (staggered : Bool) : ℚ := Id.run do
+  let x := texcoord.1 * tiling.1 - offset.1
+  let y := texcoord.2 * tiling.2 - offset.2
+  let row := moduloQ y 2
+  let shift := if staggered && 1 < row then 1 / 2 else 0
+  let sx := 2 * moduloQ (x + shift) 1 - 1
+  let sy := 2 * moduloQ y 1 - 1
+  let radiusSq := 2 * thickness * thickness
+  let onDiagonal := (sx - sy) * (sx - sy) ≤ radiusSq ||
+    (sx + sy) * (sx + sy) ≤ radiusSq
+  return if onDiagonal then 1 else 0
+
+def crosshatchR (texcoord tiling offset : ℚ × ℚ) (thickness : ℚ)
+    (staggered : Bool) : Chans :=
+  let value := crosshatchFactorQ texcoord tiling offset thickness staggered
+  [value, value, value]
+
+theorem crosshatchR_diagonal_isWhite :
+    crosshatchR (1 / 4, 1 / 4) (1, 1) (0, 0) (1 / 10) false = [1, 1, 1] := by
+  norm_num [crosshatchR, crosshatchFactorQ, moduloQ, floorQ]
+
+theorem crosshatchR_betweenDiagonals_isBlack :
+    crosshatchR (1 / 8, 1 / 2) (1, 1) (0, 0) (1 / 10) false = [0, 0, 0] := by
+  norm_num [crosshatchR, crosshatchFactorQ, moduloQ, floorQ]
+
+theorem crosshatchR_negativeUv_usesFloorModulo :
+    crosshatchR (-1 / 4, 3 / 4) (1, 1) (0, 0) (1 / 10) false = [1, 1, 1] := by
+  norm_num [crosshatchR, crosshatchFactorQ, moduloQ, floorQ]
+
+theorem crosshatchR_staggeredOddRow :
+    crosshatchR (1 / 8, 13 / 8) (1, 1) (0, 0) (1 / 10) true = [1, 1, 1] := by
+  norm_num [crosshatchR, crosshatchFactorQ, moduloQ, floorQ]
+
+theorem crosshatchR_unstaggeredOddRow :
+    crosshatchR (1 / 8, 13 / 8) (1, 1) (0, 0) (1 / 10) false = [0, 0, 0] := by
+  norm_num [crosshatchR, crosshatchFactorQ, moduloQ, floorQ]
+
 /-- SPEC: MaterialX.StandardNodes.md L1638
 CLAIM: "Output a smooth, hermite-interpolated remapping of input values from [`low`, `high`] to [0,1]." (L1638) -/
 def smoothstepQ (x lo hi : ℚ) : ℚ :=
@@ -433,6 +475,16 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
     match texcoord, tiling, offset with
     | [u, v], [tu, tv], [ou, ov] =>
       mkVal outTy (gridR (u, v) (tu, tv) (ou, ov) thickness (staggered != 0))
+    | _, _, _ => none
+  else if cat == ("crosshatch" : Str) then do
+    let texcoord ← a "texcoord"
+    let tiling ← a "uvtiling"
+    let offset ← a "uvoffset"
+    let thickness ← s "thickness"
+    let staggered ← s "staggered"
+    match texcoord, tiling, offset with
+    | [u, v], [tu, tv], [ou, ov] =>
+      mkVal outTy (crosshatchR (u, v) (tu, tv) (ou, ov) thickness (staggered != 0))
     | _, _, _ => none
   else if cat == ("contrast" : Str) then do
     let x ← a "in"

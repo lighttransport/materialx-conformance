@@ -209,6 +209,14 @@ def gridCases : List Case :=
    f1 "grid" "color3" [("texcoord", "vector2", "0.25,0.5"), ("uvoffset", "vector2", "0.25,0"), ("thickness", "float", "0.1")],
    f1 "grid" "color3" [("texcoord", "vector2", "0.125,0.5"), ("thickness", "float", "0.25")]]
 
+def crosshatchCases : List Case :=
+  [f1 "crosshatch" "color3" [("texcoord", "vector2", "0.25,0.25"), ("thickness", "float", "0.1")],
+   f1 "crosshatch" "color3" [("texcoord", "vector2", "0.125,0.5"), ("thickness", "float", "0.1")],
+   f1 "crosshatch" "color3" [("texcoord", "vector2", "-0.25,0.75"), ("thickness", "float", "0.1")],
+   f1 "crosshatch" "color3" [("texcoord", "vector2", "0.125,1.625"), ("thickness", "float", "0.1"), ("staggered", "boolean", "true")],
+   f1 "crosshatch" "color3" [("texcoord", "vector2", "0.125,1.625"), ("thickness", "float", "0.1"), ("staggered", "boolean", "false")],
+   f1 "crosshatch" "color3" [("texcoord", "vector2", "0.25,0"), ("uvoffset", "vector2", "0.125,0"), ("thickness", "float", "0.25")]]
+
 def constNode : Elem → Elem := id
 
 /-- `constant` is the identity on its `value` input. It is not an operator node, so it is
@@ -278,7 +286,7 @@ def autoCases (lib : List NodeDef) : List Case :=
 def rows (lib : List NodeDef) : String := Id.run do
   let mut out := ""
   let mut id := 0
-  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases do
+  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases ++ crosshatchCases do
     let r := evalCase lib c
     let (kind, payload) := match r with
       | some v => ValueVec.canon v

@@ -111,6 +111,26 @@ def gridCase (u v tx ty ox oy thickness : Float) (staggered : Bool) : ACase :=
       ("staggered", "boolean", [if staggered then 1 else 0])],
     expect := [value, value, value] }
 
+def crosshatchFactorF (u v tx ty ox oy thickness : Float) (staggered : Bool) : Float :=
+  let x := u * tx - ox
+  let y := v * ty - oy
+  let row := floorModF y 2
+  let shift := if staggered && row > 1 then 0.5 else 0
+  let sx := 2 * floorModF (x + shift) 1 - 1
+  let sy := 2 * floorModF y 1 - 1
+  let diag1 := Float.abs (sx - sy)
+  let diag2 := Float.abs (sx + sy)
+  let diagonalDistance := (if diag1 < diag2 then diag1 else diag2) / Float.sqrt 2
+  if diagonalDistance <= thickness then 1 else 0
+
+def crosshatchCase (u v tx ty ox oy thickness : Float) (staggered : Bool) : ACase :=
+  let value := crosshatchFactorF u v tx ty ox oy thickness staggered
+  { body := node "crosshatch" "color3" [
+      ("texcoord", "vector2", [u, v]), ("uvtiling", "vector2", [tx, ty]),
+      ("uvoffset", "vector2", [ox, oy]), ("thickness", "float", [thickness]),
+      ("staggered", "boolean", [if staggered then 1 else 0])],
+    expect := [value, value, value] }
+
 def hash01F (h : UInt32) : Float := Float.ofNat h.toNat / 4294967295.0
 
 def insertSortedFloat (x : Float) : List Float → List Float
@@ -348,7 +368,13 @@ def cases : List ACase :=
     gridCase 0 1.25 1 1 0 0 0.1 true,
     gridCase 0 1.25 1 1 0 0 0.1 false,
     gridCase 0.25 0.5 1 1 0.25 0 0.1 false,
-    gridCase 0.125 0.5 1 1 0 0 0.25 false ]
+    gridCase 0.125 0.5 1 1 0 0 0.25 false,
+    crosshatchCase 0.25 0.25 1 1 0 0 0.1 false,
+    crosshatchCase 0.125 0.5 1 1 0 0 0.1 false,
+    crosshatchCase (-0.25) 0.75 1 1 0 0 0.1 false,
+    crosshatchCase 0.125 1.625 1 1 0 0 0.1 true,
+    crosshatchCase 0.125 1.625 1 1 0 0 0.1 false,
+    crosshatchCase 0.25 0 1 1 0.125 0 0.25 false ]
 
 def rows : String := Id.run do
   let mut out := ""

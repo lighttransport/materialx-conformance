@@ -502,4 +502,30 @@ theorem flattenDepthShift :
     evalNode testSem flat iface 3 sinkName outName = some 7 := by
   decide
 
+
+theorem connectedSourceCallLeafProof :
+    Denotes connectedCallSem connectedCaller connectedCallerIface connectedCallName outName 6 ↔
+      Denotes testSem connectedSourcesFlat connectedCallerIface
+        (connectedNamespace passName) outName 6 := by
+  have houtput : findGraphOutput connectedOutputs outName = some connectedOutput := by
+    simp [findGraphOutput, connectedOutputs, connectedOutput, outName]
+  apply Denotes_graphCall_flattenCallSources_output_of_leaf_inputs testSem connectedCallOp
+    connectedCaller connectedCallerIface connectedCallNode connectedCallLookup rfl
+    connectedBody connectedInterfaceMap connectedOutputs outName connectedOutput houtput
+    passName outName rfl connectedReplacementName connectedNamespace
+    connectedSourceFlattenLookup ?_ connectedInputsEvaluable 6
+  intro input node port hinput
+  simp [connectedCallNode, connectedInputName, List.lookup] at hinput
+  split at hinput
+  next =>
+    cases hinput
+    refine ⟨seedNode, rfl, ?_, ?_, ?_, ?_⟩
+    · simp [findNode, connectedCaller, seedNode, seedName]
+    · simp [findNode, flattenCallSources, rewriteCallSiteGraph,
+        removeCallNode, rewriteCallGNode, connectedCaller, connectedCallNode,
+        connectedCallName, seedNode, seedName]
+    · simp [seedNode, connectedCallOp]
+    · simp [seedNode]
+  next => contradiction
+
 end GraphFlattenRegression

@@ -2079,4 +2079,301 @@ theorem self_loop_undefined (sem : Sem V) (iface : Str → Option V) (n op k o :
     rw [evalNode]
     simp [findNode, allSome, self_loop_undefined sem iface n op k o fuel o]
 
+
+theorem evalGraphInputs_lookup_source (sem : Sem V) (g : List (GNode V))
+    (iface : Str → Option V) (fuel : Nat) (inputs : List (Str × Src V))
+    (args : List (Str × V)) (key : Str)
+    (h : evalGraphInputs sem g iface fuel inputs = some args) :
+    args.lookup key = (inputs.lookup key).bind (evalSource sem g iface fuel) := by
+  induction inputs generalizing args with
+  | nil => simp [evalGraphInputs, allSome] at h; subst args; simp
+  | cons p ps ih =>
+    cases p with
+    | mk name src =>
+      have heq (xs : List (Str × Src V)) :
+          evalGraphInputs sem g iface fuel xs = evalSourceBindings sem g iface fuel xs := by
+        unfold evalGraphInputs evalSourceBindings
+        apply allSome_congruent
+        intro p
+        exact (evalSourceBinding_raw sem g iface fuel p).symm
+      rw [heq] at h
+      simp only [evalSourceBindings, allSome, evalSourceBinding] at h
+      cases hs : evalSource sem g iface fuel src with
+      | none => simp [hs] at h
+      | some value =>
+        cases ht : allSome (fun (p : Str × Src V) =>
+            (evalSource sem g iface fuel p.2).map fun v => (p.1, v)) ps with
+        | none => simp [hs, ht] at h
+        | some rest =>
+          simp only [hs, ht, Option.map_some, Option.some.injEq] at h
+          subst args
+          cases hb : (key == name) <;>
+            simp [List.lookup, hb, hs, ih rest ((heq ps).trans (by simpa [evalSourceBindings, evalSourceBinding] using ht))]
+
+theorem evalGraphInputs_lookup_defined (sem : Sem V) (g : List (GNode V))
+    (iface : Str → Option V) (fuel : Nat) (inputs : List (Str × Src V))
+    (args : List (Str × V)) (key : Str) (src : Src V)
+    (h : evalGraphInputs sem g iface fuel inputs = some args)
+    (hsrc : inputs.lookup key = some src) :
+    ∃ value, evalSource sem g iface fuel src = some value := by
+  induction inputs generalizing args with
+  | nil => simp at hsrc
+  | cons p ps ih =>
+    cases p with
+    | mk name head =>
+      have heq (xs : List (Str × Src V)) :
+          evalGraphInputs sem g iface fuel xs = evalSourceBindings sem g iface fuel xs := by
+        unfold evalGraphInputs evalSourceBindings
+        apply allSome_congruent
+        intro p
+        exact (evalSourceBinding_raw sem g iface fuel p).symm
+      rw [heq] at h
+      simp only [evalSourceBindings, allSome, evalSourceBinding] at h
+      cases hs : evalSource sem g iface fuel head with
+      | none => simp [hs] at h
+      | some value =>
+        cases ht : allSome (fun (p : Str × Src V) =>
+            (evalSource sem g iface fuel p.2).map fun v => (p.1, v)) ps with
+        | none => simp [hs, ht] at h
+        | some rest =>
+          cases hb : (key == name) with
+          | true =>
+            simp [List.lookup, hb] at hsrc
+            subst src
+            exact ⟨value, hs⟩
+          | false =>
+            simp [List.lookup, hb] at hsrc
+            exact ih rest ((heq ps).trans (by simpa [evalSourceBindings, evalSourceBinding] using ht)) hsrc
+
+
+theorem DenotesSource_iff_eq_of_eval (sem : Sem V) (g : List (GNode V))
+    (iface : Str → Option V) (src : Src V) (fuel : Nat) (observed : V)
+    (h : evalSource sem g iface fuel src = some observed) (value : V) :
+    DenotesSource sem g iface src value ↔ value = observed := by
+  constructor
+  · rintro ⟨other, hother⟩
+    have h₁ := evalSource_le sem g iface (Nat.le_max_left other fuel) src value hother
+    have h₂ := evalSource_le sem g iface (Nat.le_max_right other fuel) src observed h
+    exact Option.some.inj (h₁.symm.trans h₂)
+  · intro heq
+    subst value
+    exact ⟨fuel, h⟩
+
+theorem graphCall_source_correspondence_of_input_preservation
+    (semCall semFlat : Sem V) (caller flat : List (GNode V))
+    (iface : Str → Option V) (interfaceMap : List (Str × Str))
+    (inputs : List (Str × Src V)) (args : List (Str × V)) (fuel : Nat)
+    (hargs : evalGraphInputs semCall caller iface fuel inputs = some args)
+    (hpreserve : ∀ input src, inputs.lookup input = some src → ∀ value,
+      DenotesSource semFlat flat iface src value ↔ DenotesSource semCall caller iface src value)
+    (name : Str) (value : V) :
+    DenotesSource semFlat flat iface
+      (bindIfaceSourceSrc (graphCallSourceMap interfaceMap inputs) (.iface name)) value ↔
+    mergeIface (graphCallIface iface interfaceMap args) iface name = some value := by
+  cases hm : interfaceMap.lookup name with
+  | none =>
+    simp only [graphCallSourceMap, hm, bindIfaceSourceSrc, Option.getD_none,
+      graphCallIface, mergeIface, DenotesSource, evalSource]
+    cases iface name <;> simp
+  | some input =>
+    cases hs : inputs.lookup input with
+    | none =>
+      have ha : args.lookup input = none := by
+        simpa only [hs, Option.bind_none] using
+          evalGraphInputs_lookup_source semCall caller iface fuel inputs args input hargs
+      simp only [graphCallSourceMap, hm, hs, bindIfaceSourceSrc, Option.getD_none,
+        graphCallIface, ha, mergeIface, DenotesSource, evalSource]
+      cases iface name <;> simp
+    | some src =>
+      obtain ⟨observed, hobs⟩ := evalGraphInputs_lookup_defined semCall caller iface fuel
+        inputs args input src hargs hs
+      have ha := evalGraphInputs_lookup_source semCall caller iface fuel inputs args input hargs
+      simp [hs, hobs] at ha
+      simp only [graphCallSourceMap, hm, hs, bindIfaceSourceSrc, Option.getD_some,
+        graphCallIface, ha, mergeIface]
+      rw [hpreserve input src hs value,
+        DenotesSource_iff_eq_of_eval semCall caller iface src fuel observed hobs value]
+      simp [eq_comm]
+
+
+/-- Source-preserving call flattening follows from preservation of the authored
+caller input sources, rather than a separate per-interface value premise. -/
+theorem Denotes_graphCall_flattenCallSources_output_of_input_preservation
+    (sem : Sem V) (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (outputName : Str) (output : GOutput V)
+    (houtput : findGraphOutput outputs outputName = some output)
+    (bodyNode bodyPort : Str) (hsrc : output.src = .node bodyNode bodyPort)
+    (replacement : Str) (f : Str → Str)
+    (hlookup : ∀ n,
+      findNode (flattenCallSources callNode.name replacement f interfaceMap callNode.ins
+        caller body) (f n) =
+        (findNode body n).map
+          (renameBindIfaceSourceGNode f (graphCallSourceMap interfaceMap callNode.ins)))
+    (hpreserve : ∀ input src, callNode.ins.lookup input = some src → ∀ value,
+      DenotesSource sem
+        (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+        callerIface src value ↔
+      DenotesSource (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface src value)
+    (hinputs : ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface fuel callNode.ins = some args)
+    (value : V) :
+    Denotes (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface callNode.name outputName value ↔
+      Denotes sem
+        (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+        callerIface (f bodyNode) bodyPort value := by
+  apply Denotes_graphCall_flattenCallSources_output_iff sem callOp caller callerIface
+    callNode hfind hop body interfaceMap outputs outputName output houtput bodyNode bodyPort hsrc
+    replacement f hlookup ?_ hinputs value
+  intro args hargs name value
+  obtain ⟨fuel, hargs⟩ := hargs
+  exact graphCall_source_correspondence_of_input_preservation
+    (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs) sem caller
+    (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+    callerIface interfaceMap callNode.ins args fuel hargs hpreserve name value
+
+
+/-- Literal and caller-interface inputs preserve their denotation automatically.
+Only node-port call inputs need a separate upstream preservation proof. -/
+theorem Denotes_graphCall_flattenCallSources_output_of_node_input_preservation
+    (sem : Sem V) (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (outputName : Str) (output : GOutput V)
+    (houtput : findGraphOutput outputs outputName = some output)
+    (bodyNode bodyPort : Str) (hsrc : output.src = .node bodyNode bodyPort)
+    (replacement : Str) (f : Str → Str)
+    (hlookup : ∀ n,
+      findNode (flattenCallSources callNode.name replacement f interfaceMap callNode.ins
+        caller body) (f n) =
+        (findNode body n).map
+          (renameBindIfaceSourceGNode f (graphCallSourceMap interfaceMap callNode.ins)))
+    (hnodes : ∀ input node port, callNode.ins.lookup input = some (.node node port) → ∀ value,
+      DenotesSource sem
+        (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+        callerIface (.node node port) value ↔
+      DenotesSource (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface (.node node port) value)
+    (hinputs : ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface fuel callNode.ins = some args)
+    (value : V) :
+    Denotes (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface callNode.name outputName value ↔
+      Denotes sem
+        (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+        callerIface (f bodyNode) bodyPort value := by
+  apply Denotes_graphCall_flattenCallSources_output_of_input_preservation sem callOp caller callerIface
+    callNode hfind hop body interfaceMap outputs outputName output houtput bodyNode bodyPort hsrc
+    replacement f hlookup ?_ hinputs value
+  intro input src hinput v
+  cases src with
+  | val x => simp [DenotesSource, evalSource]
+  | iface x => simp [DenotesSource, evalSource]
+  | node n o => exact hnodes input n o hinput v
+
+
+theorem allSome_congruent_on {α β : Type} (f g : α → Option β) (xs : List α)
+    (h : ∀ x ∈ xs, f x = g x) : allSome f xs = allSome g xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [allSome]
+    rw [h x (List.mem_cons_self), ih (fun y hy => h y (List.mem_cons_of_mem _ hy))]
+
+theorem evalNode_leaf_congruent (sem₁ sem₂ : Sem V) (g₁ g₂ : List (GNode V))
+    (iface : Str → Option V) (node : GNode V)
+    (h₁ : findNode g₁ node.name = some node) (h₂ : findNode g₂ node.name = some node)
+    (hclosed : ∀ p ∈ node.ins, ∀ n o, p.2 ≠ .node n o)
+    (hsem : ∀ args out, sem₁ node.op args out = sem₂ node.op args out)
+    (fuel : Nat) (out : Str) :
+    evalNode sem₁ g₁ iface fuel node.name out = evalNode sem₂ g₂ iface fuel node.name out := by
+  cases fuel with
+  | zero => rfl
+  | succ fuel =>
+    rw [evalNode, h₁, evalNode, h₂]
+    simp only
+    change (match evalGraphInputs sem₁ g₁ iface fuel node.ins with
+      | none => none | some args => sem₁ node.op args out) =
+      (match evalGraphInputs sem₂ g₂ iface fuel node.ins with
+      | none => none | some args => sem₂ node.op args out)
+    have hargs : evalGraphInputs sem₁ g₁ iface fuel node.ins =
+        evalGraphInputs sem₂ g₂ iface fuel node.ins := by
+      unfold evalGraphInputs
+      apply allSome_congruent_on
+      intro p hp
+      cases hsrc : p.2 with
+      | val x => simp
+      | iface x => simp
+      | node n o => exact (hclosed p hp n o hsrc).elim
+    rw [hargs]
+    cases evalGraphInputs sem₂ g₂ iface fuel node.ins with
+    | none => rfl
+    | some args => exact hsem args out
+
+theorem DenotesSource_node_leaf_congruent (sem₁ sem₂ : Sem V) (g₁ g₂ : List (GNode V))
+    (iface : Str → Option V) (node : GNode V)
+    (h₁ : findNode g₁ node.name = some node) (h₂ : findNode g₂ node.name = some node)
+    (hclosed : ∀ p ∈ node.ins, ∀ n o, p.2 ≠ .node n o)
+    (hsem : ∀ args out, sem₁ node.op args out = sem₂ node.op args out)
+    (out : Str) (value : V) :
+    DenotesSource sem₁ g₁ iface (.node node.name out) value ↔
+      DenotesSource sem₂ g₂ iface (.node node.name out) value := by
+  simp only [DenotesSource, evalSource]
+  constructor <;> rintro ⟨fuel, h⟩
+  · exact ⟨fuel, (evalNode_leaf_congruent sem₁ sem₂ g₁ g₂ iface node h₁ h₂ hclosed hsem fuel out).symm.trans h⟩
+  · exact ⟨fuel, (evalNode_leaf_congruent sem₁ sem₂ g₁ g₂ iface node h₁ h₂ hclosed hsem fuel out).trans h⟩
+
+
+/-- A graph-call output is preserved when each node-connected call input comes
+from an unchanged leaf node with an ordinary (non-call) operation. -/
+theorem Denotes_graphCall_flattenCallSources_output_of_leaf_inputs
+    (sem : Sem V) (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (outputName : Str) (output : GOutput V)
+    (houtput : findGraphOutput outputs outputName = some output)
+    (bodyNode bodyPort : Str) (hsrc : output.src = .node bodyNode bodyPort)
+    (replacement : Str) (f : Str → Str)
+    (hlookup : ∀ n,
+      findNode (flattenCallSources callNode.name replacement f interfaceMap callNode.ins
+        caller body) (f n) =
+        (findNode body n).map
+          (renameBindIfaceSourceGNode f (graphCallSourceMap interfaceMap callNode.ins)))
+    (hleaves : ∀ input node port, callNode.ins.lookup input = some (.node node port) →
+      ∃ leaf : GNode V, leaf.name = node ∧
+        findNode caller node = some leaf ∧
+        findNode (flattenCallSources callNode.name replacement f interfaceMap callNode.ins
+          caller body) node = some leaf ∧
+        leaf.op ≠ callOp ∧ (∀ p ∈ leaf.ins, ∀ n o, p.2 ≠ .node n o))
+    (hinputs : ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface fuel callNode.ins = some args)
+    (value : V) :
+    Denotes (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface callNode.name outputName value ↔
+      Denotes sem
+        (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+        callerIface (f bodyNode) bodyPort value := by
+  apply Denotes_graphCall_flattenCallSources_output_of_node_input_preservation
+    sem callOp caller callerIface callNode hfind hop body interfaceMap outputs outputName
+    output houtput bodyNode bodyPort hsrc replacement f hlookup ?_ hinputs value
+  intro input node port hinput v
+  obtain ⟨leaf, hname, hcaller, hflat, hnotcall, hclosed⟩ := hleaves input node port hinput
+  subst node
+  apply DenotesSource_node_leaf_congruent sem
+    (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+    (flattenCallSources callNode.name replacement f interfaceMap callNode.ins caller body)
+    caller callerIface leaf hflat hcaller hclosed
+  intro args out
+  simp [graphCallSemWithInputs, hnotcall]
+
+
 end MtlxSpec

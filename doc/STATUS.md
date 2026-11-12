@@ -131,8 +131,9 @@ forward and reverse body simulations prove denotation equivalence under a source
 correspondence, and `Denotes_graphCall_flattenCallSources_output_iff` connects that simulation to
 named graph-call outputs. `Denotes_flattenCallSources_caller_equiv` proves declared caller-node
 equivalence given a bidirectional call-output contract, preserved lookups and closed dependencies.
-Deriving the interface-source correspondence automatically for arbitrary upstream caller graphs
-remains open.
+The interface-source correspondence now follows from preservation of the caller's node-port
+inputs; it follows from explicit lookup conditions when those inputs are unchanged non-call leaf
+nodes. Deriving node-source preservation for arbitrary upstream caller graphs remains open.
 
 ## 5. Findings registry
 
@@ -188,8 +189,9 @@ nodegraph definitions do not clamp (LEAN-203).
   `flattenCallSources` now has a source map that rewrites mapped implementation interfaces to the
   caller's original literal, interface, or node-port sources. A regression proves a connected node
   input remains connected and evaluates to the same concrete output as the graph-call denotation.
-  The interface-source correspondence and graph lookup/closedness conditions remain explicit;
-  deriving them from general graph well-formedness is open.
+  Interface-source correspondence now follows from preservation of caller node-port inputs; a
+  leaf-input specialization derives that preservation from unchanged lookups and non-call leaf
+  operations. General upstream preservation and graph lookup/closedness conditions remain open.
 - `ggxD_evenHx` and `ggxD_evenHy` prove the anisotropic GGX distribution is invariant under
   reversing either tangent slope; the full Lean build, runtime checks, generated-vector drift
   check and axiom audit pass after this addition.
@@ -617,3 +619,8 @@ LightUSD `6a93efad6` updates the standalone evaluator regression to use Material
 ### Native LightRT volume evaluator parity — 2026-11-13
 
 LightRT `35b50a3` ports LightUSD's volume-specific closure validation, RGB VDF/EDF weights, distinct anisotropic phase lobes, and 64-lobe overflow failure to the native MaterialX evaluator. Its new native test covers color-weighted closures, equal and distinct phase lobes, the limit, unresolved or cyclic connections, unsupported closures, and measured EDF rejection. The native renderer and test targets build; native CTest reported 2/2 passed, while the Xvfb wrapper exited 1 after CTest. The staged evaluator passed 1,344 Lean-generated vectors, and the same volume fixture passed against LightUSD's evaluator. This establishes these evaluator checks only: the native renderer does not yet consume MaterialX volume closures for full volume transport, and GPU, reference-render and broader plan parity remain open.
+
+
+### Source-connected graph-call input correspondence — 2026-11-13
+
+Successful call-input evaluation now determines each looked-up source and its value, including duplicate input names under the existing first-lookup semantics. Source-preserving graph-call flattening derives interface correspondence from preservation of caller node-port inputs; literal and interface sources require no separate premise. A leaf-input theorem discharges node-source preservation when caller and flattened lookups resolve to the same non-call leaf, and a concrete connected-input regression uses it. The Lean project builds, its regression suite passes, generated vectors are unchanged, and the axiom audit checks 930 theorems using only the allowed foundations. Preservation for deeper upstream graphs, namespace/lookups, successful input evaluation, and general caller output equivalence retain explicit assumptions.

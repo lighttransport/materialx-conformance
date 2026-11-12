@@ -70,9 +70,26 @@ def extinctionCoefficient (sigmaA sigmaS : Spectrum) : Spectrum :=
 noncomputable def singleScatteringAlbedo (sigmaA sigmaS : Spectrum) : Spectrum :=
   fun i => sigmaS i / extinctionCoefficient sigmaA sigmaS i
 
-/-- SPEC: PBRSpec.md L430-431. Volume emission source is absorption times EDF radiance. -/
-def volumeEmissionSource (sigmaA edfRadiance : Spectrum) : Spectrum :=
-  spectrumMul sigmaA edfRadiance
+/-- SPEC: PBRSpec.md L423-431. The MaterialX EDF already supplies the volume
+emission source per unit distance; it is not multiplied by absorption again. -/
+def volumeEmissionSource (edfEmission : Spectrum) : Spectrum := edfEmission
+
+/-- PBRSpec.md L430 describes the equivalent source in the alternate Pharr
+convention, where emitted radiance is multiplied by absorption. The input here
+is that convention's radiance, not the MaterialX EDF's emission source. -/
+def pharrVolumeEmissionSource (sigmaA emittedRadiance : Spectrum) : Spectrum :=
+  spectrumMul sigmaA emittedRadiance
+
+/-- MaterialX emission survives even when the medium has zero absorption. -/
+theorem volumeEmissionSource_identity (edfEmission : Spectrum) (i : Fin 3) :
+    volumeEmissionSource edfEmission i = edfEmission i := rfl
+
+/-- The two input conventions differ at zero absorption: MaterialX's
+unit emission is still a unit source, while Pharr radiance has zero source. -/
+theorem volumeEmissionSource_zero_absorption_witness :
+    volumeEmissionSource (fun _ => 1) 0 = 1 ∧
+      pharrVolumeEmissionSource (fun _ => 0) (fun _ => 1) 0 = 0 := by
+  norm_num [volumeEmissionSource, pharrVolumeEmissionSource, spectrumMul]
 
 theorem singleScatteringAlbedo_bounds (sigmaA sigmaS : Spectrum) (i : Fin 3)
     (hAbsorption : 0 ≤ sigmaA i) (hScattering : 0 ≤ sigmaS i)
@@ -87,9 +104,14 @@ theorem singleScatteringAlbedo_bounds (sigmaA sigmaS : Spectrum) (i : Fin 3)
     unfold extinctionCoefficient spectrumAdd
     nlinarith
 
-theorem volumeEmissionSource_nonneg (sigmaA edfRadiance : Spectrum) (i : Fin 3)
-    (hAbsorption : 0 ≤ sigmaA i) (hRadiance : 0 ≤ edfRadiance i) :
-    0 ≤ volumeEmissionSource sigmaA edfRadiance i := by
+theorem volumeEmissionSource_nonneg (edfEmission : Spectrum) (i : Fin 3)
+    (hEmission : 0 ≤ edfEmission i) :
+    0 ≤ volumeEmissionSource edfEmission i := hEmission
+
+theorem pharrVolumeEmissionSource_nonneg (sigmaA emittedRadiance : Spectrum)
+    (i : Fin 3) (hAbsorption : 0 ≤ sigmaA i)
+    (hRadiance : 0 ≤ emittedRadiance i) :
+    0 ≤ pharrVolumeEmissionSource sigmaA emittedRadiance i := by
   exact mul_nonneg hAbsorption hRadiance
 
 /-- SPEC: PBRSpec.md L1018-1027. Henyey-Greenstein phase function. -/

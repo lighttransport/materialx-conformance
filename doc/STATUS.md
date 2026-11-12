@@ -586,3 +586,14 @@ of the generic distribution-multiply equation, not a uniquely established normat
 This is a source-level comparison with the 1.39.6 MDL implementation, not an MDL rendering
 result or a confirmed spec discrepancy. The full Lean model builds and its axiom audit passes
 902 theorems; this does not establish complete volume transport or renderer parity.
+
+
+### Volume emission source correction — 2026-11-13
+
+The Lean transfer model previously multiplied the MaterialX EDF emission source by the
+absorption coefficient. PBRSpec lines 423–431 instead place the MaterialX EDF output directly
+in the equation of transfer; its comparison to Pharr uses absorption multiplied by a differently
+defined emitted radiance. `volumeEmissionSource` now represents the MaterialX source directly,
+while `pharrVolumeEmissionSource` names the alternate convention. A zero-absorption witness
+distinguishes the two. The Lean model and runtime checks build and pass; the axiom audit covers
+907 theorems. This correction does not imply complete volume-renderer or reference-image parity.

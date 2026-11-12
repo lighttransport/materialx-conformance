@@ -27,7 +27,7 @@ resolved-document dump (`tests/run-dump-diff.py`).
 
 ## Node evaluation: Lean ↔ LightRT
 
-`MTLX_EVAL` vectors (`tests/generated/lean/mtlx-eval.inc`, 1,157 exact rows, and `mtlx-eval-approx.inc`, 167 approximate rows (tolerance 1e-4)) are replayed by LightRT's
+`MTLX_EVAL` vectors (`tests/generated/lean/mtlx-eval.inc`, 1,157 exact rows, and `mtlx-eval-approx.inc`, 187 approximate rows (tolerance 1e-4)) are replayed by LightRT's
 `examples/mtlxrender/tests/lean_vectors.c` (`make test-lean`): each row is a nodegraph body that
 goes through LightRT's XML reader, document builder and evaluator. Two rows are generated for
 every standard-library definition of a modelled category (no inputs set; every input set), plus
@@ -60,6 +60,6 @@ every standard-library definition of a modelled category (no inputs set; every i
 | OpenPBR mixture and coat estimates (`MtlxSpec/OpenPBR.lean`) | `NG_open_pbr_surface_surfaceshader` in vendored and current MaterialX `open_pbr_surface.mtlx` | Lean mix-tree evaluation proves diffuse/subsurface/transmission coefficients equal their closed forms; coat F0/Kcoat and per-channel Emetal/Edielectric/Ebase/base-darkening/coat-attenuation formulas have unit-range proofs; 10 exact example-material vectors; structure and drift gates pass; full responses and native parity remain open |
 | `uniformEdf`, Beer–Lambert, extinction, single-scattering albedo, volume source, Henyey–Greenstein, light emission, `ggxD`, `ggxG2` (height-correlated Smith), Schlick/generalized Schlick, dielectric and conductor Fresnel, qualitative/EON Oren–Nayar, Burley diffuse bounds/nonnegativity, LightRT's separate separable-Smith isotropic GGX response model, sheen, `mixBsdf`, `layerBsdf` (`MtlxSpec/Bsdf.lean`) | LightRT `bsdf.c` has a simplified OpenPBR-style model; four generated vectors cover its isolated isotropic dielectric GGX response | Lean proofs for EDF/VDF identities, albedo bounds and volume-source positivity, GGX distribution nonnegativity, evenness under either tangent-slope sign reversal, and G2 symmetry/nonnegativity; Schlick endpoints/dip and bounds between endpoint reflectances on the unit cosine range; Oren–Nayar A/B coefficient ranges; mix endpoints/complement symmetry/response positivity, layer associativity/positivity and total internal reflection, EON zero-roughness endpoints, Burley diffuse normal-incidence Lambertian limit and factor bounds/nonnegative BRDF for physical unit-range inputs, and sheen-distribution nonnegativity for positive roughness and valid half-angle cosine. Full response parity remains open because this check does not cover correlated Smith, coat, sheen, transmission or LightUSD GPU paths. |
 
-LightUSD's constant folder (`src/tydra/render-converter-mtlx-eval.cc`) replays all 167
+LightUSD's constant folder (`src/tydra/render-converter-mtlx-eval.cc`) replays all 187
 approximate evaluation vectors, including 2D/3D Worley Distance and Solid styles. LightRT replays
-all 167 approximate vectors, including checkerboard, grid, crosshatch, hexagon and all 48 unified-noise cases.
+all 187 approximate vectors, including checkerboard, grid, crosshatch, hexagon and all 68 unified-noise cases.

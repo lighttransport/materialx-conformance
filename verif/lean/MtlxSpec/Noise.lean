@@ -388,7 +388,7 @@ def unifiedRotateExact (is3d : Bool) (p : List ℚ) (jitter : ℚ) : Option (Lis
   else none
 
 /-- Unified-noise fragment. It models selected rational rotations over `ℚ`.
-Approximate 2D Perlin/Cell vectors with other jitter values use the renderer's
+Approximate unified-noise vectors with other jitter values use the renderer's
 binary32 angle/trigonometric and axis-angle paths, then feed dyadic rotated
 coordinates to the rational noise definitions. These are generator/runtime
 semantics for selected vectors, not real-number proofs of the float operations. -/
@@ -412,7 +412,10 @@ def unifiedNoiseAtJitter (is3d : Bool) (coord freq offset : List ℚ)
       | none =>
         if is3d then unifiedRotate3dBinary32 p jitter
         else unifiedRotate2dBinary32 p jitter
-  let angle := (jitter - 1) * 90000
+  -- The 2D Fractal graph appends this angle as its third coordinate. Match
+  -- its binary32 subtraction and multiply, just as the explicit rotations do.
+  let jitter32 := ratToFloat32 jitter
+  let angle := float32ToRat ((jitter32 - 1.0) * 90000.0)
   let raw ← match kind, is3d, style with
     | 0, false, _ => some (perlin2With id rotated[0]! rotated[1]! / 2 + 1/2)
     | 0, true, _ => some (perlin3With id rotated[0]! rotated[1]! rotated[2]! / 2 + 1/2)

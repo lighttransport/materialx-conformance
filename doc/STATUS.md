@@ -116,7 +116,7 @@ a comparison against the reference running. Worley Distance and Solid styles are
 
 ## 4. What the Lean model covers
 
-3576 lines in 14 modules, 141 declared theorems. See `verif/lean/README.md` for the list of
+3677 lines in 14 modules, 141 declared theorems. See `verif/lean/README.md` for the list of
 results and for what is not proven. The main open proof obligation is that inlining a
 graph-defined node preserves the denotation of the enclosing graph.
 

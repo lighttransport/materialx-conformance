@@ -27,7 +27,7 @@ Nothing below makes a claim about a phase that has not started.
 | `issue_tags` | Registry rows and `SPEC-ISSUE` tags are in bijection | pass, 22 tags |
 | `spec_provenance` | Vendored specification files match their hashes | pass |
 | `native_vector_copy` | LightUSD compiles the canonical vector bytes | pass |
-| `native_lean_vectors` | LightUSD replays the document vectors | pass, 206 checks |
+| `native_lean_vectors` | LightUSD replays the document vectors | pass, 207 checks |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
 | `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,136 exact + 110 approximate vectors |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
@@ -205,10 +205,11 @@ nodegraph definitions do not clamp (LEAN-203).
   `atan2` port/value mapping. Commit `34ed8e5ff` remaps 1.37 `color2` channels and lowers tested
   vector2 bindings; `d7bc380db` adds scalar extraction/broadcast and constant-selector forms; and
   `4e8177ffd` adds the vector3 subsurface-radius conversion and out-of-range switch reset, and
-  `3fd090260` and `ac8487ec3` migrate object-space and tangent-space normalmaps. The current
-  LightUSD focused CTest and conformance `native_lean_vectors` gate pass with 206 checks. Full
-  conformance CTest passed 19/19 after these changes (126.35 seconds), including the axiom audit,
-  native replays and 252-document dump differential. The broader 12-test headless
+  `3fd090260` and `ac8487ec3` migrate object-space and tangent-space normalmaps, and `449209f0b`
+  folds connected thin-film layers into supported upstream BSDFs. The current LightUSD focused
+  CTest and conformance `native_lean_vectors` gate pass with 207 checks. Full conformance CTest
+  passed 19/19 after these changes (105.85 seconds), including the axiom audit, native replays and
+  252-document dump differential. The broader 12-test headless
   MaterialX/lusdrender selection previously had 10 passes and 2 device/asset skips; it has not been
   rerun. Other legacy upgrade coverage, units, look/assignment elements and a pre-1.39 document
   dump differential remain open. The exploratory MaterialX TestSuite graph scan passes 145/146;

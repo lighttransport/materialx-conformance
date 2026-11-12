@@ -90,6 +90,27 @@ def checkerboardCase (u v tx ty ox oy : Float) (color1 color2 : List Float) : AC
       ("uvoffset", "vector2", [ox, oy])],
     expect := if factor == 0 then color2 else color1 }
 
+def floorModF (x y : Float) : Float := x - y * Float.floor (x / y)
+
+/-- `NG_grid_color3` output sampled through the selected point in UV space. -/
+def gridFactorF (u v tx ty ox oy thickness : Float) (staggered : Bool) : Float :=
+  let x := u * tx - ox
+  let y := v * ty - oy
+  let row := floorModF y 2
+  let shift := if staggered && row > 1 then 0.5 else 0
+  let mx := floorModF (x + shift) 1
+  let my := floorModF y 1
+  if Float.abs (2 * mx - 1) > 1 - thickness ||
+      Float.abs (2 * my - 1) > 1 - thickness then 1 else 0
+
+def gridCase (u v tx ty ox oy thickness : Float) (staggered : Bool) : ACase :=
+  let value := gridFactorF u v tx ty ox oy thickness staggered
+  { body := node "grid" "color3" [
+      ("texcoord", "vector2", [u, v]), ("uvtiling", "vector2", [tx, ty]),
+      ("uvoffset", "vector2", [ox, oy]), ("thickness", "float", [thickness]),
+      ("staggered", "boolean", [if staggered then 1 else 0])],
+    expect := [value, value, value] }
+
 def hash01F (h : UInt32) : Float := Float.ofNat h.toNat / 4294967295.0
 
 def insertSortedFloat (x : Float) : List Float → List Float
@@ -319,7 +340,15 @@ def cases : List ACase :=
     checkerboardCase 0.1875 0.0625 8 8 0 0 [1, 0.25, 0.5] [0, 0.5, 1],
     -- Nonzero fractional offset distinguishes the reference graph's subtraction order.
     checkerboardCase 0.125 0 8 8 0.25 0 [1, 0.25, 0.5] [0, 0.5, 1],
-    checkerboardCase (-0.125) 0 8 8 0 0 [1, 0.25, 0.5] [0, 0.5, 1] ]
+    checkerboardCase (-0.125) 0 8 8 0 0 [1, 0.25, 0.5] [0, 0.5, 1],
+    -- Negative coordinates, boundaries, offset sign, strict thickness, and staggered rows.
+    gridCase 0.5 0.5 1 1 0 0 0.1 false,
+    gridCase 0 0.5 1 1 0 0 0.1 false,
+    gridCase (-0.25) 0.5 1 1 0 0 0.1 false,
+    gridCase 0 1.25 1 1 0 0 0.1 true,
+    gridCase 0 1.25 1 1 0 0 0.1 false,
+    gridCase 0.25 0.5 1 1 0.25 0 0.1 false,
+    gridCase 0.125 0.5 1 1 0 0 0.25 false ]
 
 def rows : String := Id.run do
   let mut out := ""

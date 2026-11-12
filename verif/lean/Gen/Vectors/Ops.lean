@@ -198,6 +198,17 @@ def checkerboardCases : List Case :=
    f1 "checkerboard" "color3" [("color1", "color3", "1,0.25,0.5"), ("color2", "color3", "0,0.5,1"), ("texcoord", "vector2", "0.125,0"), ("uvtiling", "vector2", "8,8"), ("uvoffset", "vector2", "0.25,0")],
    f1 "checkerboard" "color3" [("color1", "color3", "1,0.25,0.5"), ("color2", "color3", "0,0.5,1"), ("texcoord", "vector2", "-0.125,0"), ("uvtiling", "vector2", "8,8"), ("uvoffset", "vector2", "0,0")]]
 
+/-- Samples derived from `NG_grid_color3`, including cases that distinguish floor-based modulo
+from C `fmod` at negative UVs and that exercise the graph's staggered-row branch. -/
+def gridCases : List Case :=
+  [f1 "grid" "color3" [("texcoord", "vector2", "0.5,0.5"), ("thickness", "float", "0.1")],
+   f1 "grid" "color3" [("texcoord", "vector2", "0,0.5"), ("thickness", "float", "0.1")],
+   f1 "grid" "color3" [("texcoord", "vector2", "-0.25,0.5"), ("thickness", "float", "0.1")],
+   f1 "grid" "color3" [("texcoord", "vector2", "0,1.25"), ("thickness", "float", "0.1"), ("staggered", "boolean", "true")],
+   f1 "grid" "color3" [("texcoord", "vector2", "0,1.25"), ("thickness", "float", "0.1"), ("staggered", "boolean", "false")],
+   f1 "grid" "color3" [("texcoord", "vector2", "0.25,0.5"), ("uvoffset", "vector2", "0.25,0"), ("thickness", "float", "0.1")],
+   f1 "grid" "color3" [("texcoord", "vector2", "0.125,0.5"), ("thickness", "float", "0.25")]]
+
 def constNode : Elem → Elem := id
 
 /-- `constant` is the identity on its `value` input. It is not an operator node, so it is
@@ -267,7 +278,7 @@ def autoCases (lib : List NodeDef) : List Case :=
 def rows (lib : List NodeDef) : String := Id.run do
   let mut out := ""
   let mut id := 0
-  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases do
+  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases do
     let r := evalCase lib c
     let (kind, payload) := match r with
       | some v => ValueVec.canon v

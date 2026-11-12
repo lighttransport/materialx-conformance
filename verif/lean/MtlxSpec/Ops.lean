@@ -75,6 +75,47 @@ theorem checkerboardR_subtractsOffset :
     checkerboardR [1] [0] (1 / 8, 0) (8, 8) (1 / 4, 0) = [0] := by
   norm_num [checkerboardR, checkerboardFactorQ, moduloQ, floorQ, mixQ]
 
+/-- SPEC: MaterialX Standard Library `NG_grid_color3` (stdlib_ng.mtlx L2521-2624).
+The graph scales and subtracts the UV offset, optionally shifts alternating rows, then uses
+floor-based modulo to detect the grid lines. Its `ifgreater` tests make the thickness boundary
+inclusive in the non-line region. -/
+def gridFactorQ (texcoord tiling offset : ℚ × ℚ) (thickness : ℚ)
+    (staggered : Bool) : ℚ := Id.run do
+  let x := texcoord.1 * tiling.1 - offset.1
+  let y := texcoord.2 * tiling.2 - offset.2
+  let row := moduloQ y 2
+  let shift := if staggered && 1 < row then 1 / 2 else 0
+  let mx := moduloQ (x + shift) 1
+  let my := moduloQ y 1
+  let detectX := if abs (2 * mx - 1) > 1 - thickness then 0 else 1
+  let detectY := if abs (2 * my - 1) > 1 - thickness then 0 else 1
+  return 1 - min detectX detectY
+
+def gridR (texcoord tiling offset : ℚ × ℚ) (thickness : ℚ)
+    (staggered : Bool) : Chans :=
+  let value := gridFactorQ texcoord tiling offset thickness staggered
+  [value, value, value]
+
+theorem gridR_tileInterior_isBlack :
+    gridR (1 / 2, 1 / 2) (1, 1) (0, 0) (1 / 10) false = [0, 0, 0] := by
+  norm_num [gridR, gridFactorQ, moduloQ, floorQ]
+
+theorem gridR_gridBoundary_isWhite :
+    gridR (0, 1 / 2) (1, 1) (0, 0) (1 / 10) false = [1, 1, 1] := by
+  norm_num [gridR, gridFactorQ, moduloQ, floorQ]
+
+theorem gridR_negativeUv_usesFloorModulo :
+    gridR (-1 / 4, 1 / 2) (1, 1) (0, 0) (1 / 10) false = [0, 0, 0] := by
+  norm_num [gridR, gridFactorQ, moduloQ, floorQ]
+
+theorem gridR_staggerShiftsOddRows :
+    gridR (0, 5 / 4) (1, 1) (0, 0) (1 / 10) true = [0, 0, 0] := by
+  norm_num [gridR, gridFactorQ, moduloQ, floorQ]
+
+theorem gridR_subtractsOffset :
+    gridR (1 / 4, 1 / 2) (1, 1) (1 / 4, 0) (1 / 10) false = [1, 1, 1] := by
+  norm_num [gridR, gridFactorQ, moduloQ, floorQ]
+
 /-- SPEC: MaterialX.StandardNodes.md L1638
 CLAIM: "Output a smooth, hermite-interpolated remapping of input values from [`low`, `high`] to [0,1]." (L1638) -/
 def smoothstepQ (x lo hi : ℚ) : ℚ :=
@@ -382,6 +423,16 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
     match texcoord, tiling, offset with
     | [u, v], [tu, tv], [ou, ov] =>
       mkVal outTy (checkerboardR color1 color2 (u, v) (tu, tv) (ou, ov))
+    | _, _, _ => none
+  else if cat == ("grid" : Str) then do
+    let texcoord ← a "texcoord"
+    let tiling ← a "uvtiling"
+    let offset ← a "uvoffset"
+    let thickness ← s "thickness"
+    let staggered ← s "staggered"
+    match texcoord, tiling, offset with
+    | [u, v], [tu, tv], [ou, ov] =>
+      mkVal outTy (gridR (u, v) (tu, tv) (ou, ov) thickness (staggered != 0))
     | _, _, _ => none
   else if cat == ("contrast" : Str) then do
     let x ← a "in"

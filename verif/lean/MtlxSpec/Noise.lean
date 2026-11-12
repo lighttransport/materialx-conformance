@@ -296,10 +296,45 @@ def perlinAt (sel : UInt32 → UInt32) (p : List ℚ) : ℚ :=
   | [x, y, z] => perlin3With sel x y z
   | _ => 0
 
-/-- The nodegraph rotation is the identity at jitter 1, a half-turn at
-jitter 501/500, and a full turn at jitter 251/250 (the graph multiplies
-`jitter - 1` by 90000 degrees). These cases have rational transforms and can
-be evaluated exactly over `ℚ`. -/
+/-- Convert a rational to the nearest binary32 value. -/
+def ratToFloat32 (x : ℚ) : Float32 := x.num.toFloat32 / x.den.toFloat32
+
+/-- Recover the exact dyadic rational represented by a finite binary32 value. -/
+def float32ToRat (x : Float32) : ℚ := Id.run do
+  let bits := x.toBits.toNat
+  let negative : Bool := bits / (2 ^ 31) % 2 == 1
+  let exponent : Nat := bits / (2 ^ 23) % 256
+  let fraction : Nat := bits % (2 ^ 23)
+  let mantissa : Nat := if exponent == 0 then fraction else 2 ^ 23 + fraction
+  let power : Int := if exponent == 0 then -149 else (Int.ofNat exponent) - 150
+  let scale : ℚ :=
+    if power >= 0 then ((2 ^ power.toNat : ℕ) : ℚ)
+    else (1 : ℚ) / ((2 ^ (-power).toNat : ℕ) : ℚ)
+  let magnitude : ℚ := (mantissa : ℚ) * scale
+  return if negative then -magnitude else magnitude
+
+/-- The renderer's binary32 2D rotation, including its degree-to-radian and
+`cosf`/`sinf` conversion path. Approximate vectors for non-special jitter use
+this routine, then feed the dyadic rotated coordinates into the rational noise
+functions. -/
+def unifiedRotate2dBinary32 (p : List ℚ) (jitter : ℚ) : Option (List ℚ) :=
+  match p with
+  | [x, y] =>
+    let jitter32 := ratToFloat32 jitter
+    let angle := (jitter32 - 1.0) * 90000.0
+    let radians := angle * 3.14159265358979323846 / 180.0
+    let cosine := Float32.cos radians
+    let sine := Float32.sin radians
+    let x32 := ratToFloat32 x
+    let y32 := ratToFloat32 y
+    some [float32ToRat (x32 * cosine - y32 * sine),
+      float32ToRat (x32 * sine + y32 * cosine)]
+  | _ => none
+
+/-- The nodegraph rotation is the identity at jitter 1 and 251/250, and a
+half-turn at jitter 501/500 and 5/4 for 2D inputs (the graph multiplies
+`jitter - 1` by 90000 degrees). These selected cases have rational transforms
+and can be evaluated exactly over `ℚ`. -/
 def unifiedRotateExact (is3d : Bool) (p : List ℚ) (jitter : ℚ) : Option (List ℚ) :=
   if jitter == 1 then some p
   else if jitter == 251 / 250 then some p
@@ -319,11 +354,11 @@ def unifiedRotateExact (is3d : Bool) (p : List ℚ) (jitter : ℚ) : Option (Lis
       | _ => none
   else none
 
-/-- Exact-rational fragment of the unified-noise nodegraph. It models the
-identity rotation (jitter 1 and 251/250) and a rational half-turn (jitter
-501/500), for Perlin, Cell, Worley Solid and Fractal. Worley Distance requires
-square roots and other jitter values require transcendental rotation
-coefficients. -/
+/-- Unified-noise fragment. It models selected rational rotations over `ℚ`.
+Approximate 2D Perlin/Cell vectors with other jitter values use the renderer's
+binary32 angle and trigonometric path, then feed dyadic rotated coordinates to
+the rational noise definitions. Three-dimensional non-special axis rotations
+remain outside this fragment. -/
 def unifiedNoiseAtJitter (is3d : Bool) (coord freq offset : List ℚ)
     (jitter : ℚ) (kind style octaves : Nat) (lacunarity diminish outmin outmax : ℚ)
     (clampOutput : Bool) : Option ℚ := do
@@ -334,8 +369,11 @@ def unifiedNoiseAtJitter (is3d : Bool) (coord freq offset : List ℚ)
   -- placement. Its result does not depend on the artist rotation.
   -- The 2D Fractal branch reads the unrotated coordinates and appends its
   -- angle as the third coordinate; it does not consume the rotated 2D point.
+  -- Non-special 2D Perlin/Cell vectors use the renderer's binary32 trig path.
   let rotated ← if kind == 2 || (kind == 3 && !is3d) then some p
-    else unifiedRotateExact is3d p jitter
+    else match unifiedRotateExact is3d p jitter with
+      | some exact => some exact
+      | none => if is3d then none else unifiedRotate2dBinary32 p jitter
   let angle := (jitter - 1) * 90000
   let raw ← match kind, is3d, style with
     | 0, false, _ => some (perlin2With id rotated[0]! rotated[1]! / 2 + 1/2)

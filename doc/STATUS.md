@@ -1,6 +1,6 @@
 # Status
 
-Snapshot: 2026-11-12.
+Snapshot: 2026-11-13.
 
 | Phase | Scope | State |
 | --- | --- | --- |
@@ -515,3 +515,15 @@ and both gamma-before-matrix paths, including negative-input clamping. The focus
 regression and Lean runtime checks pass. This covers selected cmlib conversions only: automatic
 document-wide color management, newer color-space names, and LightUSD conversion remain open.
 Full configured conformance CTest passes 21/21 in 77.11 seconds with no skips, including the axiom audit and 252-document corpus differential; node pages/build.mjs and git diff --check pass.
+
+
+### Selected cmlib gamma color conversions — 2026-11-13
+
+The cmlib gamma models now include Rec.709 exponents 1.8, 2.2 and 2.4, plus gamma-2.2 AP1 and
+gamma-563/256 AdobeRGB conversions composed with their linear Rec.709 matrices. The real-valued
+model clamps encoded values below zero before applying the power and proves each decoded channel
+is nonnegative; color4 wrappers preserve alpha. LightRT's MaterialX fixture checks the order of
+max, power and matrix evaluation for AP1 and AdobeRGB, using negative red input. Lean build/runtime,
+LightRT make test-texture, and full configured CTest pass **21/21** with no skips (77.11 seconds);
+the page build and both diff checks pass. Automatic document-wide color management, newer color
+space names, and LightUSD conversion remain open.

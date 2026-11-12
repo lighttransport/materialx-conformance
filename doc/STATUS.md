@@ -166,8 +166,8 @@ nodegraph definitions do not clamp (LEAN-203).
   the graph rewrite. `evalNode_iface_congruent` and `Denotes_iface_congruent` also prove
   pointwise-equal interface rebinding preserves evaluation and denotation. These are foundations
   for, but do not yet prove, flattening that replaces graph-defined calls with namespaced
-  implementation nodes. Full conformance CTest passed 19/19 after the preceding congruence
-  additions (222.71 seconds), including the axiom audit and corpus comparisons.
+  implementation nodes. Full conformance CTest passed 19/19 after both graph and interface
+  congruence additions (240.72 seconds), including the axiom audit and corpus comparisons.
 - LightUSD commit `86c2fedc9` routes `MtlxDocument` file parsing, `.mtlx` composition-layer
   loading and Tydra file conversion through `mtlx-resolve` for nested XIncludes. The regression
   checks root → nested library → node library, composition-layer import and rejection of unsafe

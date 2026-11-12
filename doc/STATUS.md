@@ -27,7 +27,7 @@ Nothing below makes a claim about a phase that has not started.
 | `issue_tags` | Registry rows and `SPEC-ISSUE` tags are in bijection | pass, 22 tags |
 | `spec_provenance` | Vendored specification files match their hashes | pass |
 | `native_vector_copy` | LightUSD compiles the canonical vector bytes | pass |
-| `native_lean_vectors` | LightUSD replays the document vectors | pass, 202 checks |
+| `native_lean_vectors` | LightUSD replays the document vectors | pass, 204 checks |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
 | `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,136 exact + 110 approximate vectors |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
@@ -202,13 +202,15 @@ nodegraph definitions do not clamp (LEAN-203).
 - Complete spec-compatible version upgrades, units and look/assignment elements. LightUSD
   commit `2147f0943` added a partial 1.37/1.38 to 1.39 path; commit `5655469f7` separated
   1.37→1.38 and 1.38→1.39 passes after a MaterialX 1.39.5 oracle exposed the version-dependent
-  `atan2` port/value mapping. Commit `34ed8e5ff` also remaps 1.37 `color2` channels and lowers
-  tested vector2 `channels` bindings to the same `separate2`/`combine2` graph as the reference.
-  The affected LightUSD test passes, and the 12-test headless MaterialX/lusdrender selection had
-  10 passes and 2 device/asset skips. Full legacy upgrade coverage, scalar/constant swizzles,
-  units, look/assignment elements and a pre-1.39 document dump differential remain open. The
-  exploratory MaterialX TestSuite graph scan passes 145/146; the remaining failure is the
-  malformed matrix literal in `vector_math.mtlx`.
+  `atan2` port/value mapping. Commit `34ed8e5ff` remaps 1.37 `color2` channels and lowers tested
+  vector2 bindings; `d7bc380db` adds scalar extraction/broadcast and constant-selector forms; and
+  `4e8177ffd` adds the vector3 subsurface-radius conversion and out-of-range switch reset. The
+  current LightUSD focused CTest and the conformance `native_lean_vectors` gate pass with 204
+  checks. The broader 12-test headless MaterialX/lusdrender selection previously had 10 passes and
+  2 device/asset skips; it has not been rerun after these latest rules. Full legacy upgrade
+  coverage, units, look/assignment elements and a pre-1.39 document dump differential remain
+  open. The exploratory MaterialX TestSuite graph scan passes 145/146; the remaining failure is
+  the malformed matrix literal in `vector_math.mtlx`.
   set passes (10 passed, 2 device/asset tests skipped). An exploratory MaterialX TestSuite graph scan passes 145/146; the remaining failure is the malformed matrix literal in `vector_math.mtlx`. Full spec-compatible upgrade coverage, units, look/assignment elements, and a full pre-1.39 document dump comparison remain open.
 - Phases 2b, 3 and 4 remain incomplete. The OpenPBR model covers nested mix weights for thin-walled subsurface, diffuse/subsurface/transmission selection and metal/dielectric selection, with range and partition proofs; ten exact example-material parameter-to-lobe-weight vectors are checked for drift. `openpbr_structure` checks the corresponding mix/layer wiring in both the vendored 1.39 library and current MaterialX source; complete OpenPBR lobe response, renderer validation, remaining pbrlib work, non-default-jitter Fractal parity, broad UV/color-space semantics and cross-renderer cubic parity remain open.
 

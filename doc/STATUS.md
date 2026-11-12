@@ -237,23 +237,18 @@ nodegraph definitions do not clamp (LEAN-203).
   handling, zero-axis rotation, zero-vector normalization, degenerate smoothstep and CPU-compatible modulo in Vulkan shader paths.
   Static parity checks pass, and software-BVH compute plus raster shaders compile locally;
   the ray-query shader and hardware parity remain unverified.
-- Complete spec-compatible version upgrades, units and look/assignment elements. LightUSD
-  commit `2147f0943` added a partial 1.37/1.38 to 1.39 path; commit `5655469f7` separated
-  1.37→1.38 and 1.38→1.39 passes after a MaterialX 1.39.5 oracle exposed the version-dependent
-  `atan2` port/value mapping. Commit `34ed8e5ff` remaps 1.37 `color2` channels and lowers tested
-  vector2 bindings; `d7bc380db` adds scalar extraction/broadcast and constant-selector forms; and
-  `4e8177ffd` adds the vector3 subsurface-radius conversion and out-of-range switch reset, and
-  `3fd090260` and `ac8487ec3` migrate object-space and tangent-space normalmaps, `449209f0b`
-  folds connected thin-film layers into supported upstream BSDFs, and `5b17c0bf7` matches the
-  reference's canonical direct-convert channel patterns. The current LightUSD focused CTest and
-  conformance `native_lean_vectors` gate pass with 208 checks. Full conformance CTest passed 19/19
-  after these changes (102.62 seconds), including the axiom audit, native replays and 252-document
-  dump differential. The broader 12-test headless
-  MaterialX/lusdrender selection previously had 10 passes and 2 device/asset skips; it has not been
-  rerun. Other legacy upgrade coverage, units, look/assignment elements and a pre-1.39 document
-  dump differential remain open. The exploratory MaterialX TestSuite graph scan passes 145/146;
-  the remaining failure is the malformed matrix literal in `vector_math.mtlx`.
-  set passes (10 passed, 2 device/asset tests skipped). An exploratory MaterialX TestSuite graph scan passes 145/146; the remaining failure is the malformed matrix literal in `vector_math.mtlx`. Full spec-compatible upgrade coverage, units, look/assignment elements, and a full pre-1.39 document dump comparison remain open.
+- Continue spec-compatible version upgrades, units and look/assignment elements. LightUSD
+  commits `2147f0943`, `5655469f7`, `34ed8e5ff`, `d7bc380db`, `4e8177ffd`, `3fd090260`,
+  `ac8487ec3`, `449209f0b` and `5b17c0bf7` implement staged 1.37/1.38 migrations, including
+  atan2, color2 channels, graph bindings, normalmaps, thin-film layers and channel selectors.
+  The new `upgrade_diff_legacy` gate compares upgraded LightUSD and MaterialX 1.39.5 dumps for
+  the TestSuite `syntax_1_37.mtlx` and `syntax_1_38.mtlx` fixtures; both are byte-identical.
+  `native_lean_vectors` passes 208 checks. Full conformance CTest now passes **24/24** in 61.84
+  seconds, including the 252-document unupgraded corpus comparison and Lean axiom audit. The
+  upgrade differential does not yet cover 1.22, 1.25 or 1.36 documents. Units, look/assignment
+  elements and a broader pre-1.39 corpus differential remain open. The exploratory MaterialX
+  TestSuite graph scan passes 145/146; the remaining failure is the malformed matrix literal in
+  `vector_math.mtlx`.
 - Phases 2b, 3 and 4 remain incomplete. The OpenPBR model covers nested mix weights for thin-walled subsurface, diffuse/subsurface/transmission selection and metal/dielectric selection, plus graph-derived coat F0/Kcoat and per-channel base/coat attenuation with unit-range proofs. Ten exact example-material vectors now cover both lobe weights and coat formulas. `openpbr_structure` checks the mixture, coat, and layer wiring in both the vendored 1.39 library and current MaterialX source. Complete OpenPBR lobe responses and native parity, renderer validation, remaining pbrlib work, arbitrary-jitter Fractal parity, broad UV/color-space semantics and cross-renderer cubic parity remain open.
 
 ### Graph-call denotation with fuel shifts — 2026-11-12
@@ -543,3 +538,16 @@ real MaterialX image nodes and checks the 2×2 terminal average plus sRGB decodi
 reduction. The focused LightUSD test passes, and full conformance CTest passes **23/23** in
 63.05 seconds, including the Lean axiom audit and 252-file corpus differential. The shared Tydra
 texture decoder and non-MaterialX consumers remain outside this increment.
+
+
+### Legacy MaterialX upgrade differential — 2026-11-13
+
+`lmtlxinfo --upgrade` now exposes LightUSD's 1.37/1.38 upgrade path to the dump harness, and
+`oracle_dump.py --upgrade` enables the corresponding MaterialX 1.39.5 reference path. The new
+`upgrade_diff_legacy` CTest compares `syntax_1_37.mtlx` and `syntax_1_38.mtlx` against the reference
+with the TestSuite libraries loaded; both upgraded dumps are byte-identical. The oracle comparison
+exposed and fixed migration gaps for 1.37 shaderrefs and node parameters, 1.38 legacy swizzle
+nodes, preservation of authored normal/tangent frame inputs, and generated-node insertion and
+naming. LightUSD `test_mtlx_lean_vectors` passes 208 checks. Full conformance CTest passes **24/24**
+in 61.84 seconds. Upgrade support/differential coverage for 1.22, 1.25, 1.36, units, and
+look/assignment elements remains open.

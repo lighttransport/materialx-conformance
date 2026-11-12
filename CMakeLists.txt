@@ -144,3 +144,16 @@ if(MATERIALX_ROOT)
   set_tests_properties(dump_diff_corpus PROPERTIES TIMEOUT 1800 DEPENDS lean_build)
 endif()
 set_tests_properties(dump_diff_libraries dump_diff_fixtures PROPERTIES DEPENDS lean_build)
+if(MATERIALX_ROOT)
+  conf_test(upgrade_diff_legacy ${Python3_EXECUTABLE} ${SRC}/tests/run-upgrade-diff.py
+    --lmtlxinfo ${LMTLXINFO}
+    --oracle-python "${ORACLE_PYTHON}" --oracle-path "${ORACLE_PYTHONPATH}"
+    --oracle-script ${SRC}/tests/oracle_dump.py
+    --materialx-root ${MATERIALX_ROOT}
+    --lib ${MXL}/stdlib/stdlib_defs.mtlx --lib ${MXL}/pbrlib/pbrlib_defs.mtlx
+    --lib ${MXL}/bxdf/open_pbr_surface.mtlx --lib ${MXL}/bxdf/standard_surface.mtlx
+    --lib ${MXL}/bxdf/gltf_pbr.mtlx --lib ${MXL}/bxdf/usd_preview_surface.mtlx
+    --lib ${MXL}/bxdf/disney_principled.mtlx --lib ${MXL}/nprlib/nprlib_defs.mtlx
+    --lib ${MXL}/lights/lights_defs.mtlx)
+  set_tests_properties(upgrade_diff_legacy PROPERTIES LABELS "conformance" TIMEOUT 300)
+endif()

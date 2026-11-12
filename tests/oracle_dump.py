@@ -88,10 +88,12 @@ def dump_nodegraph(ng):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--lib', action='append', default=[])
+    ap.add_argument('--upgrade', action='store_true',
+                    help='upgrade legacy documents to the current MaterialX version')
     ap.add_argument('file')
     args = ap.parse_args()
     opts = mx.XmlReadOptions()
-    opts.upgradeVersion = False
+    opts.upgradeVersion = args.upgrade
     doc = mx.createDocument()
     mx.readFromXmlFile(doc, args.file, mx.FileSearchPath(), opts)
     own = [c.getName() for c in doc.getChildren()]

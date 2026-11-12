@@ -145,5 +145,24 @@ def main : IO UInt32 := do
         .clamp .clamp .closest == some 1 &&
      sampleTextureMipPyramid mipLevels (1/4) (3/4) 4
         .clamp .clamp .closest == some (5/2))) && ok
+  ok := (← check "ACEScg to linear Rec.709 cmlib matrix"
+    (acescgToLinRec709Matrix.length == 9 &&
+     colorMatrix3Apply acescgToLinRec709Matrix [1, 0, 0] ==
+       [1705050992658/1000000000000, -130256417507/1000000000000,
+        -24003356805/1000000000000] &&
+     colorMatrix3Apply acescgToLinRec709Matrix [0, 1, 0] ==
+       [-621792120657/1000000000000, 1140804736575/1000000000000,
+        -128968976065/1000000000000] &&
+     colorMatrix3ApplyColor4 acescgToLinRec709Matrix [1/4, 1/2, 3/4, 7/8] ==
+       colorMatrix3Apply acescgToLinRec709Matrix [1/4, 1/2, 3/4] ++ [7/8])) && ok
+  ok := (← check "linear AdobeRGB to linear Rec.709 cmlib matrix"
+    (linAdobeRGBToLinRec709Matrix.length == 9 &&
+     colorMatrix3Apply linAdobeRGBToLinRec709Matrix [1, 0, 0] ==
+       [139835574/100000000, -250233861/1000000000000000000000000,
+        277555756/10000000000000000000000000] &&
+     colorMatrix3Apply linAdobeRGBToLinRec709Matrix [0, 1, 0] ==
+       [-398355744/1000000000, 1, -429289893/10000000000] &&
+     colorMatrix3Apply linAdobeRGBToLinRec709Matrix [0, 0, 1] ==
+       [0, 0, 104292899/100000000])) && ok
   if ok then IO.println "mtlxspec-test: all checks passed"; return 0
   else return 1

@@ -13,6 +13,43 @@ Catmull-Rom cubic reconstruction choice separately from the normative token.
 -/
 namespace MtlxSpec
 
+/-- Apply a column-major 3×3 color matrix to RGB channels. The standard
+MaterialX cmlib conversion graphs encode these coefficients as matrix33 values
+and evaluate them with transformmatrix. -/
+def colorMatrix3Apply (matrix rgb : List ℚ) : List ℚ :=
+  (List.range 3).map fun row =>
+    (List.range 3).foldl (fun sum col =>
+      sum + matrix.getD (col * 3 + row) 0 * rgb.getD col 0) 0
+
+/-- Exact decimal-rational coefficients from cmlib's
+NG_acescg_to_lin_rec709_color3 matrix. -/
+def acescgToLinRec709Matrix : List ℚ :=
+  [1705050992658/1000000000000, -130256417507/1000000000000,
+   -24003356805/1000000000000, -621792120657/1000000000000,
+   1140804736575/1000000000000, -128968976065/1000000000000,
+   -83258872001/1000000000000, -10548319068/1000000000000,
+   1152972332870/1000000000000]
+
+/-- Exact decimal-rational coefficients from cmlib's
+NG_lin_adobergb_to_lin_rec709_color3 matrix. Tiny residual coefficients are
+retained from the source graph's decimal literals. -/
+def linAdobeRGBToLinRec709Matrix : List ℚ :=
+  [139835574/100000000, -250233861/1000000000000000000000000,
+   277555756/10000000000000000000000000, -398355744/1000000000, 1,
+   -429289893/10000000000, 0, 0, 104292899/100000000]
+
+/-- cmlib's color4 wrappers transform RGB and preserve alpha unchanged. -/
+def colorMatrix3ApplyColor4 (matrix rgba : List ℚ) : List ℚ :=
+  colorMatrix3Apply matrix (rgba.take 3) ++ [rgba.getD 3 1]
+
+theorem colorMatrix3Apply_length (matrix rgb : List ℚ) :
+    (colorMatrix3Apply matrix rgb).length = 3 := by
+  simp [colorMatrix3Apply]
+
+theorem colorMatrix3ApplyColor4_alpha (matrix rgba : List ℚ) :
+    (colorMatrix3ApplyColor4 matrix rgba).getD 3 1 = rgba.getD 3 1 := by
+  simp [colorMatrix3ApplyColor4, colorMatrix3Apply]
+
 /-- SPEC: MaterialX.Specification.md L346, L351-368. Channel transfer for the
 legacy `srgb_texture` color space into linear Rec.709. The transfer curve is
 the standard sRGB piecewise power law; LightRT uses the same constants in

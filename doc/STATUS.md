@@ -573,3 +573,16 @@ node ordering/naming. LightUSD `test_mtlx_lean_vectors` passes 212 checks. Full 
 passes **24/24** in 138.14 seconds, including the 252-document corpus comparison and Lean axiom
 audit. Unit conversion, assignment resolution/application, and broader pre-1.39 differential
 coverage remain open.
+
+
+### VDF coefficient-weight interpretation — 2026-11-13
+
+`MtlxSpec.Bsdf` now models both coefficient-wise weighting and the MaterialX MDL source's
+absorption-coefficient expression. Lean proves their difference is `1 - weight` for each
+channel and proves the zero-weight witness. For example, weight 0.2 and absorption 0.1 yield
+0.02 and 0.82 respectively. The PBR specification describes both a normalized VDF phase
+function and separate coefficients, so coefficient-wise scaling is an explicit interpretation
+of the generic distribution-multiply equation, not a uniquely established normative reading.
+This is a source-level comparison with the 1.39.6 MDL implementation, not an MDL rendering
+result or a confirmed spec discrepancy. The full Lean model builds and its axiom audit passes
+902 theorems; this does not establish complete volume transport or renderer parity.

@@ -27,6 +27,34 @@ def spectrumAdd (a b : Spectrum) : Spectrum := fun i => a i + b i
 def spectrumMul (a b : Spectrum) : Spectrum := fun i => a i * b i
 def spectrumScale (s : ℝ) (a : Spectrum) : Spectrum := fun i => s * a i
 
+/-- One coefficient-wise interpretation of the distribution multiply equation
+(PBRSpec.md L1219-1236), applied to absorption or scattering. The specification
+separately describes a normalized phase function and its coefficients, so this
+is an explicit interpretation rather than a claimed unique VDF semantics. -/
+def scaleVdfCoefficient (weight coefficient : Spectrum) : Spectrum :=
+  spectrumMul weight coefficient
+
+/-- Absorption-coefficient expression in the MaterialX MDL target's
+`mx_multiply_vdf_color3` and `mx_multiply_vdf_float` implementations. -/
+def mdlWeightedVdfAbsorption (weight absorption : Spectrum) : Spectrum :=
+  fun i => 1 - weight i * (1 - absorption i)
+
+/-- The two interpretations differ by `1 - weight` in each channel. -/
+theorem mdlWeightedVdfAbsorption_sub_scaled (weight absorption : Spectrum)
+    (i : Fin 3) :
+    mdlWeightedVdfAbsorption weight absorption i -
+      scaleVdfCoefficient weight absorption i = 1 - weight i := by
+  unfold mdlWeightedVdfAbsorption scaleVdfCoefficient spectrumMul
+  ring
+
+/-- In particular, the MDL expression retains unit absorption at zero weight,
+while coefficient-wise scaling gives zero. -/
+theorem mdlWeightedVdfAbsorption_zero_weight (absorption : Spectrum)
+    (i : Fin 3) :
+    mdlWeightedVdfAbsorption (fun _ => 0) absorption i = 1 ∧
+      scaleVdfCoefficient (fun _ => 0) absorption i = 0 := by
+  simp [mdlWeightedVdfAbsorption, scaleVdfCoefficient, spectrumMul]
+
 /-- SPEC: PBRSpec.md L840-850. A uniform EDF emits its color in every direction. -/
 def uniformEdf (color : Spectrum) : Spectrum := color
 

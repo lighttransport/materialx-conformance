@@ -20,6 +20,11 @@ def fracStr (f : Float) : String :=
 
 def vstr (xs : List Float) : String := ",".intercalate (xs.map toString)
 
+def inputVstr (ty : String) (xs : List Float) : String :=
+  if ty == "boolean" then
+    ",".intercalate (xs.map fun x => if x == 0 then "false" else "true")
+  else vstr xs
+
 def tyOf (n : Nat) (color : Bool := false) : String :=
   match n with
   | 1 => "float"
@@ -29,7 +34,8 @@ def tyOf (n : Nat) (color : Bool := false) : String :=
 
 def node (cat ty : String) (ins : List (String × String × List Float)) : String :=
   s!"<{cat} name=\"n\" type=\"{ty}\">" ++
-    String.join (ins.map fun (n, t, v) => s!"<input name=\"{n}\" type=\"{t}\" value=\"{vstr v}\"/>") ++
+    String.join (ins.map fun (n, t, v) =>
+      s!"<input name=\"{n}\" type=\"{t}\" value=\"{inputVstr t v}\"/>") ++
     s!"</{cat}>"
 
 def un (cat : String) (f : Float → Float) (xs : List Float) (color : Bool := false) : ACase :=
@@ -252,6 +258,7 @@ def cases : List ACase :=
    unifiedCaseAtJitter false [0.25, 0.75] [1, 1] [0, 0] (501/500) 1 0,
    unifiedCaseAtJitter false [0.25, 0.75] [1, 1] [0, 0] (112345/100000) 0 0,
    unifiedCaseAtJitter false [0.25, 0.75] [1, 1] [0, 0] (112345/100000) 1 0,
+   unifiedCaseAtJitter false [0.25, 0.75] [1, 1] [0, 0] (112345/100000) 3 0,
    unifiedCaseAtJitter false [0.25, 0.75] [1, 1] [0, 0] (501/500) 2 1,
    unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 2, 1] [0, 0.25, 0] (501/500) 0 0,
    unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] (501/500) 1 0,
@@ -259,6 +266,7 @@ def cases : List ACase :=
    unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] (112345/100000) 0 0,
    unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] (112345/100000) 1 0,
    unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] (112345/100000) 3 0,
+   unifiedCaseAtJitter true [0.25, 0.75, 0.5] [1, 1, 1] [0, 0, 0] (5/4) 3 0,
    unifiedCaseAtJitter false [0.25, 0.75] [1, 1] [0, 0] (5/4) 0 0,
    unifiedCaseAtJitter false [0.25, 0.75] [1, 1] [0, 0] (5/4) 1 0,
    unifiedCaseAtJitter false [0.25, 0.75] [1, 1] [0, 0] (5/4) 3 0,

@@ -1440,3 +1440,18 @@ the old implementation failed the corrected vectors. Two new MaterialXView
 comparisons passed (linear RMSE 0.001921 for reciprocal gamma and 0.001771 for
 clamping). Full conformance passed 35/35 tests; the 20-test LightUSD selection
 had no failures and three skips, and the axiom audit covered 1,391 theorems.
+
+### Trianglewave and reflection graphs
+
+Exact rational models now cover `trianglewave` and three-dimensional `reflect`.
+Lean proves both agree with their real counterparts for every rational input,
+and proves real reflection is involutive for a unit normal. The reference
+checker adds four shipped graph agreements, for 215 agreements, 16 allowlisted
+differences, zero undefined graphs and 148 unmodeled formulas. Seven exact and
+seven approximate vectors cover waveform periodicity, negative values, and
+reflection with non-unit normals. This does not establish binary32 parity for
+all inputs.
+
+The focused Tydra test, LightRT's 1,441-vector replay, and all ten selected
+Lean, nodegraph, native vector and copy checks passed. The axiom audit covered
+1,399 theorems in 23 modules; report pages built successfully.

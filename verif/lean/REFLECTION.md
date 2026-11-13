@@ -330,3 +330,8 @@ remap and optional sorted-output clamp. LightRT and Tydra replay corrected
 and added approximate vectors for gamma, extrapolation, optional clamping,
 reversed bounds and color-valued parameters. Zero divisors and nonfinite
 floating-point values are outside these vectors.
+
+`trianglewaveQ` and `reflect3Q` match their real counterparts on all rational
+inputs; `reflect3R_involutive` proves double reflection across a unit normal.
+The shipped graph checker covers two samples of each definition, and seven
+exact plus seven approximate vectors replay in LightRT and Tydra.

@@ -561,7 +561,14 @@ def cases : List ACase :=
     { body := node "range" "float" [("in", "float", [-0.25]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [0]), ("outhigh", "float", [1]), ("gamma", "float", [2])], expect := [-0.5] },
     { body := node "range" "float" [("in", "float", [1.5]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [0]), ("outhigh", "float", [1]), ("gamma", "float", [1]), ("doclamp", "boolean", [1])], expect := [1] },
     { body := node "range" "float" [("in", "float", [1.5]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("gamma", "float", [1]), ("outlow", "float", [1]), ("outhigh", "float", [-1]), ("doclamp", "boolean", [1])], expect := [-1] },
-    { body := node "range" "color3" [("in", "color3", [0.25, -0.25, 2]), ("inlow", "color3", [0, 0, 0]), ("inhigh", "color3", [1, 1, 1]), ("outlow", "color3", [0, 0, 0]), ("outhigh", "color3", [1, 1, 1]), ("gamma", "color3", [2, 2, 1])], expect := [0.5, -0.5, 2] } ]
+    { body := node "range" "color3" [("in", "color3", [0.25, -0.25, 2]), ("inlow", "color3", [0, 0, 0]), ("inhigh", "color3", [1, 1, 1]), ("outlow", "color3", [0, 0, 0]), ("outhigh", "color3", [1, 1, 1]), ("gamma", "color3", [2, 2, 1])], expect := [0.5, -0.5, 2] },
+    { body := node "trianglewave" "float" [("in", "float", [0])], expect := [0] },
+    { body := node "trianglewave" "float" [("in", "float", [-1.25])], expect := [0.25] },
+    { body := node "trianglewave" "float" [("in", "float", [-1.5])], expect := [0.5] },
+    { body := node "trianglewave" "float" [("in", "float", [2.75])], expect := [0.25] },
+    { body := node "trianglewave" "float" [("in", "float", [-2])], expect := [0] },
+    { body := node "reflect" "vector3" [("in", "vector3", [1, 2, 3]), ("normal", "vector3", [0, 0.5, 0])], expect := [1, 1, 3] },
+    { body := node "reflect" "vector3" [("in", "vector3", [1, 2, 3]), ("normal", "vector3", [1, 1, 0])], expect := [-5, -4, 3] } ]
 
 def rows : String := Id.run do
   let mut out := ""

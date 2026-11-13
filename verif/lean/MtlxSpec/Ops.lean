@@ -530,6 +530,14 @@ def hsvadjust (c amount : Chans) : Option Chans :=
   | some (h :: s :: v :: rest), [ah, as, av] => hsvtorgb ((h + ah) :: (s * as) :: (v * av) :: rest)
   | _, _ => none
 
+/-- `NG_trianglewave_float`: reflect the unit-period fractional part of |x|. -/
+def trianglewaveQ (x : ℚ) : ℚ := 1 / 2 - |moduloQ |x| 1 - 1 / 2|
+
+/-- `NG_reflect_vector3`, without assuming a unit normal. -/
+def reflect3Q (i n : ℚ × ℚ × ℚ) : ℚ × ℚ × ℚ :=
+  let d := 2 * (i.1 * n.1 + i.2.1 * n.2.1 + i.2.2 * n.2.2)
+  (i.1 - d * n.1, i.2.1 - d * n.2.1, i.2.2 - d * n.2.2)
+
 def dotQ (a b : Chans) : ℚ := (List.zipWith (· * ·) a b).sum
 
 def cross : Chans → Chans → Option Chans
@@ -726,6 +734,17 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
     if f.length ≠ b.length then none else
     let ms ← if m.length = f.length then some m else match m with | [x] => some (f.map fun _ => x) | _ => none
     mkVal outTy ((f.zip (b.zip ms)).map fun (x, y, t) => mixQ x y t)
+  else if cat == ("trianglewave" : Str) then do
+    let x ← s "in"
+    mkVal outTy [trianglewaveQ x]
+  else if cat == ("reflect" : Str) then do
+    let incident ← a "in"
+    let normal ← a "normal"
+    match incident, normal with
+    | [x, y, z], [nx, ny, nz] =>
+      let r := reflect3Q (x, y, z) (nx, ny, nz)
+      mkVal outTy [r.1, r.2.1, r.2.2]
+    | _, _ => none
   else if cat == ("ramplr" : Str) then do
     let left ← a "valuel"
     let right ← a "valuer"

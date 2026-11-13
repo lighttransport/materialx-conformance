@@ -355,10 +355,20 @@ def rampBoundaryCases : List Case :=
    f1 "ramp4" "float" [("valuetl", "float", "10"), ("valuetr", "float", "20"), ("valuebl", "float", "0"), ("valuebr", "float", "8"), ("texcoord", "vector2", "1.5,0.25")],
    f1 "ramp4" "color3" [("valuetl", "color3", "1,2,3"), ("valuetr", "color3", "4,5,6"), ("valuebl", "color3", "7,8,9"), ("valuebr", "color3", "10,11,12"), ("texcoord", "vector2", "0.25,1.5")]]
 
+/-- Exact negative, periodic and non-unit-normal cases. -/
+def triangleReflectCases : List Case :=
+  [f1 "trianglewave" "float" [("in", "float", "0")],
+   f1 "trianglewave" "float" [("in", "float", "-1.25")],
+   f1 "trianglewave" "float" [("in", "float", "-1.5")],
+   f1 "trianglewave" "float" [("in", "float", "2.75")],
+   f1 "trianglewave" "float" [("in", "float", "-2")],
+   f1 "reflect" "vector3" [("in", "vector3", "1,2,3"), ("normal", "vector3", "0,0.5,0")],
+   f1 "reflect" "vector3" [("in", "vector3", "1,2,3"), ("normal", "vector3", "1,1,0")]]
+
 def rows (lib : List NodeDef) : String := Id.run do
   let mut out := ""
   let mut id := 0
-  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases ++ crosshatchCases ++ hexagonCases ++ booleanConditionalCases ++ lineCases ++ crosshatchNegativeCases ++ tiledCirclesCases ++ cloverleafCases ++ tiledHexagonsCases ++ exactSqrtDistanceCases ++ rampBoundaryCases do
+  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases ++ crosshatchCases ++ hexagonCases ++ booleanConditionalCases ++ lineCases ++ crosshatchNegativeCases ++ tiledCirclesCases ++ cloverleafCases ++ tiledHexagonsCases ++ exactSqrtDistanceCases ++ rampBoundaryCases ++ triangleReflectCases do
     let r := evalCase lib c
     let (kind, payload) := match r with
       | some v => ValueVec.canon v

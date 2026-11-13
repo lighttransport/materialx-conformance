@@ -135,6 +135,28 @@ def reflect3R (i n : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ :=
   let d := 2 * dot3R i n
   (i.1 - d * n.1, i.2.1 - d * n.2.1, i.2.2 - d * n.2.2)
 
+/-- Rational reflection agrees with the real formula for every rational vector. -/
+theorem reflect3Q_matches_real (x y z nx ny nz : ℚ) :
+    let q := reflect3Q (x, y, z) (nx, ny, nz)
+    ((q.1 : ℝ), (q.2.1 : ℝ), (q.2.2 : ℝ)) =
+      reflect3R (x, y, z) (nx, ny, nz) := by
+  simp [reflect3Q, reflect3R, dot3R]
+
+/-- Rational trianglewave agrees with the real formula for every rational input. -/
+theorem trianglewaveQ_matches_real (x : ℚ) :
+    ((trianglewaveQ x : ℚ) : ℝ) = trianglewaveR x := by
+  simp [trianglewaveQ, trianglewaveR, moduloQ, floorQ]
+
+/-- Reflecting twice across a unit normal restores the incident vector. -/
+theorem reflect3R_involutive (x y z nx ny nz : ℝ) (h : nx^2 + ny^2 + nz^2 = 1) :
+    reflect3R (reflect3R (x,y,z) (nx,ny,nz)) (nx,ny,nz) = (x,y,z) := by
+  simp only [reflect3R, dot3R, Prod.mk.injEq]
+  constructor
+  · nlinarith [congrArg (fun v : ℝ => v * (2 * nx * (x*nx + y*ny + z*nz))) h]
+  constructor
+  · nlinarith [congrArg (fun v : ℝ => v * (2 * ny * (x*nx + y*ny + z*nz))) h]
+  · nlinarith [congrArg (fun v : ℝ => v * (2 * nz * (x*nx + y*ny + z*nz))) h]
+
 /-- StandardNodes `refract`; totalized to zero for total internal reflection. -/
 noncomputable def refract3R (i n : ℝ × ℝ × ℝ) (eta : ℝ) : ℝ × ℝ × ℝ :=
   let d := dot3R i n

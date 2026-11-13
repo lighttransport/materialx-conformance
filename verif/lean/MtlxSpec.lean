@@ -14,6 +14,7 @@ import MtlxSpec.GraphRankComplete
 import MtlxSpec.GraphAcyclic
 import MtlxSpec.GraphFresh
 import MtlxSpec.GraphFlattenCheck
+import MtlxSpec.GraphBodyCheck
 import MtlxSpec.GraphOutputCheck
 import MtlxSpec.GraphSequence
 import MtlxSpec.GraphSameCall

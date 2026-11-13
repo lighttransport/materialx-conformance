@@ -1579,3 +1579,14 @@ successful construction and rejection of missing calls, recursive bodies and
 invalid caller outputs. The procedure trusts the supplied resolved body and
 interface mapping; it does not validate body typing, prove arbitrary sequences,
 or establish native flattening parity.
+
+### Flattening body binding checks
+
+`GraphBodyCheck` adds an optional stricter flattening entry point that rejects
+missing body-node references, missing interface mappings or call inputs, and
+cycles in body dependencies. Lean proves that accepted stored body sources
+are routable and no first-match body cycle exists; successful construction
+also satisfies the previously proved single-step preservation theorem under
+its semantic contracts. This conservative check requires explicit mappings,
+even for potential fallback bindings. Body output-port validity and types,
+implementation resolution, multi-step flattening and native parity remain open.

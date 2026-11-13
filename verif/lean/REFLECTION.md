@@ -137,6 +137,14 @@ contracts. The procedure does not resolve a nodedef or verify that the supplied
 body is its implementation, check body input/output types, or prove general
 multi-step flattening. It is a Lean model, not the native implementation.
 
+`MtlxSpec/GraphBodyCheck.lean` adds a stricter single-step entry point that
+checks every stored body input and output refers to an existing body node or
+an explicitly mapped existing call input, and rejects dependency cycles.
+Proofs characterize accepted source bindings and exclude first-match cycles;
+success also implies the earlier checked step succeeded. Node output-port names,
+body types and implementation resolution are not checked. This conservative
+entry point rejects fallback interface bindings that are not explicitly mapped.
+
 `VerifiedPortFlattenSequence.outputs_agree` proves that any two verified
 sequences from a common state agree on every named output, and
 `preserves_drop_unused` combines sequence preservation with removal of a

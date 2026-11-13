@@ -13,6 +13,7 @@ import Test.GraphRankComplete
 import Test.GraphAcyclic
 import Test.GraphFresh
 import Test.GraphFlattenCheck
+import Test.GraphBodyCheck
 import Test.GraphOutputCheck
 import Test.GraphRadical
 

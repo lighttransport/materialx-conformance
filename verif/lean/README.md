@@ -116,7 +116,11 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   endpoints (for positive exponent at normal incidence) and the generalized curve reaches its
   `color82` dip; BSDF mix has zero/one endpoints and is invariant under swapping layers and
   complementing the weight; convex mixing preserves nonnegative response, and layering preserves
-  nonnegative response and transmittance; vertical BSDF layering is associative; Beer–Lambert absorption is
+  nonnegative response and transmittance; vertical BSDF layering is associative and distributes
+  over mixes on either side. Mix and layer preserve a per-channel response-plus-transmittance
+  budget when each input is assumed to satisfy it; the same holds for any finite stack,
+  whose transmittance is the product of its layers. These algebraic results do not prove a
+  hemispherical energy bound. Beer–Lambert absorption is
   nonnegative and equals one at zero distance; single-scattering albedo is in [0, 1] for
   nonnegative absorption/scattering with positive extinction; the volume source is nonnegative
   for nonnegative inputs; EON normalization and average albedo equal one at zero roughness; Burley diffuse reduces to Lambertian at normal incidence and its factor stays in `[1/2, 5/2]` with a nonnegative BRDF for unit-range physical inputs; the sheen distribution is nonnegative for positive roughness and a valid half-angle cosine; isotropic Henyey–Greenstein scattering is uniform and the phase

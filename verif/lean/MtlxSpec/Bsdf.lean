@@ -685,6 +685,107 @@ theorem layerBsdf_associative {Sample : Type} (a b c : Bsdf Sample) :
     layerBsdf (layerBsdf a b) c = layerBsdf a (layerBsdf b c) := by
   ext q i <;> simp [layerBsdf, spectrumAdd, spectrumMul] <;> ring
 
+/-- Pointwise algebraic budget for a response interpreted as a normalized
+    reflected fraction. This is an assumption on the model, not a claim that
+    an arbitrary BRDF sample is a hemispherically integrated reflectance. -/
+def BsdfFractionBudget {Sample : Type} (b : Bsdf Sample) : Prop :=
+  ∀ q i, 0 ≤ b.response q i ∧ 0 ≤ b.transmittance q i ∧
+    b.response q i + b.transmittance q i ≤ 1
+
+/-- Convex horizontal composition preserves an assumed pointwise budget. -/
+theorem mixBsdf_fractionBudget {Sample : Type} (bg fg : Bsdf Sample)
+    (weight : Sample → ℝ) (hbg : BsdfFractionBudget bg) (hfg : BsdfFractionBudget fg)
+    (hlo : ∀ q, 0 ≤ weight q) (hhi : ∀ q, weight q ≤ 1) :
+    BsdfFractionBudget (mixBsdf bg fg weight) := by
+  intro q i
+  obtain ⟨hbr, hbt, hb⟩ := hbg q i
+  obtain ⟨hfr, hft, hf⟩ := hfg q i
+  have hw0 := hlo q
+  have hw1 : 0 ≤ 1 - weight q := sub_nonneg.mpr (hhi q)
+  simp only [mixBsdf, spectrumAdd, spectrumScale]
+  constructor
+  · exact add_nonneg (mul_nonneg hw1 hbr) (mul_nonneg hw0 hfr)
+  constructor
+  · exact add_nonneg (mul_nonneg hw1 hbt) (mul_nonneg hw0 hft)
+  · have h₁ := mul_nonneg hw1 (sub_nonneg.mpr hb)
+    have h₂ := mul_nonneg hw0 (sub_nonneg.mpr hf)
+    nlinarith
+
+/-- Vertical composition preserves an assumed pointwise response/transmittance
+    budget. It does not establish a hemispherical energy bound for a BRDF. -/
+theorem layerBsdf_fractionBudget {Sample : Type} (top base : Bsdf Sample)
+    (htop : BsdfFractionBudget top) (hbase : BsdfFractionBudget base) :
+    BsdfFractionBudget (layerBsdf top base) := by
+  intro q i
+  obtain ⟨htr, htt, ht⟩ := htop q i
+  obtain ⟨hbr, hbt, hb⟩ := hbase q i
+  simp only [layerBsdf, spectrumAdd, spectrumMul]
+  constructor
+  · exact add_nonneg htr (mul_nonneg htt hbr)
+  constructor
+  · exact mul_nonneg htt hbt
+  · have h := mul_nonneg htt (sub_nonneg.mpr hb)
+    nlinarith
+
+/-- Transparent empty stack: no response and unit transmittance. -/
+def transparentBsdf (Sample : Type) : Bsdf Sample :=
+  { response := fun _ _ => 0, transmittance := fun _ _ => 1 }
+
+/-- A list ordered from top to bottom represents a vertically layered stack. -/
+def layerBsdfStack {Sample : Type} (layers : List (Bsdf Sample)) : Bsdf Sample :=
+  layers.foldr layerBsdf (transparentBsdf Sample)
+
+theorem layerBsdf_transparent_left {Sample : Type} (b : Bsdf Sample) :
+    layerBsdf (transparentBsdf Sample) b = b := by
+  ext q i <;> simp [layerBsdf, transparentBsdf, spectrumAdd, spectrumMul]
+
+theorem layerBsdf_transparent_right {Sample : Type} (b : Bsdf Sample) :
+    layerBsdf b (transparentBsdf Sample) = b := by
+  ext q i <;> simp [layerBsdf, transparentBsdf, spectrumAdd, spectrumMul]
+
+/-- Stack transmittance is the product of individual layer transmittances. -/
+theorem layerBsdfStack_transmittance {Sample : Type} (layers : List (Bsdf Sample))
+    (q : Sample) (i : Fin 3) :
+    (layerBsdfStack layers).transmittance q i =
+      (layers.map (fun b => b.transmittance q i)).prod := by
+  induction layers with
+  | nil => simp [layerBsdfStack, transparentBsdf]
+  | cons top rest ih =>
+    simp only [layerBsdfStack, List.foldr_cons, layerBsdf, spectrumMul,
+      List.map_cons, List.prod_cons]
+    rw [← ih]
+    rfl
+
+/-- Any finite stack of inputs satisfying the fraction budget preserves it. -/
+theorem layerBsdfStack_fractionBudget {Sample : Type} (layers : List (Bsdf Sample))
+    (h : ∀ b ∈ layers, BsdfFractionBudget b) :
+    BsdfFractionBudget (layerBsdfStack layers) := by
+  induction layers with
+  | nil =>
+    intro q i
+    simp [layerBsdfStack, transparentBsdf]
+  | cons top rest ih =>
+    simp only [layerBsdfStack, List.foldr_cons]
+    apply layerBsdf_fractionBudget
+    · exact h top (by simp)
+    · apply ih
+      intro b hb
+      exact h b (by simp [hb])
+
+/-- Layering a mixed top agrees with mixing the two layered alternatives. -/
+theorem layerBsdf_mix_top {Sample : Type} (a b base : Bsdf Sample)
+    (weight : Sample → ℝ) :
+    layerBsdf (mixBsdf a b weight) base =
+      mixBsdf (layerBsdf a base) (layerBsdf b base) weight := by
+  ext q i <;> simp [layerBsdf, mixBsdf, spectrumAdd, spectrumMul, spectrumScale] <;> ring
+
+/-- Layering over a mixed base agrees with mixing the two layered alternatives. -/
+theorem layerBsdf_mix_base {Sample : Type} (top a b : Bsdf Sample)
+    (weight : Sample → ℝ) :
+    layerBsdf top (mixBsdf a b weight) =
+      mixBsdf (layerBsdf top a) (layerBsdf top b) weight := by
+  ext q i <;> simp [layerBsdf, mixBsdf, spectrumAdd, spectrumMul, spectrumScale] <;> ring
+
 theorem dielectricFresnel_totalInternalReflection (eta cosine : ℝ)
     (h : eta ^ 2 + cosine ^ 2 < 1) : dielectricFresnel eta cosine = 1 := by
   simp [dielectricFresnel, h]

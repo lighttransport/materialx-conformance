@@ -1857,8 +1857,9 @@ now ignores the nodedef's default-black `specularColor`, matching the MaterialX
 nodegraph and retaining dielectric Fresnel; explicit specular-workflow color is
 preserved. LightRT commit `6b7db50` contains the evaluator fix and 75/75 node-truth
 checks; `3d586f6` refreshes the affected USD Preview golden. The full LightRT
-`make test`, 26/26 golden check, and 1,467 Lean-vector replay pass. The complete
-conformance suite passed 37/37 tests in 175.22 seconds with no skips. Optional
+`make test`, 26/26 golden check, and 1,467 Lean-vector replay pass. The focused
+LightUSD MaterialX selection passed 22/22 tests with three environment-dependent
+skips. The complete conformance suite passed 37/37 tests in 175.22 seconds with no skips. Optional
 `--include-known-differences` reproduces the two remaining measured differences without
 weakening the pass gate. See the [dated validation report](validation/materialxview-2026-11-14.md).
 OSL image comparison remains open: `oslc` is installed, but the MaterialX OSL `testrender`

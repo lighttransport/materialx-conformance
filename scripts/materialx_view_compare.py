@@ -410,6 +410,7 @@ def main():
         ('official-openpbr-glass', (examples / 'OpenPbr/open_pbr_glass.mtlx', 'Glass')),
         ('official-openpbr-velvet', (examples / 'OpenPbr/open_pbr_velvet.mtlx', 'Velvet')),
         ('official-standard-gold', (examples / 'StandardSurface/standard_surface_gold.mtlx', 'Gold')),
+        ('official-standard-glass', (examples / 'StandardSurface/standard_surface_glass.mtlx', 'Glass')),
         ('official-standard-plastic', (examples / 'StandardSurface/standard_surface_plastic.mtlx', 'Plastic')),
         ('official-standard-carpaint',
          (examples / 'StandardSurface/standard_surface_carpaint.mtlx', 'Car_Paint')),
@@ -424,8 +425,6 @@ def main():
     ]
     known_differences = [
         ('known-openpbr-pearl', (examples / 'OpenPbr/open_pbr_pearl.mtlx', 'Pearl')),
-        ('known-standard-glass',
-         (examples / 'StandardSurface/standard_surface_glass.mtlx', 'Glass')),
         ('known-standard-jade', (examples / 'StandardSurface/standard_surface_jade.mtlx', 'Jade')),
     ]
     if args.include_known_differences:
@@ -446,7 +445,7 @@ def main():
         write_white_hdr(tmp / 'irradiance/white.hdr')
         for name, source in cases:
             # The transmissive OpenPBR sphere needs entry and exit bounces.
-            pt_max_depth = '2' if name in ('official-openpbr-glass', 'known-standard-glass') else '1'
+            pt_max_depth = '2' if name in ('official-openpbr-glass', 'official-standard-glass') else '1'
             png, pfm = tmp / (name + '.png'), tmp / (name + '.pfm')
             if isinstance(source, tuple):
                 material, material_name = source

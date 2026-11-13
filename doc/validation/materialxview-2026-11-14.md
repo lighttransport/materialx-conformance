@@ -66,6 +66,7 @@ jade. See [the LightRT finding](../../issues/lightrt/05-materialxview-official-m
 
 - Full conformance CTest: 37/37 passed, no skips, 175.22 seconds.
 - LightRT `make test`: passed, including 75/75 node-truth cases.
+- LightUSD MaterialX CTest selection: 22/22 passed, with 3 environment-dependent skips.
 - LightRT golden check: 26/26 passed; USD Preview default plus the Standard Surface glass, glTF glass and chess reference PNGs were refreshed.
 - LightRT Lean replay: 1,467 vectors, zero failures, known differences or unexpected passes.
 - `node pages/build.mjs`: clean.

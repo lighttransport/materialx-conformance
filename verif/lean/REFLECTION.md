@@ -181,8 +181,10 @@ validation or channel-selection support.
 
 `Check.GraphImplementationCorpus` runs the document-selected constructor over
 the vendored standard graph library with default-valued synthetic callers. The
-CTest gate ratchets graph selection, construction and structural acceptance; it
-does not prove the operation semantic contracts or compare evaluated values.
+CTest gate ratchets graph selection, construction and structural acceptance,
+and compares outputs before and after flattening on default-valued callers.
+Mutually undefined results are reported separately; this sampled comparison
+does not prove operation semantic contracts or native parity.
 
 `VerifiedPortFlattenSequence.outputs_agree` proves that any two verified
 sequences from a common state agree on every named output, and

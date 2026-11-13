@@ -1645,3 +1645,13 @@ structurally accepted calls, including three individually named graphs. These
 counts measure this adapter subset and do not establish semantic contracts,
 output equivalence or native renderer parity. Inputs without usable defaults
 are not counted as accepted calls.
+
+### Sampled output preservation for vendored graphs
+
+The direct-graph corpus gate now evaluates each accepted graph output before
+and after flattening with nodedef-default inputs and the Lean standard-node
+evaluator. It reports 136 equal values, no unequal or one-sided undefined
+results, and 21 outputs undefined on both sides. Three named graphs must each
+produce a matching value. This is a sampled model comparison: mutually undefined
+outputs are not counted as agreements, and the gate does not prove general
+operation contracts, non-default inputs, floating-point behavior or native parity.

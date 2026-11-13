@@ -487,6 +487,13 @@ theorem burleyDiffuseBrdf_nonneg (albedo roughness dotWiHalf cosI cosO : ℝ)
       (by linarith [hFactorI.1]))
     (by linarith [hFactorO.1])
 
+
+theorem burleyDiffuseBrdf_reciprocal (albedo roughness dotWiHalf cosI cosO : ℝ) :
+    burleyDiffuseBrdf albedo roughness dotWiHalf cosI cosO =
+      burleyDiffuseBrdf albedo roughness dotWiHalf cosO cosI := by
+  unfold burleyDiffuseBrdf
+  ring
+
 theorem burleyDiffuseBrdf_at_normal (albedo roughness : ℝ) :
     burleyDiffuseBrdf albedo roughness 1 1 1 = albedo / π := by
   simp [burleyDiffuseBrdf, burleyDiffuseFactor, burleyDiffuseFd90]

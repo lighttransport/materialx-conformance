@@ -207,4 +207,33 @@ theorem VerifiedPortFlattenSequence.preserves (iface : Str → Option V)
   | refl => rfl
   | step hstep _ ih => exact (hstep.preserves iface _ _ name value).trans ih
 
+/-- Any two independently justified sequences from one starting graph agree
+on every named output; the final graph structures need not coincide. -/
+theorem VerifiedPortFlattenSequence.outputs_agree
+    (iface : Str → Option V) (before left right : GraphOutputState V)
+    (hleft : VerifiedPortFlattenSequence iface before left)
+    (hright : VerifiedPortFlattenSequence iface before right)
+    (name : Str) (value : V) :
+    DenotesGraphOutput left.sem left.nodes iface left.outputs name value ↔
+      DenotesGraphOutput right.sem right.nodes iface right.outputs name value := by
+  exact (hleft.preserves iface _ _ name value).symm.trans
+    (hright.preserves iface _ _ name value)
+
+/-- A verified sequence ending without references to the retained operation
+also preserves outputs after dropping that now-unused semantic wrapper. -/
+theorem VerifiedPortFlattenSequence.preserves_drop_unused
+    (iface : Str → Option V) (before : GraphOutputState V)
+    (sem : Sem V) (callOp : Str) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (bodyOutputs : List (GOutput V))
+    (nodes : List (GNode V)) (outputs : List (GOutput V))
+    (h : VerifiedPortFlattenSequence iface before
+      ⟨graphCallSemWithInputs sem callOp body iface interfaceMap bodyOutputs, nodes, outputs⟩)
+    (hnocall : ∀ n nd, findNode nodes n = some nd → nd.op ≠ callOp)
+    (name : Str) (value : V) :
+    DenotesGraphOutput before.sem before.nodes iface before.outputs name value ↔
+      DenotesGraphOutput sem nodes iface outputs name value := by
+  exact (h.preserves iface _ _ name value).trans
+    (DenotesGraphOutput_drop_unused_call_semantics sem callOp body iface interfaceMap bodyOutputs
+      nodes outputs hnocall name value)
+
 end MtlxSpec

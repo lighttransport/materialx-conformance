@@ -320,4 +320,103 @@ theorem downstreamFirstYieldsSix :
     DenotesGraphOutput callSem graphB iface outputsB "result".toList 6 :=
   (downstreamFirstPreserves 6).mp bothCallsYieldSix
 
+/-- Continue the reverse order: the downstream rewrite leaves both sink
+inputs pointing to the retained upstream call. -/
+def sinkB : GNode Nat := ⟨"sink".toList, "sum".toList,
+  [("x".toList, .node a.name "out".toList), ("y".toList, .node a.name "out".toList)]⟩
+def graphBA := flattenCallPorts a.name nsA mapping a.ins bodyOut absent graphB []
+def outputsBA := rewriteCallPortOutputs a.name
+  (graphCallOutputRoute bodyOut nsA (graphCallSourceMap mapping a.ins) absent) outputsB
+
+theorem graphB_shape : graphB = [a,sinkB] := by rfl
+theorem graphBA_shape : graphBA = [sinkAB] := by rfl
+theorem outputsB_shape : outputsB = graphOut := by rfl
+theorem outputsBA_shape : outputsBA = graphOut := by rfl
+
+theorem findAB : findNode graphB a.name = some a := by
+  rw [graphB_shape]
+  simp [findNode, a]
+
+theorem graphBRanked : WellRanked graphB iface rank := by
+  rw [graphB_shape]
+  intro nd hnd p hp
+  simp at hnd
+  rcases hnd with rfl | rfl <;> simp [a,sinkB] at hp
+  all_goals
+    rcases hp with rfl | rfl <;> simp [findNode, a, sinkB, rank]
+
+theorem upstreamCallHasNoDemand (n out : Str) : ¬ GraphDemand graphB a.name n out := by
+  intro h
+  induction h with
+  | direct hfind hp hsrc =>
+    rw [findAB] at hfind
+    cases hfind
+    simp [a] at hp
+    subst_vars
+    cases hsrc
+  | step _ _ _ _ ih => exact ih
+
+theorem reverseSecondStep : VerifiedPortFlattenStep iface
+    ⟨callSem, graphB, outputsB⟩ ⟨callSem, graphBA, outputsBA⟩ := by
+  apply VerifiedPortFlattenStep.retainSameOp_ranked iface sem a.op graphB a [] mapping bodyOut
+    nsA absent rank outputsB findAB rfl
+  · intro n nd h; simp [findNode] at h
+  · intro x y h; exact List.append_cancel_left h
+  · intro nd hnd hne n
+    rw [graphB_shape] at hnd
+    simp at hnd
+    rcases hnd with rfl | rfl
+    · exact (hne rfl).elim
+    · simp [sinkB, nsA]
+  · intro nd hnd hne
+    rw [graphB_shape] at hnd
+    simp at hnd
+    rcases hnd with rfl | rfl <;> simp [a,sinkB,absent] at *
+  · intro nd hnd; simp at hnd
+  · exact graphBRanked
+  · intro n out hd; exact (upstreamCallHasNoDemand n out hd).elim
+  · intro name output hout n port hsrc hne
+    rw [outputsB_shape] at hout
+    have hm : output ∈ graphOut := List.mem_of_find?_eq_some hout
+    simp [graphOut] at hm
+    subst output
+    simp only [Src.node.injEq] at hsrc
+    rcases hsrc with ⟨rfl, rfl⟩
+    exact ⟨sinkB, by rw [graphB_shape]; simp [findNode, a, sinkB, sink]⟩
+
+theorem reverseSequence : VerifiedPortFlattenSequence iface
+    ⟨callSem, graph, graphOut⟩ ⟨callSem, graphBA, outputsBA⟩ :=
+  .step rankedDownstreamFirst (.step reverseSecondStep (.refl _))
+
+theorem graphBANoCalls : ∀ n nd, findNode graphBA n = some nd → nd.op ≠ a.op := by
+  intro n nd hf
+  have hm := (findNode_some hf).1
+  rw [graphBA_shape] at hm
+  simp at hm
+  subst nd
+  simp [sinkAB, a]
+
+theorem reverseSequenceToBase (value : Nat) :
+    DenotesGraphOutput callSem graph iface graphOut "result".toList value ↔
+    DenotesGraphOutput sem graphBA iface outputsBA "result".toList value :=
+  reverseSequence.preserves_drop_unused iface _ sem a.op [] mapping bodyOut graphBA outputsBA
+    graphBANoCalls "result".toList value
+
+theorem reverseSequenceYieldsSix :
+    DenotesGraphOutput sem graphBA iface outputsBA "result".toList 6 := by
+  exact (reverseSequenceToBase 6).mp bothCallsYieldSix
+
+/-- For this dependency, either valid flattening order reaches the same
+node list and rewritten graph outputs, not merely equivalent values. -/
+theorem reverseAndForwardOutputsAgree (name : Str) (value : Nat) :
+    DenotesGraphOutput callSem graphAB iface outputsAB name value ↔
+      DenotesGraphOutput callSem graphBA iface outputsBA name value :=
+  VerifiedPortFlattenSequence.outputs_agree iface _ _ _ sameOpSequence reverseSequence name value
+
+theorem reverseAndForwardSameGraph : graphBA = graphAB := by
+  rw [graphBA_shape, graphAB_shape]
+
+theorem reverseAndForwardSameOutputs : outputsBA = outputsAB := by
+  rw [outputsBA_shape, outputsAB_shape]
+
 end SameCalls

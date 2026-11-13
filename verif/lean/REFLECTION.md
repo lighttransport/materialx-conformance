@@ -119,3 +119,12 @@ calls first, while the upstream call remains, and proves the result is 6. The
 wrapped semantics must succeed on the demanded argument lists; a ranking,
 freshness, nonrecursive body and declared output references remain premises.
 This does not derive a flattening sequence for arbitrary typed graphs.
+
+`VerifiedPortFlattenSequence.outputs_agree` proves that any two verified
+sequences from a common state agree on every named output, and
+`preserves_drop_unused` combines sequence preservation with removal of a
+now-unused graph-call semantics wrapper. The same-operation regression now
+flattens dependent calls in both orders, shows both final node and output
+lists coincide in this example, and proves the reverse-order result is 6 after
+dropping the wrapper. These results assume both sequences are independently
+verified; they do not prove arbitrary flattening orders are valid or terminate.

@@ -14,7 +14,7 @@ Nothing below makes a claim about a phase that has not started.
 
 **Latest integrated run: 33 of 33 CTest tests pass, including the optional
 MaterialXView comparison, with `-DMTLXSPEC_REQUIRE_FULL_SUITE=ON`; no
-conformance tests skipped. The image gate covers twenty-seven controlled cases. This
+conformance tests skipped. The image gate covers 42 controlled cases. This
 does not imply all planned conformance coverage is complete.**
 
 ## 1. Test suite
@@ -92,10 +92,10 @@ Two independent checks:
 A further 18 nodegraph evaluations have no value because the graph uses a node the model does
 not define; the remaining evaluations are definitions of categories the model does not cover.
 
-There is no reference *evaluator* in this comparison: the MaterialX library generates shader
-code and does not interpret graphs, and no GLSL/OSL execution environment is set up. Agreement
-with the reference therefore rests on its nodegraph data and, for primitive nodes, on reading
-its GLSL sources.
+The nodegraph-formula comparison does not execute generated reference shaders: it compares
+the model with shipped graph data, and primitive-node agreement also relies on the reference
+GLSL sources. Separate controlled image comparisons execute MaterialXView GLSL and generated
+OSL; their coverage and limitations are documented in the dated validation notes.
 
 The original 109 LightRT disagreements came from 12 defects (IMPL-001 to IMPL-012 in the registry), all
 fixed on LightRT branch `mtlx-conformance` and re-vendored into LightUSD. The most consequential:
@@ -943,3 +943,18 @@ flattening theorem.
 The six focused Lean/vector/citation/issue gates pass; the axiom audit covers
 1,064 theorems and permits only the listed Lean foundations. Report pages
 build successfully.
+
+### Output agreement across verified flattening orders
+
+The finite-sequence model now proves output-denotation agreement for any two
+independently verified sequences from the same starting state, and combines
+sequence preservation with removal of an unused graph-call wrapper. A
+regression flattens two dependent same-operation calls in the reverse order,
+removes the wrapper, and proves the result is 6; for this specific graph its
+final node and output lists also equal those produced by the forward order.
+The theorem assumes the sequences are valid and does not prove arbitrary
+orders are valid, terminate, or produce structurally identical graphs.
+
+The focused Lean build, runtime test, vector drift, citation and issue gates
+pass. A separately rerun axiom audit passes over 1,066 theorems using the
+allowed Lean foundations; the earlier combined test process did not complete.

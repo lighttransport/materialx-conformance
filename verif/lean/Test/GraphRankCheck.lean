@@ -66,6 +66,35 @@ def chainD : GNode Val := ⟨"cd", "ND_add_float", [("in1", .node "cc" "out")]�
 def reverseChain : List (GNode Val) := [chainD, chainC, chainB, chainA]
 theorem discoveryAcceptsReverseChain : (discoverGraphRanking reverseChain noIface).isSome = true := by decide +kernel
 
+/-- The discovered list is actually reordered into dependency-first order. -/
+theorem discoveredChainOrder :
+    discoverGraphOrder reverseChain noIface = some [chainA, chainB, chainC, chainD] := by
+  have ranks : graphRankPasses reverseChain (reverseChain.length + 1) =
+      ([("cd", 3), ("cc", 2), ("cb", 1), ("ca", 0)] : List (Str × Nat)) := by decide +kernel
+  have accepted : checkGraphRanking reverseChain noIface
+      (fun name => ([("cd", 3), ("cc", 2), ("cb", 1), ("ca", 0)] : List (Str × Nat)).lookup name |>.getD 0) = true := by
+    decide +kernel
+  unfold discoverGraphOrder discoverGraphRanking
+  rw [ranks]
+  dsimp only
+  rw [accepted]
+  simp [orderGraphByRank, reverseChain, chainA, chainB, chainC, chainD, List.mergeSort, List.lookup]
+
+theorem chainOrderSound :
+    [chainA, chainB, chainC, chainD].Perm reverseChain ∧
+      [chainA, chainB, chainC, chainD].Pairwise
+        (fun a b => ¬ GraphUpstream reverseChain a.name b.name) :=
+  discoverGraphOrder_sound reverseChain noIface _ discoveredChainOrder
+
+theorem chainStoredEdgesOrdered :
+    [chainA, chainB, chainC, chainD].Pairwise
+      (fun a b => ∀ p ∈ a.ins, ∀ port, p.2 ≠ .node b.name port) :=
+  discoverGraphOrder_stored_edges reverseChain noIface _ discoveredChainOrder
+
+theorem cyclicOrderRejected : (discoverGraphOrder cycle noIface).isNone = true := by decide +kernel
+
+theorem missingOrderRejected : (discoverGraphOrder [dangling] noIface).isNone = true := by decide +kernel
+
 def selfCycle : GNode Val := ⟨"self", "ND_add_float", [("in1", .node "self" "out")]⟩
 theorem discoveryRejectsSelfCycle : (discoverGraphRanking [selfCycle] noIface).isNone = true := by decide +kernel
 

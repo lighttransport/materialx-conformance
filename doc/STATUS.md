@@ -1179,3 +1179,15 @@ remains open.
 Full integrated verification passed all 33 conformance checks, including
 MaterialXView, and the 20-test LightUSD selection with three skips (volume CPU,
 Vulkan cold fallback and flake parity). Report pages built successfully.
+
+### Computed dependency-first graph order
+
+Successful rank discovery now yields a rank-sorted node list. Lean proves it
+is a permutation and that every stored input edge and every first-match
+transitive dependency points earlier in that list. A reverse-declared chain
+checks the concrete computed ordering; cycle and missing-node cases are
+rejected. Discovery completeness and an iterative topological evaluator remain
+open; this is a Lean model procedure.
+
+All six focused Lean, vector, citation and issue checks pass. The axiom audit
+covers 1,290 theorems in 21 modules with allowed foundations; report pages build.

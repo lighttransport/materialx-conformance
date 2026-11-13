@@ -5,8 +5,9 @@ import MtlxSpec.GraphTypeCheck
 
 SPEC: MaterialX.Specification.md L110, L611-658
 The checker validates a supplied natural-number rank for every stored input
-edge and verifies that node and interface sources exist. It does not discover
-a ranking, check value or port types, or validate graph outputs.
+edge and verifies that node and interface sources exist. A bounded discovery
+procedure validates its candidate and can produce a dependency-first order.
+It does not check value or port types or validate graph outputs.
 -/
 namespace MtlxSpec
 variable {V : Type}
@@ -89,6 +90,77 @@ theorem discoverGraphRanking_sound (g : List (GNode V)) (iface : Str → Option 
     cases h
     exact (checkGraphRanking_iff g iface _).mp hc
   · contradiction
+
+/-- Sort declarations by a rank, with dependencies first. -/
+def orderGraphByRank (g : List (GNode V)) (rank : Str → Nat) : List (GNode V) :=
+  g.mergeSort (fun a b => decide (rank a.name ≤ rank b.name))
+
+/-- Ordering neither adds nor removes declarations, including duplicates. -/
+theorem orderGraphByRank_perm (g : List (GNode V)) (rank : Str → Nat) :
+    (orderGraphByRank g rank).Perm g := by
+  exact List.mergeSort_perm g _
+
+/-- A checked rank yields nondecreasing ranks in the computed order. -/
+theorem orderGraphByRank_sorted (g : List (GNode V)) (rank : Str → Nat) :
+    (orderGraphByRank g rank).Pairwise (fun a b => rank a.name ≤ rank b.name) := by
+  have h := List.pairwise_mergeSort
+    (le := fun a b : GNode V => decide (rank a.name ≤ rank b.name))
+    (by intro a b c hab hbc; exact decide_eq_true (Nat.le_trans (of_decide_eq_true hab) (of_decide_eq_true hbc)))
+    (by intro a b; simp only [Bool.or_eq_true, decide_eq_true_eq]; exact Nat.le_total _ _) g
+  exact h.imp (by intro a b hab; exact of_decide_eq_true hab)
+
+/-- No declaration in the ordered list transitively depends on a later one,
+under the evaluator's first-match lookup semantics. -/
+theorem orderGraphByRank_topological (g : List (GNode V)) (iface : Str → Option V)
+    (rank : Str → Nat) (hwf : WellRanked g iface rank) :
+    (orderGraphByRank g rank).Pairwise (fun a b => ¬ GraphUpstream g a.name b.name) := by
+  apply (orderGraphByRank_sorted g rank).imp
+  intro a b hab hdep
+  exact (Nat.not_lt_of_ge hab) (GraphUpstream.rank_lt g iface rank hwf a.name b.name hdep)
+
+/-- Even shadowed stored declarations cannot have an input edge to a later
+node in the rank-sorted list. -/
+theorem orderGraphByRank_stored_edges (g : List (GNode V)) (iface : Str → Option V)
+    (rank : Str → Nat) (hwf : WellRanked g iface rank) :
+    (orderGraphByRank g rank).Pairwise (fun a b =>
+      ∀ p ∈ a.ins, ∀ port, p.2 ≠ .node b.name port) := by
+  apply List.Pairwise.imp_of_mem _ (orderGraphByRank_sorted g rank)
+  intro a b ha _ hab p hp port hedge
+  have hmem : a ∈ g := (orderGraphByRank_perm g rank).mem_iff.mp ha
+  have hr := hwf a hmem p hp
+  rw [hedge] at hr
+  exact (Nat.not_lt_of_ge hab) hr.2
+
+/-- Discovery produces an executable declaration ordering only when its
+candidate rank has passed validation. -/
+def discoverGraphOrder (g : List (GNode V)) (iface : Str → Option V) : Option (List (GNode V)) :=
+  (discoverGraphRanking g iface).map (orderGraphByRank g)
+
+/-- Every discovered order is a permutation and is dependency-first for all
+first-match transitive dependencies. -/
+theorem discoverGraphOrder_sound (g : List (GNode V)) (iface : Str → Option V)
+    (ordered : List (GNode V)) (h : discoverGraphOrder g iface = some ordered) :
+    ordered.Perm g ∧ ordered.Pairwise (fun a b => ¬ GraphUpstream g a.name b.name) := by
+  unfold discoverGraphOrder at h
+  cases hr : discoverGraphRanking g iface with
+  | none => simp [hr] at h
+  | some rank =>
+    simp only [hr, Option.map_some, Option.some.injEq] at h
+    subst ordered
+    exact ⟨orderGraphByRank_perm g rank, orderGraphByRank_topological g iface rank
+      (discoverGraphRanking_sound g iface rank hr)⟩
+
+/-- Discovery also orders every stored input edge, even in shadowed nodes. -/
+theorem discoverGraphOrder_stored_edges (g : List (GNode V)) (iface : Str → Option V)
+    (ordered : List (GNode V)) (h : discoverGraphOrder g iface = some ordered) :
+    ordered.Pairwise (fun a b => ∀ p ∈ a.ins, ∀ port, p.2 ≠ .node b.name port) := by
+  unfold discoverGraphOrder at h
+  cases hr : discoverGraphRanking g iface with
+  | none => simp [hr] at h
+  | some rank =>
+    simp only [hr, Option.map_some, Option.some.injEq] at h
+    subst ordered
+    exact orderGraphByRank_stored_edges g iface rank (discoverGraphRanking_sound g iface rank hr)
 
 /-- A graph for which the procedure returns a rank cannot contain a cycle. -/
 theorem discoverGraphRanking_no_cycle (g : List (GNode V)) (iface : Str → Option V)

@@ -233,3 +233,10 @@ for unambiguous node names, any permutation has the same unique typed output
 denotation in the float-binary subset. A mixed graph is checked in both
 declaration orders. This is invariance of the recursive evaluator, not a proof
 of arbitrary scheduling or ranking-discovery completeness.
+
+`GraphRankCheck` also computes a rank-sorted declaration order when discovery
+succeeds. Proofs show the order is a permutation, no earlier declaration has a
+stored input edge to a later declaration, and no earlier declaration depends
+transitively on a later one under first-match evaluation. The reverse-chain
+regression checks the concrete computed order. This does not prove discovery
+complete, or implement an iterative topological evaluator.

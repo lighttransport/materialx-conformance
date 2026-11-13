@@ -47,3 +47,15 @@ count = sum(bool(geom) for rows in actual.values() for _, geom in rows)
 if count < 145 or ('texcoord', 'UV0') not in actual['ND_image_float']:
     raise SystemExit(f'geometry default coverage too small: {count}')
 print(f'{len(actual)} nodedefs checked; {count} active geometry-property defaults agree')
+
+source_geom = ET.parse(source).getroot().findall('geompropdef')
+expected_geom = [(e.get('name'), e.get('type'), e.get('geomprop'),
+                  int('space' in e.attrib), e.get('space', ''),
+                  int('index' in e.attrib), e.get('index', '')) for e in source_geom]
+geom_table = root / 'tests/generated/lean/mtlx-stdlib-geomprops.inc'
+actual_geom = [ast.literal_eval('(' + line[len('MTLX_STD_GEOMPROPDEF('):-1] + ')')
+               for line in geom_table.read_text().splitlines()
+               if line.startswith('MTLX_STD_GEOMPROPDEF(')]
+if actual_geom != expected_geom or len(actual_geom) != 9:
+    raise SystemExit(f'geometry definition table differs: {actual_geom} != {expected_geom}')
+print(f'{len(actual_geom)} standard geometry definitions agree')

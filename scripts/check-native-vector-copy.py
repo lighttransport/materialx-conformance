@@ -16,6 +16,8 @@ if args.lightusd:
                    args.lightusd / 'tests/core/generated/lean-mtlx' / 'mtlx-eval-approx.inc'))
     copies.append(('mtlx-stdlib-defs.inc',
                    args.lightusd / 'src/external/lightrt/mtlxrender/mtlx_stdlib_defs.inc'))
+    copies.append(('mtlx-stdlib-geomprops.inc',
+                   args.lightusd / 'src/core/generated/mtlx-stdlib-geomprops.inc'))
 if args.lightrt:
     copies.append(('mtlx-eval.inc', args.lightrt / 'examples/mtlxrender/tests/generated/mtlx-eval.inc'))
     copies.append(('mtlx-eval-approx.inc', args.lightrt / 'examples/mtlxrender/tests/generated/mtlx-eval-approx.inc'))

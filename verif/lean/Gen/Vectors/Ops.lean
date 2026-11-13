@@ -413,6 +413,16 @@ def stdlibTable (lib : List NodeDef) : String := Id.run do
                | none => []), cstrL (p.defaultGeomProp.getD [])]
   return out
 
+/-- MaterialX standard geometry-property definitions, preserving optional attributes. -/
+def stdlibGeomprops (xml : String) : String :=
+  match parseXml xml with
+  | .error _ => ""
+  | .ok root => (root.childrenOf "geompropdef").foldl (fun out e =>
+      out ++ row "MTLX_STD_GEOMPROPDEF" [cstrL e.name, cstrL (e.attrD "type"),
+        cstrL (e.attrD "geomprop"), bit (e.attr? "space").isSome,
+        cstrL (e.attrD "space"), bit (e.attr? "index").isSome,
+        cstrL (e.attrD "index")]) ""
+
 def files (stdlibDefs : String) : List (String × String) :=
   let lib := match parseXml stdlibDefs with
     | .ok root => nodeDefsOf root
@@ -428,6 +438,10 @@ def files (stdlibDefs : String) : List (String × String) :=
       "// MTLX_STD_NODEDEF(name, node, output_type, first_input, input_count)\n" ++
       "// MTLX_STD_INPUT(name, type, has_default, default, default_geomprop)   -- input_count rows per definition,\n" ++
       "//   numbered consecutively from 0 across the file (first_input indexes them)\n" ++
-      stdlibTable lib)]
+      stdlibTable lib),
+   ("mtlx-stdlib-geomprops.inc", header "Gen.Vectors.Ops" ++
+      "// MaterialX standard geometry property definitions.\n" ++
+      "// MTLX_STD_GEOMPROPDEF(name, type, category, has_space, space, has_index, index)\n" ++
+      stdlibGeomprops stdlibDefs)]
 
 end Gen.OpsVec

@@ -1045,3 +1045,22 @@ validation and automatic ranking remain open.
 All six focused Lean, vector, citation and issue checks pass. The axiom audit
 covers 1,209 theorems in 18 modules using only the allowed Lean foundations;
 report pages build successfully.
+
+### Computable graph input type checking
+
+`GraphTypeCheck` adds a Boolean checker for resolved literal, interface and
+node-output input types. The checker is sound for the first-match graph typing
+predicate and complete under unambiguous node and unique input names. It also
+establishes that demanded node-output ports are declared. Combined with the
+proven scalar-binary operation subset and a supplied ranking, an accepted graph
+has a correctly typed value for any declared root output. Regressions cover a
+constructed mixed add/multiply graph and rejected bad literals, missing nodes
+or ports, invalid interfaces and shadowed duplicate bindings. The checker
+examines every stored binding and is stricter than first-match typing when
+names are duplicated. It is part of the Lean model; required inputs, output
+connections, cycles, operation support and broader type semantics remain
+separate checks or open work.
+
+All six focused Lean, vector, citation and issue checks pass. The axiom audit
+covers 1,246 theorems in 19 modules using only the allowed Lean foundations;
+report pages build successfully.

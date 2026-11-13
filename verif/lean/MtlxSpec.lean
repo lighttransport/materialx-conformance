@@ -8,6 +8,7 @@ import MtlxSpec.GraphOrder
 import MtlxSpec.GraphTyping
 import MtlxSpec.GraphResolvedTyping
 import MtlxSpec.GraphFloatBinary
+import MtlxSpec.GraphTypeCheck
 import MtlxSpec.GraphSequence
 import MtlxSpec.GraphSameCall
 import MtlxSpec.Dump

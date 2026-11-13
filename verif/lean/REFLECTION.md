@@ -186,3 +186,17 @@ types and graph contracts, and evaluates `(2 + 0) × 3 = 6`. These are claims
 about the existing rational semantics, not an independent proof of renderer
 or zero-divisor parity. Other types, shapes, operation categories and general
 connection/ranking assumptions remain open.
+
+`MtlxSpec/GraphTypeCheck.lean` adds an executable Boolean input-type checker
+for literals, interfaces and node-output connections. It proves source and
+binding checks equivalent to their typing predicates, checker soundness for
+`GraphInputsTyped`, and completeness under unambiguous node names and unique
+input names. It also derives demanded output declarations, and combines the
+checker with the proven float-binary library contracts and a supplied ranking
+to prove a declared root output evaluates to a correctly typed value.
+`Test.GraphTypeCheck` exercises the constructed mixed add/multiply graph,
+invalid literals, missing nodes/ports, interfaces and duplicate input names.
+The checker intentionally inspects all stored bindings, including shadowed
+duplicates; a counterexample shows why its completeness needs uniqueness. It
+is a Lean model checker, not a new LightUSD runtime validation feature; it does
+not itself check required inputs, cycles, graph outputs or operation support.

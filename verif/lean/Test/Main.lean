@@ -7,6 +7,7 @@ import Test.GraphOrder
 import Test.GraphTyping
 import Test.GraphResolvedTyping
 import Test.GraphFloatBinary
+import Test.GraphTypeCheck
 
 /-! Runtime sanity checks of the computable definitions (`lake exe mtlxspec-test`). -/
 open MtlxSpec

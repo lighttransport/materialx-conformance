@@ -6,6 +6,7 @@ import MtlxSpec.NodeDef
 import MtlxSpec.Graph
 import MtlxSpec.GraphOrder
 import MtlxSpec.GraphTyping
+import MtlxSpec.GraphResolvedTyping
 import MtlxSpec.GraphSequence
 import MtlxSpec.GraphSameCall
 import MtlxSpec.Dump

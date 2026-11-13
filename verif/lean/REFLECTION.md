@@ -152,3 +152,15 @@ float graph succeeds while a boolean literal fails the typing condition. The
 signature mapping, operation soundness and progress, ranked caller, and
 flattening freshness and nonrecursive-body premises remain explicit. This is
 not yet a proof that the full MaterialX standard library satisfies them.
+
+`MtlxSpec/GraphResolvedTyping.lean` derives graph input/output signatures from
+the same first-match nodedef library and inherited ports used by `buildGraph`
+and `stdSem`. It proves successful literal and default parsing respects the
+port type, constructed binding lookup matches first-match port lookup, and
+reference resolution returns a library member. With unambiguous nodedef
+names, every constructed first-match literal input has its resolved signature
+type. `Test.GraphResolvedTyping` exercises authored and inherited defaults,
+resolved outputs, and the actual float-add evaluator for arbitrary rational
+inputs; it proves shape-aware float-add progress for the concrete signature. The model also proves output-type soundness for every successful float-add result.
+Connection and interface type consistency, full operation contracts, and
+uniqueness of arbitrary input libraries remain separate obligations.

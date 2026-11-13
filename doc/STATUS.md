@@ -994,3 +994,21 @@ All six focused Lean, vector, citation and issue gates pass. The axiom audit
 covers 1,096 theorems across 16 modules using the allowed Lean foundations;
 the final interface and mismatched-connection regressions were also rechecked
 in the Lean test executable. Report pages build successfully.
+
+### Resolved nodedef typing
+
+The typed graph signatures now have an extraction from the actual nodedef
+library, including inherited inputs and outputs. The proofs establish that
+constructed first-match input lookup matches nodedef-port lookup, that
+reference resolution selects a library member, and that literals and
+defaults produced by the graph builder have their resolved port type when
+same-named nodedefs are unambiguous. A regression exercises authored and
+inherited default float-add inputs and outputs, and proves the modeled
+float-add evaluator progresses for arbitrary properly named, typed rational
+inputs and that every successful modeled float-add result is a float. Connection/interface consistency, nodedef-name uniqueness for
+arbitrary input libraries, and contracts for the rest of the standard library
+remain open.
+
+All six focused Lean, vector, citation and issue gates pass. The axiom audit
+covers 1,147 theorems across 17 modules using only the allowed Lean
+foundations; the report pages build successfully.

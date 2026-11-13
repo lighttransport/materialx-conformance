@@ -1799,3 +1799,13 @@ valid fallback, and rejects missing outputs, mismatched types and invalid
 fallbacks. Missing-output and source-value regressions failed before the fix;
 all 252 native checks and the focused headless CTest pass afterward. Other
 graph-input connection forms and general flattening parity remain open.
+
+### Compound inputs connected to document nodes
+
+LightUSD now resolves and type-checks compound graph inputs connected by
+`nodename` to document-level nodes, and follows those nodes' dependencies
+when ordering graphs and detecting cycles. MaterialX 1.39.5 accepts the
+tested valid root-node source and rejects missing or mismatched sources. Four
+regressions failed before the fix; all 256 native checks and the focused
+headless CTest pass afterward. General graph-input forms, evaluation and
+flattening parity remain open.

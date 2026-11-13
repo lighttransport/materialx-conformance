@@ -958,3 +958,19 @@ orders are valid, terminate, or produce structurally identical graphs.
 The focused Lean build, runtime test, vector drift, citation and issue gates
 pass. A separately rerun axiom audit passes over 1,066 theorems using the
 allowed Lean foundations; the earlier combined test process did not complete.
+
+### Node declaration order
+
+`MtlxSpec/GraphOrder.lean` proves that permuting node declarations preserves
+lookup, finite-fuel evaluation and named-output denotation when declarations
+with the same name are identical; ordinary unique node names imply that
+condition. It also preserves a supplied `WellRanked` ranking and proves equal
+successful results for ranked nodes when operation semantics are total. The
+regression reverses the declaration order of a dependency graph and shows why
+distinct duplicate-name declarations violate the claim. The theorem concerns
+the existing recursive evaluator's declaration order, not arbitrary execution
+schedules; typed-operation totality and deriving a ranking remain open.
+
+All six focused Lean, vector, citation and issue checks pass. The axiom audit
+covers 1,076 theorems across 15 modules using only the allowed Lean
+foundations; report pages build successfully.

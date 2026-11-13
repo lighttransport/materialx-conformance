@@ -4,6 +4,7 @@ import MtlxSpec.Xml
 import MtlxSpec.Doc
 import MtlxSpec.NodeDef
 import MtlxSpec.Graph
+import MtlxSpec.GraphOrder
 import MtlxSpec.GraphSequence
 import MtlxSpec.GraphSameCall
 import MtlxSpec.Dump

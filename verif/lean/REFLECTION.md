@@ -128,3 +128,14 @@ flattens dependent calls in both orders, shows both final node and output
 lists coincide in this example, and proves the reverse-order result is 6 after
 dropping the wrapper. These results assume both sequences are independently
 verified; they do not prove arbitrary flattening orders are valid or terminate.
+
+`MtlxSpec/GraphOrder.lean` proves that permutations of a graph's node
+declarations preserve node evaluation at each fuel bound and named graph-output
+denotation when declarations with the same name are identical. Unique node
+names imply this condition, and a supplied `WellRanked` ranking is preserved
+by permutation. With total operation semantics, ranked declared nodes evaluate
+to the same value in either order. `Test.GraphOrder` checks a reversed dependency
+list and demonstrates that distinct duplicate-name declarations can change
+first-match evaluation. This is declaration-order independence for the
+existing recursive evaluator; it does not prove equivalence of arbitrary
+execution schedules or derive operation totality from MaterialX typing.

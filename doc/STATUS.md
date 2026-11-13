@@ -1163,3 +1163,19 @@ noisy and does not establish image-parity improvement.
 The full integrated verification subsequently passed all 33 conformance tests,
 including MaterialXView, and the LightUSD selection passed with three skips
 (volume CPU, Vulkan cold fallback and flake parity). Report pages built.
+
+### Rough transmission environment MIS
+
+LightRT `3fcc2c0` and LightUSD `913d992f5` expose rough OpenPBR transmission
+to BSDF evaluation, environment next-event estimation and MIS with a matched
+visible-normal refraction PDF. Smooth and effectively IOR-one transmission
+retain delta handling. Regression checks independently reconstruct the
+refraction Jacobian on both sides, compare sample and evaluated PDFs and
+weights, and cover the IOR-one case. Native tests, 1,344 Lean vectors and
+26 golden checks pass; the focused LightUSD selection passes with two skips.
+A controlled OSL image comparison changed little, so transmission parity
+remains open.
+
+Full integrated verification passed all 33 conformance checks, including
+MaterialXView, and the 20-test LightUSD selection with three skips (volume CPU,
+Vulkan cold fallback and flake parity). Report pages built successfully.

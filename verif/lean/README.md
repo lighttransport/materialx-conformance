@@ -78,11 +78,15 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   lookups follow from an injective namespace disjoint from retained caller names. The simulation
   is fuel-by-fuel and does not assume acyclicity. The call-output theorem still assumes those
   structural conditions, non-call operations and successful input evaluation; deriving these
-  conditions from general graph well-formedness and full caller equivalence remain open.
-  A source-level call-output theorem handles node, literal and interface output connections
-  independently for any declared output; undeclared outputs are shown undefined. A multi-output
-  regression covers all three kinds plus a caller-interface fallback. This does not yet provide
-  a caller-port rewrite that routes different outputs to different flattened sources.
+  conditions from general graph well-formedness remains open. A source-level call-output theorem
+  handles node, literal and interface output connections independently for any declared output;
+  undeclared outputs are undefined. `flattenCallPorts` rewrites each caller port to its own copied
+  source, routing undeclared outputs to a fresh absent node.
+  `Denotes_flattenCallPorts_caller_equiv_of_fresh_names` proves equivalence for downstream caller
+  nodes of a single call under explicit namespace and sentinel freshness, a closed upstream input
+  region, successful call inputs, closed caller dependencies, and non-call operations elsewhere.
+  A regression exercises four distinct output routes and an undefined missing output. Deriving
+  these premises automatically and handling arbitrary nested or multiple calls remain open.
 
 - **Operator nodes**: `mix` endpoints; a blend with `mix = 0` returns the background; `clamp`
   lands in its range and is idempotent; `smoothstep` stays in [0, 1] and hits both endpoints;

@@ -817,4 +817,212 @@ theorem mixedMissingOutput (value : Nat) :
     litOutName, boundOutName, fallbackOutName, outName]
 
 
+
+def portSinkName : Str := "port_sink".toList
+def missingSinkName : Str := "missing_sink".toList
+def absentPortName : Str := "missing".toList
+def sentinelName : Str := "__absent__".toList
+def portSink : GNode Nat :=
+  ⟨portSinkName, "add".toList,
+    [("a".toList, .node connectedCallName outName),
+     ("b".toList, .node connectedCallName litOutName),
+     ("c".toList, .node connectedCallName boundOutName),
+     ("d".toList, .node connectedCallName fallbackOutName)]⟩
+def missingSink : GNode Nat :=
+  ⟨missingSinkName, "identity".toList, [("in".toList, .node connectedCallName absentPortName)]⟩
+def portCaller : List (GNode Nat) := [seedNode, regionMiddle, regionCall, portSink, missingSink]
+def portsFlat : List (GNode Nat) :=
+  flattenCallPorts connectedCallName connectedNamespace connectedInterfaceMap regionCall.ins
+    mixedOutputs sentinelName portCaller connectedBody
+
+theorem portCallLookup : findNode portCaller regionCall.name = some regionCall := by
+  simp [findNode, portCaller, regionCall, regionMiddle, regionMiddleName, seedNode,
+    seedName, connectedCallName]
+
+theorem portNamesFresh : ∀ nd ∈ portCaller, nd.name ≠ regionCall.name → ∀ n,
+    nd.name ≠ connectedNamespace n := by
+  intro nd hnd hne n
+  simp [portCaller] at hnd
+  rcases hnd with rfl | rfl | rfl | rfl | rfl
+  · simp [seedNode, seedName, connectedNamespace]
+  · simp [regionMiddle, regionMiddleName, connectedNamespace]
+  · exact (hne rfl).elim
+  · simp [portSink, portSinkName, connectedNamespace]
+  · simp [missingSink, missingSinkName, connectedNamespace]
+
+theorem portCallerMissing : ∀ nd ∈ portCaller, nd.name ≠ regionCall.name →
+    nd.name ≠ sentinelName := by
+  intro nd hnd hne
+  simp [portCaller] at hnd
+  rcases hnd with rfl | rfl | rfl | rfl | rfl <;>
+    simp [seedNode, seedName, regionMiddle, regionMiddleName, regionCall,
+      connectedCallName, portSink, portSinkName, missingSink, missingSinkName, sentinelName]
+
+theorem portBodyMissing : ∀ nd ∈ connectedBody, connectedNamespace nd.name ≠ sentinelName := by
+  intro nd hnd
+  simp [connectedBody] at hnd
+  subst nd
+  simp [connectedBodyNode, connectedNamespace, passName, sentinelName]
+
+theorem portRegionDecl : ∀ n, upstreamRegion n → ∃ nd, findNode portCaller n = some nd := by
+  intro n hn
+  rcases hn with rfl | rfl
+  · exact ⟨seedNode, by simp [findNode, portCaller, seedNode, seedName]⟩
+  · exact ⟨regionMiddle, by simp [findNode, portCaller, seedNode, seedName,
+      regionMiddle, regionMiddleName]⟩
+
+theorem portRegionClosed : ∀ n, upstreamRegion n → ∀ nd,
+    findNode portCaller n = some nd → ∀ p ∈ nd.ins, ∀ dep out,
+      p.2 = .node dep out → upstreamRegion dep := by
+  intro n hn nd hfind p hp dep out hsrc
+  rcases hn with rfl | rfl
+  · simp [findNode, portCaller, seedNode, seedName] at hfind
+    subst nd
+    simp at hp
+  · simp [findNode, portCaller, seedNode, seedName, regionMiddle, regionMiddleName] at hfind
+    subst nd
+    simp at hp
+    subst p
+    simp only [Src.node.injEq] at hsrc
+    rcases hsrc with ⟨rfl, rfl⟩
+    exact Or.inl rfl
+
+theorem portRegionNonCall : ∀ n, upstreamRegion n → ∀ nd,
+    findNode portCaller n = some nd → nd.op ≠ connectedCallOp := by
+  intro n hn nd hfind
+  rcases hn with rfl | rfl
+  · simp [findNode, portCaller, seedNode, seedName] at hfind
+    subst nd
+    simp [connectedCallOp]
+  · simp [findNode, portCaller, seedNode, seedName, regionMiddle, regionMiddleName] at hfind
+    subst nd
+    simp [connectedCallOp]
+
+theorem portCallerClosed : ∀ nd ∈ portCaller, ∀ p ∈ nd.ins,
+    match p.2 with
+    | .node m _ => m = regionCall.name ∨ ∃ md, findNode portCaller m = some md
+    | _ => True := by
+  intro nd hnd p hp
+  simp [portCaller] at hnd
+  rcases hnd with rfl | rfl | rfl | rfl | rfl
+  · simp [seedNode] at hp
+  · simp [regionMiddle] at hp
+    subst p
+    right
+    exact ⟨seedNode, by simp [findNode, portCaller, seedNode, seedName]⟩
+  · simp [regionCall] at hp
+    subst p
+    right
+    exact ⟨regionMiddle, by simp [findNode, portCaller, seedNode, seedName,
+      regionMiddle, regionMiddleName]⟩
+  · simp [portSink] at hp
+    rcases hp with rfl | rfl | rfl | rfl <;> simp [regionCall]
+  · simp [missingSink] at hp
+    subst p
+    simp [regionCall]
+
+theorem portCallerNonCall : ∀ n nd, n ≠ regionCall.name →
+    findNode portCaller n = some nd → nd.op ≠ connectedCallOp := by
+  intro n nd hne hfind
+  have hname : nd.name = n := by
+    have h := List.find?_some hfind
+    exact beq_iff_eq.mp h
+  have hmem : nd ∈ portCaller := List.mem_of_find?_eq_some hfind
+  simp [portCaller] at hmem
+  rcases hmem with rfl | rfl | rfl | rfl | rfl
+  · simp [seedNode, connectedCallOp]
+  · simp [regionMiddle, connectedCallOp]
+  · exact (hne hname.symm).elim
+  · simp [portSink, connectedCallOp]
+  · simp [missingSink, connectedCallOp]
+
+theorem portInputs : ∃ args, ∃ fuel,
+    evalGraphInputs mixedCallSem portCaller mixedIface fuel regionCall.ins = some args := by
+  exact ⟨[(connectedInputName, 6)], 2, by decide⟩
+
+theorem portCallerEquiv (node out : Str) (value : Nat) (hne : node ≠ regionCall.name)
+    (nd : GNode Nat) (hnode : findNode portCaller node = some nd) :
+    Denotes mixedCallSem portCaller mixedIface node out value ↔
+      Denotes testSem portsFlat mixedIface node out value := by
+  apply Denotes_flattenCallPorts_caller_equiv_of_fresh_names testSem connectedCallOp
+    portCaller mixedIface regionCall portCallLookup rfl connectedBody connectedInterfaceMap
+    mixedOutputs connectedNamespace ?_ portNamesFresh sentinelName portCallerMissing portBodyMissing
+    upstreamRegion ?_ portRegionDecl ?_ portRegionClosed portRegionNonCall portInputs
+    ?_ portCallerNonCall node out value hne nd hnode
+  · intro a b h; exact List.append_cancel_left h
+  · intro input node port hinput
+    simp [regionCall, connectedInputName, List.lookup] at hinput
+    split at hinput
+    next => cases hinput; exact Or.inr rfl
+    next => contradiction
+  · intro n hn
+    rcases hn with rfl | rfl <;>
+      simp [seedName, regionMiddleName, regionCall, connectedCallName]
+  · intro nd hnd p hp
+    cases hs : p.2 <;> simpa [hs] using portCallerClosed nd hnd p hp
+
+theorem portSinkEquiv (value : Nat) :
+    Denotes mixedCallSem portCaller mixedIface portSinkName outName value ↔
+      Denotes testSem portsFlat mixedIface portSinkName outName value := by
+  have hsink : findNode portCaller portSinkName = some portSink := by
+    simp [findNode, portCaller, seedNode, seedName, regionMiddle, regionMiddleName,
+      regionCall, connectedCallName, portSink, portSinkName]
+  have hne : portSinkName ≠ regionCall.name := by simp [portSinkName, regionCall, connectedCallName]
+  exact portCallerEquiv portSinkName outName value hne portSink hsink
+
+theorem missingSinkEquiv (value : Nat) :
+    Denotes mixedCallSem portCaller mixedIface missingSinkName outName value ↔
+      Denotes testSem portsFlat mixedIface missingSinkName outName value := by
+  have hsink : findNode portCaller missingSinkName = some missingSink := by
+    simp [findNode, portCaller, seedNode, seedName, regionMiddle, regionMiddleName,
+      regionCall, connectedCallName, portSink, portSinkName, missingSink, missingSinkName]
+  have hne : missingSinkName ≠ regionCall.name := by simp [missingSinkName, regionCall, connectedCallName]
+  exact portCallerEquiv missingSinkName outName value hne missingSink hsink
+
+theorem portSentinelAbsent : findNode portsFlat sentinelName = none := by
+  exact flattenCallPorts_missing_fresh connectedCallName connectedNamespace connectedInterfaceMap
+    regionCall.ins mixedOutputs sentinelName portCaller connectedBody portCallerMissing portBodyMissing
+
+theorem missingSinkFlatUndefined (value : Nat) :
+    ¬ Denotes testSem portsFlat mixedIface missingSinkName outName value := by
+  have hsink : findNode portCaller missingSinkName = some missingSink := by
+    simp [findNode, portCaller, seedNode, seedName, regionMiddle, regionMiddleName,
+      regionCall, connectedCallName, portSink, portSinkName, missingSink, missingSinkName]
+  have hne : missingSinkName ≠ connectedCallName := by simp [missingSinkName, connectedCallName]
+  have htarget := findNode_flattenCallPorts_rewritten connectedCallName connectedNamespace
+    connectedInterfaceMap regionCall.ins mixedOutputs sentinelName portCaller connectedBody
+    missingSinkName missingSink hne hsink
+  change findNode portsFlat missingSinkName = some (rewriteCallPortGNode connectedCallName
+    (graphCallOutputRoute mixedOutputs connectedNamespace (graphCallSourceMap connectedInterfaceMap regionCall.ins)
+      sentinelName) missingSink) at htarget
+  have hsentinel : ∀ fuel, evalNode testSem portsFlat mixedIface fuel sentinelName absentPortName = none := by
+    intro fuel
+    cases fuel <;> simp [evalNode, portSentinelAbsent]
+  simp only [absentPortName] at hsentinel
+  rintro ⟨fuel, h⟩
+  cases fuel with
+  | zero => simp [evalNode] at h
+  | succ fuel =>
+    simp only [evalNode, htarget] at h
+    simp [rewriteCallPortGNode, rewriteCallPortBinding, rewriteCallPortSrc,
+      graphCallOutputRoute, findGraphOutput, missingSink, mixedOutputs, connectedOutput,
+      mixedLit, mixedBound, mixedFallback, absentPortName, outName, litOutName,
+      boundOutName, fallbackOutName, allSome] at h
+    have hs := hsentinel fuel
+    change evalNode testSem portsFlat mixedIface fuel sentinelName ['m', 'i', 's', 's', 'i', 'n', 'g'] = none at hs
+    rw [hs] at h
+    simp at h
+
+theorem missingSinkOriginalUndefined (value : Nat) :
+    ¬ Denotes mixedCallSem portCaller mixedIface missingSinkName outName value := by
+  intro h
+  exact missingSinkFlatUndefined value ((missingSinkEquiv value).mp h)
+
+theorem portSinkFlattened52 : Denotes testSem portsFlat mixedIface portSinkName outName 52 := by
+  exact ⟨4, by decide⟩
+
+theorem portSinkOriginal52 : Denotes mixedCallSem portCaller mixedIface portSinkName outName 52 :=
+  (portSinkEquiv 52).mpr portSinkFlattened52
+
+
 end GraphFlattenRegression

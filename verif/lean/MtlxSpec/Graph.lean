@@ -2927,4 +2927,624 @@ theorem graphCall_missing_output_undefined (sem : Sem V)
   simp [evalGraphOutput, hmissing] at hvalue
 
 
+
+/-- Rewrite each call port to its own source; non-call sources stay unchanged. -/
+def rewriteCallPortSrc (call : Str) (route : Str → Src V) : Src V → Src V
+  | .node n out => if n == call then route out else .node n out
+  | .val v => .val v
+  | .iface i => .iface i
+
+def rewriteCallPortBinding (call : Str) (route : Str → Src V)
+    (p : Str × Src V) : Str × Src V := (p.1, rewriteCallPortSrc call route p.2)
+
+def rewriteCallPortGNode (call : Str) (route : Str → Src V) (nd : GNode V) : GNode V :=
+  { nd with ins := nd.ins.map (rewriteCallPortBinding call route) }
+
+def rewriteCallPortGraph (call : Str) (route : Str → Src V) (caller : List (GNode V)) :
+    List (GNode V) := (removeCallNode call caller).map (rewriteCallPortGNode call route)
+
+/-- Map each declared graph output to the copied body source. Missing outputs
+point to a caller-selected node which must be absent in the flattened graph. -/
+def graphCallOutputRoute (outputs : List (GOutput V)) (f : Str → Str)
+    (bound : Str → Option (Src V)) (missing : Str) (out : Str) : Src V :=
+  match findGraphOutput outputs out with
+  | none => .node missing out
+  | some output => renameBindIfaceSourceSrc f bound output.src
+
+/-- Source-preserving flattening with an independent destination per output. -/
+def flattenCallPorts (call : Str) (f : Str → Str) (interfaceMap : List (Str × Str))
+    (inputs : List (Str × Src V)) (outputs : List (GOutput V)) (missing : Str)
+    (caller body : List (GNode V)) : List (GNode V) :=
+  let bound := graphCallSourceMap interfaceMap inputs
+  rewriteCallPortGraph call (graphCallOutputRoute outputs f bound missing) caller ++
+    bindIfaceSourceGraph bound (renameGraph f body)
+
+/-- Retained caller declarations win lookups, independent of body collisions. -/
+theorem findNode_flattenCallPorts_rewritten
+    (call : Str) (f : Str → Str) (interfaceMap : List (Str × Str))
+    (inputs : List (Str × Src V)) (outputs : List (GOutput V)) (missing : Str)
+    (caller body : List (GNode V)) (n : Str) (nd : GNode V)
+    (hne : n ≠ call) (hfind : findNode caller n = some nd) :
+    findNode (flattenCallPorts call f interfaceMap inputs outputs missing caller body) n =
+      some (rewriteCallPortGNode call
+        (graphCallOutputRoute outputs f (graphCallSourceMap interfaceMap inputs) missing) nd) := by
+  have hr : findNode (removeCallNode call caller) n = some nd := by
+    rw [findNode_remove_other caller call n hne]
+    exact hfind
+  have hm : findNode (rewriteCallPortGraph call
+      (graphCallOutputRoute outputs f (graphCallSourceMap interfaceMap inputs) missing) caller) n =
+      some (rewriteCallPortGNode call
+        (graphCallOutputRoute outputs f (graphCallSourceMap interfaceMap inputs) missing) nd) := by
+    unfold rewriteCallPortGraph
+    rw [findNode_map_preserve_name _ _ (by intro x; rfl), hr]
+    rfl
+  exact findNode_append_some _ _ n _ hm
+
+/-- Fresh names ensure every copied body lookup resolves to the intended node. -/
+theorem findNode_flattenCallPorts_body_fresh
+    (call : Str) (f : Str → Str) (hinj : Function.Injective f)
+    (interfaceMap : List (Str × Str)) (inputs : List (Str × Src V))
+    (outputs : List (GOutput V)) (missing : Str) (caller body : List (GNode V))
+    (hfresh : ∀ nd ∈ caller, nd.name ≠ call → ∀ n, nd.name ≠ f n) :
+    ∀ n, findNode (flattenCallPorts call f interfaceMap inputs outputs missing caller body) (f n) =
+      (findNode body n).map (renameBindIfaceSourceGNode f (graphCallSourceMap interfaceMap inputs)) := by
+  intro n
+  have hnone : findNode (rewriteCallPortGraph call
+      (graphCallOutputRoute outputs f (graphCallSourceMap interfaceMap inputs) missing) caller) (f n) = none := by
+    unfold findNode rewriteCallPortGraph removeCallNode
+    apply List.find?_eq_none.mpr
+    intro nd hnd
+    obtain ⟨original, horiginal, heq⟩ := List.mem_map.mp hnd
+    obtain ⟨hmem, hnot⟩ := List.mem_filter.mp horiginal
+    have hne : original.name ≠ call := by simpa using hnot
+    intro hmatch
+    have hname : original.name = f n := by
+      have h := beq_iff_eq.mp hmatch
+      simpa [← heq, rewriteCallPortGNode] using h
+    exact hfresh original hmem hne n hname
+  unfold flattenCallPorts findNode at *
+  rw [List.find?_append, hnone]
+  simp only [Option.none_or]
+  change findNode (bindIfaceSourceGraph (graphCallSourceMap interfaceMap inputs) (renameGraph f body)) (f n) = _
+  unfold bindIfaceSourceGraph
+  rw [findNode_map_preserve_name _ _ (by intro nd; rfl), findNode_rename_injective body f hinj n]
+  cases h : body.find? (fun x => x.name == n) with
+  | none => simp [findNode, h]
+  | some nd => simp [findNode, h, bindIfaceSourceGNode_rename]
+
+private theorem evalGraphInputs_as_sourceBindings (sem : Sem V) (g : List (GNode V))
+    (iface : Str → Option V) (fuel : Nat) (ins : List (Str × Src V)) :
+    evalGraphInputs sem g iface fuel ins = evalSourceBindings sem g iface fuel ins := by
+  unfold evalGraphInputs evalSourceBindings
+  apply allSome_congruent
+  intro p
+  exact (evalSourceBinding_raw sem g iface fuel p).symm
+
+private theorem evalSourceBindings_port_map (sem : Sem V) (g : List (GNode V))
+    (iface : Str → Option V) (fuel : Nat) (call : Str) (route : Str → Src V)
+    (ins : List (Str × Src V)) :
+    evalSourceBindings sem g iface fuel (ins.map (rewriteCallPortBinding call route)) =
+      allSome (fun p => evalSourceBinding sem g iface fuel (rewriteCallPortBinding call route p)) ins := by
+  induction ins with
+  | nil => rfl
+  | cons p ps ih => simp only [List.map_cons, evalSourceBindings, allSome] at *; rw [ih]
+
+private theorem evalSourceBinding_le (sem : Sem V) (g : List (GNode V))
+    (iface : Str → Option V) {fuel fuel' : Nat} (hle : fuel ≤ fuel')
+    (p : Str × Src V) (value : Str × V)
+    (h : evalSourceBinding sem g iface fuel p = some value) :
+    evalSourceBinding sem g iface fuel' p = some value := by
+  obtain ⟨v, hv, hp⟩ := Option.map_eq_some_iff.mp h
+  have hv' := evalSource_le sem g iface hle p.2 v hv
+  exact Option.map_eq_some_iff.mpr ⟨v, hv', hp⟩
+
+/-- Forward simulation of arbitrary caller-port routing. The route's denotation
+can be a node, literal or interface and may require a different fuel bound. -/
+theorem evalNode_callPort_rewrite_forward
+    (semCaller semFlat : Sem V) (caller target : List (GNode V))
+    (iface : Str → Option V) (call : Str) (route : Str → Src V)
+    (hlookup : ∀ n nd, n ≠ call → findNode caller n = some nd →
+      findNode target n = some (rewriteCallPortGNode call route nd))
+    (hsem : ∀ n nd, n ≠ call → findNode caller n = some nd → ∀ args out,
+      semCaller nd.op args out = semFlat nd.op args out)
+    (hcall : ∀ out v, Denotes semCaller caller iface call out v →
+      DenotesSource semFlat target iface (route out) v) :
+    ∀ fuel n out, n ≠ call → ∀ v,
+      evalNode semCaller caller iface fuel n out = some v →
+        Denotes semFlat target iface n out v := by
+  intro fuel
+  induction fuel with
+  | zero => intro n out hn v h; simp [evalNode] at h
+  | succ fuel ih =>
+    intro n out hn v h
+    rw [evalNode] at h
+    cases hnode : findNode caller n with
+    | none => simp [hnode] at h
+    | some nd =>
+      simp only [hnode] at h
+      change (match evalGraphInputs semCaller caller iface fuel nd.ins with
+        | none => none | some args => semCaller nd.op args out) = some v at h
+      rw [evalGraphInputs_as_sourceBindings] at h
+      cases hinputs : evalSourceBindings semCaller caller iface fuel nd.ins with
+      | none => simp [hinputs] at h
+      | some args =>
+        simp only [hinputs] at h
+        let oldInput := fun k p => evalSourceBinding semCaller caller iface k p
+        let newInput := fun k p => evalSourceBinding semFlat target iface k
+          (rewriteCallPortBinding call route p)
+        have hden : ∀ p, p ∈ nd.ins → ∀ value, oldInput fuel p = some value →
+            ∃ k, newInput k p = some value := by
+          intro p _ value hp
+          obtain ⟨w, hw, hpair⟩ := Option.map_eq_some_iff.mp hp
+          subst value
+          cases hs : p.2 with
+          | val x =>
+            have hx : x = w := by simpa [evalSource, hs] using hw
+            subst w
+            exact ⟨0, by simp [newInput, evalSourceBinding, evalSource,
+              rewriteCallPortBinding, rewriteCallPortSrc, hs]⟩
+          | iface x =>
+            refine ⟨0, ?_⟩
+            simpa [newInput, evalSourceBinding, evalSource, rewriteCallPortBinding,
+              rewriteCallPortSrc, hs, oldInput] using hp
+          | node m o =>
+            by_cases hm : m = call
+            · subst m
+              have hv : evalNode semCaller caller iface fuel call o = some w := by
+                simpa [evalSource, hs] using hw
+              obtain ⟨k, hk⟩ := hcall o w ⟨fuel, hv⟩
+              refine ⟨k, ?_⟩
+              simp [newInput, evalSourceBinding, rewriteCallPortBinding,
+                rewriteCallPortSrc, hs, hk]
+            · have hv : evalNode semCaller caller iface fuel m o = some w := by
+                simpa [evalSource, hs] using hw
+              obtain ⟨k, hk⟩ := ih m o hm w hv
+              refine ⟨k, ?_⟩
+              simp [newInput, evalSourceBinding, evalSource, rewriteCallPortBinding,
+                rewriteCallPortSrc, hs, hm, hk]
+        have hmono : ∀ k k' p value, k ≤ k' → newInput k p = some value →
+            newInput k' p = some value := by
+          intro k k' p value hle hp
+          exact evalSourceBinding_le semFlat target iface hle
+            (rewriteCallPortBinding call route p) value hp
+        have hold : allSome (oldInput fuel) nd.ins = some args := hinputs
+        obtain ⟨k, hk⟩ := allSome_at_common_fuel oldInput newInput nd.ins args fuel hold hden hmono
+        have ht := hlookup n nd hn hnode
+        refine ⟨k + 1, ?_⟩
+        rw [evalNode, ht]
+        simp only [rewriteCallPortGNode]
+        change (match evalGraphInputs semFlat target iface k
+            (nd.ins.map (rewriteCallPortBinding call route)) with
+          | none => none | some args => semFlat nd.op args out) = some v
+        rw [evalGraphInputs_as_sourceBindings, evalSourceBindings_port_map]
+        change (match allSome (newInput k) nd.ins with
+          | none => none | some args => semFlat nd.op args out) = some v
+        rw [hk]
+        exact (hsem n nd hn hnode args out).symm.trans h
+
+/-- Reverse simulation requires ordinary caller dependencies to be declared and
+requires each routed call port to preserve denotation in both directions. -/
+theorem evalNode_callPort_rewrite_reverse
+    (semCaller semFlat : Sem V) (caller target : List (GNode V))
+    (iface : Str → Option V) (call : Str) (route : Str → Src V)
+    (hlookup : ∀ n nd, n ≠ call → findNode caller n = some nd →
+      findNode target n = some (rewriteCallPortGNode call route nd))
+    (hsem : ∀ n nd, n ≠ call → findNode caller n = some nd → ∀ args out,
+      semCaller nd.op args out = semFlat nd.op args out)
+    (hclosed : ∀ nd ∈ caller, ∀ p ∈ nd.ins,
+      match p.2 with
+      | .node m _ => m = call ∨ ∃ md, findNode caller m = some md
+      | _ => True)
+    (hcall : ∀ out v, Denotes semCaller caller iface call out v ↔
+      DenotesSource semFlat target iface (route out) v) :
+    ∀ fuel n out, n ≠ call → ∀ nd, findNode caller n = some nd → ∀ v,
+      evalNode semFlat target iface fuel n out = some v →
+        Denotes semCaller caller iface n out v := by
+  intro fuel
+  induction fuel with
+  | zero => intro n out hn nd hnode v h; simp [evalNode] at h
+  | succ fuel ih =>
+    intro n out hn nd hnode v h
+    rw [evalNode, hlookup n nd hn hnode] at h
+    simp only [rewriteCallPortGNode] at h
+    change (match evalGraphInputs semFlat target iface fuel
+        (nd.ins.map (rewriteCallPortBinding call route)) with
+      | none => none | some args => semFlat nd.op args out) = some v at h
+    rw [evalGraphInputs_as_sourceBindings, evalSourceBindings_port_map] at h
+    let oldInput := fun k p => evalSourceBinding semFlat target iface k
+      (rewriteCallPortBinding call route p)
+    let newInput := fun k p => evalSourceBinding semCaller caller iface k p
+    change (match allSome (oldInput fuel) nd.ins with
+      | none => none | some args => semFlat nd.op args out) = some v at h
+    cases hinputs : allSome (oldInput fuel) nd.ins with
+    | none => simp [hinputs] at h
+    | some args =>
+      simp only [hinputs] at h
+      have hmem : nd ∈ caller := List.mem_of_find?_eq_some hnode
+      have hden : ∀ p, p ∈ nd.ins → ∀ value, oldInput fuel p = some value →
+          ∃ k, newInput k p = some value := by
+        intro p hpMem value hp
+        change (evalSource semFlat target iface fuel (rewriteCallPortSrc call route p.2)).map
+          (fun w => (p.1, w)) = some value at hp
+        obtain ⟨w, hw, hpair⟩ := Option.map_eq_some_iff.mp hp
+        subst value
+        cases hs : p.2 with
+        | val x =>
+          have hx : x = w := by
+            simpa [oldInput, rewriteCallPortBinding, rewriteCallPortSrc, evalSource, hs] using hw
+          subst w
+          exact ⟨0, by simp [newInput, evalSourceBinding, evalSource, hs]⟩
+        | iface x =>
+          refine ⟨0, ?_⟩
+          simpa [newInput, evalSourceBinding, evalSource, rewriteCallPortBinding,
+            rewriteCallPortSrc, hs, oldInput] using hp
+        | node m o =>
+          have hdep := hclosed nd hmem p hpMem
+          simp only [hs] at hdep
+          by_cases hm : m = call
+          · subst m
+            have hv : evalSource semFlat target iface fuel (route o) = some w := by
+              simpa [oldInput, rewriteCallPortBinding, rewriteCallPortSrc, hs] using hw
+            obtain ⟨k, hk⟩ := (hcall o w).mpr ⟨fuel, hv⟩
+            exact ⟨k, by simp [newInput, evalSourceBinding, evalSource, hs, hk]⟩
+          · have hdecl : ∃ md, findNode caller m = some md := by
+              rcases hdep with hcall' | hdecl
+              · exact (hm hcall').elim
+              · exact hdecl
+            obtain ⟨md, hmd⟩ := hdecl
+            have hv : evalNode semFlat target iface fuel m o = some w := by
+              simpa [oldInput, rewriteCallPortBinding, rewriteCallPortSrc, evalSource,
+                hs, hm] using hw
+            obtain ⟨k, hk⟩ := ih m o hm md hmd w hv
+            exact ⟨k, by simp [newInput, evalSourceBinding, evalSource, hs, hk]⟩
+      have hmono : ∀ k k' p value, k ≤ k' → newInput k p = some value →
+          newInput k' p = some value := by
+        intro k k' p value hle hp
+        exact evalSourceBinding_le semCaller caller iface hle p value hp
+      obtain ⟨k, hk⟩ := allSome_at_common_fuel oldInput newInput nd.ins args fuel hinputs hden hmono
+      refine ⟨k + 1, ?_⟩
+      rw [evalNode, hnode]
+      change (match evalGraphInputs semCaller caller iface k nd.ins with
+        | none => none | some args => semCaller nd.op args out) = some v
+      rw [evalGraphInputs_as_sourceBindings]
+      change (match allSome (newInput k) nd.ins with
+        | none => none | some args => semCaller nd.op args out) = some v
+      rw [hk]
+      exact (hsem n nd hn hnode args out).trans h
+
+/-- Caller denotation equivalence for a port-aware rewrite, given an explicit
+per-port semantic correspondence and preserved ordinary caller lookups. -/
+theorem Denotes_callPort_rewrite_equiv
+    (semCaller semFlat : Sem V) (caller target : List (GNode V))
+    (iface : Str → Option V) (call : Str) (route : Str → Src V)
+    (hlookup : ∀ n nd, n ≠ call → findNode caller n = some nd →
+      findNode target n = some (rewriteCallPortGNode call route nd))
+    (hsem : ∀ n nd, n ≠ call → findNode caller n = some nd → ∀ args out,
+      semCaller nd.op args out = semFlat nd.op args out)
+    (hclosed : ∀ nd ∈ caller, ∀ p ∈ nd.ins,
+      match p.2 with
+      | .node m _ => m = call ∨ ∃ md, findNode caller m = some md
+      | _ => True)
+    (hcall : ∀ out v, Denotes semCaller caller iface call out v ↔
+      DenotesSource semFlat target iface (route out) v)
+    (n out : Str) (value : V) (hn : n ≠ call) (nd : GNode V)
+    (hdecl : findNode caller n = some nd) :
+    Denotes semCaller caller iface n out value ↔ Denotes semFlat target iface n out value := by
+  constructor
+  · rintro ⟨fuel, h⟩
+    exact evalNode_callPort_rewrite_forward semCaller semFlat caller target iface call route
+      hlookup hsem (fun out value => (hcall out value).mp) fuel n out hn value h
+  · rintro ⟨fuel, h⟩
+    exact evalNode_callPort_rewrite_reverse semCaller semFlat caller target iface call route
+      hlookup hsem hclosed hcall fuel n out hn nd hdecl value h
+
+theorem rewriteCallPortGNode_no_reference (call : Str) (route : Str → Src V) (nd : GNode V)
+    (h : ∀ p ∈ nd.ins, ∀ n out, p.2 = .node n out → n ≠ call) :
+    rewriteCallPortGNode call route nd = nd := by
+  cases nd with
+  | mk name op ins =>
+    have hm : ins.map (rewriteCallPortBinding call route) = ins := by
+      induction ins with
+      | nil => rfl
+      | cons p ps ih =>
+        have hp : rewriteCallPortBinding call route p = p := by
+          cases p with
+          | mk key src =>
+            cases src with
+            | val x => rfl
+            | iface x => rfl
+            | node n out =>
+              have hn := h (key, .node n out) (List.mem_cons_self) n out rfl
+              simp [rewriteCallPortBinding, rewriteCallPortSrc, beq_eq_false_iff_ne.mpr hn]
+        have ht : ps.map (rewriteCallPortBinding call route) = ps := by
+          apply ih
+          intro p hp n out hs
+          exact h p (List.mem_cons_of_mem _ hp) n out hs
+        simp [hp, ht]
+    simp [rewriteCallPortGNode, hm]
+
+
+/-- A dependency-closed, declared caller region excluding the call is left
+unchanged by the port-aware rewrite. -/
+theorem flattenCallPorts_region_lookup
+    (call : Str) (f : Str → Str) (interfaceMap : List (Str × Str))
+    (inputs : List (Str × Src V)) (outputs : List (GOutput V)) (missing : Str)
+    (caller body : List (GNode V)) (region : Str → Prop)
+    (hdecl : ∀ n, region n → ∃ nd, findNode caller n = some nd)
+    (hexclude : ∀ n, region n → n ≠ call)
+    (hclosed : ∀ n, region n → ∀ nd, findNode caller n = some nd →
+      ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → region dep) :
+    ∀ n, region n → findNode (flattenCallPorts call f interfaceMap inputs outputs missing caller body) n =
+      findNode caller n := by
+  intro n hn
+  obtain ⟨nd, hnode⟩ := hdecl n hn
+  have hno : ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → dep ≠ call := by
+    intro p hp dep out hs
+    exact hexclude dep (hclosed n hn nd hnode p hp dep out hs)
+  have hret := findNode_flattenCallPorts_rewritten call f interfaceMap inputs outputs missing
+    caller body n nd (hexclude n hn) hnode
+  rw [rewriteCallPortGNode_no_reference call
+    (graphCallOutputRoute outputs f (graphCallSourceMap interfaceMap inputs) missing) nd hno] at hret
+  exact hret.trans hnode.symm
+
+
+/-- Graph-call source correspondence into any graph containing the copied body. -/
+theorem Denotes_graphCall_output_into_target_iff (sem : Sem V)
+    (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (outputName : Str) (output : GOutput V)
+    (houtput : findGraphOutput outputs outputName = some output)
+    (target : List (GNode V)) (f : Str → Str)
+    (hlookup : ∀ n,
+      findNode target (f n) =
+        (findNode body n).map
+          (renameBindIfaceSourceGNode f (graphCallSourceMap interfaceMap callNode.ins)))
+    (hsource : ∀ args,
+      (∃ fuel, evalGraphInputs
+        (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface fuel callNode.ins = some args) →
+      ∀ name value,
+        DenotesSource sem
+          target
+          callerIface
+          (bindIfaceSourceSrc (graphCallSourceMap interfaceMap callNode.ins) (.iface name)) value ↔
+        mergeIface (graphCallIface callerIface interfaceMap args) callerIface name = some value)
+    (hinputs : ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface fuel callNode.ins = some args)
+    (value : V) :
+    Denotes (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface callNode.name outputName value ↔
+      DenotesSource sem
+        target
+        callerIface
+        (renameBindIfaceSourceSrc f (graphCallSourceMap interfaceMap callNode.ins) output.src)
+        value := by
+  rw [Denotes_graphCallSemWithInputs_call_iff sem callOp caller callerIface
+    callNode hfind hop body interfaceMap outputs outputName value]
+  constructor
+  · rintro ⟨args, ⟨fuel, hargs⟩, houtputValue⟩
+    have hbody := (DenotesGraphOutput_source_iff sem body
+      (graphCallIface callerIface interfaceMap args) outputs outputName output houtput value).mp houtputValue
+    have hsim := DenotesSource_inlineIfaceSources_into_congruent sem body
+      target
+      callerIface f (graphCallSourceMap interfaceMap callNode.ins)
+      (graphCallIface callerIface interfaceMap args) hlookup (hsource args ⟨fuel, hargs⟩)
+      output.src value
+    rw [← graphCallIface_mergeIface callerIface interfaceMap args] at hsim
+    exact hsim.mpr hbody
+  · intro hflat
+    obtain ⟨args, fuel, hargs⟩ := hinputs
+    have hsim := DenotesSource_inlineIfaceSources_into_congruent sem body
+      target
+      callerIface f (graphCallSourceMap interfaceMap callNode.ins)
+      (graphCallIface callerIface interfaceMap args) hlookup (hsource args ⟨fuel, hargs⟩)
+      output.src value
+    rw [← graphCallIface_mergeIface callerIface interfaceMap args] at hsim
+    exact ⟨args, ⟨fuel, hargs⟩,
+      (DenotesGraphOutput_source_iff sem body
+        (graphCallIface callerIface interfaceMap args) outputs outputName output houtput value).mpr
+        (hsim.mp hflat)⟩
+
+
+theorem DenotesSource_missing_node_false (sem : Sem V) (g : List (GNode V))
+    (iface : Str → Option V) (node out : Str) (hmissing : findNode g node = none) (v : V) :
+    ¬ DenotesSource sem g iface (.node node out) v := by
+  rintro ⟨fuel, h⟩
+  cases fuel <;> simp [evalSource, evalNode, hmissing] at h
+
+/-- The graph-call contract for every port follows from the output-source
+simulation; missing ports route to a node absent from the target graph. -/
+theorem graphCall_flattenCallPorts_route_contract
+    (sem : Sem V) (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (f : Str → Str) (hinj : Function.Injective f)
+    (hfresh : ∀ nd ∈ caller, nd.name ≠ callNode.name → ∀ n, nd.name ≠ f n)
+    (missing : Str)
+    (hmissing : findNode (flattenCallPorts callNode.name f interfaceMap callNode.ins
+      outputs missing caller body) missing = none)
+    (region : Str → Prop)
+    (hroots : ∀ input node port, callNode.ins.lookup input = some (.node node port) → region node)
+    (hdecl : ∀ n, region n → ∃ nd, findNode caller n = some nd)
+    (hexclude : ∀ n, region n → n ≠ callNode.name)
+    (hclosed : ∀ n, region n → ∀ nd, findNode caller n = some nd →
+      ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → region dep)
+    (hnoncall : ∀ n, region n → ∀ nd, findNode caller n = some nd → nd.op ≠ callOp)
+    (hinputs : ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface fuel callNode.ins = some args) :
+    ∀ out value,
+      Denotes (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+          caller callerIface callNode.name out value ↔
+      DenotesSource sem (flattenCallPorts callNode.name f interfaceMap callNode.ins
+          outputs missing caller body) callerIface
+        (graphCallOutputRoute outputs f (graphCallSourceMap interfaceMap callNode.ins) missing out) value := by
+  let target := flattenCallPorts callNode.name f interfaceMap callNode.ins outputs missing caller body
+  let callSem := graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs
+  have hregion : ∀ n, region n → findNode target n = findNode caller n :=
+    flattenCallPorts_region_lookup callNode.name f interfaceMap callNode.ins outputs missing
+      caller body region hdecl hexclude hclosed
+  have hpreserve : ∀ input src, callNode.ins.lookup input = some src → ∀ v,
+      DenotesSource sem target callerIface src v ↔ DenotesSource callSem caller callerIface src v := by
+    intro input src hinput v
+    cases src with
+    | val x => simp [DenotesSource, evalSource]
+    | iface x => simp [DenotesSource, evalSource]
+    | node n port =>
+      apply DenotesSource_node_region_congruent sem callSem target caller callerIface region
+        hregion ?_ ?_ n (hroots input n port hinput) port v
+      · intro name hn nd hflat p hp dep out hs
+        have hc : findNode caller name = some nd := by rw [← hregion name hn]; exact hflat
+        exact hclosed name hn nd hc p hp dep out hs
+      · intro name hn nd hflat args out
+        have hc : findNode caller name = some nd := by rw [← hregion name hn]; exact hflat
+        simp [callSem, graphCallSemWithInputs, hnoncall name hn nd hc]
+  have hsource : ∀ args,
+      (∃ fuel, evalGraphInputs callSem caller callerIface fuel callNode.ins = some args) →
+      ∀ name value,
+        DenotesSource sem target callerIface
+          (bindIfaceSourceSrc (graphCallSourceMap interfaceMap callNode.ins) (.iface name)) value ↔
+        mergeIface (graphCallIface callerIface interfaceMap args) callerIface name = some value := by
+    intro args hargs name v
+    obtain ⟨fuel, hargs⟩ := hargs
+    exact graphCall_source_correspondence_of_input_preservation callSem sem caller target
+      callerIface interfaceMap callNode.ins args fuel hargs hpreserve name v
+  have hbody := findNode_flattenCallPorts_body_fresh callNode.name f hinj interfaceMap
+    callNode.ins outputs missing caller body hfresh
+  intro out value
+  cases hout : findGraphOutput outputs out with
+  | none =>
+    have hc := graphCall_missing_output_undefined sem callOp caller callerIface callNode hfind hop
+      body interfaceMap outputs out hout value
+    have ht := DenotesSource_missing_node_false sem target callerIface missing out hmissing value
+    simpa [graphCallOutputRoute, hout] using (Iff.intro (fun h => (hc h).elim) (fun h => (ht h).elim))
+  | some output =>
+    have hc := Denotes_graphCall_output_into_target_iff sem callOp caller callerIface
+      callNode hfind hop body interfaceMap outputs out output hout target f hbody hsource hinputs value
+    simpa [graphCallOutputRoute, hout] using hc
+
+
+/-- Complete caller denotation equivalence for a single graph call with
+per-port routing, under explicit namespace, dependency and semantic conditions. -/
+theorem Denotes_flattenCallPorts_caller_equiv
+    (sem : Sem V) (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (f : Str → Str) (hinj : Function.Injective f)
+    (hfresh : ∀ nd ∈ caller, nd.name ≠ callNode.name → ∀ n, nd.name ≠ f n)
+    (missing : Str)
+    (hmissing : findNode (flattenCallPorts callNode.name f interfaceMap callNode.ins
+      outputs missing caller body) missing = none)
+    (region : Str → Prop)
+    (hroots : ∀ input node port, callNode.ins.lookup input = some (.node node port) → region node)
+    (hregionDecl : ∀ n, region n → ∃ nd, findNode caller n = some nd)
+    (hexclude : ∀ n, region n → n ≠ callNode.name)
+    (hregionClosed : ∀ n, region n → ∀ nd, findNode caller n = some nd →
+      ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → region dep)
+    (hregionNonCall : ∀ n, region n → ∀ nd, findNode caller n = some nd → nd.op ≠ callOp)
+    (hinputs : ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface fuel callNode.ins = some args)
+    (hcallerClosed : ∀ nd ∈ caller, ∀ p ∈ nd.ins,
+      match p.2 with
+      | .node m _ => m = callNode.name ∨ ∃ md, findNode caller m = some md
+      | _ => True)
+    (hcallerNonCall : ∀ n nd, n ≠ callNode.name → findNode caller n = some nd → nd.op ≠ callOp)
+    (node out : Str) (value : V) (hne : node ≠ callNode.name) (nd : GNode V)
+    (hnode : findNode caller node = some nd) :
+    Denotes (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface node out value ↔
+      Denotes sem (flattenCallPorts callNode.name f interfaceMap callNode.ins outputs missing caller body)
+        callerIface node out value := by
+  apply Denotes_callPort_rewrite_equiv
+    (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs) sem caller
+    (flattenCallPorts callNode.name f interfaceMap callNode.ins outputs missing caller body)
+    callerIface callNode.name
+    (graphCallOutputRoute outputs f (graphCallSourceMap interfaceMap callNode.ins) missing)
+    ?_ ?_ hcallerClosed ?_ node out value hne nd hnode
+  · intro n decl hnotcall hdecl
+    exact findNode_flattenCallPorts_rewritten callNode.name f interfaceMap callNode.ins
+      outputs missing caller body n decl hnotcall hdecl
+  · intro n decl hnotcall hdecl args port
+    simp [graphCallSemWithInputs, hcallerNonCall n decl hnotcall hdecl]
+  · exact graphCall_flattenCallPorts_route_contract sem callOp caller callerIface callNode
+      hfind hop body interfaceMap outputs f hinj hfresh missing hmissing region hroots hregionDecl
+      hexclude hregionClosed hregionNonCall hinputs
+
+
+/-- A missing-output sentinel is absent when distinct from all retained caller
+names and all namespaced body declarations. -/
+theorem flattenCallPorts_missing_fresh
+    (call : Str) (f : Str → Str) (interfaceMap : List (Str × Str))
+    (inputs : List (Str × Src V)) (outputs : List (GOutput V)) (missing : Str)
+    (caller body : List (GNode V))
+    (hcaller : ∀ nd ∈ caller, nd.name ≠ call → nd.name ≠ missing)
+    (hbody : ∀ nd ∈ body, f nd.name ≠ missing) :
+    findNode (flattenCallPorts call f interfaceMap inputs outputs missing caller body) missing = none := by
+  unfold findNode flattenCallPorts
+  apply List.find?_eq_none.mpr
+  intro nd hmem hmatch
+  rcases List.mem_append.mp hmem with hcallerMem | hbodyMem
+  · unfold rewriteCallPortGraph removeCallNode at hcallerMem
+    obtain ⟨original, hfiltered, heq⟩ := List.mem_map.mp hcallerMem
+    obtain ⟨hmember, hnot⟩ := List.mem_filter.mp hfiltered
+    have hne : original.name ≠ call := by simpa using hnot
+    have hname : original.name = missing := by
+      have h := beq_iff_eq.mp hmatch
+      simpa [← heq, rewriteCallPortGNode] using h
+    exact hcaller original hmember hne hname
+  · unfold bindIfaceSourceGraph renameGraph at hbodyMem
+    obtain ⟨renamed, hrenamed, heq⟩ := List.mem_map.mp hbodyMem
+    obtain ⟨original, hmember, hrenamedEq⟩ := List.mem_map.mp hrenamed
+    have hname : f original.name = missing := by
+      have h := beq_iff_eq.mp hmatch
+      simpa [← heq, ← hrenamedEq, bindIfaceSourceGNode, renameGNode] using h
+    exact hbody original hmember hname
+
+
+/-- Structural form of the multi-port caller theorem: sentinel absence follows
+from name freshness rather than a semantic lookup premise. -/
+theorem Denotes_flattenCallPorts_caller_equiv_of_fresh_names
+    (sem : Sem V) (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (f : Str → Str) (hinj : Function.Injective f)
+    (hfresh : ∀ nd ∈ caller, nd.name ≠ callNode.name → ∀ n, nd.name ≠ f n)
+    (missing : Str)
+    (hcallerMissing : ∀ nd ∈ caller, nd.name ≠ callNode.name → nd.name ≠ missing)
+    (hbodyMissing : ∀ nd ∈ body, f nd.name ≠ missing)
+    (region : Str → Prop)
+    (hroots : ∀ input node port, callNode.ins.lookup input = some (.node node port) → region node)
+    (hregionDecl : ∀ n, region n → ∃ nd, findNode caller n = some nd)
+    (hexclude : ∀ n, region n → n ≠ callNode.name)
+    (hregionClosed : ∀ n, region n → ∀ nd, findNode caller n = some nd →
+      ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → region dep)
+    (hregionNonCall : ∀ n, region n → ∀ nd, findNode caller n = some nd → nd.op ≠ callOp)
+    (hinputs : ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface fuel callNode.ins = some args)
+    (hcallerClosed : ∀ nd ∈ caller, ∀ p ∈ nd.ins,
+      match p.2 with
+      | .node m _ => m = callNode.name ∨ ∃ md, findNode caller m = some md
+      | _ => True)
+    (hcallerNonCall : ∀ n nd, n ≠ callNode.name → findNode caller n = some nd → nd.op ≠ callOp)
+    (node out : Str) (value : V) (hne : node ≠ callNode.name) (nd : GNode V)
+    (hnode : findNode caller node = some nd) :
+    Denotes (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+        caller callerIface node out value ↔
+      Denotes sem (flattenCallPorts callNode.name f interfaceMap callNode.ins outputs missing caller body)
+        callerIface node out value := by
+  apply Denotes_flattenCallPorts_caller_equiv sem callOp caller callerIface callNode hfind hop body
+    interfaceMap outputs f hinj hfresh missing ?_ region hroots hregionDecl hexclude hregionClosed
+    hregionNonCall hinputs hcallerClosed hcallerNonCall node out value hne nd hnode
+  exact flattenCallPorts_missing_fresh callNode.name f interfaceMap callNode.ins outputs missing
+    caller body hcallerMissing hbodyMissing
+
+
 end MtlxSpec

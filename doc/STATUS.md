@@ -137,7 +137,10 @@ upstream region. Caller-region and body lookups now follow from declaration, clo
 conditions. Deriving those structural conditions and the full call-output contract from general
 graph well-formedness remains open. A source-level theorem now covers every declared output kind
 (node port, literal or interface), and undeclared outputs are undefined. Routing different caller
-ports to different flattened sources and full caller equivalence remain open.
+ports to different flattened sources is now supported by `flattenCallPorts`. Downstream caller
+equivalence for a single call is proved under explicit freshness, closure, successful-input and
+non-call-operation assumptions. Automatically deriving those assumptions and handling arbitrary
+nested or multiple calls remain open.
 
 ## 5. Findings registry
 
@@ -645,3 +648,7 @@ Retained caller lookups in `flattenCallSources` now follow from the transformati
 ### Source-level graph-call outputs — 2026-11-13
 
 Source-preserving graph-call output equivalence now applies to any declared output source: a renamed body node port, a literal, or a caller-mapped or fallback interface. Under the existing structural conditions it derives the source correspondence and body lookups, and it proves undeclared outputs have no call denotation. A multi-output regression covers all source kinds, an unmapped interface fallback and a missing output. The Lean build and regression suite pass, generated vectors are unchanged, and the axiom audit covers 956 theorems with only allowed foundations. This is a per-output source theorem: the current caller rewrite still routes every call port to one replacement node, so general per-port caller rewiring and full caller equivalence are not yet proved.
+
+### Port-aware graph-call flattening — 2026-11-13
+
+The Lean graph model now rewrites each graph-call output port independently to its copied node, literal, or interface source. An undeclared port routes to a fresh absent node and remains undefined. `Denotes_flattenCallPorts_caller_equiv_of_fresh_names` proves downstream caller equivalence for a single call given namespace and sentinel freshness, a dependency-closed upstream input region, successful input evaluation, closed caller dependencies, and non-call operations elsewhere. These structural conditions are premises, not consequences of general well-formedness. A regression checks four different routes summing to 52 and a missing port with no denotation. Arbitrary nested or multiple calls remain outside this theorem.

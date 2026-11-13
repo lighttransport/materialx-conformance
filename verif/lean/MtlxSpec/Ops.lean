@@ -726,6 +726,30 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
     if f.length ≠ b.length then none else
     let ms ← if m.length = f.length then some m else match m with | [x] => some (f.map fun _ => x) | _ => none
     mkVal outTy ((f.zip (b.zip ms)).map fun (x, y, t) => mixQ x y t)
+  else if cat == ("ramplr" : Str) then do
+    let left ← a "valuel"
+    let right ← a "valuer"
+    match ← a "texcoord" with
+    | [u, _] => (bzip (fun l r => mixQ r l (clampQ u 0 1)) left right).bind (mkVal outTy)
+    | _ => none
+  else if cat == ("ramptb" : Str) then do
+    let top ← a "valuet"
+    let bottom ← a "valueb"
+    match ← a "texcoord" with
+    | [_, v] => (bzip (fun b t => mixQ t b (clampQ v 0 1)) bottom top).bind (mkVal outTy)
+    | _ => none
+  else if cat == ("ramp4" : Str) then do
+    let tl ← a "valuetl"
+    let tr ← a "valuetr"
+    let bl ← a "valuebl"
+    let br ← a "valuebr"
+    match ← a "texcoord" with
+    | [u, v] =>
+      let top ← bzip (fun l r => mixQ r l (clampQ u 0 1)) tl tr
+      let bottom ← bzip (fun l r => mixQ r l (clampQ u 0 1)) bl br
+      let result ← bzip (fun b t => mixQ t b (clampQ v 0 1)) bottom top
+      mkVal outTy result
+    | _ => none
   else if cat == ("checkerboard" : Str) then do
     let color1 ← a "color1"
     let color2 ← a "color2"

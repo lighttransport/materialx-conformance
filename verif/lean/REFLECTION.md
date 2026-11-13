@@ -318,3 +318,9 @@ either order and for two roots. The symbolic fallback handles `ifgreater`,
 `ifgreatereq`, and `ifequal`, validates branch output types, and can propagate
 a root as a float branch result. `Test.GraphRadical` covers graph evaluation
 with two irrational roots and conditional boundaries.
+
+`ramplr`, `ramptb` and `ramp4` clamp UVs in the rational and real models;
+Lean proves the one-dimensional ramps saturate at both endpoints. The
+`nodegraph_formulas` gate compares all six ramp4 output types against their
+shipped graphs on two samples. Eight exact and eight approximate boundary
+vectors replay in LightRT and the Tydra constant folder.

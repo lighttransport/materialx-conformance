@@ -344,10 +344,21 @@ def autoCases (lib : List NodeDef) : List Case :=
      { body := s!"<{cat} name=\"n\" type=\"{ty}\" nodedef=\"{String.ofList nd.name}\">" ++
          String.join full ++ s!"</{cat}>" }]
 
+/-- Clamp each ramp coordinate before interpolation, including outside the UV square. -/
+def rampBoundaryCases : List Case :=
+  [f1 "ramplr" "float" [("valuel", "float", "2"), ("valuer", "float", "6"), ("texcoord", "vector2", "-0.5,0.5")],
+   f1 "ramplr" "float" [("valuel", "float", "2"), ("valuer", "float", "6"), ("texcoord", "vector2", "1.5,0.5")],
+   f1 "ramptb" "float" [("valuet", "float", "8"), ("valueb", "float", "2"), ("texcoord", "vector2", "0.5,-0.5")],
+   f1 "ramptb" "float" [("valuet", "float", "8"), ("valueb", "float", "2"), ("texcoord", "vector2", "0.5,1.5")],
+   f1 "ramp4" "float" [("valuetl", "float", "10"), ("valuetr", "float", "20"), ("valuebl", "float", "0"), ("valuebr", "float", "8"), ("texcoord", "vector2", "-0.5,1.5")],
+   f1 "ramp4" "float" [("valuetl", "float", "10"), ("valuetr", "float", "20"), ("valuebl", "float", "0"), ("valuebr", "float", "8"), ("texcoord", "vector2", "1.5,-0.5")],
+   f1 "ramp4" "float" [("valuetl", "float", "10"), ("valuetr", "float", "20"), ("valuebl", "float", "0"), ("valuebr", "float", "8"), ("texcoord", "vector2", "1.5,0.25")],
+   f1 "ramp4" "color3" [("valuetl", "color3", "1,2,3"), ("valuetr", "color3", "4,5,6"), ("valuebl", "color3", "7,8,9"), ("valuebr", "color3", "10,11,12"), ("texcoord", "vector2", "0.25,1.5")]]
+
 def rows (lib : List NodeDef) : String := Id.run do
   let mut out := ""
   let mut id := 0
-  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases ++ crosshatchCases ++ hexagonCases ++ booleanConditionalCases ++ lineCases ++ crosshatchNegativeCases ++ tiledCirclesCases ++ cloverleafCases ++ tiledHexagonsCases ++ exactSqrtDistanceCases do
+  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases ++ crosshatchCases ++ hexagonCases ++ booleanConditionalCases ++ lineCases ++ crosshatchNegativeCases ++ tiledCirclesCases ++ cloverleafCases ++ tiledHexagonsCases ++ exactSqrtDistanceCases ++ rampBoundaryCases do
     let r := evalCase lib c
     let (kind, payload) := match r with
       | some v => ValueVec.canon v

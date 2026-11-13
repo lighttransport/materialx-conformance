@@ -1400,3 +1400,21 @@ checks and support for passing a radical through a selected float branch.
 Tests cover two irrational roots in an evaluated graph, equality, reversed
 operands, boolean outputs, and rejected mismatched branch types. This remains
 a partial evaluator; irrational arithmetic and IEEE behavior are not modeled.
+
+### Ramp UV bounds
+
+MaterialX's ramp4 reference graph clamps texture coordinates to the unit
+square; its ramplr and ramptb GLSL implementations also clamp their relevant
+coordinate. The rational and real models now apply that clamp, and Lean proves
+ramplr and ramptb saturate outside their endpoints. LightUSD's Tydra constant
+folder previously extrapolated; it now clamps like LightRT and the references.
+Eight exact and eight approximate shared vectors cover both sides, mixed
+coordinates and color3. The old Tydra evaluator fails the new vector test.
+The shipped ramp4 graphs add twelve agreements: 211 agree, 16 allowlisted
+differences, zero undefined and 152 unmodeled formulas.
+
+Full integrated verification passed all 35 conformance tests, including
+MaterialXView; LightRT passed 1,421 vectors and 26 golden comparisons. The
+20-test LightUSD MaterialX selection had no failures and three skips. The
+separate Tydra regression passed after demonstrating failure before the fix.
+The axiom audit covered 1,391 theorems; report pages built successfully.

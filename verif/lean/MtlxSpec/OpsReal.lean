@@ -153,17 +153,19 @@ noncomputable def place2dR (tc pivot scale offset : ℝ × ℝ) (degrees : ℝ) 
 /-- SPEC: MaterialX.StandardNodes.md L265-273
 CLAIM: "A left-to-right linear value ramp." -/
 def rampLRR (left right : List ℝ) (u : ℝ) : List ℝ :=
-  List.zipWith (fun l r => l + u * (r - l)) left right
+  List.zipWith (fun l r => l + (max 0 (min u 1)) * (r - l)) left right
 
 /-- SPEC: MaterialX.StandardNodes.md L275-299
 CLAIM: "A top-to-bottom linear value ramp." -/
 def rampTBR (top bottom : List ℝ) (v : ℝ) : List ℝ :=
-  List.zipWith (fun t b => b + v * (t - b)) top bottom
+  List.zipWith (fun t b => b + (max 0 (min v 1)) * (t - b)) top bottom
 
 /-- SPEC: MaterialX.StandardNodes.md L285-299
 CLAIM: "A 4-corner bilinear value ramp." -/
 def ramp4R (topLeft topRight bottomLeft bottomRight : List ℝ)
     (u v : ℝ) : List ℝ :=
+  let u := max 0 (min u 1)
+  let v := max 0 (min v 1)
   let top := List.zipWith (fun tl tr => tl + u * (tr - tl)) topLeft topRight
   let bottom := List.zipWith (fun bl br => bl + u * (br - bl)) bottomLeft bottomRight
   List.zipWith (fun t b => b + v * (t - b)) top bottom
@@ -304,6 +306,21 @@ theorem rampLRR_left (left right : List ℝ) : rampLRR left right 0 =
 theorem rampLRR_right (left right : List ℝ) : rampLRR left right 1 =
     List.zipWith (fun _ r => r) left right := by
   simp [rampLRR]
+
+theorem rampLRR_below (left right : List ℝ) (u : ℝ) (h : u ≤ 0) :
+    rampLRR left right u = List.zipWith (fun l _ => l) left right := by
+  have h1 : u ≤ (1 : ℝ) := le_trans h (by norm_num)
+  simp [rampLRR, min_eq_left h1, max_eq_left h]
+theorem rampLRR_above (left right : List ℝ) (u : ℝ) (h : 1 ≤ u) :
+    rampLRR left right u = List.zipWith (fun _ r => r) left right := by
+  simp [rampLRR, min_eq_right h]
+theorem rampTBR_below (top bottom : List ℝ) (v : ℝ) (h : v ≤ 0) :
+    rampTBR top bottom v = List.zipWith (fun _ b => b) top bottom := by
+  have h1 : v ≤ (1 : ℝ) := le_trans h (by norm_num)
+  simp [rampTBR, min_eq_left h1, max_eq_left h]
+theorem rampTBR_above (top bottom : List ℝ) (v : ℝ) (h : 1 ≤ v) :
+    rampTBR top bottom v = List.zipWith (fun t _ => t) top bottom := by
+  simp [rampTBR, min_eq_right h]
 
 theorem splitLRR_at_center (left right : List ℝ) (center : ℝ) :
     splitLRR left right center center = right := by

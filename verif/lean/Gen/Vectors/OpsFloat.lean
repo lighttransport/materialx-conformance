@@ -547,7 +547,15 @@ def cases : List ACase :=
     tiledHexagonsCase 0 0 1 1 0 0 0.5 true,
     tiledHexagonsCase 0.25 0.4 1 1 0 0 0.5 true,
     tiledHexagonsCase (-0.1) (-0.1) 1 1 0 0 0.5 true,
-    tiledHexagonsCase 0.5 0.5 1 1 0 0 (-0.5) false ]
+    tiledHexagonsCase 0.5 0.5 1 1 0 0 (-0.5) false,
+    { body := node "ramplr" "float" [("valuel", "float", [2]), ("valuer", "float", [6]), ("texcoord", "vector2", [-0.5, 0.5])], expect := [2] },
+    { body := node "ramplr" "float" [("valuel", "float", [2]), ("valuer", "float", [6]), ("texcoord", "vector2", [1.5, 0.5])], expect := [6] },
+    { body := node "ramptb" "float" [("valuet", "float", [8]), ("valueb", "float", [2]), ("texcoord", "vector2", [0.5, -0.5])], expect := [2] },
+    { body := node "ramptb" "float" [("valuet", "float", [8]), ("valueb", "float", [2]), ("texcoord", "vector2", [0.5, 1.5])], expect := [8] },
+    { body := node "ramp4" "float" [("valuetl", "float", [10]), ("valuetr", "float", [20]), ("valuebl", "float", [0]), ("valuebr", "float", [8]), ("texcoord", "vector2", [-0.5, 1.5])], expect := [10] },
+    { body := node "ramp4" "float" [("valuetl", "float", [10]), ("valuetr", "float", [20]), ("valuebl", "float", [0]), ("valuebr", "float", [8]), ("texcoord", "vector2", [1.5, -0.5])], expect := [8] },
+    { body := node "ramp4" "float" [("valuetl", "float", [10]), ("valuetr", "float", [20]), ("valuebl", "float", [0]), ("valuebr", "float", [8]), ("texcoord", "vector2", [1.5, 0.25])], expect := [11] },
+    { body := node "ramp4" "color3" [("valuetl", "color3", [1, 2, 3]), ("valuetr", "color3", [4, 5, 6]), ("valuebl", "color3", [7, 8, 9]), ("valuebr", "color3", [10, 11, 12]), ("texcoord", "vector2", [0.25, 1.5])], expect := [1.75, 2.75, 3.75] } ]
 
 def rows : String := Id.run do
   let mut out := ""

@@ -200,3 +200,15 @@ The checker intentionally inspects all stored bindings, including shadowed
 duplicates; a counterexample shows why its completeness needs uniqueness. It
 is a Lean model checker, not a new LightUSD runtime validation feature; it does
 not itself check required inputs, cycles, graph outputs or operation support.
+
+`MtlxSpec/GraphRankCheck.lean` reflects the model's `WellRanked` predicate into
+a Boolean checker and proves accepted ranks rule out dependency cycles. A
+bounded iterative relaxation procedure computes a candidate and returns it
+only after that checker accepts it; soundness is proved even for cyclic input.
+The checker and successful discovery can discharge ranking obligations in
+float-binary node-totality and repeated-call flattening, with their remaining
+semantic and structural premises. `Test.GraphRankCheck` covers a reverse-order
+chain, a mixed graph, cycles, missing nodes and bound/unbound interfaces.
+Discovery completeness for every acyclic graph is not proved; rejection does
+not establish cyclicity. This is a Lean model procedure, not LightUSD's
+runtime graph traversal.

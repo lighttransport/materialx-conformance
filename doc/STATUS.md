@@ -1064,3 +1064,21 @@ separate checks or open work.
 All six focused Lean, vector, citation and issue checks pass. The axiom audit
 covers 1,246 theorems in 19 modules using only the allowed Lean foundations;
 report pages build successfully.
+
+### Computable ranking checks and bounded discovery
+
+`GraphRankCheck` proves a Boolean checker is equivalent to the model's
+`WellRanked` predicate for a supplied rank, and that accepted ranks exclude
+dependency cycles. A bounded iterative relaxation procedure returns a
+candidate only after checking it; successful discovery is therefore sound.
+The checker and discovered rank discharge ranking obligations in the
+float-binary node-totality and repeated-call flattening results. Regressions
+cover a reverse-declaration-order chain, mixed operations, self/mutual cycles,
+missing nodes, and bound/unbound interfaces. Completeness of discovery for all
+acyclic graphs is not yet proved, so failure does not establish a cycle. This
+is a Lean model procedure, not a new runtime implementation.
+
+All six focused Lean, vector, citation and issue checks pass after rerunning a
+regression that was edited during the initial build. The final axiom audit
+covers 1,263 theorems in 20 modules using only the allowed Lean foundations;
+report pages build successfully.

@@ -1139,3 +1139,13 @@ At 4,096 samples the four OSL fuzzed-transmission fitted linear RMSEs were
 0.225202, 0.107556, 0.191842 and 0.182188 (respectively fuzz off/on without
 and with coat). The result remains diagnostic, with substantial changes from
 1,024 samples in some cases. The probe can now skip unrelated example renders.
+
+### Rough glass white-furnace sampling
+
+LightRT `efb9944` adds a deterministic Monte Carlo white-furnace regression for
+OpenPBR glass on both interface sides, three view cosines and three
+roughnesses. It includes rejected samples in the estimate, checks finite
+nonnegative throughput and a numerical energy bound, and requires the smooth
+interface to retain near-unit energy. The full LightRT native test suite
+passes. This is a stochastic numerical check of an isolated interface, not an
+analytic hemispherical proof or a resolution of the OSL image discrepancy.

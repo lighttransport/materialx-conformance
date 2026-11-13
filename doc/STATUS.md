@@ -1759,3 +1759,12 @@ input can still use its nodedef default. Three conflicting-binding regressions
 failed before the fix, and all 234 native checks pass afterward, including
 the focused headless CTest. General graph flattening and native parity remain
 open.
+
+### Document-level output connections
+
+LightUSD now resolves `output`-only node input bindings against document-level
+outputs, verifies the referenced source node and its type, and checks authored
+output values. MaterialX 1.39.5 accepts the tested valid document output and
+rejects a missing reference. Three missing/type/source cases failed before the
+fix; the native regression now passes 239 checks and its focused headless
+CTest. This does not establish general graph evaluation or flattening parity.

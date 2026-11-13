@@ -120,6 +120,14 @@ wrapped semantics must succeed on the demanded argument lists; a ranking,
 freshness, nonrecursive body and declared output references remain premises.
 This does not derive a flattening sequence for arbitrary typed graphs.
 
+`MtlxSpec/GraphFresh.lean` constructs an injective copied-node namespace and a
+separate missing-source sentinel, both fresh with respect to the caller, for
+any finite caller graph. Its acyclic repeated-call step derives those freshness
+obligations and a valid rank rather than requiring supplied witnesses. Demanded
+semantic progress, nonrecursive body and declared output references are still
+premises. The name construction belongs to the Lean model; it does not establish
+that native flattening uses the same naming scheme.
+
 `VerifiedPortFlattenSequence.outputs_agree` proves that any two verified
 sequences from a common state agree on every named output, and
 `preserves_drop_unused` combines sequence preservation with removal of a

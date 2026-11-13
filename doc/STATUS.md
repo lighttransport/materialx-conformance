@@ -1557,3 +1557,13 @@ succeeds exactly when sources are bound and dependency paths are acyclic. The
 executable ordering procedure also succeeds under those conditions. The rank
 construction is a proof device; the executable algorithm remains the bounded
 relaxation and checker. General graph flattening remains open.
+
+### Constructive flattening namespaces
+
+`GraphFresh` constructs copied node names and a missing-source sentinel fresh
+from every caller declaration, with an injective copy mapping. Combined with
+the acyclicity ranking theorem, a verified repeated-operation flattening step
+no longer needs separately supplied rank, namespace-injectivity or freshness
+witnesses. Its operation-totality, nonrecursive-body and output-reference
+conditions remain explicit; arbitrary flattening sequences and native parity
+are not yet proved.

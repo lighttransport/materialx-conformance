@@ -867,3 +867,17 @@ freshness, output declarations and the single-call restriction remain
 assumptions. This is not yet a general typed, nested or multi-call proof. The
 Lean build, regression and vector checks, citation and issue-tag gates pass;
 the axiom audit covers 1,042 theorems with only allowed foundational axioms.
+
+### Demand-specific graph-call semantics — 2026-11-13
+
+`GraphDemand` tracks the exact upstream output ports used by a call, including
+transitive dependencies. New input-evaluation and port-aware output
+flattening theorems require each demanded port to be defined only for argument
+lists actually produced when evaluating that node's inputs. The regression
+uses a reachable node that is undefined for an unused output and an unused
+argument list, and proves that the connected graph output is still 7. The
+premise is stated for any successful evaluation fuel; this does not yet
+derive operation validity from MaterialX types. Ranking, name freshness,
+output declarations and the single-call restriction remain assumptions. The
+Lean build, regression and vector checks, citation and issue-tag gates pass;
+the axiom audit checks 1,050 theorems with allowed foundational axioms only.

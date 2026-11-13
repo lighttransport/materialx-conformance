@@ -84,3 +84,11 @@ arguments/outputs are still covered by the assumption.
 `Test.GraphReach` checks a connected output alongside an unrelated, lower-ranked
 node with undefined semantics. Totality for every input and output of reachable
 nodes and the existing single-call/freshness conditions remain assumptions.
+
+`GraphDemand`, `evalNode_total_demand`,
+`graphCall_inputs_total_of_demanded_sem`, and
+`DenotesGraphOutput_flattenCallPorts_equiv_of_demanded_sem` in
+`MtlxSpec/Graph.lean` restrict the semantic-success premise to demanded node
+ports and evaluated argument lists. `Test.GraphReach` demonstrates partial
+semantics for unused ports and inputs; typing and structural assumptions
+remain separate.

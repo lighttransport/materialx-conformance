@@ -2,9 +2,9 @@
 
 ## Result
 
-The conformance image suite passes 62/62 scenes against MaterialX 1.39.6
-`MaterialXView` and LightUSD's CPU MaterialX path tracer. The 62 include 48
-controlled node/material cases and 14 official example materials. RMSE is
+The conformance image suite passes 63/63 scenes against MaterialX 1.39.6
+`MaterialXView` and LightUSD's CPU MaterialX path tracer. The 63 include 48
+controlled node/material cases and 15 official example materials. RMSE is
 computed in linear RGB over a masked central sphere region after decoding the
 8-bit sRGB reference. The thresholds are RMSE ≤ 0.02 and absolute per-channel
 mean error ≤ 0.01.
@@ -17,6 +17,7 @@ mean error ≤ 0.01.
 | OpenPBR velvet | `Velvet` | 0.000808 |
 | Standard Surface default | `Default` | 0.003179 |
 | Standard Surface gold | `Gold` | 0.002625 |
+| Standard Surface glass | `Glass` | 0.009449 |
 | Standard Surface plastic | `Plastic` | 0.005290 |
 | Standard Surface carpaint | `Car_Paint` | 0.011781 |
 | Standard Surface velvet | `Velvet` | 0.002997 |
@@ -26,7 +27,7 @@ mean error ≤ 0.01.
 | USD Preview gold | `USD_Gold` | 0.002518 |
 | USD Preview plastic | `USD_Plastic` | 0.004965 |
 
-OpenPBR glass uses two path bounces so a ray can enter and exit the sphere;
+OpenPBR and Standard Surface glass use two path bounces so a ray can enter and exit the sphere;
 other cases use one. All scenes use 128×128, a uniform white environment,
 fixed camera and seed, 256 reference environment samples, and 1,024 LightUSD
 path samples. The comparison runner is
@@ -40,29 +41,32 @@ black `specularColor`. LightRT had applied that black value anyway, eliminating
 dielectric Fresnel. The evaluator now reads `specularColor` only for explicit
 specular workflow and retains white dielectric tint in metalness workflow.
 Evaluator checks cover both branches. LightRT commit `6b7db50`; the affected
-golden was refreshed in `3d586f6`.
+golden was refreshed in `3d586f6`. A later BSDF fix avoids counting the same
+dielectric Fresnel reflection in both the Standard Surface specular and
+transmission samplers; Standard glass changed from RMSE 0.046249 to 0.009449.
+Its regression failed before the fix and is in LightRT commit `6222caa`.
 
 ## Known differences
 
-Optional `--include-known-differences` mode reproduces these three materials
+Optional `--include-known-differences` mode reproduces these two materials
 without making them part of the passing gate:
 
 | Official example | Linear RMSE | Channel mean (R, G, B) | Observation |
 | --- | ---: | --- | --- |
 | OpenPBR pearl | 0.032038 | (−0.034867, −0.029095, −0.026284) | Combined subsurface, coat and thin-film response remains different |
-| Standard Surface glass | 0.046249 | (+0.044668, +0.044668, +0.044668) | Transmission response remains different at two bounces |
 | Standard Surface jade | 0.009777 | (−0.002449, −0.014348, −0.006736) | Green bias exceeds the 0.01 limit |
 
-The optional diagnostic reports `KNOWN-DIFFERENCE` and exits successfully when
-the images can be produced. It does not weaken the 62-scene pass criteria.
+The optional diagnostic reports `KNOWN-DIFFERENCE` for pearl and jade and exits
+successfully when the images can be produced. It does not weaken the 63-scene
+pass criteria.
 These observations do not isolate a single implementation cause for pearl or
 jade. See [the LightRT finding](../../issues/lightrt/05-materialxview-official-materials.md).
 
 ## Verification
 
-- Full conformance CTest: 37/37 passed, no skips, 170.85 seconds.
+- Full conformance CTest: 37/37 passed, no skips, 175.22 seconds.
 - LightRT `make test`: passed, including 75/75 node-truth cases.
-- LightRT golden check: 26/26 passed; only the USD Preview default PNG changed.
+- LightRT golden check: 26/26 passed; USD Preview default plus the Standard Surface glass, glTF glass and chess reference PNGs were refreshed.
 - LightRT Lean replay: 1,467 vectors, zero failures, known differences or unexpected passes.
 - `node pages/build.mjs`: clean.
 

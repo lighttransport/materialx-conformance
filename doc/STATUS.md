@@ -652,3 +652,7 @@ Source-preserving graph-call output equivalence now applies to any declared outp
 ### Port-aware graph-call flattening — 2026-11-13
 
 The Lean graph model now rewrites each graph-call output port independently to its copied node, literal, or interface source. An undeclared port routes to a fresh absent node and remains undefined. `Denotes_flattenCallPorts_caller_equiv_of_fresh_names` proves downstream caller equivalence for a single call given namespace and sentinel freshness, a dependency-closed upstream input region, successful input evaluation, closed caller dependencies, and non-call operations elsewhere. These structural conditions are premises, not consequences of general well-formedness. A regression checks four different routes summing to 52 and a missing port with no denotation. Arbitrary nested or multiple calls remain outside this theorem.
+
+### Direct caller graph outputs — 2026-11-13
+
+The port-aware rewrite now also transforms caller graph outputs. A source-level equivalence lemma and a graph-output theorem cover direct references to any call port, retained caller nodes, literals and interfaces, including missing ports. The specialized single-call theorem inherits the prior freshness, input-region, successful-input, closure and non-call assumptions and additionally requires referenced non-call output nodes to be declared. Regression proofs check a direct literal-routed output and an undefined missing output. Nested or multiple calls and automatic well-formedness derivation remain open.

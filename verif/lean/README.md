@@ -85,7 +85,9 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   `Denotes_flattenCallPorts_caller_equiv_of_fresh_names` proves equivalence for downstream caller
   nodes of a single call under explicit namespace and sentinel freshness, a closed upstream input
   region, successful call inputs, closed caller dependencies, and non-call operations elsewhere.
-  A regression exercises four distinct output routes and an undefined missing output. Deriving
+  `DenotesGraphOutput_flattenCallPorts_equiv_of_fresh_names` additionally covers caller graph
+  outputs, including outputs connected directly to a call port; non-call referenced nodes must be
+  declared. Regressions exercise distinct output routes and an undefined missing output. Deriving
   these premises automatically and handling arbitrary nested or multiple calls remain open.
 
 - **Operator nodes**: `mix` endpoints; a blend with `mix = 0` returns the background; `clamp`

@@ -3547,4 +3547,114 @@ theorem Denotes_flattenCallPorts_caller_equiv_of_fresh_names
     caller body hcallerMissing hbodyMissing
 
 
+
+def rewriteCallPortOutput (call : Str) (route : Str → Src V) (o : GOutput V) : GOutput V :=
+  { o with src := rewriteCallPortSrc call route o.src }
+
+def rewriteCallPortOutputs (call : Str) (route : Str → Src V) (outputs : List (GOutput V)) : List (GOutput V) :=
+  outputs.map (rewriteCallPortOutput call route)
+
+theorem findGraphOutput_rewriteCallPortOutputs (call : Str) (route : Str → Src V)
+    (outputs : List (GOutput V)) (name : Str) :
+    findGraphOutput (rewriteCallPortOutputs call route outputs) name =
+      (findGraphOutput outputs name).map (rewriteCallPortOutput call route) := by
+  simp [rewriteCallPortOutputs, findGraphOutput, List.find?_map, Function.comp_def, rewriteCallPortOutput]
+
+theorem DenotesSource_callPort_rewrite_equiv
+    (semCaller semFlat : Sem V) (caller target : List (GNode V))
+    (iface : Str → Option V) (call : Str) (route : Str → Src V)
+    (hnode : ∀ n out v, n ≠ call → (∃ nd, findNode caller n = some nd) →
+      (Denotes semCaller caller iface n out v ↔ Denotes semFlat target iface n out v))
+    (hcall : ∀ out v, Denotes semCaller caller iface call out v ↔
+      DenotesSource semFlat target iface (route out) v)
+    (src : Src V) (hdecl : ∀ n out, src = .node n out → n ≠ call →
+      ∃ nd, findNode caller n = some nd) (value : V) :
+    DenotesSource semCaller caller iface src value ↔
+      DenotesSource semFlat target iface (rewriteCallPortSrc call route src) value := by
+  cases src with
+  | val v => simp [DenotesSource, evalSource, rewriteCallPortSrc]
+  | iface i => simp [DenotesSource, evalSource, rewriteCallPortSrc]
+  | node n out =>
+    by_cases hn : n = call
+    · subst n
+      simpa [rewriteCallPortSrc, DenotesSource, evalSource, Denotes] using hcall out value
+    · simpa [rewriteCallPortSrc, hn, DenotesSource, evalSource, Denotes] using
+        hnode n out value hn (hdecl n out rfl hn)
+
+theorem DenotesGraphOutput_callPort_rewrite_equiv
+    (semCaller semFlat : Sem V) (caller target : List (GNode V))
+    (iface : Str → Option V) (call : Str) (route : Str → Src V)
+    (hnode : ∀ n out v, n ≠ call → (∃ nd, findNode caller n = some nd) →
+      (Denotes semCaller caller iface n out v ↔ Denotes semFlat target iface n out v))
+    (hcall : ∀ out v, Denotes semCaller caller iface call out v ↔
+      DenotesSource semFlat target iface (route out) v)
+    (outputs : List (GOutput V)) (name : Str)
+    (hdecl : ∀ output, findGraphOutput outputs name = some output → ∀ n out,
+      output.src = .node n out → n ≠ call → ∃ nd, findNode caller n = some nd)
+    (value : V) :
+    DenotesGraphOutput semCaller caller iface outputs name value ↔
+      DenotesGraphOutput semFlat target iface (rewriteCallPortOutputs call route outputs) name value := by
+  cases hfind : findGraphOutput outputs name with
+  | none => simp [DenotesGraphOutput, evalGraphOutput, findGraphOutput_rewriteCallPortOutputs, hfind]
+  | some output =>
+    have hs := DenotesSource_callPort_rewrite_equiv semCaller semFlat caller target iface call route
+      hnode hcall output.src (hdecl output hfind) value
+    simpa [DenotesGraphOutput, evalGraphOutput, findGraphOutput_rewriteCallPortOutputs,
+      hfind, rewriteCallPortOutput, DenotesSource] using hs
+
+/-- Graph output equivalence for a single port-routed call, including outputs
+connected directly to the call. Ordinary referenced nodes must be declared. -/
+theorem DenotesGraphOutput_flattenCallPorts_equiv_of_fresh_names
+    (sem : Sem V) (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (f : Str → Str) (hinj : Function.Injective f)
+    (hfresh : ∀ nd ∈ caller, nd.name ≠ callNode.name → ∀ n, nd.name ≠ f n)
+    (missing : Str)
+    (hcallerMissing : ∀ nd ∈ caller, nd.name ≠ callNode.name → nd.name ≠ missing)
+    (hbodyMissing : ∀ nd ∈ body, f nd.name ≠ missing)
+    (region : Str → Prop)
+    (hroots : ∀ input node port, callNode.ins.lookup input = some (.node node port) → region node)
+    (hregionDecl : ∀ n, region n → ∃ nd, findNode caller n = some nd)
+    (hexclude : ∀ n, region n → n ≠ callNode.name)
+    (hregionClosed : ∀ n, region n → ∀ nd, findNode caller n = some nd →
+      ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → region dep)
+    (hregionNonCall : ∀ n, region n → ∀ nd, findNode caller n = some nd → nd.op ≠ callOp)
+    (hinputs : ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface fuel callNode.ins = some args)
+    (hcallerClosed : ∀ nd ∈ caller, ∀ p ∈ nd.ins,
+      match p.2 with
+      | .node m _ => m = callNode.name ∨ ∃ md, findNode caller m = some md
+      | _ => True)
+    (hcallerNonCall : ∀ n nd, n ≠ callNode.name → findNode caller n = some nd → nd.op ≠ callOp)
+    (callerOutputs : List (GOutput V)) (outputName : Str)
+    (houtputDecl : ∀ output, findGraphOutput callerOutputs outputName = some output → ∀ n port,
+      output.src = .node n port → n ≠ callNode.name → ∃ nd, findNode caller n = some nd)
+    (value : V) :
+    DenotesGraphOutput (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface callerOutputs outputName value ↔
+    DenotesGraphOutput sem (flattenCallPorts callNode.name f interfaceMap callNode.ins outputs missing caller body)
+      callerIface (rewriteCallPortOutputs callNode.name
+        (graphCallOutputRoute outputs f (graphCallSourceMap interfaceMap callNode.ins) missing) callerOutputs)
+      outputName value := by
+  apply DenotesGraphOutput_callPort_rewrite_equiv
+    (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs) sem caller
+    (flattenCallPorts callNode.name f interfaceMap callNode.ins outputs missing caller body)
+    callerIface callNode.name
+    (graphCallOutputRoute outputs f (graphCallSourceMap interfaceMap callNode.ins) missing)
+    ?_ ?_ callerOutputs outputName houtputDecl value
+  · intro n out v hne ⟨nd, hnode⟩
+    exact Denotes_flattenCallPorts_caller_equiv_of_fresh_names sem callOp caller callerIface callNode
+      hfind hop body interfaceMap outputs f hinj hfresh missing hcallerMissing hbodyMissing region
+      hroots hregionDecl hexclude hregionClosed hregionNonCall hinputs hcallerClosed hcallerNonCall
+      n out v hne nd hnode
+  · apply graphCall_flattenCallPorts_route_contract sem callOp caller callerIface callNode hfind hop
+      body interfaceMap outputs f hinj hfresh missing ?_ region hroots hregionDecl hexclude
+      hregionClosed hregionNonCall hinputs
+    exact flattenCallPorts_missing_fresh callNode.name f interfaceMap callNode.ins outputs missing
+      caller body hcallerMissing hbodyMissing
+
+
 end MtlxSpec

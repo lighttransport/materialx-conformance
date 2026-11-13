@@ -1025,4 +1025,75 @@ theorem portSinkOriginal52 : Denotes mixedCallSem portCaller mixedIface portSink
   (portSinkEquiv 52).mpr portSinkFlattened52
 
 
+
+def directOutputs : List (GOutput Nat) :=
+  [⟨"direct".toList, .node connectedCallName litOutName⟩,
+   ⟨"missing".toList, .node connectedCallName absentPortName⟩,
+   ⟨"downstream".toList, .node portSinkName outName⟩]
+
+def directFlatOutputs : List (GOutput Nat) :=
+  rewriteCallPortOutputs connectedCallName
+    (graphCallOutputRoute mixedOutputs connectedNamespace
+      (graphCallSourceMap connectedInterfaceMap regionCall.ins) sentinelName) directOutputs
+
+theorem directOutputsEquiv (name : Str) (value : Nat) :
+    DenotesGraphOutput mixedCallSem portCaller mixedIface directOutputs name value ↔
+    DenotesGraphOutput testSem portsFlat mixedIface directFlatOutputs name value := by
+  apply DenotesGraphOutput_flattenCallPorts_equiv_of_fresh_names testSem connectedCallOp
+    portCaller mixedIface regionCall portCallLookup rfl connectedBody connectedInterfaceMap
+    mixedOutputs connectedNamespace ?_ portNamesFresh sentinelName portCallerMissing portBodyMissing
+    upstreamRegion ?_ portRegionDecl ?_ portRegionClosed portRegionNonCall portInputs
+    ?_ portCallerNonCall directOutputs name ?_ value
+  · intro a b h; exact List.append_cancel_left h
+  · intro input node port hinput
+    simp [regionCall, connectedInputName, List.lookup] at hinput
+    split at hinput
+    next => cases hinput; exact Or.inr rfl
+    next => contradiction
+  · intro n hn
+    rcases hn with rfl | rfl <;> simp [seedName, regionMiddleName, regionCall, connectedCallName]
+  · intro nd hnd p hp
+    cases hs : p.2 <;> simpa [hs] using portCallerClosed nd hnd p hp
+  · intro output hfind n port hsrc hne
+    have hm : output ∈ directOutputs := List.mem_of_find?_eq_some hfind
+    simp [directOutputs] at hm
+    rcases hm with rfl | rfl | rfl
+    · simp only [Src.node.injEq] at hsrc
+      rcases hsrc with ⟨rfl, rfl⟩
+      exact (hne rfl).elim
+    · simp only [Src.node.injEq] at hsrc
+      rcases hsrc with ⟨rfl, rfl⟩
+      exact (hne rfl).elim
+    · simp only [Src.node.injEq] at hsrc
+      rcases hsrc with ⟨rfl, rfl⟩
+      exact ⟨portSink, by simp [findNode, portCaller, seedNode, seedName, regionMiddle,
+        regionMiddleName, regionCall, connectedCallName, portSink, portSinkName]⟩
+
+theorem directOutputFlat17 :
+    DenotesGraphOutput testSem portsFlat mixedIface directFlatOutputs "direct".toList 17 := by
+  exact ⟨1, by decide⟩
+
+theorem directOutputOriginal17 :
+    DenotesGraphOutput mixedCallSem portCaller mixedIface directOutputs "direct".toList 17 :=
+  (directOutputsEquiv "direct".toList 17).mpr directOutputFlat17
+
+theorem directMissingFlatUndefined (value : Nat) :
+    ¬ DenotesGraphOutput testSem portsFlat mixedIface directFlatOutputs "missing".toList value := by
+  intro ⟨fuel, h⟩
+  have hs : evalNode testSem portsFlat mixedIface fuel sentinelName absentPortName = none := by
+    cases fuel <;> simp [evalNode, portSentinelAbsent]
+  simp [evalGraphOutput, findGraphOutput, directFlatOutputs, rewriteCallPortOutputs,
+    rewriteCallPortOutput, directOutputs, rewriteCallPortSrc, graphCallOutputRoute, mixedOutputs,
+    connectedOutput, mixedLit, mixedBound, mixedFallback, outName, litOutName, boundOutName,
+    fallbackOutName, absentPortName] at h
+  simp only [evalSource] at h
+  change evalNode testSem portsFlat mixedIface fuel sentinelName ['m', 'i', 's', 's', 'i', 'n', 'g'] = none at hs
+  rw [hs] at h
+  contradiction
+
+theorem directMissingOriginalUndefined (value : Nat) :
+    ¬ DenotesGraphOutput mixedCallSem portCaller mixedIface directOutputs "missing".toList value := by
+  intro h
+  exact directMissingFlatUndefined value ((directOutputsEquiv "missing".toList value).mp h)
+
 end GraphFlattenRegression

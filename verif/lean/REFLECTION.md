@@ -207,6 +207,11 @@ For float outputs, the corpus additionally routes the call into a downstream
 add node and compares that consumer's result after flattening. It computes the
 baseline from the unflattened body result followed by the consumer operation.
 
+The direct adapter also checks authored node, input and graph-output types
+against resolved nodedef ports, and rejects duplicate graph output names. It
+retains explicit-nodedef resolution semantics when a node category differs
+from the named definition.
+
 `VerifiedPortFlattenSequence.outputs_agree` proves that any two verified
 sequences from a common state agree on every named output, and
 `preserves_drop_unused` combines sequence preservation with removal of a

@@ -42,9 +42,11 @@ def directNodeSupported (lib : List NodeDef) (root graph node : Elem) : Bool :=
   | none => false
   | some nd =>
     let inputs := node.childrenOf "input"
-    decide ((inputs.map Elem.name).Nodup) &&
+    (node.attrD "type" == nd.outType lib) &&
+      decide ((inputs.map Elem.name).Nodup) &&
       inputs.all (fun input => directInputSupported input &&
-        (activeInputs lib lib.length nd).any (fun port => port.name == input.name))
+        (activeInputs lib lib.length nd).any (fun port =>
+          port.name == input.name && port.ty == input.attrD "type"))
 
 /-- Parse the supported direct source forms of a nodegraph output. -/
 def graphOutputOfElem (output : Elem) : Option (GOutput Val) := do
@@ -68,7 +70,11 @@ def buildDirectGraphBody (lib : List NodeDef) (root graph : Elem) (defn : NodeDe
   if !(syntaxNodes.all (directNodeSupported lib root graph)) then none else
   let nodes := buildGraph lib graph.children [graph, root]
   if nodes.length != syntaxNodes.length then none else
-    let outputs ← allSome graphOutputOfElem (graph.childrenOf "output")
+    let outputElems := graph.childrenOf "output"
+    if !(decide ((outputElems.map Elem.name).Nodup)) ||
+        !(outputElems.all fun output => (activeOutputs lib lib.length defn).any fun port =>
+          port.name == output.name && port.ty == output.attrD "type") then none else
+    let outputs ← allSome graphOutputOfElem outputElems
     pure ⟨nodes, (activeInputs lib lib.length defn).map fun p => (p.name, p.name), outputs⟩
 
 /-- Select and build an untargeted implementation directly from the supplied

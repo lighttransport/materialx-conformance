@@ -55,4 +55,29 @@ theorem rejectsOutputChannels :
     (graphOutputOfElem (.mk "output" [("name", "out"), ("nodename", "inner"), ("channels", "r")] [])).isNone = true := by
   decide +kernel
 
+def wrongAnnotatedInput : Elem := .mk "input" [("name", "in1"), ("type", "boolean"), ("value", "1")] []
+def wrongAnnotatedNode : Elem := .mk "add" [("name", "inner"), ("type", "boolean"), ("nodedef", "ND_add_float")] [bodyInput, bodyLiteral]
+def wrongCategoryNode : Elem := .mk "subtract" [("name", "inner"), ("type", "float"), ("nodedef", "ND_add_float")] [bodyInput, bodyLiteral]
+def wrongAnnotatedOutput : Elem := .mk "output" [("name", "out"), ("type", "boolean"), ("nodename", "inner")] []
+
+theorem rejectsIncorrectAuthoredTypes :
+    directNodeSupported mixedLib root graph (mkBody [wrongAnnotatedInput, bodyLiteral]) = false ∧
+    directNodeSupported mixedLib root graph wrongAnnotatedNode = false := by decide +kernel
+
+def wrongOutputGraph : Elem := .mk "nodegraph" [("name", "NG_m"), ("nodedef", "ND_multiply_float")] [bodyElem, wrongAnnotatedOutput]
+def wrongOutputRoot : Elem := .mk "materialx" [] [wrongOutputGraph]
+
+theorem rejectsIncorrectOutputAnnotation :
+    (tryFlattenDirectImplementation mixedLib wrongOutputRoot goodIface mixedGraph "m" outputs declarations).isNone = true := by decide +kernel
+
+def duplicateOutputGraph : Elem := .mk "nodegraph" [("name", "NG_m"), ("nodedef", "ND_multiply_float")] [bodyElem, outElem, outElem]
+def duplicateOutputRoot : Elem := .mk "materialx" [] [duplicateOutputGraph]
+
+theorem rejectsDuplicateOutput :
+    (tryFlattenDirectImplementation mixedLib duplicateOutputRoot goodIface mixedGraph "m" outputs declarations).isNone = true := by decide +kernel
+
+/-- Explicit nodedef selection retains the model's reference-style dispatch. -/
+theorem explicitNodedefCategoryUnchanged :
+    directNodeSupported mixedLib root graph wrongCategoryNode = true := by decide +kernel
+
 end GraphImplementationTest

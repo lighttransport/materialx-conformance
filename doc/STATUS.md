@@ -1706,3 +1706,14 @@ pass the structural checks: 11 output values match, eight are undefined on
 both sides, and none mismatch. Ramp4, line and switch are individually gated.
 The baseline evaluates the original graph body and then the consumer; this is
 sampled Lean-model evidence, not a general proof or native comparison.
+
+### Authored type checks in direct graph adapter
+
+The direct document adapter now checks each node's authored type against its
+resolved nodedef, each authored input type against the resolved active input,
+and each graph output type against its call nodedef's active output. It also
+rejects duplicate graph output names. The regression tests failed against the
+previous adapter and pass with these checks; the vendored corpus counts remain
+unchanged. Explicit nodedef selection retains the model's existing behavior
+even when an element category differs from its named definition. This is a
+conservative direct-graph subset, not complete document validation.

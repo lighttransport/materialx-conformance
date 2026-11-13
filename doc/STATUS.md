@@ -852,3 +852,18 @@ still stronger than requiring totality only on reachable, well-typed inputs:
 it applies to every argument list and output for each declared lower-ranked
 node, including unrelated ones. The other structural and single-call
 assumptions remain.
+
+### Reachability-local flattening totality — 2026-11-13
+
+`GraphUpstream` follows resolved caller input connections transitively. For a
+well-ranked caller, the new input-evaluation and port-aware graph-output
+flattening theorems require total semantics only on actually reachable nodes,
+not every lower-ranked node. The reachable set is dependency-closed and
+strictly below the call by construction. `Test.GraphReach` proves a concrete
+call whose connected output is 7 while an unrelated, lower-ranked node has an
+undefined operation. The call input's upstream operations must still be total
+for every argument list and output, and ranking, namespace/sentinel
+freshness, output declarations and the single-call restriction remain
+assumptions. This is not yet a general typed, nested or multi-call proof. The
+Lean build, regression and vector checks, citation and issue-tag gates pass;
+the axiom audit covers 1,042 theorems with only allowed foundational axioms.

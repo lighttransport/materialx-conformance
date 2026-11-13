@@ -76,3 +76,11 @@ all 187 approximate vectors, including checkerboard, grid, crosshatch, hexagon a
 rank. `Test.GraphFlatten` checks a partial downstream operation and preserves
 a concrete downstream output; lower-ranked unrelated nodes and arbitrary
 arguments/outputs are still covered by the assumption.
+
+`GraphUpstream`, `evalNode_total_region`,
+`graphCall_inputs_total_of_reachable_sem`, and
+`DenotesGraphOutput_flattenCallPorts_equiv_of_reachable_sem` in
+`MtlxSpec/Graph.lean` restrict totality to transitively connected caller nodes.
+`Test.GraphReach` checks a connected output alongside an unrelated, lower-ranked
+node with undefined semantics. Totality for every input and output of reachable
+nodes and the existing single-call/freshness conditions remain assumptions.

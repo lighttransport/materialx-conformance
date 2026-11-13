@@ -1947,3 +1947,8 @@ callback declines the requested set. LightRT node-truth passes 83/83 and its ful
 passes. LightUSD `120e25380` syncs the evaluator and parser, rebuilds `lusdrender`, and passes four
 focused evaluator/graph/validation CTests. Arbitrary custom-primvar callback sampling and GPU
 parity remain open.
+
+LightUSD `bfa25108d` adds a vendor-side CTest that parses the UV0 alias/index-1 override and
+checks that the `ShadeContext` callback returns `(0.375, 0.625)` through the generated geometry
+node. The focused evaluator CTest passes. This verifies callback delivery, while renderer scene
+UV1 population and arbitrary custom-primvar callbacks remain open.

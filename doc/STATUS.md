@@ -1029,3 +1029,19 @@ remain open.
 All six focused Lean, vector, citation and issue checks pass. The axiom audit
 covers 1,158 theorems in 17 modules with only the allowed Lean foundations;
 report pages build successfully.
+
+### Typed scalar binary-node subset
+
+The modeled float add, subtract, multiply, divide, modulo, min and max nodes
+now share exact-rational dispatch, result-type soundness and shape-aware typed
+progress proofs through `stdSem`. Library and graph contracts follow from
+resolved nodedefs and active output ports. A constructed mixed add-to-multiply
+graph proves its connection typing, operation contracts and ranked input
+success, and evaluates `(2 + 0) × 3` to 6. These results concern the modeled
+rational semantics; independent renderer and zero-divisor parity are not
+established by these proofs. Other standard nodes, types, arbitrary connection
+validation and automatic ranking remain open.
+
+All six focused Lean, vector, citation and issue checks pass. The axiom audit
+covers 1,209 theorems in 18 modules using only the allowed Lean foundations;
+report pages build successfully.

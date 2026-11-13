@@ -6,6 +6,7 @@ import Test.GraphSameCall
 import Test.GraphOrder
 import Test.GraphTyping
 import Test.GraphResolvedTyping
+import Test.GraphFloatBinary
 
 /-! Runtime sanity checks of the computable definitions (`lake exe mtlxspec-test`). -/
 open MtlxSpec

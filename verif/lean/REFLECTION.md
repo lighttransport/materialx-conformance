@@ -175,3 +175,14 @@ exercises resolved nodedefs, a connected output and default inputs, proves the
 contracts and evaluates to 2. The subset is float add only; compatible
 connections, a supplied ranking and demanded output declarations remain
 premises for the general constructed-graph result.
+
+`MtlxSpec/GraphFloatBinary.lean` extends the typed-operation contracts to
+float add, subtract, multiply, divide, modulo, min and max. It proves their
+shared modeled dispatch, exact-rational result for two float inputs, result
+type soundness, and shape-aware typed progress through `stdSem`. It derives
+library- and graph-level contracts from active nodedef outputs. The regression
+builds a mixed add-to-multiply graph from actual nodedefs, proves its connection
+types and graph contracts, and evaluates `(2 + 0) × 3 = 6`. These are claims
+about the existing rational semantics, not an independent proof of renderer
+or zero-divisor parity. Other types, shapes, operation categories and general
+connection/ranking assumptions remain open.

@@ -166,13 +166,33 @@ noncomputable def refract3R (i n : ℝ × ℝ × ℝ) (eta : ℝ) : ℝ × ℝ �
      eta * i.2.1 - (eta * d + sqrt k) * n.2.1,
      eta * i.2.2 - (eta * d + sqrt k) * n.2.2)
 
-/-- StandardNodes `place2d`: pivot-relative rotation, reciprocal scale, then offset. -/
-noncomputable def place2dR (tc pivot scale offset : ℝ × ℝ) (degrees : ℝ) : ℝ × ℝ :=
-  let a := degrees * π / 180
+/-- The two `place2d` operation orders from `NG_place2d_vector2`.
+Lean's real division is total; behavior at a zero scale is a separate question. -/
+noncomputable def place2dBy (rotate : ℝ → ℝ → ℝ → ℝ × ℝ)
+    (tc pivot scale offset : ℝ × ℝ) (degrees : ℝ) (order : ℤ) : ℝ × ℝ :=
   let x := tc.1 - pivot.1
   let y := tc.2 - pivot.2
-  ( (x * cos a - y * sin a) / (if scale.1 = 0 then 1 else scale.1) + pivot.1 + offset.1,
-    (x * sin a + y * cos a) / (if scale.2 = 0 then 1 else scale.2) + pivot.2 + offset.2 )
+  if order < 1 then
+    let r := rotate (x / scale.1) (y / scale.2) degrees
+    (r.1 - offset.1 + pivot.1, r.2 - offset.2 + pivot.2)
+  else if order = 1 then
+    let r := rotate (x - offset.1) (y - offset.2) degrees
+    (r.1 / scale.1 + pivot.1, r.2 / scale.2 + pivot.2)
+  else (0, 0)
+
+/-- `place2d` with the rotation direction described by StandardNodes. -/
+noncomputable def place2dR (tc pivot scale offset : ℝ × ℝ) (degrees : ℝ) (order : ℤ) : ℝ × ℝ :=
+  place2dBy rotate2dR tc pivot scale offset degrees order
+
+/-- Shipped reference graph convention; see LEAN-205 for rotation direction. -/
+noncomputable def place2dRefR (tc pivot scale offset : ℝ × ℝ) (degrees : ℝ) (order : ℤ) : ℝ × ℝ :=
+  place2dBy rotate2dRef tc pivot scale offset degrees order
+
+/-- LEAN-205: the reference graph has the opposite rotation direction. -/
+theorem place2dRefR_eq_neg (tc pivot scale offset : ℝ × ℝ) (degrees : ℝ) (order : ℤ) :
+    place2dRefR tc pivot scale offset degrees order =
+      place2dR tc pivot scale offset (-degrees) order := by
+  simp [place2dRefR, place2dR, place2dBy, rotate2dRef_eq_neg]
 
 /-- SPEC: MaterialX.StandardNodes.md L265-273
 CLAIM: "A left-to-right linear value ramp." -/

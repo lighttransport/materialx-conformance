@@ -1455,3 +1455,24 @@ all inputs.
 The focused Tydra test, LightRT's 1,441-vector replay, and all ten selected
 Lean, nodegraph, native vector and copy checks passed. The axiom audit covered
 1,399 theorems in 23 modules; report pages built successfully.
+
+### MaterialX place2d operation orders
+
+The shipped `NG_place2d_vector2` graph subtracts the offset and implements SRT
+and TRS orderings; the previous LightRT and Tydra evaluators added the offset
+and ignored `operationorder`. They now follow the graph, including its clockwise
+rotation. Standalone `rotate2d` retains the specification-text convention;
+`LEAN-205` documents the difference, and `place2dRefR_eq_neg` relates the two
+real models. An omitted order defaults to zero and an unresolved authored order
+is rejected by Tydra. The existing native zero-scale fallback remains; this is
+not a claim about the reference graph's nonfinite zero-division behavior.
+
+Two old expected vectors were corrected and six cases added for both orders,
+nonuniform scales, rotation, offsets and out-of-range selectors. Both original
+native evaluators failed the corrected vectors.
+
+LightRT `adaf32c` and LightUSD `0ec3e4639` pass 1,447 native vectors and
+the focused Tydra test. Both added MaterialXView cases pass: linear RMSE
+0.001934 for SRT and 0.001393 for TRS. Full integrated verification passed
+35/35 conformance tests, 26 goldens and the 20-test LightUSD selection with
+three skips; the axiom audit covered 1,403 theorems in 23 modules.

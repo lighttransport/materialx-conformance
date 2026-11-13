@@ -335,3 +335,9 @@ floating-point values are outside these vectors.
 inputs; `reflect3R_involutive` proves double reflection across a unit normal.
 The shipped graph checker covers two samples of each definition, and seven
 exact plus seven approximate vectors replay in LightRT and Tydra.
+
+`place2dBy`, `place2dR` and `place2dRefR` model SRT and TRS operations with
+the specification and shipped rotation conventions respectively;
+`place2dRefR_eq_neg` proves their angle relationship. Corrected and added
+approximate vectors cover both orders and selector boundaries in LightRT and
+Tydra; zero-scale IEEE behavior is not established.

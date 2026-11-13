@@ -139,6 +139,24 @@ EMISSION = document('<standard_surface name="s" type="surfaceshader">'
                     f'<input name="emission_color" type="color3" value="{COLOR}"/>'
                     '</standard_surface>')
 
+def place2d_emission(order):
+    return document('<place2d name="p" type="vector2">'
+                    '<input name="texcoord" type="vector2" value="0.75,0.75"/>'
+                    '<input name="pivot" type="vector2" value="0.5,0.5"/>'
+                    '<input name="scale" type="vector2" value="2,4"/>'
+                    '<input name="offset" type="vector2" value="0.125,0.125"/>'
+                    '<input name="rotate" type="float" value="90"/>'
+                    f'<input name="operationorder" type="integer" value="{order}"/>'
+                    '</place2d><convert name="rgb" type="color3">'
+                    '<input name="in" type="vector2" nodename="p"/></convert>'
+                    '<standard_surface name="s" type="surfaceshader">'
+                    '<input name="base" type="float" value="0"/>'
+                    '<input name="specular" type="float" value="0"/>'
+                    '<input name="emission" type="float" value="1"/>'
+                    '<input name="emission_color" type="color3" nodename="rgb"/>'
+                    '</standard_surface>')
+
+
 def range_emission(values, gamma, do_clamp):
     return document('<range name="r" type="color3">'
                     f'<input name="in" type="color3" value="{values}"/>'
@@ -240,7 +258,8 @@ def main():
              ('openpbr-diffuse', document(OPENPBR.format(weight='0'))), ('emission', EMISSION),
              ('position', POSITION), ('noise3d', NOISE), ('image-gradient', IMAGE),
              ('range-gamma', range_emission('0.25,0.0625,0.5', '2,2,2', 'false')),
-             ('range-clamped', range_emission('1.5,-0.25,0.5', '1,1,1', 'true'))]
+             ('range-clamped', range_emission('1.5,-0.25,0.5', '1,1,1', 'true')),
+             ('place2d-srt', place2d_emission(0)), ('place2d-trs', place2d_emission(1))]
     fuzz = ('<open_pbr_surface name="s" type="surfaceshader">'
             '<input name="base_color" type="color3" value="0.2,0.4,0.6"/>'
             '<input name="specular_roughness" type="float" value="0.4"/>'

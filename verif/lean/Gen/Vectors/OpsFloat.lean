@@ -406,8 +406,8 @@ def cases : List ACase :=
     { body := node "reflect" "vector3" [("in", "vector3", [1, -1, 0]), ("normal", "vector3", [0, 1, 0])], expect := [1, 1, 0] },
     { body := node "refract" "vector3" [("in", "vector3", [0, 0, -1]), ("normal", "vector3", [0, 0, 1]), ("ior", "float", [1])], expect := [0, 0, -1] },
     { body := node "refract" "vector3" [("in", "vector3", [0.8660254038, 0, -0.5]), ("normal", "vector3", [0, 0, 1]), ("ior", "float", [1.5])], expect := [0, 0, 0] },
-    { body := node "place2d" "vector2" [("texcoord", "vector2", [0.25, 0.75]), ("pivot", "vector2", [0, 0]), ("scale", "vector2", [1, 1]), ("offset", "vector2", [0.5, -0.25]), ("rotate", "float", [0])], expect := [0.75, 0.5] },
-    { body := node "place2d" "vector2" [("texcoord", "vector2", [1, 0]), ("pivot", "vector2", [0, 0]), ("scale", "vector2", [1, 1]), ("offset", "vector2", [0, 0]), ("rotate", "float", [90])], expect := [0, 1] },
+    { body := node "place2d" "vector2" [("texcoord", "vector2", [0.25, 0.75]), ("pivot", "vector2", [0, 0]), ("scale", "vector2", [1, 1]), ("offset", "vector2", [0.5, -0.25]), ("rotate", "float", [0])], expect := [-0.25, 1] },
+    { body := node "place2d" "vector2" [("texcoord", "vector2", [1, 0]), ("pivot", "vector2", [0, 0]), ("scale", "vector2", [1, 1]), ("offset", "vector2", [0, 0]), ("rotate", "float", [90])], expect := [0, -1] },
     { body := node "ramplr" "float" [("valuel", "float", [2]), ("valuer", "float", [6]), ("texcoord", "vector2", [0.25, 0.5])], expect := [3] },
     { body := node "ramptb" "float" [("valuet", "float", [8]), ("valueb", "float", [2]), ("texcoord", "vector2", [0.25, 0.75])], expect := [6.5] },
     { body := node "ramp4" "float" [("valuetl", "float", [10]), ("valuetr", "float", [20]), ("valuebl", "float", [0]), ("valuebr", "float", [8]), ("texcoord", "vector2", [0.5, 0.25])], expect := [6.75] },
@@ -568,7 +568,13 @@ def cases : List ACase :=
     { body := node "trianglewave" "float" [("in", "float", [2.75])], expect := [0.25] },
     { body := node "trianglewave" "float" [("in", "float", [-2])], expect := [0] },
     { body := node "reflect" "vector3" [("in", "vector3", [1, 2, 3]), ("normal", "vector3", [0, 0.5, 0])], expect := [1, 1, 3] },
-    { body := node "reflect" "vector3" [("in", "vector3", [1, 2, 3]), ("normal", "vector3", [1, 1, 0])], expect := [-5, -4, 3] } ]
+    { body := node "reflect" "vector3" [("in", "vector3", [1, 2, 3]), ("normal", "vector3", [1, 1, 0])], expect := [-5, -4, 3] },
+    { body := node "place2d" "vector2" [("texcoord", "vector2", [1, 0.75]), ("pivot", "vector2", [0.25, 0.25]), ("scale", "vector2", [2, 4]), ("offset", "vector2", [0.25, 0.125]), ("rotate", "float", [90]), ("operationorder", "integer", [0])], expect := [0.125, -0.25] },
+    { body := node "place2d" "vector2" [("texcoord", "vector2", [1, 0.75]), ("pivot", "vector2", [0.25, 0.25]), ("scale", "vector2", [2, 4]), ("offset", "vector2", [0.25, 0.125]), ("rotate", "float", [90]), ("operationorder", "integer", [1])], expect := [0.4375, 0.125] },
+    { body := node "place2d" "vector2" [("texcoord", "vector2", [1, 0.75]), ("pivot", "vector2", [0.25, 0.25]), ("scale", "vector2", [2, 4]), ("offset", "vector2", [0.25, 0.125]), ("rotate", "float", [0]), ("operationorder", "integer", [0])], expect := [0.375, 0.25] },
+    { body := node "place2d" "vector2" [("texcoord", "vector2", [1, 0.75]), ("pivot", "vector2", [0.25, 0.25]), ("scale", "vector2", [2, 4]), ("offset", "vector2", [0.25, 0.125]), ("rotate", "float", [0]), ("operationorder", "integer", [1])], expect := [0.5, 0.34375] },
+    { body := node "place2d" "vector2" [("texcoord", "vector2", [1, 0.75]), ("pivot", "vector2", [0.25, 0.25]), ("scale", "vector2", [2, 4]), ("offset", "vector2", [0.25, 0.125]), ("rotate", "float", [0]), ("operationorder", "integer", [-1])], expect := [0.375, 0.25] },
+    { body := node "place2d" "vector2" [("texcoord", "vector2", [1, 0.75]), ("pivot", "vector2", [0.25, 0.25]), ("scale", "vector2", [2, 4]), ("offset", "vector2", [0.25, 0.125]), ("rotate", "float", [0]), ("operationorder", "integer", [2])], expect := [0, 0] } ]
 
 def rows : String := Id.run do
   let mut out := ""

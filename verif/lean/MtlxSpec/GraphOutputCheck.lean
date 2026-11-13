@@ -52,6 +52,24 @@ def checkGraphOutputTypes (sig : GraphSignatures) (g : List (GNode Val))
     | none => false
     | some ty => checkGraphSource sig g iface output.src ty
 
+/-- Every declared output name must have a first-match graph output. -/
+def checkGraphOutputCoverage (declared : List (Str × Ty)) (outputs : List (GOutput Val)) : Bool :=
+  declared.all fun declaration => (findGraphOutput outputs declaration.1).isSome
+
+/-- Coverage is exactly existence of a selected output for each stored declaration. -/
+theorem checkGraphOutputCoverage_iff (declared : List (Str × Ty)) (outputs : List (GOutput Val)) :
+    checkGraphOutputCoverage declared outputs = true ↔
+      ∀ declaration ∈ declared, ∃ output, findGraphOutput outputs declaration.1 = some output := by
+  simp only [checkGraphOutputCoverage, List.all_eq_true, Option.isSome_iff_exists]
+
+/-- In particular, a successfully looked-up declaration selects a graph output. -/
+theorem checkGraphOutputCoverage_resolved (declared : List (Str × Ty)) (outputs : List (GOutput Val))
+    (hcoverage : checkGraphOutputCoverage declared outputs = true) (name : Str) (ty : Ty)
+    (htype : declared.lookup name = some ty) : ∃ output, findGraphOutput outputs name = some output := by
+  obtain ⟨before, after, heq, _⟩ := List.lookup_eq_some_iff.mp htype
+  have hm : (name, ty) ∈ declared := by rw [heq]; simp
+  exact (checkGraphOutputCoverage_iff declared outputs).mp hcoverage (name, ty) hm
+
 /-- The output checker is exactly the all-stored-outputs typing condition. -/
 theorem checkGraphOutputTypes_iff (sig : GraphSignatures) (g : List (GNode Val))
     (iface : Str → Option Val) (declared : List (Str × Ty)) (outputs : List (GOutput Val)) :
@@ -186,5 +204,21 @@ theorem floatBinaryGraph_output_existsUnique_of_checks
   refine ⟨value, ⟨hv, ht⟩, ?_⟩
   intro other ⟨ho, _⟩
   exact DenotesGraphOutput_unique (stdSem lib) g iface outputs name other value ho hv
+
+/-- All resolved declarations denote unique values of their declared type when
+coverage, type checks, ranking discovery, and float-binary contracts hold. -/
+theorem floatBinaryGraph_declared_output_existsUnique_of_checks
+    (lib : List NodeDef) (g : List (GNode Val)) (iface : Str → Option Val)
+    (declared : List (Str × Ty)) (outputs : List (GOutput Val))
+    (htypes : checkGraphInputTypes (resolvedGraphSignatures lib) g iface = true)
+    (houtputs : checkGraphOutputTypes (resolvedGraphSignatures lib) g iface declared outputs = true)
+    (hcoverage : checkGraphOutputCoverage declared outputs = true)
+    (hrank : (discoverGraphRanking g iface).isSome = true)
+    (hlib : FloatBinaryLibrary lib) (hgraph : GraphFloatBinaryInputs lib g)
+    (name : Str) (ty : Ty) (htype : declared.lookup name = some ty) :
+    ∃! value, DenotesGraphOutput (stdSem lib) g iface outputs name value ∧ value.hasType ty = true := by
+  obtain ⟨output, hfind⟩ := checkGraphOutputCoverage_resolved declared outputs hcoverage name ty htype
+  exact floatBinaryGraph_output_existsUnique_of_checks lib g iface declared outputs name output ty
+    htypes houtputs hrank hlib hgraph hfind htype
 
 end MtlxSpec

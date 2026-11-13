@@ -220,7 +220,10 @@ resolved, inherited nodedef outputs. Combined with input checks and successful
 rank discovery, the float-binary subset has a unique correctly typed denotation
 for each checked selected output, including literal and interface sources.
 The checker also supplies an output-declaration premise for repeated-call
-flattening. Tests cover inherited declarations, a mixed graph, invalid sources
-and shadowed duplicate outputs. It does not require every declared output to be
-present, establish that a graph implements the chosen nodedef, or extend the
-operation/type scope of the existing float-binary results.
+flattening. A separate coverage checker requires every declared name to select
+an output, and its soundness combined with the type and ranking checks proves
+unique typed denotation for every resolved declaration in the float-binary
+subset. Tests cover inherited declarations, missing outputs, a mixed graph,
+invalid sources and shadowed duplicates. Neither checker establishes that a
+graph implements the chosen nodedef, or extends the operation/type scope of
+the existing float-binary results.

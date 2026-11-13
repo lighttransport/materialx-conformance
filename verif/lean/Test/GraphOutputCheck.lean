@@ -27,6 +27,16 @@ theorem resolvedOutputAccepted :
       (nodeDefOutputDeclarations mixedLib multiplyFloat) [resolvedOutput] = true := by
   decide +kernel
 
+theorem outputsCovered : checkGraphOutputCoverage declarations outputs = true := by decide +kernel
+
+theorem coverageRejectsMissing :
+    checkGraphOutputCoverage declarations [] = false ∧
+    checkGraphOutputCoverage declarations [nodeOut, literalOut] = false := by decide +kernel
+
+theorem resolvedCoverage :
+    checkGraphOutputCoverage (nodeDefOutputDeclarations mixedLib multiplyFloat) [resolvedOutput] = true := by
+  decide +kernel
+
 theorem inputsAccepted :
     checkGraphInputTypes (resolvedGraphSignatures mixedLib) mixedGraph goodIface = true := by decide +kernel
 
@@ -47,6 +57,24 @@ theorem resolvedOutputUnique : ∃! value,
     inputsAccepted resolvedOutputAccepted rankDiscovered mixedLibrary mixedGraphInputs
   · simp [findGraphOutput, resolvedOutput]
   · decide +kernel
+
+/-- Any looked-up declaration has a unique typed value without supplying a
+separate graph-output lookup proof. -/
+theorem everyDeclaredOutputUnique (name : Str) (ty : Ty)
+    (hdecl : declarations.lookup name = some ty) :
+    ∃! value, DenotesGraphOutput (stdSem mixedLib) mixedGraph goodIface outputs name value ∧
+      value.hasType ty = true := by
+  exact floatBinaryGraph_declared_output_existsUnique_of_checks mixedLib mixedGraph goodIface
+    declarations outputs inputsAccepted outputsAccepted outputsCovered rankDiscovered
+    mixedLibrary mixedGraphInputs name ty hdecl
+
+theorem resolvedDeclarationUnique (name : Str) (ty : Ty)
+    (hdecl : (nodeDefOutputDeclarations mixedLib multiplyFloat).lookup name = some ty) :
+    ∃! value, DenotesGraphOutput (stdSem mixedLib) mixedGraph goodIface [resolvedOutput] name value ∧
+      value.hasType ty = true := by
+  exact floatBinaryGraph_declared_output_existsUnique_of_checks mixedLib mixedGraph goodIface
+    (nodeDefOutputDeclarations mixedLib multiplyFloat) [resolvedOutput] inputsAccepted
+    resolvedOutputAccepted resolvedCoverage rankDiscovered mixedLibrary mixedGraphInputs name ty hdecl
 
 theorem literalOutputTotal : ∃ value, DenotesGraphOutput (stdSem mixedLib) mixedGraph goodIface outputs "constant" value ∧
     value.hasType .float = true := by

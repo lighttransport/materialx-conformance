@@ -1092,9 +1092,23 @@ outputs and successful rank discovery imply a unique correctly typed value for
 a selected output. The checker also supplies an output-declaration premise for
 repeated-call flattening. Regression proofs exercise node, literal and
 interface outputs, inherited declarations and invalid sources. It checks all
-stored outputs, including duplicates; it does not require every declaration to
-have an output or establish that the graph implements the chosen nodedef.
+stored outputs, including duplicates. A separate coverage check requires each
+declared name to resolve to an output and yields unique typed denotation for
+every resolved declaration under the same float-binary assumptions. Neither
+check establishes that the graph implements the chosen nodedef.
 
 All six focused Lean, vector, citation and issue checks pass. The axiom audit
 covers 1,277 theorems in 21 modules using only the allowed Lean foundations;
 report pages build successfully.
+
+### Declared output coverage
+
+`GraphOutputCheck` now checks that every declared output name selects an
+output. With source typing, discovered ranking and the modeled float-binary
+contracts, it proves that every resolved declaration has a unique correctly
+typed denotation without a separate output-existence premise. Regressions
+cover missing and complete interfaces and nodedef-derived declarations.
+
+All six focused Lean, vector, citation and issue checks pass. The axiom audit
+covers 1,283 theorems in 21 modules using only allowed Lean foundations; report
+pages build successfully.

@@ -110,7 +110,14 @@ def checkNodeGraph (lib : List NodeDef) (root g : Elem) (variant : Nat) : Option
   let nd ← lib.find? (·.name == ndName)
   let ins := activeInputs lib lib.length nd
   let args ← allSome (fun (kp : Nat × Port) =>
-    (if variant == 2 && g.name == ("NG_crosshatch_color3" : Str) && kp.2.name == ("texcoord" : Str) then
+    (if variant == 2 && (g.name == ("NG_range_float" : Str) ||
+          g.name == ("NG_colorcorrect_color3" : Str) || g.name == ("NG_colorcorrect_color4" : Str)) &&
+          kp.2.name == ("gamma" : Str) then
+      some ("0.5" : Str)
+    else if variant == 2 && (g.name == ("NG_colorcorrect_color3" : Str) ||
+          g.name == ("NG_colorcorrect_color4" : Str)) && kp.2.name == ("exposure" : Str) then
+      some ("1" : Str)
+    else if variant == 2 && g.name == ("NG_crosshatch_color3" : Str) && kp.2.name == ("texcoord" : Str) then
       some ("0.25,0.25" : Str)
     else if variant == 2 && g.name == ("NG_crosshatch_color3" : Str) && kp.2.name == ("thickness" : Str) then
       some ("-0.1" : Str)
@@ -151,11 +158,16 @@ def checkNodeGraphs (defsPath ngPath : String) : IO UInt32 := do
   let mut noGraph := 0
   let mut skipped := 0
   for g in ng.childrenOf "nodegraph" do
-    let variants := if g.name == ("NG_crosshatch_color3" : Str) then [0, 1, 2] else [0, 1]
+    let variants := if [("NG_crosshatch_color3" : Str), "NG_range_float",
+        "NG_colorcorrect_color3", "NG_colorcorrect_color4"].contains g.name then [0, 1, 2] else [0, 1]
     for variant in variants do
       match checkNodeGraph lib ng g variant with
       | none => skipped := skipped + 1
-      | some .agree => agree := agree + 1
+      | some .agree =>
+        agree := agree + 1
+        if variant == 2 && [("NG_range_float" : Str), "NG_colorcorrect_color3",
+            "NG_colorcorrect_color4"].contains g.name then
+          IO.println s!"  required-agree {String.ofList g.name} (sample 2)"
       | some .formulaUndefined => noFormula := noFormula + 1
       | some .graphUndefined =>
         noGraph := noGraph + 1

@@ -4,7 +4,8 @@
 Runs `mtlxspec-check-corpus --check-nodegraphs` on the vendored standard
 library. Every nodegraph whose node category the model defines directly is
 evaluated on two sets of sample inputs through the graph semantics and
-by the formula. Crosshatch also gets a negative-thickness boundary sample. A difference is only tolerated for nodegraphs whose name
+by the formula. Crosshatch also gets a negative-thickness sample; scalar range and colorcorrect get
+additional half-gamma samples. A difference is only tolerated for nodegraphs whose name
 starts with a prefix in the allowlist; an allowlisted prefix that no longer
 differs is an error, so the list can only shrink.
 """
@@ -35,13 +36,18 @@ if not summary:
     print(out[-2000:]); sys.exit(1)
 unexpected = sorted({d for d in differ if not any(d.startswith(a) for a in allow)})
 stale = [a for a in allow if not any(d.startswith(a) for d in differ)]
+required_cases = {'NG_range_float', 'NG_colorcorrect_color3', 'NG_colorcorrect_color4'}
+observed_cases = set(re.findall(r'^  required-agree (\S+) \(sample 2\)$', out, re.M))
+missing_cases = sorted(required_cases - observed_cases)
 print(summary.group(0))
 print(f'  allowlisted differences: {len(differ) - len([d for d in differ if d in unexpected])}')
 for d in unexpected:
     print(f'  unexpected difference: {d}')
 for a in stale:
     print(f'  stale allowlist prefix: {a}')
-ok = (not unexpected and not stale and int(summary.group(1)) >= args.min_agree and
+for name in missing_cases:
+    print(f'  required sample did not agree: {name}')
+ok = (not unexpected and not stale and not missing_cases and int(summary.group(1)) >= args.min_agree and
       (args.max_undefined is None or int(summary.group(3)) <= args.max_undefined) and
       (args.max_unmodelled is None or int(summary.group(4)) <= args.max_unmodelled))
 sys.exit(0 if ok else 1)

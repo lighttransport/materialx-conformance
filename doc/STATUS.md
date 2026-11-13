@@ -1496,3 +1496,23 @@ LightRT `bda215a` and LightUSD `6e8786e26` pass 1,455 shared vectors and the
 focused Tydra suite, including omitted defaults. Full verification passed all
 35 conformance tests, 26 goldens and the LightUSD selection with three skips;
 the axiom audit covered 1,409 theorems in 23 modules.
+
+### Exact powers, range and colorcorrect graphs
+
+The rational evaluator now handles power on nonnegative bases with integral
+exponents, excluding zero to a nonpositive exponent; signed power, range and
+colorcorrect use that partial operation. Zero input spans and zero gamma remain
+undefined in this model. Lean proves any returned power embeds into the
+corresponding real integer power. Six new exact vectors replay in LightRT.
+
+The shipped graph checker now evaluates six scalar-gamma range samples and
+both colorcorrect samples that were previously unmodeled. Three added cases
+exercise gamma 0.5 and nonzero colorcorrect exposure. It reports 226
+agreements, 16 allowlisted differences, zero undefined graphs and 140
+unmodeled formulas. This is still a partial exact model; fractional exponents,
+negative power bases and IEEE exceptional behavior are not generally modeled.
+
+The three added half-gamma cases are individually required by the graph gate;
+a negative control that removed one was rejected. All ten focused Lean,
+nodegraph, vector and native-copy checks passed, and the individually required
+case gate passed after its reporting change. Report pages built successfully.

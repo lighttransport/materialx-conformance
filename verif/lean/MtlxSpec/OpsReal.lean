@@ -116,6 +116,18 @@ theorem rotate2dRef_quarter : rotate2dRef 1 0 90 = (0, -1) := by
   have h : (90 : ℝ) * π / 180 = π / 2 := by ring
   simp [rotate2dRef, h]
 
+/-- An exact power result embeds into the corresponding integer power over the reals. -/
+theorem powQExact_sound_real (x e r : ℚ) (h : powQExact x e = some r) :
+    e.den = 1 ∧ 0 ≤ x ∧ (x ≠ 0 ∨ 0 < e.num) ∧
+      (r : ℝ) = (x : ℝ) ^ e.num := by
+  unfold powQExact at h
+  split at h
+  · rename_i hc
+    simp only [Option.some.injEq] at h
+    subst r
+    exact ⟨hc.1, hc.2.1, hc.2.2, by norm_cast⟩
+  · contradiction
+
 /-- StandardNodes `range`: signed reciprocal-gamma remap, optionally clamped
 between the two output endpoints. Division uses Lean's total real division. -/
 noncomputable def rangeR (x inLow inHigh outLow outHigh gamma : ℝ) (doClamp : Bool) : ℝ :=

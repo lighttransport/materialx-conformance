@@ -538,6 +538,23 @@ def reflect3Q (i n : ℚ × ℚ × ℚ) : ℚ × ℚ × ℚ :=
   let d := 2 * (i.1 * n.1 + i.2.1 * n.2.1 + i.2.2 * n.2.2)
   (i.1 - d * n.1, i.2.1 - d * n.2.1, i.2.2 - d * n.2.2)
 
+/-- Exact power for nonnegative rational bases and integral rational exponents.
+Zero to a nonpositive exponent is left undefined. -/
+def powQExact (x e : ℚ) : Option ℚ :=
+  if e.den = 1 ∧ 0 ≤ x ∧ (x ≠ 0 ∨ 0 < e.num) then some (x ^ e.num) else none
+
+/-- Channelwise exact power with the same scalar broadcasting as `bzip`. -/
+def powChans (xs es : Chans) : Option Chans :=
+  if xs.length = es.length then allSome (fun p => powQExact p.1 p.2) (xs.zip es)
+  else match xs, es with
+    | _, [e] => allSome (fun x => powQExact x e) xs
+    | [x], _ => allSome (fun e => powQExact x e) es
+    | _, _ => none
+
+/-- Signed integral-exponent power used in the reference range graph. -/
+def safePowQExact (x e : ℚ) : Option ℚ :=
+  (powQExact |x| e).map fun y => signQ x * y
+
 def dotQ (a b : Chans) : ℚ := (List.zipWith (· * ·) a b).sum
 
 def cross : Chans → Chans → Option Chans
@@ -671,6 +688,16 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
     else if out == ("outa" : Str) || out == ("outw" : Str) then some 3
     else none
   if cat == ("add" : Str) then bin (· + ·)
+  else if cat == ("power" : Str) then do
+    let x ← a "in1"
+    let e ← a "in2"
+    (powChans x e).bind (mkVal outTy)
+  else if cat == ("safepower" : Str) then do
+    let x ← a "in1"
+    let e ← a "in2"
+    let magnitude ← powChans (x.map abs) e
+    let result ← bzip (fun base power => signQ base * power) x magnitude
+    mkVal outTy result
   else if cat == ("subtract" : Str) then bin (· - ·)
   else if cat == ("multiply" : Str) then
     if isMatrixTy outTy then do
@@ -863,6 +890,53 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
     match texcoord, center with
     | [u, v], [cx, cy] => mkVal outTy [hexagonFactorQ (u, v) (cx, cy) radius]
     | _, _ => none
+  else if cat == ("range" : Str) then do
+    let x ← a "in"
+    let il ← a "inlow"
+    let ih ← a "inhigh"
+    let ol ← a "outlow"
+    let oh ← a "outhigh"
+    let gamma ← a "gamma"
+    let doClamp ← s "doclamp"
+    let expand (v : Chans) : Option Chans := if v.length = x.length then some v else
+      match v with | [q] => some (x.map fun _ => q) | _ => none
+    let il ← expand il
+    let ih ← expand ih
+    let ol ← expand ol
+    let oh ← expand oh
+    let gamma ← expand gamma
+    let result ← allSome (fun i => do
+      let lo := il.getD i 0
+      let hi := ih.getD i 0
+      let g := gamma.getD i 0
+      if hi = lo ∨ g = 0 then none else do
+        let t := (x.getD i 0 - lo) / (hi - lo)
+        let power ← safePowQExact t (1 / g)
+        let outLo := ol.getD i 0
+        let outHi := oh.getD i 0
+        let y := outLo + power * (outHi - outLo)
+        some (if doClamp != 0 then clampQ y (min outLo outHi) (max outLo outHi) else y))
+      (List.range x.length)
+    mkVal outTy result
+  else if cat == ("colorcorrect" : Str) then do
+    let x ← a "in"
+    let hue ← s "hue"
+    let saturation ← s "saturation"
+    let gamma ← s "gamma"
+    let lift ← s "lift"
+    let gain ← s "gain"
+    let contrast ← s "contrast"
+    let pivot ← s "contrastpivot"
+    let exposure ← s "exposure"
+    if gamma = 0 then none else do
+      let adjusted ← hsvadjust x [hue, 1, 1]
+      let saturated ← saturate adjusted saturation [2722287/10000000, 6740818/10000000, 536895/10000000]
+      let factor ← powQExact 2 exposure
+      let rgb ← allSome (fun c => do
+        let power ← safePowQExact c (1 / gamma)
+        let lifted := (power * (1 - lift) + lift) * gain
+        some (((lifted - pivot) * contrast + pivot) * factor)) (saturated.take 3)
+      mkVal outTy (rgb ++ saturated.drop 3)
   else if cat == ("contrast" : Str) then do
     let x ← a "in"
     let am ← a "amount"

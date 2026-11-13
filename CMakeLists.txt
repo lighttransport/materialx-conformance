@@ -163,7 +163,7 @@ conf_test(nodegraph_formulas ${Python3_EXECUTABLE} ${SRC}/tests/run-nodegraph-ch
   --lean ${LEAN_CHECKER}
   --defs ${SRC}/materialx/1.39/libraries/stdlib/stdlib_defs.mtlx
   --ng ${SRC}/materialx/1.39/libraries/stdlib/stdlib_ng.mtlx
-  --allowlist ${SRC}/tests/nodegraph-diff-allowlist.txt --min-agree 215 --max-undefined 0 --max-unmodelled 148)
+  --allowlist ${SRC}/tests/nodegraph-diff-allowlist.txt --min-agree 226 --max-undefined 0 --max-unmodelled 140)
 set_tests_properties(nodegraph_formulas PROPERTIES DEPENDS lean_build)
 conf_test(real_line_structure ${Python3_EXECUTABLE} ${SRC}/tests/check-real-line-structure.py
   --graph ${SRC}/materialx/1.39/libraries/stdlib/stdlib_ng.mtlx

@@ -87,6 +87,11 @@ def main : IO UInt32 := do
   ok := (← check "exact rational sqrt large square" (sqrtQExact (15241578750190521/100000000000000) == some (123456789/10000000))) && ok
   ok := (← check "irrational sqrt remains undefined" (sqrtQExact 2 == none)) && ok
   ok := (← check "negative sqrt remains undefined" (sqrtQExact (-1) == none)) && ok
+  ok := (← check "exact integer power" (powQExact 2 (-2) == some (1/4))) && ok
+  ok := (← check "fractional exponent remains undefined" (powQExact 2 (1/2) == none)) && ok
+  ok := (← check "negative power base remains undefined" (powQExact (-2) 2 == none)) && ok
+  ok := (← check "zero to nonpositive power remains undefined"
+    (powQExact 0 0 == none && powQExact 0 (-1) == none)) && ok
   ok := (← check "mkVal rejects surface shader" (mkVal "surfaceshader" [1] == none)) && ok
   ok := (← check "mkVal rejects string" (mkVal "string" [1] == none)) && ok
   ok := (← check "mkVal accepts color3" (mkVal "color3" [1, 2, 3] == some (.agg [1, 2, 3]))) && ok

@@ -365,10 +365,19 @@ def triangleReflectCases : List Case :=
    f1 "reflect" "vector3" [("in", "vector3", "1,2,3"), ("normal", "vector3", "0,0.5,0")],
    f1 "reflect" "vector3" [("in", "vector3", "1,2,3"), ("normal", "vector3", "1,1,0")]]
 
+/-- Integer-power subset and graph-derived range/color correction. -/
+def exactColorCorrectCases : List Case :=
+  [f1 "power" "float" [("in1", "float", "2"), ("in2", "float", "-2")],
+   f1 "safepower" "float" [("in1", "float", "-2"), ("in2", "float", "3")],
+   f1 "range" "float" [("in", "float", "-0.25"), ("gamma", "float", "0.5")],
+   f1 "range" "float" [("in", "float", "-0.25"), ("gamma", "float", "0.5"), ("doclamp", "boolean", "true")],
+   f1 "colorcorrect" "color3" [("in", "color3", "0.25,0.5,0.75"), ("lift", "float", "0.25"), ("gain", "float", "0.5"), ("contrast", "float", "2"), ("exposure", "float", "1")],
+   f1 "colorcorrect" "color4" [("in", "color4", "0.25,0.5,0.75,0.375")]]
+
 def rows (lib : List NodeDef) : String := Id.run do
   let mut out := ""
   let mut id := 0
-  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases ++ crosshatchCases ++ hexagonCases ++ booleanConditionalCases ++ lineCases ++ crosshatchNegativeCases ++ tiledCirclesCases ++ cloverleafCases ++ tiledHexagonsCases ++ exactSqrtDistanceCases ++ rampBoundaryCases ++ triangleReflectCases do
+  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases ++ crosshatchCases ++ hexagonCases ++ booleanConditionalCases ++ lineCases ++ crosshatchNegativeCases ++ tiledCirclesCases ++ cloverleafCases ++ tiledHexagonsCases ++ exactSqrtDistanceCases ++ rampBoundaryCases ++ triangleReflectCases ++ exactColorCorrectCases do
     let r := evalCase lib c
     let (kind, payload) := match r with
       | some v => ValueVec.canon v

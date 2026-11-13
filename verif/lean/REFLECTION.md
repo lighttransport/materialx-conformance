@@ -347,3 +347,9 @@ luma and per-channel adjustment after hue conversion; neutral post-hue controls
 are proved to preserve the input. Eight approximate vectors replay in LightRT
 and Tydra, and saturation/mixed controls have MaterialXView image comparisons.
 Full HSV equivalence and zero-gamma/nonfinite behavior remain open.
+
+`powQExact` and `powQExact_sound_real` cover nonnegative rational bases and
+integral exponents with zero-to-nonpositive powers excluded. The partial
+`range` and `colorcorrect` dispatches use this exact subset. The shipped graph
+checker covers scalar-gamma range and colorcorrect samples, including additional
+half-gamma/nonzero-exposure cases; six exact vectors replay in LightRT.

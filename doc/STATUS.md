@@ -14,7 +14,7 @@ Nothing below makes a claim about a phase that has not started.
 
 **Latest integrated run: 33 of 33 CTest tests pass, including the optional
 MaterialXView comparison, with `-DMTLXSPEC_REQUIRE_FULL_SUITE=ON`; no
-conformance tests skipped. The image gate covers fourteen controlled cases. This
+conformance tests skipped. The image gate covers eighteen controlled cases. This
 does not imply all planned conformance coverage is complete.**
 
 ## 1. Test suite
@@ -773,3 +773,7 @@ LightRT `dc45d46` and LightUSD `70a202683` replace the legacy incoming-and-outgo
 ### OpenPBR coat IOR and roughness remaps — 2026-11-13
 
 LightRT `f80fa52` and LightUSD `92e05c2d9` apply OpenPBR's TIR-safe coat-relative IOR and coat-dependent base specular roughness, scoped to OpenPBR materials and routed through both the MaterialX bridge and Tydra conversion. Three independent numeric cases, the graph input-routing tests, the Tydra conversion test, and white-furnace energy checks pass. The new path also guards non-finite coat roughness; its focused native and LightUSD tests pass. Lean models both remaps and proves coat-weight endpoints, relative IOR ≥ 1 for positive IORs, and roughness unit bounds. The `openpbr_structure` tests check the reference graph wiring and constants. Four coated MaterialXView comparisons now pass the same strict numerical limits and join the fourteen-case reference gate; two additional roughness/IOR combinations still exceed the channel-mean limit and remain `--strict-coat` diagnostics. Full local verification before the non-finite guard passed the native suite, 1,344 vectors, 26 golden comparisons, the LightUSD selection with three skips and 33/33 conformance tests in 80.06 seconds. After the guard, focused native and LightUSD tests, Tydra and the fourteen-case reference gate passed again. Broader coated BSDF, transmission, general layering, OSL reference and complete OpenPBR parity remain open.
+
+### Compensated OpenPBR dielectric response — 2026-11-13
+
+LightRT `2c78177` and LightUSD `f0168d96e` use MaterialX dielectric Fresnel, directional throughput and GGX energy compensation for the OpenPBR coat and, for nonmetallic materials without thin film, the dielectric base. The weighted base IOR retains its above/below-one branch, and invalid coat or specular IORs use finite fallbacks. Point responses agree with independently reference-checked dielectric closures for the base and coat, including weighted and zero specular; OpenPBR white-furnace cases and a Monte Carlo sampling-versus-quadrature test pass. The two previously failing coated comparisons now pass: inverted IOR RMSE 0.006099 and high roughness RMSE 0.005594. Weighted and tinted dielectric cases also pass. The MaterialXView gate now covers eighteen cases under the same limits; two new mixed and full metallic cases remain `--strict-coat` failures, with RMSE 0.052400 and 0.016186 and channel-mean errors above the limit. Full verification before the invalid-IOR guards passed the native suite, 1,344 vectors, 26 golden comparisons, the LightUSD selection with three skips, and 33/33 conformance tests in 91.75 seconds. After the guards, focused native and LightUSD tests passed; the eighteen-case gate was rerun after the coat-IOR guard. Metallic mixes, thin-film base, transmission, general layering, OSL references and full OpenPBR parity remain open.

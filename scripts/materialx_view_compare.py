@@ -217,7 +217,7 @@ def main():
     parser.add_argument('--materialx-root', type=Path, required=True)
     parser.add_argument('--lusdrender', type=Path, required=True)
     parser.add_argument('--strict-coat', action='store_true',
-                        help='also require known-different coated cases to meet the same limits')
+                        help='also check known-different metallic coat cases against the same limits')
     args = parser.parse_args()
     viewer, root, render = (p.resolve() for p in (args.viewer, args.materialx_root, args.lusdrender))
     mesh = root / 'resources/Geometry/sphere.obj'
@@ -246,12 +246,27 @@ def main():
                     '<input name="coat_ior" type="float" value="{ci}"/>'
                     '<input name="coat_roughness" type="float" value="{cr}"/>'
                     '<input name="coat_darkening" type="float" value="1"/></open_pbr_surface>')
-    variants = [('coat-low-rough', '1.3', '0.15', '0.6', '1.7', '0.1')]
-    if args.strict_coat:
-        variants += [('coat-inverted', '1.8', '0.7', '0.4', '1.2', '0.4'),
-                     ('coat-high-rough', '1.5', '0.2', '1', '1.5', '0.9')]
+    variants = [('coat-low-rough', '1.3', '0.15', '0.6', '1.7', '0.1'),
+                ('coat-inverted', '1.8', '0.7', '0.4', '1.2', '0.4'),
+                ('coat-high-rough', '1.5', '0.2', '1', '1.5', '0.9')]
     cases += [(name, document(coat_variant.format(si=si, sr=sr, cw=cw, ci=ci, cr=cr)))
               for name, si, sr, cw, ci, cr in variants]
+    extended = ('<open_pbr_surface name="s" type="surfaceshader">'
+                '<input name="base_color" type="color3" value="0.2,0.4,0.6"/>'
+                '<input name="specular_weight" type="float" value="{weight}"/>'
+                '<input name="specular_color" type="color3" value="{tint}"/>'
+                '<input name="specular_roughness" type="float" value="0.45"/>'
+                '<input name="base_metalness" type="float" value="{metal}"/>'
+                '<input name="coat_weight" type="float" value="0.65"/>'
+                '<input name="coat_roughness" type="float" value="0.35"/>'
+                '<input name="coat_darkening" type="float" value="0.7"/></open_pbr_surface>')
+    extended_cases = [('specular-quarter', '0.25', '1,1,1', '0'),
+                      ('specular-tinted', '1', '0.4,0.7,1', '0')]
+    if args.strict_coat:
+        extended_cases += [('metal-half', '1', '1,1,1', '0.5'),
+                           ('metal-full', '1', '1,1,1', '1')]
+    cases += [(name, document(extended.format(weight=weight, tint=tint, metal=metal)))
+              for name, weight, tint, metal in extended_cases]
     failed = False
     with tempfile.TemporaryDirectory(prefix='mtlxview-compare-') as tmp:
         tmp = Path(tmp)

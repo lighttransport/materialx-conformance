@@ -15,16 +15,16 @@ is quantized to 8-bit; the LightUSD render uses 1,024 samples and one bounce.
 | --- | ---: | --- |
 | Oren–Nayar, roughness 0 | 0.003590 | -0.001589, -0.002042, +0.002701 |
 | Standard Surface, diffuse only | 0.004299 | -0.001578, -0.002022, +0.002732 |
-| OpenPBR, diffuse only | 0.003691 | -0.000805, +0.000123, +0.002701 |
+| OpenPBR, diffuse only | 0.003582 | -0.000905, -0.000078, +0.002401 |
 | Standard Surface, constant emission | 0.002174 | -0.001558, -0.001982, +0.002798 |
 | Position-driven emission | 0.002089 | +0.000337, +0.000369, -0.000211 |
 | 3D noise-driven emission | 0.001785 | +0.000379, +0.000379, +0.000379 |
 | Position-mapped gradient texture | 0.001554 | +0.000220, +0.000202, -0.000928 |
 | Standard Surface, default specular | 0.003451 | -0.000245, +0.000639, -0.001356 |
-| OpenPBR, default specular | 0.003051 | -0.000539, +0.000169, -0.001620 |
+| OpenPBR, default specular | 0.002986 | +0.000338, +0.000965, -0.000905 |
 | USD Preview Surface, IOR 1 | 0.002800 | -0.001265, -0.000640, +0.003076 |
 
-The cases above and the four coated cases below are the registered gate: RMSE
+The cases above and the eight coated cases below are the registered gate: RMSE
 at most 0.02 and each absolute channel-mean error at most 0.01. Before the layer correction, the
 Standard Surface and OpenPBR specular RMSEs were 0.036158 and 0.036413; the USD
 Preview case had RMSE 0.019741 and mean blue error -0.025475. The correction
@@ -33,23 +33,34 @@ bounded coat-darkening ratio, including its authored control. The deterministic
 white-furnace checks retain their energy bounds and accumulate in double
 precision to avoid summation error in the split-lobe check.
 
-OpenPBR's coat-relative IOR and coat-dependent base roughness are now modeled
-and applied only to OpenPBR materials. For coat weight 0.8 and roughness 0.2,
-the three darkening inputs now pass the reference limits:
+OpenPBR's coat-relative IOR, base roughness, dielectric Fresnel, directional
+throughput and GGX energy compensation are now modeled on the CPU for the
+nonmetallic, no-thin-film dielectric base; the coat uses the corresponding
+dielectric response. The reference graph's weighted IOR conversion preserves
+whether IOR lies above or below one. The following coated cases pass:
 
-| Darkening | Before remap RMSE | Current RMSE | Current mean RGB error |
-| ---: | ---: | ---: | --- |
-| 0 | 0.022795 | 0.011253 | -0.000813, -0.000594, +0.000465 |
-| 0.5 | 0.017628 | 0.009241 | -0.000860, -0.001163, -0.000771 |
-| 1 | 0.013218 | 0.007219 | -0.000717, -0.000535, -0.000481 |
+| Case | Current RMSE | Current mean RGB error |
+| --- | ---: | --- |
+| Coat darkening 0 | 0.011237 | -0.000147, -0.000104, +0.000780 |
+| Coat darkening 0.5 | 0.009129 | -0.000195, -0.000637, -0.000400 |
+| Coat darkening 1 | 0.007020 | -0.000052, +0.000026, -0.000053 |
+| Low roughness / non-default IOR | 0.007316 | +0.000072, +0.000197, +0.000805 |
+| Inverted coat IOR ratio | 0.006099 | -0.000138, +0.000269, -0.000990 |
+| High coat roughness | 0.005594 | -0.000263, -0.000622, +0.000162 |
+| Specular weight 0.25 | 0.006432 | -0.000019, +0.000566, -0.000848 |
+| Tinted dielectric specular | 0.006391 | -0.000033, +0.000386, +0.000633 |
 
-A further low-roughness, non-default-IOR case passes at RMSE 0.007431. The
-`--strict-coat` diagnostic also tests two harder cases, which remain outside the
-passing gate: inverted IOR ratio gives RMSE 0.012625 and channel means
-(-0.006985, -0.010013, -0.014903); high coat roughness gives RMSE 0.009748 and
-means (-0.005039, -0.007874, -0.010430). Both exceed the 0.01 channel-mean
-limit. The reference and implementation use different sphere meshes and
-rendering methods, and other BSDF approximations may contribute.
+Before compensation, the inverted-ratio and high-roughness cases had RMSE
+0.012625 and 0.009748 and maximum absolute channel means 0.014903 and 0.010430;
+both failed the channel-mean limit. White-furnace checks include the OpenPBR
+path, and a Monte Carlo sampling estimate is checked against quadrature.
+
+The `--strict-coat` diagnostic retains two metallic cases that fail the same
+limits: metalness 0.5 gives RMSE 0.052400 and channel means
+(-0.008397, -0.035459, -0.082817); metalness 1 gives RMSE 0.016186 and means
+(-0.003102, -0.011813, -0.024309). They are not passing gate coverage. The
+reference and implementation use different sphere meshes and rendering
+methods, and other BSDF approximations may contribute.
 
 This comparison covers a small controlled region, a uniform environment, and
 selected materials, one procedural and one image texture. It does not establish full image, texture, roughness,

@@ -1,5 +1,6 @@
 import MtlxSpec.Dump
 import MtlxSpec.Eval
+import MtlxSpec.GraphRadical
 
 /-!
 `mtlxspec-check-corpus [--lib FILE]... [--stats] FILE`
@@ -122,6 +123,17 @@ def checkNodeGraph (lib : List NodeDef) (root g : Elem) (variant : Nat) : Option
   let graph := buildGraph lib g.children [g, root]
   let viaGraph := evalNode (semC lib) graph (fun i => args.lookup i) (graph.length + 2)
     (outElem.attrD "nodename") ((outElem.attr? "output").getD "out")
+  -- Keep ordinary rational evaluation first.  When it cannot represent an
+  -- intermediate root, try the exact radical semantics on the same resolved
+  -- graph and interface inputs; only an exact final value can be compared.
+  let viaGraph := match viaGraph with
+    | some v => some v
+    | none =>
+      match evalNode (radicalSem lib (semC lib)) (liftGraph graph)
+          (fun i => (args.lookup i).map RadicalVal.exact) (graph.length + 2)
+          (outElem.attrD "nodename") ((outElem.attr? "output").getD "out") with
+      | some (.exact v) => some v
+      | _ => none
   match direct, viaGraph with
   | none, _ => pure .formulaUndefined
   | some _, none => pure .graphUndefined

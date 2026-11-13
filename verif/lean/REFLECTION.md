@@ -305,3 +305,10 @@ of the short-segment fallback or IEEE floating-point behavior.
 connections, literals, output and clamp bounds against the vendored MaterialX
 XML. It is a structural gate, not a proof about XML parsing or evaluation of
 an arbitrary document.
+
+`GraphRadical` extends the document-derived graph checker with exact symbolic
+square-root intermediates for scalar `sqrt`, vector `distance` and float
+`ifgreater` against a rational. `rootGtRat_correct` proves its comparison over
+all rational inputs, while `Test.GraphRadical` checks irrational, boundary,
+negative-root and unsupported-operation cases. The fallback is partial and is
+not an IEEE-754 model.

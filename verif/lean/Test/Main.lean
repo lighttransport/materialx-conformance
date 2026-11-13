@@ -10,6 +10,7 @@ import Test.GraphFloatBinary
 import Test.GraphTypeCheck
 import Test.GraphRankCheck
 import Test.GraphOutputCheck
+import Test.GraphRadical
 
 /-! Runtime sanity checks of the computable definitions (`lake exe mtlxspec-test`). -/
 open MtlxSpec

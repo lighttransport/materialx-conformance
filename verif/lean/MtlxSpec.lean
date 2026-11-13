@@ -22,3 +22,4 @@ import MtlxSpec.Bsdf
 import MtlxSpec.OpenPBR
 import MtlxSpec.Texture
 import MtlxSpec.Eval
+import MtlxSpec.GraphRadical

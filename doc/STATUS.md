@@ -1372,3 +1372,19 @@ The real line graph uses the MaterialX node and port names. The
 `NG_line_float` XML, including node and port types, connections, literal
 values, output and clamp bounds. This is a structural drift check; it does not
 prove the semantics of the XML parser or automatically translate the graph.
+
+### Exact radical intermediates in document graphs
+
+The nodegraph checker now retries an undefined rational evaluation with an
+exact symbolic square root of a nonnegative rational. Scalar `sqrt` and vector
+`distance` can produce this value, and float `ifgreater` can compare it with
+a rational; Lean proves that comparison agrees with the real square root,
+including negative comparison values and equality boundaries. The checker
+uses the graph built from the MaterialX document and reports agreement only
+when the final result is an exact ordinary value. All three formerly undefined
+samples (one line and two hexagon) now agree: 199 agreements, 16 allowlisted
+differences, zero undefined graphs and 164 unmodelled formulas.
+
+This is a partial symbolic evaluator, not a general real or IEEE floating-point
+evaluator. Other operations on irrational intermediate values and negative
+square-root behavior remain unsupported.

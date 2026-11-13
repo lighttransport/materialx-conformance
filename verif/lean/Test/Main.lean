@@ -80,6 +80,10 @@ def main : IO UInt32 := do
   -- lookup3 transcription: seeds, and the well-known value of hash(0,0,0) under this seeding
   ok := (← check "hash seeds" (hashSeed 1 == 0xdeadbf00 && hashSeed 2 == 0xdeadbf04 &&
     hashSeed 3 == 0xdeadbf08)) && ok
+  ok := (← check "exact rational sqrt zero" (sqrtQExact 0 == some 0)) && ok
+  ok := (← check "exact rational sqrt fraction" (sqrtQExact (25/64) == some (5/8))) && ok
+  ok := (← check "irrational sqrt remains undefined" (sqrtQExact 2 == none)) && ok
+  ok := (← check "negative sqrt remains undefined" (sqrtQExact (-1) == none)) && ok
   ok := (← check "mkVal rejects surface shader" (mkVal "surfaceshader" [1] == none)) && ok
   ok := (← check "mkVal rejects string" (mkVal "string" [1] == none)) && ok
   ok := (← check "mkVal accepts color3" (mkVal "color3" [1, 2, 3] == some (.agg [1, 2, 3]))) && ok

@@ -273,6 +273,11 @@ def tiledHexagonsCases : List Case :=
    f1 "tiledhexagons" "color3" [("texcoord", "vector2", "-0.1,-0.1"), ("size", "float", "0.5"), ("staggered", "boolean", "true")],
    f1 "tiledhexagons" "color3" [("texcoord", "vector2", "0.5,0.5"), ("size", "float", "-0.5")]]
 
+def exactSqrtDistanceCases : List Case :=
+  [un "sqrt" "float" "0.390625", un "sqrt" "float" "6.25",
+   f1 "distance" "float" [("in1", "vector2", "0,0"), ("in2", "vector2", "3,4")],
+   f1 "distance" "float" [("in1", "vector3", "0,0,0"), ("in2", "vector3", "1,2,2")]]
+
 def constNode : Elem → Elem := id
 
 /-- `constant` is the identity on its `value` input. It is not an operator node, so it is
@@ -342,7 +347,7 @@ def autoCases (lib : List NodeDef) : List Case :=
 def rows (lib : List NodeDef) : String := Id.run do
   let mut out := ""
   let mut id := 0
-  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases ++ crosshatchCases ++ hexagonCases ++ booleanConditionalCases ++ lineCases ++ crosshatchNegativeCases ++ tiledCirclesCases ++ cloverleafCases ++ tiledHexagonsCases do
+  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases ++ crosshatchCases ++ hexagonCases ++ booleanConditionalCases ++ lineCases ++ crosshatchNegativeCases ++ tiledCirclesCases ++ cloverleafCases ++ tiledHexagonsCases ++ exactSqrtDistanceCases do
     let r := evalCase lib c
     let (kind, payload) := match r with
       | some v => ValueVec.canon v

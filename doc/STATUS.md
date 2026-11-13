@@ -33,11 +33,11 @@ does not imply all planned conformance coverage is complete.**
 | `lightusd_schema_tests` | LightUSD schema and color-transform tests | pass, 13/13 |
 | `lightusd_mtlx_mip_tests` | Opt-in mip preload and derivative-selected sampling through the MaterialX image evaluator | pass |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
-| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass: 1,135 exact + 210 approximate comparisons; 56 exact rows have no modeled expected value |
+| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass: 1,139 exact + 210 approximate comparisons; 56 exact rows have no modeled expected value |
 | `lightrt_bsdf_response` | LightRT evaluates the Lean-generated isotropic GGX response fixtures | pass, 5 vectors |
 | `lightrt_texture` | LightRT texture sampling and mip-pyramid regression | pass |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
-| `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 195 agree, 16 allowlisted |
+| `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 196 agree, 16 allowlisted |
 | `openpbr_structure` | Vendored OpenPBR 1.1.2 mixture, coat formula, and layer wiring | pass |
 | `openpbr_source_structure` | Current MaterialX OpenPBR 1.1.2 mixture, coat formula, and layer wiring | pass |
 | `openpbr_vectors` | Exact OpenPBR lobe weights and per-channel coat formula outputs | pass, 10 vectors, no drift |
@@ -86,10 +86,10 @@ Two independent checks:
 
 | Check | Against | Result |
 | --- | --- | --- |
-| 1,191 exact rows plus 210 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | 1,135 exact and 210 approximate comparisons pass; 56 exact rows have no modeled expected value |
-| 211 nodegraph evaluations (105 reference definitions × 2 inputs, plus one crosshatch case) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 195 agree; 16 differ, all `switch` (LEAN-203) |
+| 1,195 exact rows plus 210 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | 1,139 exact and 210 approximate comparisons pass; 56 exact rows have no modeled expected value |
+| 212 nodegraph evaluations (105 reference definitions × 2 inputs, plus crosshatch and one line case) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 196 agree; 16 differ, all `switch` (LEAN-203) |
 
-A further four nodegraph evaluations have no graph value because their graphs use operations the
+A further three nodegraph evaluations have no graph value because their graphs use operations the
 model does not define. Another 164 evaluations have no modeled direct formula, including 16
 surface-shader conversion cases; these are not counted as graph comparisons.
 
@@ -1328,3 +1328,20 @@ Full integrated verification passed all 33 conformance checks including
 MaterialXView, 26 goldens and the 20-test LightUSD selection with three skips
 (volume CPU, Vulkan cold fallback and flake parity). The axiom audit covered
 1,319 theorems; report pages built successfully.
+
+### Exact rational square roots and distance
+
+The rational evaluator now supports scalar `sqrt` and vector `distance` when
+the result is exactly rational. The checked constructor returns a value only
+after verifying it is nonnegative and squares to its input; Lean proves this
+soundness and agreement with the real square root. Negative and irrational
+roots remain undefined, and completeness of root discovery is not proved.
+One shipped line graph sample now agrees; its other sample and both hexagon
+samples still require non-rational roots. Four appended exact vectors replay
+in LightRT `27a3bbb`. This is a partial exact model, not general real-valued
+graph evaluation or a proof of binary32 behavior.
+
+Full integrated verification passed all 33 conformance tests including
+MaterialXView, 26 golden comparisons and the 20-test LightUSD selection with
+three skips (volume CPU, Vulkan cold fallback and flake parity). The axiom
+audit covered 1,327 theorems; report pages built successfully.

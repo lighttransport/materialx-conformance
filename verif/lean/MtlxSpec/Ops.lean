@@ -116,6 +116,29 @@ theorem gridR_subtractsOffset :
     gridR (1 / 4, 1 / 2) (1, 1) (1 / 4, 0) (1 / 10) false = [1, 1, 1] := by
   norm_num [gridR, gridFactorQ, moduloQ, floorQ]
 
+/-- Compute a rational square root only when an exact nonnegative result is
+found. Irrational roots and negative inputs remain unrepresented. -/
+def sqrtQExact (q : ℚ) : Option ℚ :=
+  let n := Nat.sqrt q.num.natAbs
+  let d := Nat.sqrt q.den
+  let r := (n : ℚ) / (d : ℚ)
+  if 0 ≤ r ∧ r * r = q then some r else none
+
+/-- Every returned square root is nonnegative and squares exactly to its input. -/
+theorem sqrtQExact_sound (q r : ℚ) (h : sqrtQExact q = some r) :
+    0 ≤ r ∧ r * r = q := by
+  unfold sqrtQExact at h
+  dsimp only at h
+  split at h
+  · rename_i hp
+    cases h
+    exact hp
+  · contradiction
+
+theorem sqrtQExact_fraction : sqrtQExact (25 / 64) = some (5 / 8) := by decide +kernel
+theorem sqrtQExact_irrational : sqrtQExact 2 = none := by decide +kernel
+theorem sqrtQExact_negative : sqrtQExact (-1) = none := by decide +kernel
+
 /-- Circle classification from the shipped squared-distance nodegraph. -/
 def circleFactorQ (texcoord center : ℚ × ℚ) (radius : ℚ) : ℚ :=
   let dx := texcoord.1 - center.1
@@ -654,6 +677,17 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
   else if cat == ("maxcomponent" : Str) then
     (a "in").bind fun xs => match xs with | [] => none | x :: r => mkVal outTy [r.foldl max x]
   else if cat == ("dot" : Str) then (a "in").bind (mkVal outTy)
+  else if cat == ("sqrt" : Str) then do
+    let x ← s "in"
+    let root ← sqrtQExact x
+    mkVal outTy [root]
+  else if cat == ("distance" : Str) then do
+    let x ← a "in1"
+    let y ← a "in2"
+    if x.length ≠ y.length then none else do
+      let delta := List.zipWith (· - ·) x y
+      let root ← sqrtQExact (dotQ delta delta)
+      mkVal outTy [root]
   else if cat == ("dotproduct" : Str) then do
     let x ← a "in1"
     let y ← a "in2"

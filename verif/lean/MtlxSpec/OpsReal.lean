@@ -202,6 +202,14 @@ noncomputable def lineProjectionR (px py bx byy : ℝ) : ℝ :=
   let len := bx * bx + byy * byy
   if len > 1 / 1000000000000 then max 0 (min 1 ((px * bx + py * byy) / len)) else 0
 
+/-- An exact rational square-root result agrees with the real square root. -/
+theorem sqrtQExact_eq_real (q r : ℚ) (h : sqrtQExact q = some r) :
+    Real.sqrt (q : ℝ) = (r : ℝ) := by
+  obtain ⟨hr, hs⟩ := sqrtQExact_sound q r h
+  have hr' : (0 : ℝ) ≤ r := by exact_mod_cast hr
+  have hs' : (r : ℝ) * r = (q : ℝ) := by exact_mod_cast hs
+  rw [← hs', ← pow_two, Real.sqrt_sq hr']
+
 /-- SPEC: MaterialX.StandardNodes.md L592-600. The graph evaluator's safe
 projection uses a `1e-12` squared-length threshold for a degenerate segment. -/
 noncomputable def lineR (texcoord center : ℝ × ℝ) (radius : ℝ)

@@ -287,3 +287,9 @@ nodes. Full floating-point boundary equivalence remains open.
 `hexagonFactorQ`. Two shipped-graph input samples agree; six exact and six
 approximate vectors exercise LightRT and Tydra. The inherited LEAN-208
 negative-square-root convention and binary32 boundary limits remain.
+
+`sqrtQExact` supports scalar `sqrt` and vector `distance` when an exact
+rational root is found. `sqrtQExact_sound` and `sqrtQExact_eq_real` prove
+returned values are nonnegative exact roots and agree with real square root.
+The procedure deliberately returns no result for irrational and negative
+inputs; completeness for every rational square is not proved.

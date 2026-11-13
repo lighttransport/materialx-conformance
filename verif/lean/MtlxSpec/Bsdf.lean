@@ -584,6 +584,21 @@ noncomputable def sheenBRDF (tint roughness cosHalf cosI cosO : ℝ) : ℝ :=
   tint * sheenD roughness cosHalf /
     (4 * (cosI + cosO - cosI * cosO))
 
+
+theorem sheenBRDF_reciprocal (tint roughness cosHalf cosI cosO : ℝ) :
+    sheenBRDF tint roughness cosHalf cosI cosO =
+      sheenBRDF tint roughness cosHalf cosO cosI := by
+  unfold sheenBRDF
+  congr 1
+  ring
+
+theorem sheenBRDF_nonneg (tint roughness cosHalf cosI cosO : ℝ)
+    (ht : 0 ≤ tint) (hr : 0 < roughness) (hlo : -1 ≤ cosHalf) (hhi : cosHalf ≤ 1)
+    (hden : 0 ≤ cosI + cosO - cosI * cosO) :
+    0 ≤ sheenBRDF tint roughness cosHalf cosI cosO := by
+  unfold sheenBRDF
+  exact div_nonneg (mul_nonneg ht (sheenD_nonneg roughness cosHalf hr hlo hhi)) (mul_nonneg (by norm_num) hden)
+
 /-- A pointwise sample of a BSDF's RGB response and vertical transmittance. -/
 structure Bsdf (Sample : Type) where
   response : Sample → Spectrum

@@ -109,6 +109,8 @@ def main():
                    help='also render OpenPBR transmission at three specular weights and a rough case')
     p.add_argument('--probe-coated-transmission', action='store_true',
                    help='also render a colored, darkened coated OpenPBR glass')
+    p.add_argument('--skip-examples', action='store_true',
+                   help='run only explicitly requested optional probes')
     p.add_argument('--probe-fuzzed-transmission', action='store_true',
                    help='also render matched coated-glass cases with fuzz disabled and enabled')
     p.add_argument('--pixel-filter', choices=('tent', 'box'), default='tent',
@@ -118,6 +120,9 @@ def main():
     p.add_argument('--background-resolution', type=int, default=512,
                    help='OSL importance table width/height (default: 512)')
     args = p.parse_args()
+    if args.skip_examples and not (args.probe_pearl_film or args.probe_transmission_ior or
+                                   args.probe_coated_transmission or args.probe_fuzzed_transmission):
+        p.error('--skip-examples requires at least one probe')
     if args.probe_pearl_film and not args.exr_reader:
         p.error('--probe-pearl-film requires --exr-reader')
     if args.spp < 1 or args.osl_aa < 1:
@@ -155,8 +160,9 @@ def main():
         scene.write_text(template)
         sphere = out / 'sphere.obj'
         run(['python3', verify / 'assets/gen_sphere.py', sphere, '128', '64'])
-        materials = [(case.split('/')[-1], root / 'resources/Materials/Examples' /
-                      (case + '.mtlx')) for case in cases]
+        materials = [] if args.skip_examples else [
+            (case.split('/')[-1], root / 'resources/Materials/Examples' / (case + '.mtlx'))
+            for case in cases]
         if args.probe_pearl_film:
             pearl = (root / 'resources/Materials/Examples/OpenPbr/open_pbr_pearl.mtlx').read_text()
             for subsurface in (0, 1):

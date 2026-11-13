@@ -1134,3 +1134,8 @@ unfitted linear fuzz-toggle differences. At 1,024 samples the four fitted
 linear RMSEs range from 0.172384 to 0.289754; unfuzzed controls also disagree
 substantially. Sampling sensitivity and existing transmission differences
 prevent isolating fuzz parity. See [the OSL report](validation/osl-2026-11-13.md#fuzz-over-rough-transmission).
+
+At 4,096 samples the four OSL fuzzed-transmission fitted linear RMSEs were
+0.225202, 0.107556, 0.191842 and 0.182188 (respectively fuzz off/on without
+and with coat). The result remains diagnostic, with substantial changes from
+1,024 samples in some cases. The probe can now skip unrelated example renders.

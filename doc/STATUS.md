@@ -1809,3 +1809,13 @@ tested valid root-node source and rejects missing or mismatched sources. Four
 regressions failed before the fix; all 256 native checks and the focused
 headless CTest pass afterward. General graph-input forms, evaluation and
 flattening parity remain open.
+
+### Compound inputs connected to document outputs
+
+LightUSD now resolves `output`-only compound graph inputs against document
+outputs using the same source and type validation as node inputs, and follows
+the output's root-node dependencies for graph ordering and cycle detection.
+MaterialX 1.39.5 accepts the tested valid binding and rejects missing or
+mismatched outputs. Four regressions failed before the fix; all 260 native
+checks and the focused headless CTest pass afterward. General graph evaluation
+and flattening parity remain open.

@@ -87,3 +87,11 @@ copy (`tests/core/generated/lean-mtlx/`, replayed by `tests/core/test_mtlx_lean_
 Original code, proofs and text: Apache-2.0 (`LICENSE`). Vendored MaterialX files keep their own
 license; see `THIRD_PARTY_NOTICES.md`. An independent project by Light Transport Entertainment
 Inc., not affiliated with or endorsed by the MaterialX project or the Academy Software Foundation.
+
+For an optional CPU path-tracer comparison against generated MaterialX OSL,
+use `python3 scripts/osl_image_compare.py --help` after building the MaterialX
+OSL driver, `oslc`, and `testrender`. The driver runs four example materials in
+a constant white environment and reports exposure-fitted masked image errors;
+it is a diagnostic, not a parity gate. See
+[the OSL validation note](doc/validation/osl-2026-11-13.md) for the reference
+versions, results, and limitations.

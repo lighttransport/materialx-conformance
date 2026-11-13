@@ -785,3 +785,15 @@ LightRT `fee41a9` and LightUSD `26cee36b9` evaluate the no-film OpenPBR base as 
 ### OpenPBR thin film with and without coat — 2026-11-13
 
 LightRT `a8c17e6` and LightUSD `9fec93124` convert OpenPBR's micrometer film thickness to nanometers and evaluate the film-coated dielectric and metallic base closures, including partial film weights. Point comparisons against retained closures, unit-conversion checks, film furnace tests, Tydra and selected LightUSD tests pass. The MaterialXView gate adds twelve positive-film cases: dielectric, mixed and metallic bases at two film weights, each with and without a coat. Their linear RMSEs are 0.002130–0.005643. These comparisons use one film thickness and IOR and a uniform environment; they do not establish general film, transmission or OSL parity. After correcting a stale film-unit fixture (LightUSD `33b049b81`) and refreshing the pearl golden (LightRT `86487c1`), full local verification passes 1,344 vectors, 26/26 goldens, the LightUSD selection with three skips, and 33/33 conformance tests in 129.52 seconds. The OSL reference build remains under investigation.
+
+### First MaterialX OSL path-tracer comparisons — 2026-11-13
+
+MaterialX `9176de82` generated shaders compiled with OSL `9daade09`; its
+`testrender` and LightRT `86487c1` were compared on four materials in a uniform
+white environment with the existing verification framing. Exposure-fitted,
+central-disk sRGB RMSE was 0.007595 for OpenPBR default, 0.012277 for car
+paint, 0.030092 for pearl, and 0.012159 for Standard Surface glass. These
+controlled, exposure-fitted results do not prove absolute radiance or general
+transmission parity. A high-dynamic-range environment produced black speckles
+in the OSL image and remains an unresolved diagnostic. The reproducible
+`scripts/osl_image_compare.py` and detailed validation note record this scope.

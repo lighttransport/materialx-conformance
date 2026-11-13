@@ -282,3 +282,8 @@ exact and approximate vectors exercise LightRT and Tydra.
 cloverleaf and regular/staggered tiling over rationals. Sampled shipped-graph
 comparisons and shared exact/approximate LightRT and Tydra vectors cover both
 nodes. Full floating-point boundary equivalence remains open.
+
+`tiledHexagonsFactorQ` models the regular/staggered tiled graph using
+`hexagonFactorQ`. Two shipped-graph input samples agree; six exact and six
+approximate vectors exercise LightRT and Tydra. The inherited LEAN-208
+negative-square-root convention and binary32 boundary limits remain.

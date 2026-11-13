@@ -291,6 +291,27 @@ def hexagonFactorQ (texcoord center : ℚ × ℚ) (radius : ℚ) : ℚ := Id.run
   let p3y := p2y - radius
   return if p3x + p3y ≤ 0 then 1 else 0
 
+/-- The shipped regular/staggered tiled-hexagons graph, using the modeled
+hexagon classification and its existing negative-square-root convention. -/
+def tiledHexagonsFactorQ (texcoord tiling offset : ℚ × ℚ) (size : ℚ)
+    (staggered : Bool) : ℚ := Id.run do
+  let x := texcoord.1 * tiling.1 - offset.1
+  let y := texcoord.2 * tiling.2 - offset.2
+  if !staggered then
+    return hexagonFactorQ (2 * moduloQ x 1 - 1, 2 * moduloQ y 1 - 1) (0, 0) size
+  let half : ℚ := 866025 / 1000000
+  let shift := if moduloQ y (2 * half) > half then 1 / 2 else 0
+  let mx := moduloQ (x + shift) 1
+  let my := moduloQ y half
+  let r := size / 2
+  return max (hexagonFactorQ (mx, my) (0, 0) r)
+    (max (hexagonFactorQ (1 - mx, my) (0, 0) r)
+         (hexagonFactorQ (mx - 1 / 2, half - my) (0, 0) r))
+
+theorem tiledHexagonsFactorQ_regular_center :
+    tiledHexagonsFactorQ (1 / 2, 1 / 2) (1, 1) (0, 0) (1 / 2) false = 1 := by
+  norm_num [tiledHexagonsFactorQ, hexagonFactorQ, moduloQ, floorQ, clampQ]
+
 theorem hexagonFactorQ_center_inside :
     hexagonFactorQ (0, 0) (0, 0) (1 / 2) = 1 := by
   norm_num [hexagonFactorQ, clampQ]
@@ -726,6 +747,17 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
     match texcoord, tiling, offset with
     | [u, v], [tu, tv], [ou, ov] =>
       mkVal outTy (crosshatchR (u, v) (tu, tv) (ou, ov) thickness (staggered != 0))
+    | _, _, _ => none
+  else if cat == ("tiledhexagons" : Str) then do
+    let texcoord ← a "texcoord"
+    let tiling ← a "uvtiling"
+    let offset ← a "uvoffset"
+    let size ← s "size"
+    let staggered ← s "staggered"
+    match texcoord, tiling, offset with
+    | [u, v], [tu, tv], [ou, ov] =>
+      let q := tiledHexagonsFactorQ (u, v) (tu, tv) (ou, ov) size (staggered != 0)
+      mkVal outTy [q, q, q]
     | _, _, _ => none
   else if cat == ("hexagon" : Str) then do
     let texcoord ← a "texcoord"

@@ -212,6 +212,27 @@ def hexagonCase (u v cx cy radius : Float) : ACase :=
       ("radius", "float", [radius])],
     expect := [hexagonFactorF u v cx cy radius] }
 
+def tiledHexagonsFactorF (u v tx ty ox oy size : Float) (staggered : Bool) : Float :=
+  let x := u*tx-ox
+  let y := v*ty-oy
+  if !staggered then hexagonFactorF (2*floorModF x 1-1) (2*floorModF y 1-1) 0 0 size
+  else
+    let half : Float := 0.866025
+    let shift := if floorModF y (2*half) > half then 0.5 else 0
+    let mx := floorModF (x+shift) 1
+    let my := floorModF y half
+    let r := size/2
+    max (hexagonFactorF mx my 0 0 r)
+      (max (hexagonFactorF (1-mx) my 0 0 r) (hexagonFactorF (mx-0.5) (half-my) 0 0 r))
+
+def tiledHexagonsCase (u v tx ty ox oy size : Float) (staggered : Bool) : ACase :=
+  let value := tiledHexagonsFactorF u v tx ty ox oy size staggered
+  { body := node "tiledhexagons" "color3" [
+      ("texcoord", "vector2", [u,v]), ("uvtiling", "vector2", [tx,ty]),
+      ("uvoffset", "vector2", [ox,oy]), ("size", "float", [size]),
+      ("staggered", "boolean", [if staggered then 1 else 0])],
+    expect := [value,value,value] }
+
 def hash01F (h : UInt32) : Float := Float.ofNat h.toNat / 4294967295.0
 
 def insertSortedFloat (x : Float) : List Float → List Float
@@ -520,7 +541,13 @@ def cases : List ACase :=
     tiledCloverleafCase 0 0 1 1 0 0 0.5 true,
     tiledCloverleafCase 0.25 0.4 1 1 0 0 0.5 true,
     tiledCloverleafCase (-0.1) (-0.1) 1 1 0 0 0.5 true,
-    tiledCloverleafCase 0.5 0.5 1 1 0 0 (-0.5) false ]
+    tiledCloverleafCase 0.5 0.5 1 1 0 0 (-0.5) false,
+    tiledHexagonsCase 0.5 0.5 1 1 0 0 0.5 false,
+    tiledHexagonsCase 0 0 1 1 0 0 0.5 false,
+    tiledHexagonsCase 0 0 1 1 0 0 0.5 true,
+    tiledHexagonsCase 0.25 0.4 1 1 0 0 0.5 true,
+    tiledHexagonsCase (-0.1) (-0.1) 1 1 0 0 0.5 true,
+    tiledHexagonsCase 0.5 0.5 1 1 0 0 (-0.5) false ]
 
 def rows : String := Id.run do
   let mut out := ""

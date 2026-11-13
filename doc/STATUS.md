@@ -881,3 +881,19 @@ derive operation validity from MaterialX types. Ranking, name freshness,
 output declarations and the single-call restriction remain assumptions. The
 Lean build, regression and vector checks, citation and issue-tag gates pass;
 the axiom audit checks 1,050 theorems with allowed foundational axioms only.
+
+### Composing validated flattening steps — 2026-11-13
+
+`VerifiedPortFlattenStep` packages an actual port-aware call rewrite with the
+existing demand-specific semantic and structural premises.
+`VerifiedPortFlattenSequence` proves that any finite sequence of such steps
+preserves every named graph-output denotation. `Test.GraphTwoCalls` constructs
+two distinct call operations where the second consumes the first's output;
+it checks both concrete transformations, establishes each step's premises,
+and proves the original graph output is 6 after flattening both calls. The
+sequence theorem assumes each step is valid: it does not prove a valid next
+step exists for arbitrary graphs, multiple calls sharing one operation name,
+or general nested graph implementations. Type-driven semantic validity and
+name freshness remain separate obligations. The Lean build, regression and
+vector checks, citation and issue-tag gates pass; the axiom audit covers 1,056
+theorems with only allowed foundational axioms.

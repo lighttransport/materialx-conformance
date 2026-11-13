@@ -1,6 +1,7 @@
 import MtlxSpec
 import Test.GraphFlatten
 import Test.GraphReach
+import Test.GraphTwoCalls
 
 /-! Runtime sanity checks of the computable definitions (`lake exe mtlxspec-test`). -/
 open MtlxSpec

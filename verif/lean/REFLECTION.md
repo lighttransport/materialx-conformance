@@ -92,3 +92,10 @@ nodes and the existing single-call/freshness conditions remain assumptions.
 ports and evaluated argument lists. `Test.GraphReach` demonstrates partial
 semantics for unused ports and inputs; typing and structural assumptions
 remain separate.
+
+`VerifiedPortFlattenStep`, `VerifiedPortFlattenSequence`, and their
+`preserves` theorems in `MtlxSpec/GraphSequence.lean` compose actual
+port-aware rewrites when each step carries the single-call theorem's semantic
+and structural premises. `Test.GraphTwoCalls` checks two distinct calls with a
+dependency between them. It does not derive those premises for arbitrary
+nested or same-operation calls.

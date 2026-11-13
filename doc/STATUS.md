@@ -1655,3 +1655,13 @@ results, and 21 outputs undefined on both sides. Three named graphs must each
 produce a matching value. This is a sampled model comparison: mutually undefined
 outputs are not counted as agreements, and the gate does not prove general
 operation contracts, non-default inputs, floating-point behavior or native parity.
+
+### Non-default flattened graph samples
+
+The direct-graph corpus gate now also evaluates two synthetic input sets per
+resolvable graph. It reports 319 additional equal outputs, 117 mutually
+undefined outputs, and no mismatches or one-sided undefined outputs across
+all samples; named ramp, mincomponent and smoothstep graphs must match under
+both synthetic sets. Unsupported sample types use their nodedef defaults.
+These tests exercise sampled Lean evaluation, not complete semantic or native
+renderer parity.

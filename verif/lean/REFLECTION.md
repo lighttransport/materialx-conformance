@@ -182,7 +182,8 @@ validation or channel-selection support.
 `Check.GraphImplementationCorpus` runs the document-selected constructor over
 the vendored standard graph library with default-valued synthetic callers. The
 CTest gate ratchets graph selection, construction and structural acceptance,
-and compares outputs before and after flattening on default-valued callers.
+and compares outputs before and after flattening on default-valued callers and
+two synthetic input sets (falling back to defaults for unsupported types).
 Mutually undefined results are reported separately; this sampled comparison
 does not prove operation semantic contracts or native parity.
 

@@ -3,9 +3,26 @@ open MtlxSpec
 
 /-! Exercise the direct graph flattening adapter on vendored standard graphs.
 This checks structural acceptance and sampled evaluator equality; it does not prove semantic contracts. -/
-def mkCall (lib : List NodeDef) (nd : NodeDef) : Option (GNode Val) := do
+def flattenSampleFor (ty : Str) (k variant : Nat) : Option Str :=
+  let fs : List String := ["0.75", "0.375", "0.625", "0.125", "0.875", "0.25", "0.5", "1.5", "2.25", "1.25"]
+  let big : List String := ["12", "3.5", "10", "0.25", "-2", "7.75", "9", "-0.5", "11.5", "1"]
+  let f (i : Nat) : String := (if variant == 0 then fs else big).getD ((k * 3 + i) % 10) "0.5"
+  let vec (n : Nat) : String := ",".intercalate ((List.range n).map f)
+  let r : Option String :=
+    if ty == ("float" : Str) then some (f 0)
+    else if ty == ("integer" : Str) then some (toString ((k % 3) + 1 + variant * 9))
+    else if ty == ("boolean" : Str) then some (if (k + variant) % 2 == 0 then "true" else "false")
+    else if ty == ("color3" : Str) || ty == ("vector3" : Str) then some (vec 3)
+    else if ty == ("color4" : Str) || ty == ("vector4" : Str) then some (vec 4)
+    else if ty == ("vector2" : Str) then some (vec 2)
+    else if ty == ("matrix33" : Str) then some "2,0,1, 1,3,2, 1,1,1"
+    else if ty == ("matrix44" : Str) then some "2,0,1,0, 1,3,2,0, 1,1,1,0, 4,5,6,1"
+    else none
+  r.map String.toList
+
+def mkCall (lib : List NodeDef) (nd : NodeDef) (variant : Nat) : Option (GNode Val) := do
   let ins ← allSome (fun (kp : Nat × Port) => do
-    let s ← kp.2.value
+    let s ← if variant == 0 then kp.2.value else (flattenSampleFor kp.2.ty kp.1 (variant - 1)).or kp.2.value
     let v ← parseValue (Ty.ofString (String.ofList kp.2.ty)) s
     pure (kp.2.name, Src.val v)) ((List.range (activeInputs lib lib.length nd).length).zip (activeInputs lib lib.length nd))
   pure ⟨"call", nd.name, ins⟩
@@ -31,6 +48,9 @@ def main (args : List String) : IO UInt32 := do
     let mut bothNone := 0
     let mut oneNone := 0
     let mut evalNames : List Str := []
+    let mut sampleAgree := 0
+    let mut sampleBothNone := 0
+    let mut sampleNames : List (Str × Nat) := []
     for graph in root.childrenOf "nodegraph" do
       if let some ndName := graph.attr? "nodedef" then
         if let some nd := lib.find? (·.name == ndName) then
@@ -38,37 +58,50 @@ def main (args : List String) : IO UInt32 := do
             selected := selected + 1
             if let some body := buildDirectGraphBody lib root graph nd then
               built := built + 1
-              if let some call := mkCall lib nd then
-                let ds := nodeDefOutputDeclarations lib nd
-                let outs := ds.map fun p => GOutput.mk p.1 (.node call.name p.1)
-                if let some (flat, flatOuts) := tryFlattenDirectImplementation lib root (fun _ => none) [call] call.name outs ds then
-                  checked := checked + 1
-                  accepted := graph.name :: accepted
-                  if let some vals := evalGraphInputs (stdSem lib) [call] (fun _ => none) 1 call.ins then
-                    for out in outs do
-                      let before := evalGraphOutput (stdSem lib) body.nodes (graphCallIface (fun _ => none) body.interfaceMap vals) body.outputs (body.nodes.length + 2) out.name
-                      let after := evalGraphOutput (stdSem lib) flat (fun _ => none) flatOuts (flat.length + 2) out.name
-                      match before, after with
-                      | some a, some b =>
-                        if a = b then
-                          agree := agree + 1
-                          evalNames := graph.name :: evalNames
-                        else
-                          differ := differ + 1
-                          IO.println s!"DIFFER {String.ofList graph.name} {repr a} {repr b}"
-                      | none, none => bothNone := bothNone + 1
-                      | _, _ =>
-                        oneNone := oneNone + 1
-                        IO.println s!"ONE-NONE {String.ofList graph.name} {repr before} {repr after}"
+              for variant in [0, 1, 2] do
+                if let some call := mkCall lib nd variant then
+                  let ds := nodeDefOutputDeclarations lib nd
+                  let outs := ds.map fun p => GOutput.mk p.1 (.node call.name p.1)
+                  if let some (flat, flatOuts) := tryFlattenDirectImplementation lib root (fun _ => none) [call] call.name outs ds then
+                    if variant == 0 then
+                      checked := checked + 1
+                      accepted := graph.name :: accepted
+                    if let some vals := evalGraphInputs (stdSem lib) [call] (fun _ => none) 1 call.ins then
+                      for out in outs do
+                        let before := evalGraphOutput (stdSem lib) body.nodes (graphCallIface (fun _ => none) body.interfaceMap vals) body.outputs (body.nodes.length + 2) out.name
+                        let after := evalGraphOutput (stdSem lib) flat (fun _ => none) flatOuts (flat.length + 2) out.name
+                        match before, after with
+                        | some a, some b =>
+                          if a = b then
+                            if variant == 0 then
+                              agree := agree + 1
+                              evalNames := graph.name :: evalNames
+                            else
+                              sampleAgree := sampleAgree + 1
+                              sampleNames := (graph.name, variant) :: sampleNames
+                          else
+                            differ := differ + 1
+                            IO.println s!"DIFFER {String.ofList graph.name} {repr a} {repr b}"
+                        | none, none =>
+                          if variant == 0 then bothNone := bothNone + 1
+                          else sampleBothNone := sampleBothNone + 1
+                        | _, _ =>
+                          oneNone := oneNone + 1
+                          IO.println s!"ONE-NONE {String.ofList graph.name} {repr before} {repr after}"
     IO.println s!"direct nodegraphs: selected={selected} built={built} checked={checked}"
     IO.println s!"flattened output values: agree={agree} differ={differ} both_undefined={bothNone} one_undefined={oneNone}"
+    IO.println s!"synthetic samples: agree={sampleAgree} both_undefined={sampleBothNone}"
+    let requiredSample : List (Str × Nat) := [("NG_ramp_gradient", 1), ("NG_ramp_gradient", 2),
+      ("NG_mincomponent_color3", 1), ("NG_mincomponent_color3", 2),
+      ("NG_smoothstep_vector2", 1), ("NG_smoothstep_vector2", 2)]
+    let missingSample := requiredSample.filter fun p => !sampleNames.contains p
     let required : List Str := ["NG_place2d_vector2", "NG_mincomponent_color3", "NG_ramp_gradient"]
     let missing := required.filter fun name => !accepted.contains name
     let requiredEval : List Str := ["NG_ramp_gradient", "NG_mincomponent_color3", "NG_smoothstep_vector2"]
     let missingEval := requiredEval.filter fun name => !evalNames.contains name
     if selected < 208 || built < 207 || checked < 146 || !missing.isEmpty ||
-        agree < 136 || differ != 0 || oneNone != 0 || !missingEval.isEmpty then
-      IO.eprintln s!"direct nodegraph regression; missing structural: {missing.map String.ofList}; missing value: {missingEval.map String.ofList}"
+        agree < 136 || sampleAgree < 319 || differ != 0 || oneNone != 0 || !missingEval.isEmpty || !missingSample.isEmpty then
+      IO.eprintln s!"direct nodegraph regression; missing structural: {missing.map String.ofList}; missing value: {missingEval.map String.ofList}; missing synthetic: {missingSample}"
       return 1
     return 0
   | _ =>

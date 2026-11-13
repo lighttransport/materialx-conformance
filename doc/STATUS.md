@@ -1788,3 +1788,14 @@ all 247 native checks and the focused headless CTest pass afterward. MaterialX
 1.39.5 accepts the tested compound input connection. The ordering is conservative
 for unused authored inputs, and full graph-input source-port validation and
 indirect root-node traversal remain open.
+
+### Compound graph input source validation
+
+LightUSD now applies its nodegraph-output source validation to compound graph
+inputs as well as node inputs. It checks referenced output existence, source
+node and types, and output value; it also validates an authored graph-input
+fallback value. MaterialX 1.39.5 accepts the tested valid connection and
+valid fallback, and rejects missing outputs, mismatched types and invalid
+fallbacks. Missing-output and source-value regressions failed before the fix;
+all 252 native checks and the focused headless CTest pass afterward. Other
+graph-input connection forms and general flattening parity remain open.

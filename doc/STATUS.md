@@ -684,3 +684,9 @@ LightRT `99a4941` and the LightUSD CPU path retain up to 32 Conty–Kulla sheen 
 ### Zeltner sheen mode — 2026-11-13
 
 LightRT `ae93885` evaluates the authored `zeltner` sheen mode using the MaterialX genglsl LTC and directional-albedo fits; the default remains Conty–Kulla. The CPU LightUSD bridge retains the mode per lobe, and environment preview uses the corresponding directional-albedo fit. Point-response checks compare against an independently evaluated fit at multiple view and light directions, including grazing angles. The native suite, LightUSD bridge test and four focused CPU CTests pass, including an image test distinguishing the modes and checking their mixed response. The Xvfb wrapper returns 1 after CTest reports success. This does not establish reference image parity, general layering, GPU parity or a Lean proof of the Zeltner fit.
+
+### Unfilled closure mix defaults and headless verification — 2026-11-13
+
+LightRT `398db9a` and LightUSD `565d2fc51` default an unauthored BSDF, EDF or VDF mix weight to zero, as specified by their pbrlib nodedefs. File loading already injects this default; the evaluator fallback matters for in-memory graphs without injected defaults. Regressions remove the injected value, fail against the previous evaluator, and pass after the fix. LightRT's native suite and both focused LightUSD CTests pass.
+
+The earlier `xctest.sh` status-1 runs used an Xvfb whose display socket could not be created inside the filesystem sandbox; `xdpyinfo` confirmed the display was unavailable. The four focused Zeltner/sheen CTests were rerun outside the sandbox under a private Xvfb, with all passing and wrapper exit 0. The new default regressions also passed under that verified Xvfb. These CPU tests do not establish GPU or external reference-renderer parity.

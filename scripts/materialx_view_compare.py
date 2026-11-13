@@ -404,6 +404,20 @@ def main():
          (examples / 'StandardSurface/standard_surface_default.mtlx', 'Default')),
         ('official-usd-preview-default',
          (examples / 'UsdPreviewSurface/usd_preview_surface_default.mtlx', 'USD_Default')),
+        ('official-openpbr-carpaint', (examples / 'OpenPbr/open_pbr_carpaint.mtlx', 'Car_Paint')),
+        ('official-openpbr-velvet', (examples / 'OpenPbr/open_pbr_velvet.mtlx', 'Velvet')),
+        ('official-standard-gold', (examples / 'StandardSurface/standard_surface_gold.mtlx', 'Gold')),
+        ('official-standard-plastic', (examples / 'StandardSurface/standard_surface_plastic.mtlx', 'Plastic')),
+        ('official-standard-carpaint',
+         (examples / 'StandardSurface/standard_surface_carpaint.mtlx', 'Car_Paint')),
+        ('official-standard-velvet', (examples / 'StandardSurface/standard_surface_velvet.mtlx', 'Velvet')),
+        ('official-standard-copper', (examples / 'StandardSurface/standard_surface_copper.mtlx', 'Copper')),
+        ('official-standard-thinfilm',
+         (examples / 'StandardSurface/standard_surface_thin_film.mtlx', 'ThinFilm')),
+        ('official-usd-preview-gold',
+         (examples / 'UsdPreviewSurface/usd_preview_surface_gold.mtlx', 'USD_Gold')),
+        ('official-usd-preview-plastic',
+         (examples / 'UsdPreviewSurface/usd_preview_surface_plastic.mtlx', 'USD_Plastic')),
     ]
     if args.case:
         available = {name for name, _ in cases}

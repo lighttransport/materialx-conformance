@@ -820,3 +820,19 @@ toggled, with and without subsurface, while LightRT changes. In the tested OSL
 revision the MaterialX dielectric implementation registers but does not use
 the film parameters. The finding is documented under `issues/osl/`; OSL images
 from this reference cannot establish thin-film parity.
+
+### Ranked callers and flattening inputs — 2026-11-13
+
+`evalGraphInputs_total_of_wellRanked` proves that a ranked caller's node inputs
+evaluate when the base node semantics are total. A graph-call specialization
+proves its inputs evaluate even when the graph-call operation itself is partial,
+provided all other caller nodes are ordinary operations. The new port-aware
+graph-output theorem derives its dependency region, region closure, caller
+closure and successful call-input premise from the ranking. A connected
+multi-output regression applies it to a downstream output with value 52.
+Namespace and sentinel freshness, declared caller outputs, a supplied ranking,
+non-call operations elsewhere, and totality of the ordinary semantics remain
+assumptions. This does not prove general nested/multiple-call flattening or
+that a typed acyclic graph automatically satisfies semantic totality. The Lean
+build, runtime and drift tests, citation and issue-tag gates pass; the axiom
+audit checks 1,023 theorems with only allowed foundational axioms.

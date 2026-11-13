@@ -1096,4 +1096,69 @@ theorem directMissingOriginalUndefined (value : Nat) :
   intro h
   exact directMissingFlatUndefined value ((directOutputsEquiv "missing".toList value).mp h)
 
+def rankedTestSem : Sem Nat := fun op args out => some ((testSem op args out).getD 0)
+def portRank (n : Str) : Nat :=
+  if n == seedName then 0 else if n == regionMiddleName then 1 else
+  if n == connectedCallName then 2 else 3
+
+theorem portCallerWellRanked : WellRanked portCaller mixedIface portRank := by
+  intro nd hnd p hp
+  simp [portCaller] at hnd
+  rcases hnd with rfl | rfl | rfl | rfl | rfl <;>
+    simp [seedNode, regionMiddle, regionCall, portSink, missingSink] at hp
+  all_goals
+    rcases hp with rfl | rfl | rfl | rfl <;>
+      simp [findNode, portCaller, seedNode, seedName, regionMiddle, regionMiddleName,
+        regionCall, connectedCallName, connectedInputName, portSink, portSinkName,
+        missingSink, missingSinkName, outName, litOutName, boundOutName, fallbackOutName,
+        absentPortName, portRank]
+
+theorem rankedInputsAutomaticallyExist : ∃ args, ∃ fuel, evalGraphInputs
+    (graphCallSemWithInputs rankedTestSem connectedCallOp connectedBody mixedIface
+      connectedInterfaceMap mixedOutputs) portCaller mixedIface fuel regionCall.ins = some args := by
+  apply graphCall_inputs_total_of_wellRanked rankedTestSem connectedCallOp portCaller mixedIface
+    regionCall portCallLookup connectedBody connectedInterfaceMap mixedOutputs
+    portRank portCallerWellRanked ?_ portCallerNonCall
+  intro op args out
+  exact ⟨_, rfl⟩
+
+
+noncomputable def rankedCallSem : Sem Nat :=
+  graphCallSemWithInputs rankedTestSem connectedCallOp connectedBody mixedIface
+    connectedInterfaceMap mixedOutputs
+
+theorem rankedDirectOutputsEquiv (name : Str) (value : Nat) :
+    DenotesGraphOutput rankedCallSem portCaller mixedIface directOutputs name value ↔
+    DenotesGraphOutput rankedTestSem portsFlat mixedIface directFlatOutputs name value := by
+  apply DenotesGraphOutput_flattenCallPorts_equiv_of_wellRanked rankedTestSem connectedCallOp
+    portCaller mixedIface regionCall portCallLookup rfl connectedBody connectedInterfaceMap
+    mixedOutputs connectedNamespace ?_ portNamesFresh sentinelName portCallerMissing portBodyMissing
+    portRank portCallerWellRanked ?_ portCallerNonCall directOutputs name ?_ value
+  · intro a b h; exact List.append_cancel_left h
+  · intro op args out; exact ⟨_, rfl⟩
+  · intro output hfind n port hsrc hne
+    have hm : output ∈ directOutputs := List.mem_of_find?_eq_some hfind
+    simp [directOutputs] at hm
+    rcases hm with rfl | rfl | rfl
+    · simp only [Src.node.injEq] at hsrc
+      rcases hsrc with ⟨rfl, rfl⟩
+      exact (hne rfl).elim
+    · simp only [Src.node.injEq] at hsrc
+      rcases hsrc with ⟨rfl, rfl⟩
+      exact (hne rfl).elim
+    · simp only [Src.node.injEq] at hsrc
+      rcases hsrc with ⟨rfl, rfl⟩
+      exact ⟨portSink, by simp [findNode, portCaller, seedNode, seedName, regionMiddle,
+        regionMiddleName, regionCall, connectedCallName, portSink, portSinkName]⟩
+
+theorem rankedOutputValue17 :
+    DenotesGraphOutput rankedCallSem portCaller mixedIface directOutputs "direct".toList 17 := by
+  apply (rankedDirectOutputsEquiv "direct".toList 17).mpr
+  exact ⟨1, by decide⟩
+
+theorem rankedDownstreamOutput52 :
+    DenotesGraphOutput rankedCallSem portCaller mixedIface directOutputs "downstream".toList 52 := by
+  apply (rankedDirectOutputsEquiv "downstream".toList 52).mpr
+  exact ⟨4, by decide⟩
+
 end GraphFlattenRegression

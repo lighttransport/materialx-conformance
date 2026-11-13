@@ -66,3 +66,5 @@ every standard-library definition of a modelled category (no inputs set; every i
 LightUSD's constant folder (`src/tydra/render-converter-mtlx-eval.cc`) replays all 187
 approximate evaluation vectors, including 2D/3D Worley Distance and Solid styles. LightRT replays
 all 187 approximate vectors, including checkerboard, grid, crosshatch, hexagon and all 68 unified-noise cases.
+
+`evalGraphInputs_total_of_wellRanked`, `graphCall_inputs_total_of_wellRanked`, and `DenotesGraphOutput_flattenCallPorts_equiv_of_wellRanked` in `MtlxSpec/Graph.lean` derive successful call input evaluation, the dependency region and caller closure from a ranked caller, total ordinary operation semantics and non-call operations outside the call. `Test.GraphFlatten` proves a connected, multi-output example including a downstream value. Namespace and sentinel freshness, output declarations and ordinary semantic totality remain explicit assumptions; this is not general flattening preservation.

@@ -3657,4 +3657,142 @@ theorem DenotesGraphOutput_flattenCallPorts_equiv_of_fresh_names
       caller body hcallerMissing hbodyMissing
 
 
+
+theorem evalGraphInputs_total_of_wellRanked
+    (sem : Sem V) (g : List (GNode V)) (iface : Str → Option V)
+    (rank : Str → Nat) (hwf : WellRanked g iface rank)
+    (hsem : ∀ op args out, ∃ v, sem op args out = some v)
+    (n : Str) (nd : GNode V) (hfind : findNode g n = some nd) :
+    ∃ args, evalGraphInputs sem g iface (rank n + 1) nd.ins = some args := by
+  have hmem := (findNode_some hfind).1
+  have hname := (findNode_some hfind).2
+  unfold evalGraphInputs
+  apply allSome_exists
+  intro p hp
+  have hinput := hwf nd hmem p hp
+  cases hs : p.2 with
+  | val v => exact ⟨(p.1, v), by simp⟩
+  | iface i =>
+    simp only [hs] at hinput
+    obtain ⟨v, hv⟩ := hinput
+    exact ⟨(p.1, v), by simp [hv]⟩
+  | node dep out =>
+    simp only [hs] at hinput
+    obtain ⟨⟨other, hother⟩, hlt⟩ := hinput
+    rw [hname] at hlt
+    obtain ⟨v, hv⟩ := evalNode_total sem g iface rank hwf hsem (rank n) dep other (by omega) hother out
+    exact ⟨(p.1, v), by simp [hv]⟩
+
+/-- A ranked caller with total ordinary operations evaluates all of its call
+inputs, even though the graph-call operation itself may be partial. -/
+theorem graphCall_inputs_total_of_wellRanked
+    (sem : Sem V) (callOp : Str) (caller : List (GNode V)) (iface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (body : List (GNode V)) (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (rank : Str → Nat) (hwf : WellRanked caller iface rank)
+    (hsem : ∀ op args out, ∃ v, sem op args out = some v)
+    (hnoncall : ∀ n nd, n ≠ callNode.name → findNode caller n = some nd → nd.op ≠ callOp) :
+    ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body iface interfaceMap outputs)
+      caller iface fuel callNode.ins = some args := by
+  let region : Str → Prop := fun n => rank n < rank callNode.name
+  have closed : ∀ n, region n → ∀ nd, findNode caller n = some nd →
+      ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → region dep := by
+    intro n hn nd hnd p hp dep out hsrc
+    have hinput := hwf nd (findNode_some hnd).1 p hp
+    simp only [hsrc] at hinput
+    have hname := (findNode_some hnd).2
+    dsimp [region] at hn ⊢
+    rw [hname] at hinput
+    exact Nat.lt_trans hinput.2 hn
+  have heq : evalGraphInputs sem caller iface (rank callNode.name + 1) callNode.ins =
+      evalGraphInputs (graphCallSemWithInputs sem callOp body iface interfaceMap outputs)
+        caller iface (rank callNode.name + 1) callNode.ins := by
+    unfold evalGraphInputs
+    apply allSome_congruent_on
+    intro p hp
+    cases hs : p.2 with
+    | val v => rfl
+    | iface i => rfl
+    | node dep out =>
+      have hinput := hwf callNode (findNode_some hfind).1 p hp
+      simp only [hs] at hinput
+      have hdep : region dep := hinput.2
+      have equal := evalNode_region_congruent sem
+        (graphCallSemWithInputs sem callOp body iface interfaceMap outputs)
+        caller caller iface region (by intros; rfl) closed (by
+          intro n hn nd hnd args out
+          have hne : n ≠ callNode.name := by
+            dsimp [region] at hn
+            intro h; subst n; exact (Nat.lt_irrefl _) hn
+          simp [graphCallSemWithInputs, hnoncall n nd hne hnd])
+        (rank callNode.name + 1) dep hdep out
+      simp [equal]
+  obtain ⟨args, ha⟩ := evalGraphInputs_total_of_wellRanked sem caller iface rank hwf hsem
+    callNode.name callNode hfind
+  exact ⟨args, rank callNode.name + 1, heq.symm.trans ha⟩
+
+/-- Port-aware graph-output flattening for a ranked caller: the dependency
+region and successful call-input evaluation follow from well-rankedness and
+total ordinary semantics. Namespace freshness and output declarations remain
+explicit. -/
+theorem DenotesGraphOutput_flattenCallPorts_equiv_of_wellRanked
+    (sem : Sem V) (callOp : Str) (caller : List (GNode V)) (callerIface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (hop : callNode.op = callOp) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (f : Str → Str) (hinj : Function.Injective f)
+    (hfresh : ∀ nd ∈ caller, nd.name ≠ callNode.name → ∀ n, nd.name ≠ f n)
+    (missing : Str)
+    (hcallerMissing : ∀ nd ∈ caller, nd.name ≠ callNode.name → nd.name ≠ missing)
+    (hbodyMissing : ∀ nd ∈ body, f nd.name ≠ missing)
+    (rank : Str → Nat) (hwf : WellRanked caller callerIface rank)
+    (hsem : ∀ op args out, ∃ v, sem op args out = some v)
+    (hcallerNonCall : ∀ n nd, n ≠ callNode.name → findNode caller n = some nd → nd.op ≠ callOp)
+    (callerOutputs : List (GOutput V)) (outputName : Str)
+    (houtputDecl : ∀ output, findGraphOutput callerOutputs outputName = some output → ∀ n port,
+      output.src = .node n port → n ≠ callNode.name → ∃ nd, findNode caller n = some nd)
+    (value : V) :
+    DenotesGraphOutput (graphCallSemWithInputs sem callOp body callerIface interfaceMap outputs)
+      caller callerIface callerOutputs outputName value ↔
+    DenotesGraphOutput sem (flattenCallPorts callNode.name f interfaceMap callNode.ins outputs missing caller body)
+      callerIface (rewriteCallPortOutputs callNode.name
+        (graphCallOutputRoute outputs f (graphCallSourceMap interfaceMap callNode.ins) missing) callerOutputs)
+      outputName value := by
+  let region : Str → Prop := fun n => rank n < rank callNode.name ∧ ∃ nd, findNode caller n = some nd
+  apply DenotesGraphOutput_flattenCallPorts_equiv_of_fresh_names sem callOp caller callerIface
+    callNode hfind hop body interfaceMap outputs f hinj hfresh missing hcallerMissing hbodyMissing
+    region ?_ ?_ ?_ ?_ ?_ ?_ ?_ hcallerNonCall callerOutputs outputName houtputDecl value
+  · intro input node port hlookup
+    obtain ⟨l₁,l₂,heq,_⟩ := List.lookup_eq_some_iff.mp hlookup
+    have hp : (input, Src.node node port) ∈ callNode.ins := by
+      rw [heq]; simp
+    have h := hwf callNode (findNode_some hfind).1 (input, Src.node node port) hp
+    exact ⟨h.2, h.1⟩
+  · intro n hn
+    exact hn.2
+  · intro n hn heq
+    subst n
+    exact (Nat.lt_irrefl _) hn.1
+  · intro n hn nd hnd p hp dep out hsrc
+    have h := hwf nd (findNode_some hnd).1 p hp
+    simp only [hsrc] at h
+    have hname := (findNode_some hnd).2
+    rw [hname] at h
+    exact ⟨Nat.lt_trans h.2 hn.1, h.1⟩
+  · intro n hn nd hnd
+    apply hcallerNonCall n nd ?_ hnd
+    intro h; subst n; exact (Nat.lt_irrefl _) hn.1
+  · exact graphCall_inputs_total_of_wellRanked sem callOp caller callerIface callNode hfind
+      body interfaceMap outputs rank hwf hsem hcallerNonCall
+  · intro nd hnd p hp
+    have h := hwf nd hnd p hp
+    cases hs : p.2 with
+    | val v => trivial
+    | iface i => trivial
+    | node dep out =>
+      simp only [hs] at h ⊢
+      exact Or.inr h.1
+
+
 end MtlxSpec

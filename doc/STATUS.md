@@ -1739,3 +1739,13 @@ validator accepts both forms and rejects the tested cross-graph connection to
 a literal output; LightUSD retains that connection rejection. The native
 regression has 225 checks and passes its focused headless CTest. This does not
 implement evaluation of unconnected outputs or general graph flattening.
+
+### Connected graph output validation
+
+LightUSD now validates an authored graph output value even when the output is
+connected, and rejects output `interfacename`, both when resolving the graph
+and when validating a reference to its output. The MaterialX 1.39.5 validator
+rejects invalid connected output values and output interface names, and accepts
+a valid connected output with a value. Five native regressions bring the focused
+test to 230 passing checks. General graph flattening and native parity remain
+open.

@@ -18,11 +18,14 @@ if args.lightusd:
                    args.lightusd / 'src/external/lightrt/mtlxrender/mtlx_stdlib_defs.inc'))
     copies.append(('mtlx-stdlib-geomprops.inc',
                    args.lightusd / 'src/core/generated/mtlx-stdlib-geomprops.inc'))
+    copies.append(('mtlx-stdlib-geomprops.inc',
+                   args.lightusd / 'src/external/lightrt/mtlxrender/mtlx_stdlib_geomprops.inc'))
 if args.lightrt:
     copies.append(('mtlx-eval.inc', args.lightrt / 'examples/mtlxrender/tests/generated/mtlx-eval.inc'))
     copies.append(('mtlx-eval-approx.inc', args.lightrt / 'examples/mtlxrender/tests/generated/mtlx-eval-approx.inc'))
     copies.append(('bsdf-response.inc', args.lightrt / 'examples/mtlxrender/tests/generated/bsdf-response.inc'))
     copies.append(('mtlx-stdlib-defs.inc', args.lightrt / 'examples/mtlxrender/mtlx_stdlib_defs.inc'))
+    copies.append(('mtlx-stdlib-geomprops.inc', args.lightrt / 'examples/mtlxrender/mtlx_stdlib_geomprops.inc'))
 if not copies:
     parser.exit(77, 'no implementation given\n')
 problems = [str(dst) for name, dst in copies

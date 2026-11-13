@@ -1601,3 +1601,16 @@ source typing facts; tests reject wrong literal types, unknown inputs, missing
 source or call output ports, and invalid mappings. Required input and output
 coverage, implementation resolution, semantic contracts, arbitrary sequences
 and native parity remain separate work.
+
+### Flattening interface coverage
+
+`GraphCoverage` checks that every caller and body node resolves to a nodedef
+and binds every active input, including inherited or defaulted inputs, and that
+every active output of the selected call definition has a body output. Lean
+proves the input coverage characterization and output lookup guarantee, and
+the constructor composes the earlier source, type and cycle checks. The input
+check assumes defaults have already been expanded into resolved graph bindings.
+Tests cover unknown nodedefs, missing default and inherited bindings, inherited
+outputs, and valid/invalid checked steps. Implementation selection, cyclic
+inheritance handling, semantic contracts, arbitrary sequences and native parity
+remain open.

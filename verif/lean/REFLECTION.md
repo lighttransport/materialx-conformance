@@ -154,6 +154,14 @@ The stricter constructor also runs the prior body and caller checks. It does not
 check required-input or declared-output coverage, resolve the implementation, or
 establish the operation's semantic contracts.
 
+`MtlxSpec/GraphCoverage.lean` strengthens the checked constructor with
+coverage of every active nodedef input for caller and body nodes and every
+active output of the selected call definition, including inherited ports.
+These are resolved-graph checks: defaulted inputs must already be materialized
+as bindings. Proofs characterize input coverage and guarantee that each
+resolved call output selects a body output. This does not resolve the selected
+body, check inherited-definition cycles, or prove semantic operation contracts.
+
 `VerifiedPortFlattenSequence.outputs_agree` proves that any two verified
 sequences from a common state agree on every named output, and
 `preserves_drop_unused` combines sequence preservation with removal of a

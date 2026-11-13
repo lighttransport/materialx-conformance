@@ -15,6 +15,7 @@ import Test.GraphFresh
 import Test.GraphFlattenCheck
 import Test.GraphBodyCheck
 import Test.GraphBodyTyping
+import Test.GraphCoverage
 import Test.GraphOutputCheck
 import Test.GraphRadical
 

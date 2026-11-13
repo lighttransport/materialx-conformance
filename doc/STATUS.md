@@ -1625,3 +1625,13 @@ A document-shaped regression exercises selection through flattening. The result
 is a subset: target/namespace resolution, linked implementation elements,
 unsupported document inputs, full document-builder fidelity, operation semantic
 contracts, arbitrary sequences and native parity remain open.
+
+### Direct graph adapter input guards
+
+The direct document-to-flattening adapter now rejects channel selectors,
+nodegraph input references, conflicting input source attributes, duplicate
+inputs and authored inputs absent from the resolved nodedef before invoking
+the existing builder. It also rejects output channel selectors. Regressions
+exercise the earlier silent-discard cases and a full rejected flattening call.
+These are conservative guards rather than implementations of the unsupported
+MaterialX forms; other document interpretation and parity gaps remain open.

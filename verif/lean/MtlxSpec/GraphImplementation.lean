@@ -25,8 +25,30 @@ theorem selectDirectNodeGraph_member (root : Elem) (defName : Str) (graph : Elem
     exact ⟨hm.1, hm.2.1.1, hm.2.1.2, hm.2.2⟩
   · contradiction
 
+/-- Inputs accepted by the direct adapter use one supported source form.
+An absent source is allowed because `buildGraph` may supply a nodedef default. -/
+def directInputSupported (input : Elem) : Bool :=
+  (input.attr? "channels").isNone && (input.attr? "nodegraph").isNone &&
+  match input.attr? "interfacename", input.attr? "nodename", input.attr? "value", input.attr? "output" with
+  | none, none, none, none => true
+  | some _, none, none, none => true
+  | none, some _, none, _ => true
+  | none, none, some _, none => true
+  | _, _, _, _ => false
+
+/-- Reject authored ports the graph builder would discard or shadow. -/
+def directNodeSupported (lib : List NodeDef) (root graph node : Elem) : Bool :=
+  match resolveRef lib (NodeInst.ofElem node [graph, root]) with
+  | none => false
+  | some nd =>
+    let inputs := node.childrenOf "input"
+    decide ((inputs.map Elem.name).Nodup) &&
+      inputs.all (fun input => directInputSupported input &&
+        (activeInputs lib lib.length nd).any (fun port => port.name == input.name))
+
 /-- Parse the supported direct source forms of a nodegraph output. -/
 def graphOutputOfElem (output : Elem) : Option (GOutput Val) := do
+  if (output.attr? "channels").isSome then none else
   let source ← match output.attr? "interfacename", output.attr? "nodename", output.attr? "nodegraph", output.attr? "value" with
     | some i, none, none, none => some (.iface i)
     | none, some n, none, none => some (.node n ((output.attr? "output").getD "out"))
@@ -42,8 +64,10 @@ structure DirectGraphBody where
 /-- Build a direct graph only if every syntactic node was resolved and every
 output uses a supported source. Defaults come from `buildGraph`. -/
 def buildDirectGraphBody (lib : List NodeDef) (root graph : Elem) (defn : NodeDef) : Option DirectGraphBody := do
+  let syntaxNodes := graph.children.filter isNodeElem
+  if !(syntaxNodes.all (directNodeSupported lib root graph)) then none else
   let nodes := buildGraph lib graph.children [graph, root]
-  if nodes.length != (graph.children.filter isNodeElem).length then none else
+  if nodes.length != syntaxNodes.length then none else
     let outputs ← allSome graphOutputOfElem (graph.childrenOf "output")
     pure ⟨nodes, (activeInputs lib lib.length defn).map fun p => (p.name, p.name), outputs⟩
 

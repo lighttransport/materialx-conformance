@@ -26,4 +26,33 @@ theorem rejectsAmbiguousAndMissing :
 theorem rejectsUnsupportedOutput :
     (graphOutputOfElem (.mk "output" [("name", "out"), ("nodegraph", "other")] [])).isNone = true := by decide +kernel
 
+def channelInput : Elem := .mk "input" [("name", "in1"), ("type", "float"),
+  ("interfacename", "in1"), ("channels", "r")] []
+def graphInput : Elem := .mk "input" [("name", "in1"), ("type", "float"),
+  ("nodegraph", "other")] []
+def unknownInput : Elem := .mk "input" [("name", "unknown"), ("type", "float"), ("value", "1")] []
+def conflictInput : Elem := .mk "input" [("name", "in1"), ("type", "float"),
+  ("interfacename", "in1"), ("value", "1")] []
+def mkBody (inputs : List Elem) : Elem := .mk "add"
+  [("name", "inner"), ("type", "float"), ("nodedef", "ND_add_float")] inputs
+
+theorem rejectsInputsBuilderWouldIgnore :
+    directNodeSupported mixedLib root graph (mkBody [channelInput]) = false ∧
+    directNodeSupported mixedLib root graph (mkBody [graphInput]) = false ∧
+    directNodeSupported mixedLib root graph (mkBody [unknownInput]) = false ∧
+    directNodeSupported mixedLib root graph (mkBody [bodyInput, bodyInput]) = false ∧
+    directNodeSupported mixedLib root graph (mkBody [conflictInput]) = false := by decide +kernel
+
+def badChannelGraph : Elem := .mk "nodegraph" [("name", "NG_m"), ("nodedef", "ND_multiply_float")]
+  [mkBody [channelInput, bodyLiteral], outElem]
+def badChannelRoot : Elem := .mk "materialx" [] [badChannelGraph]
+
+theorem directFlattenRejectsChannelInput :
+    (tryFlattenDirectImplementation mixedLib badChannelRoot goodIface mixedGraph "m" outputs declarations).isNone = true := by
+  decide +kernel
+
+theorem rejectsOutputChannels :
+    (graphOutputOfElem (.mk "output" [("name", "out"), ("nodename", "inner"), ("channels", "r")] [])).isNone = true := by
+  decide +kernel
+
 end GraphImplementationTest

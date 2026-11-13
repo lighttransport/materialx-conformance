@@ -172,6 +172,13 @@ selection, namespaces, linked `<implementation>` elements, unsupported input
 forms and full fidelity of the existing document builder remain outside this
 result; its semantic contracts still apply.
 
+The direct document adapter now rejects authored input channel selectors,
+nodegraph references, conflicting source attributes, duplicate inputs and
+inputs absent from the resolved nodedef, as well as output channel selectors.
+This avoids silently dropping forms that `buildGraph` does not interpret. These
+checks define a conservative subset; they are not full MaterialX document
+validation or channel-selection support.
+
 `VerifiedPortFlattenSequence.outputs_agree` proves that any two verified
 sequences from a common state agree on every named output, and
 `preserves_drop_unused` combines sequence preservation with removal of a

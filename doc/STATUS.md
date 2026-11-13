@@ -1687,3 +1687,13 @@ comparisons now agree symbolically: both synthetic cases for each distance
 graph and one line case. Synthetic mutually undefined comparisons fall from
 117 to 110, with no symbolic mismatches. The symbolic evaluator remains
 partial and this is sampled model evidence, not IEEE or native parity.
+
+### Connected-caller graph corpus
+
+The direct graph corpus gate also replaces the first float literal of synthetic
+callers with an upstream add-node connection and flattens the resulting
+reverse-declared caller. It accepts 108 graph cases: 71 outputs agree before
+and after flattening, 37 are undefined on both sides, and none mismatch. The
+gate requires individual ramp4, line and switch cases and treats failed caller
+input evaluation as a failure. This is sampled Lean-model evidence, not a proof
+of general connected-graph or native parity.

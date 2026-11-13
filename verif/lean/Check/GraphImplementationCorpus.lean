@@ -28,6 +28,13 @@ def mkCall (lib : List NodeDef) (nd : NodeDef) (variant : Nat) : Option (GNode V
     pure (kp.2.name, Src.val v)) ((List.range (activeInputs lib lib.length nd).length).zip (activeInputs lib lib.length nd))
   pure ⟨"call", nd.name, ins⟩
 
+/-- Route the first float literal through a separate add node of equal value. -/
+def connectFirstFloat (inputs : List (Str × Src Val)) : Option (List (Str × Src Val) × ℚ) :=
+  match inputs with
+  | [] => none
+  | (key, .val (.num value)) :: rest => some ((key, .node "upstream" "out") :: rest, value)
+  | input :: rest => (connectFirstFloat rest).map fun (tail, value) => (input :: tail, value)
+
 def readElem (path : System.FilePath) : IO Elem := do
   let text ← IO.FS.readFile path
   match parseXml text with
@@ -52,6 +59,11 @@ def main (args : List String) : IO UInt32 := do
     let mut sampleAgree := 0
     let mut sampleBothNone := 0
     let mut sampleNames : List (Str × Nat) := []
+    let mut connectedChecked := 0
+    let mut connectedAgree := 0
+    let mut connectedUndefined := 0
+    let mut connectedMismatch := 0
+    let mut connectedNames : List Str := []
     let mut symbolicAgree := 0
     let mut symbolicMismatch := 0
     let mut symbolicNames : List (Str × Nat) := []
@@ -66,6 +78,30 @@ def main (args : List String) : IO UInt32 := do
                 if let some call := mkCall lib nd variant then
                   let ds := nodeDefOutputDeclarations lib nd
                   let outs := ds.map fun p => GOutput.mk p.1 (.node call.name p.1)
+                  if variant == 1 then
+                    if let some (connectedInputs, value) := connectFirstFloat call.ins then
+                      let upstream : GNode Val := ⟨"upstream", "ND_add_float", [("in1", .val (.num value)), ("in2", .val (.num 0))]⟩
+                      let connectedCall : GNode Val := ⟨call.name, call.op, connectedInputs⟩
+                      let caller := [connectedCall, upstream]
+                      if let some (flat, flatOuts) := tryFlattenDirectImplementation lib root (fun _ => none) caller call.name outs ds then
+                        connectedChecked := connectedChecked + 1
+                        if let some vals := evalGraphInputs (stdSem lib) caller (fun _ => none) 2 connectedCall.ins then
+                          for out in outs do
+                            let before := evalGraphOutput (stdSem lib) body.nodes (graphCallIface (fun _ => none) body.interfaceMap vals) body.outputs (body.nodes.length + 2) out.name
+                            let after := evalGraphOutput (stdSem lib) flat (fun _ => none) flatOuts (flat.length + 2) out.name
+                            match before, after with
+                            | some a, some b =>
+                              if a = b then
+                                connectedAgree := connectedAgree + 1
+                                connectedNames := graph.name :: connectedNames
+                              else
+                                connectedMismatch := connectedMismatch + 1
+                                IO.println s!"CONNECTED-DIFFER {String.ofList graph.name}"
+                            | none, none => connectedUndefined := connectedUndefined + 1
+                            | _, _ => connectedMismatch := connectedMismatch + 1
+                        else
+                          connectedMismatch := connectedMismatch + 1
+                          IO.println s!"CONNECTED-INPUT-UNDEFINED {String.ofList graph.name}"
                   if let some (flat, flatOuts) := tryFlattenDirectImplementation lib root (fun _ => none) [call] call.name outs ds then
                     if variant == 0 then
                       checked := checked + 1
@@ -114,6 +150,9 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"flattened output values: agree={agree} differ={differ} both_undefined={bothNone} one_undefined={oneNone}"
     IO.println s!"synthetic samples: agree={sampleAgree} both_undefined={sampleBothNone}"
     IO.println s!"symbolic fallback: agree={symbolicAgree} mismatch={symbolicMismatch} names={symbolicNames.length}"
+    IO.println s!"connected: checked={connectedChecked} agree={connectedAgree} undefined={connectedUndefined} mismatch={connectedMismatch} "
+    let requiredConnected : List Str := ["NG_ramp4_float", "NG_line_float", "NG_switch_float"]
+    let missingConnected := requiredConnected.filter fun name => !connectedNames.contains name
     let requiredSymbolic : List (Str × Nat) := [("NG_distance_vector2", 1), ("NG_distance_vector2", 2),
       ("NG_distance_vector3", 1), ("NG_distance_vector3", 2),
       ("NG_distance_vector4", 1), ("NG_distance_vector4", 2), ("NG_line_float", 2)]
@@ -129,8 +168,9 @@ def main (args : List String) : IO UInt32 := do
     let missingEval := requiredEval.filter fun name => !evalNames.contains name
     if selected < 208 || built < 207 || checked < 146 || !missing.isEmpty ||
         agree < 139 || sampleAgree < 319 || symbolicAgree < 7 || symbolicMismatch != 0 ||
+        connectedChecked < 108 || connectedAgree < 71 || connectedMismatch != 0 || !missingConnected.isEmpty ||
         differ != 0 || oneNone != 0 || !missingEval.isEmpty || !missingSample.isEmpty || !missingSymbolic.isEmpty then
-      IO.eprintln s!"direct nodegraph regression; missing structural: {missing.map String.ofList}; missing value: {missingEval.map String.ofList}; missing synthetic: {missingSample}; missing symbolic: {missingSymbolic}"
+      IO.eprintln s!"direct nodegraph regression; missing structural: {missing.map String.ofList}; missing value: {missingEval.map String.ofList}; missing synthetic: {missingSample}; missing symbolic: {missingSymbolic}; missing connected: {missingConnected.map String.ofList}"
       return 1
     return 0
   | _ =>

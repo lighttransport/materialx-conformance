@@ -198,6 +198,11 @@ The vendored flattening gate compares symbolic results as a fallback when both
 rational evaluations are undefined; it checks representation equality and does
 not establish total evaluation of general irrational expressions.
 
+The corpus gate also routes a synthetic float input through an upstream add
+node and checks the flattened graph against the original body output. This
+exercises connected input rewriting on real vendored graph definitions, with
+undefined results recorded separately.
+
 `VerifiedPortFlattenSequence.outputs_agree` proves that any two verified
 sequences from a common state agree on every named output, and
 `preserves_drop_unused` combines sequence preservation with removal of a

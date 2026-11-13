@@ -1,5 +1,7 @@
 # Status
 
+Focused update (2026-11-14): generated stdlib nodedefs retain `defaultgeomprop`; all 703 definitions and 145 active geometry-property defaults match the vendored source. Lean metadata proofs, six focused conformance gates and the LightRT vector replay pass. The Lean evaluator and LightRT do not yet evaluate geometry-property defaults, and native graph flattening still rejects them when a geometry node is required.
+
 Snapshot: 2026-11-13.
 
 | Phase | Scope | State |

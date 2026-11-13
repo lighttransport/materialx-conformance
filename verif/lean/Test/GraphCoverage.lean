@@ -6,9 +6,9 @@ namespace GraphCoverageTest
 def missingDefault : GNode Val := ⟨"inner", "ND_add_float", [("in1", .val (.num 1))]⟩
 def unknownOp : GNode Val := ⟨"inner", "unknown", []⟩
 def base : NodeDef := ⟨"base", "x", "x", none, false, [], none,
-  [⟨"baseInput", "float", none⟩], [⟨"baseOut", "float", none⟩]⟩
+  [⟨"baseInput", "float", none, none⟩], [⟨"baseOut", "float", none, none⟩]⟩
 def derived : NodeDef := ⟨"derived", "x", "x", none, false, [], some "base",
-  [⟨"ownInput", "float", none⟩], [⟨"ownOut", "float", none⟩]⟩
+  [⟨"ownInput", "float", none, none⟩], [⟨"ownOut", "float", none, none⟩]⟩
 def inheritedLib : List NodeDef := [base, derived]
 def incompleteDerived : GNode Val := ⟨"n", "derived", [("ownInput", .val (.num 1))]⟩
 def completeDerived : GNode Val := ⟨"n", "derived", [("ownInput", .val (.num 1)), ("baseInput", .val (.num 2))]⟩
@@ -39,5 +39,20 @@ theorem fullStepRejectsMissingOutput :
 theorem fullStepRejectsMissingBodyInput :
     (tryFlattenCallWithCoverage mixedLib goodIface mixedGraph "m" [missingDefault] interfaceMap [bodyResult]
       outputs declarations).isNone = true := by decide +kernel
+
+def geomPortElem : Elem := .mk "input"
+  [("name", "uv"), ("type", "vector2"), ("defaultgeomprop", "UV0")] []
+def geomBase : NodeDef := ⟨"geom_base", "x", "x", none, false, [], none,
+  [Port.ofElem geomPortElem], [⟨"out", "float", none, none⟩]⟩
+def geomDerived : NodeDef := ⟨"geom_derived", "x", "x", none, false, [], some "geom_base",
+  [], []⟩
+
+theorem geompropParsed : (Port.ofElem geomPortElem).defaultGeomProp = some "UV0" := by
+  decide +kernel
+
+theorem geompropInherited :
+    ((activeInputs [geomBase, geomDerived] 2 geomDerived).head?).bind (·.defaultGeomProp) =
+      some "UV0" := by
+  decide +kernel
 
 end GraphCoverageTest

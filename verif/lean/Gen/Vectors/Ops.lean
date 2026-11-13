@@ -336,7 +336,7 @@ def autoCases (lib : List NodeDef) : List Case :=
     let multi := ty == "multioutput"
     let ins := activeInputs lib lib.length nd
     let full := (List.range ins.length).filterMap fun k =>
-      let p := ins.getD k ⟨[], [], none⟩
+      let p := ins.getD k ⟨[], [], none, none⟩
       (sample (String.ofList p.ty) k).map fun v =>
         s!"<input name=\"{String.ofList p.name}\" type=\"{String.ofList p.ty}\" value=\"{v}\"/>"
     if multi then [] else
@@ -410,7 +410,7 @@ def stdlibTable (lib : List NodeDef) : String := Id.run do
       out := out ++ row "MTLX_STD_INPUT" [cstrL p.name, cstrL p.ty, bit p.value.isSome,
         cstrL (match p.value with
                | some v => lexValue p.ty v
-               | none => [])]
+               | none => []), cstrL (p.defaultGeomProp.getD [])]
   return out
 
 def files (stdlibDefs : String) : List (String × String) :=
@@ -426,7 +426,7 @@ def files (stdlibDefs : String) : List (String × String) :=
       "// The node definitions of libraries/stdlib/stdlib_defs.mtlx (MaterialX 1.39.6) with\n" ++
       "// inheritance applied.\n" ++
       "// MTLX_STD_NODEDEF(name, node, output_type, first_input, input_count)\n" ++
-      "// MTLX_STD_INPUT(name, type, has_default, default)   -- input_count rows per definition,\n" ++
+      "// MTLX_STD_INPUT(name, type, has_default, default, default_geomprop)   -- input_count rows per definition,\n" ++
       "//   numbered consecutively from 0 across the file (first_input indexes them)\n" ++
       stdlibTable lib)]
 

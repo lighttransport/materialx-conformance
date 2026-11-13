@@ -12,6 +12,7 @@ structure Port where
   name : Str
   ty : Str
   value : Option Str
+  defaultGeomProp : Option Str
   deriving DecidableEq, Repr
 
 structure NodeDef where
@@ -27,7 +28,7 @@ structure NodeDef where
   outputs : List Port
   deriving DecidableEq, Repr
 
-def Port.ofElem (e : Elem) : Port := ⟨e.name, e.attrD "type", e.attr? "value"⟩
+def Port.ofElem (e : Elem) : Port := ⟨e.name, e.attrD "type", e.attr? "value", e.attr? "defaultgeomprop"⟩
 
 /-- SPEC: MaterialX.Specification.md L424 — qualify a name with a namespace unless it already is. -/
 def qualifyWith (ns : Option Str) (n : Str) : Str :=
@@ -251,9 +252,9 @@ color3×color3 and the color3×float signature. -/
 theorem ambiguous_signature :
     let lib : List NodeDef :=
       [⟨"ND_multiply_color3", "multiply", "multiply", none, false, [], none,
-         [⟨"in1", "color3", none⟩, ⟨"in2", "color3", none⟩], [⟨"out", "color3", none⟩]⟩,
+         [⟨"in1", "color3", none, none⟩, ⟨"in2", "color3", none, none⟩], [⟨"out", "color3", none, none⟩]⟩,
        ⟨"ND_multiply_color3FA", "multiply", "multiply", none, false, [], none,
-         [⟨"in1", "color3", none⟩, ⟨"in2", "float", none⟩], [⟨"out", "color3", none⟩]⟩]
+         [⟨"in1", "color3", none, none⟩, ⟨"in2", "float", none, none⟩], [⟨"out", "color3", none, none⟩]⟩]
     let inst : NodeInst := ⟨"multiply", none, "color3", none, none, []⟩
     resolveStrict lib inst = none ∧
     (resolveRef lib inst).map (·.name) = some ("ND_multiply_color3" : Str) := by

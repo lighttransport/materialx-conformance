@@ -33,7 +33,7 @@ theorem connectedBinaryProgress : GraphNodeTypedProgress
 
 /-- An actual library may mix distinct proved scalar binary categories. -/
 def multiplyFloat : NodeDef := ⟨"ND_multiply_float", "multiply", "multiply", none, false, [], none,
-  [⟨"in1", "float", some "1.0"⟩, ⟨"in2", "float", some "1.0"⟩], [⟨"out", "float", none⟩]⟩
+  [⟨"in1", "float", some "1.0", none⟩, ⟨"in2", "float", some "1.0", none⟩], [⟨"out", "float", none, none⟩]⟩
 def mixedLib : List NodeDef := [GraphResolvedTypingTest.addFloat, multiplyFloat]
 
 theorem mixedLibrary : FloatBinaryLibrary mixedLib := by

@@ -99,6 +99,7 @@ else()
 endif()
 
 # ---- Registry and provenance gates ----
+conf_test(stdlib_geometry_defaults ${Python3_EXECUTABLE} ${SRC}/tests/check-stdlib-geomprop.py)
 conf_test(spec_citations ${Python3_EXECUTABLE} ${SRC}/scripts/check-lean-spec-citations.py --max-unverified 0)
 conf_test(issue_tags bash ${SRC}/scripts/check-lean-issues.sh)
 add_test(NAME spec_provenance COMMAND sha256sum -c --quiet SHA256SUMS

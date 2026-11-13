@@ -3,9 +3,9 @@ open MtlxSpec
 namespace GraphRadicalTest
 
 def sqrtNd : NodeDef := ⟨"sqrt", "sqrt", "sqrt", none, false, [], none,
-  [⟨"in", "float", none⟩], [⟨"out", "float", none⟩]⟩
+  [⟨"in", "float", none, none⟩], [⟨"out", "float", none, none⟩]⟩
 def ifNd : NodeDef := ⟨"ifgreater", "ifgreater", "ifgreater", none, false, [], none,
-  [], [⟨"out", "float", none⟩]⟩
+  [], [⟨"out", "float", none, none⟩]⟩
 def lib : List NodeDef := [sqrtNd, ifNd]
 def sem := radicalSem lib (stdSem lib)
 def graph (q r : ℚ) : List (GNode Val) :=
@@ -30,11 +30,11 @@ theorem unsupported_root_arithmetic :
     sem "sqrt" [("in", .root 2)] "out" = none := by decide +kernel
 
 def geNd : NodeDef := ⟨"ge", "ifgreatereq", "ifgreatereq", none, false, [], none,
-  [], [⟨"out", "float", none⟩]⟩
+  [], [⟨"out", "float", none, none⟩]⟩
 def eqNd : NodeDef := ⟨"eq", "ifequal", "ifequal", none, false, [], none,
-  [], [⟨"out", "float", none⟩]⟩
+  [], [⟨"out", "float", none, none⟩]⟩
 def boolNd : NodeDef := ⟨"gtBool", "ifgreater", "ifgreater", none, false, [], none,
-  [], [⟨"out", "boolean", none⟩]⟩
+  [], [⟨"out", "boolean", none, none⟩]⟩
 def wideLib := [sqrtNd, ifNd, geNd, eqNd, boolNd]
 def wideSem := radicalSem wideLib (stdSem wideLib)
 def args (a b : RadicalVal) : List (Str × RadicalVal) :=
@@ -80,7 +80,7 @@ end GraphRadicalTest
 namespace MagnitudeRadicalTest
 open MtlxSpec
 def magnitudeDef : NodeDef := ⟨"mag", "magnitude", "magnitude", none, false, [], none,
-  [⟨"in", "vector2", none⟩], [⟨"out", "float", none⟩]⟩
+  [⟨"in", "vector2", none, none⟩], [⟨"out", "float", none, none⟩]⟩
 def sem := radicalSem [magnitudeDef] (stdSem [magnitudeDef])
 theorem irrationalMagnitude : sem "mag" [("in", .exact (.agg [1, 1]))] "out" = some (.root 2) := by decide +kernel
 theorem exactMagnitude : sem "mag" [("in", .exact (.agg [3, 4]))] "out" = some (.exact (.num 5)) := by decide +kernel

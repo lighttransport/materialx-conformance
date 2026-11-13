@@ -7,8 +7,8 @@ deriving instance DecidableEq for Src
 deriving instance DecidableEq for GNode
 
 def addFloat : NodeDef := ⟨"ND_add_float", "add", "add", none, false, [], none,
-  [⟨"in1", "float", some "0.0"⟩, ⟨"in2", "float", some "0.0"⟩],
-  [⟨"out", "float", none⟩]⟩
+  [⟨"in1", "float", some "0.0", none⟩, ⟨"in2", "float", some "0.0", none⟩],
+  [⟨"out", "float", none, none⟩]⟩
 def lib : List NodeDef := [addFloat]
 def input : Elem := .mk "input" [("name", "in1"), ("type", "float"), ("value", "2.0")] []
 def node : Elem := .mk "add" [("name", "n"), ("type", "float"), ("nodedef", "ND_add_float")] [input]
@@ -19,9 +19,9 @@ theorem signatures :
     (resolvedGraphSignatures lib).inputType "ND_add_float" "in2" = some .float ∧
     (resolvedGraphSignatures lib).outputType "ND_add_float" "out" = some .float := by decide +kernel
 
-theorem inputAuthored : inputSrc node (⟨"in1", "float", some "0.0"⟩ : Port) = some (.val (.num 2)) := by decide +kernel
+theorem inputAuthored : inputSrc node (⟨"in1", "float", some "0.0", none⟩ : Port) = some (.val (.num 2)) := by decide +kernel
 
-theorem inputDefault : inputSrc node (⟨"in2", "float", some "0.0"⟩ : Port) = some (.val (.num 0)) := by decide +kernel
+theorem inputDefault : inputSrc node (⟨"in2", "float", some "0.0", none⟩ : Port) = some (.val (.num 0)) := by decide +kernel
 
 theorem constructed : built ∈ buildGraph lib [node] [] := by decide +kernel
 
@@ -280,7 +280,7 @@ theorem constructedConnectedResult :
       some (.num 2) := by decide +kernel
 
 /-- Missing required inputs with no default are not silently constructed. -/
-def required : Port := ⟨"required", "float", none⟩
+def required : Port := ⟨"required", "float", none, none⟩
 theorem missingRequired : inputSrc node required = none := by decide +kernel
 
 end GraphResolvedTypingTest

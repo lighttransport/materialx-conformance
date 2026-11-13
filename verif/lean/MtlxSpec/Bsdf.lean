@@ -531,6 +531,23 @@ noncomputable def eonMultiScatter (rho sigma eI eO : ℝ) : ℝ :=
 noncomputable def eonBrdf (rho sigma dot wiCos woCos eI eO : ℝ) : ℝ :=
   eonSingleScatter rho sigma dot wiCos woCos + eonMultiScatter rho sigma eI eO
 
+
+theorem eonSingleScatter_reciprocal (rho sigma dot wiCos woCos : ℝ) :
+    eonSingleScatter rho sigma dot wiCos woCos =
+      eonSingleScatter rho sigma dot woCos wiCos := by
+  unfold eonSingleScatter
+  rw [mul_comm woCos wiCos, max_comm woCos wiCos]
+
+theorem eonMultiScatter_reciprocal (rho sigma eI eO : ℝ) :
+    eonMultiScatter rho sigma eI eO = eonMultiScatter rho sigma eO eI := by
+  unfold eonMultiScatter
+  rw [mul_comm (1 - eI) (1 - eO)]
+
+theorem eonBrdf_reciprocal (rho sigma dot wiCos woCos eI eO : ℝ) :
+    eonBrdf rho sigma dot wiCos woCos eI eO =
+      eonBrdf rho sigma dot woCos wiCos eO eI := by
+  simp [eonBrdf, eonSingleScatter_reciprocal, eonMultiScatter_reciprocal]
+
 theorem eonA_at_zero : eonA 0 = 1 := by
   simp [eonA]
 

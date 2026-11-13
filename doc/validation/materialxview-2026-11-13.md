@@ -23,9 +23,10 @@ is quantized to 8-bit; the LightUSD render uses 1,024 samples and one bounce.
 | Standard Surface, default specular | 0.003451 | -0.000245, +0.000639, -0.001356 |
 | OpenPBR, default specular | 0.002986 | +0.000338, +0.000965, -0.000905 |
 | USD Preview Surface, IOR 1 | 0.002800 | -0.001265, -0.000640, +0.003076 |
+| OpenPBR IOR 0.8, specular weight 0.25 | 0.000146 | +0.000063, +0.000063, +0.000063 |
 
-The cases above and the eight coated cases below are the registered gate: RMSE
-at most 0.02 and each absolute channel-mean error at most 0.01. Before the layer correction, the
+The cases in both tables are the registered gate: RMSE at most 0.02 and each
+absolute channel-mean error at most 0.01. Before the layer correction, the
 Standard Surface and OpenPBR specular RMSEs were 0.036158 and 0.036413; the USD
 Preview case had RMSE 0.019741 and mean blue error -0.025475. The correction
 uses a single view-directional substrate attenuation and the OpenPBR graph's
@@ -49,17 +50,27 @@ whether IOR lies above or below one. The following coated cases pass:
 | High coat roughness | 0.005594 | -0.000263, -0.000622, +0.000162 |
 | Specular weight 0.25 | 0.006432 | -0.000019, +0.000566, -0.000848 |
 | Tinted dielectric specular | 0.006391 | -0.000033, +0.000386, +0.000633 |
+| Metalness 0.5 | 0.005204 | +0.000040, -0.000792, -0.000428 |
+| Metalness 1 | 0.004177 | -0.000216, -0.000977, +0.000552 |
+| Metalness 0.25, weighted/tinted | 0.004629 | -0.000241, -0.000531, -0.000609 |
+| Metalness 0.75 | 0.004591 | +0.000085, -0.000858, -0.000702 |
+| Metalness 1, weighted/tinted | 0.002811 | -0.000545, +0.000360, +0.000861 |
+| Metalness 0.5, no coat | 0.003251 | -0.000830, -0.000563, -0.000190 |
+| Metalness 1, weight 1.5, no coat | 0.004998 | -0.000774, +0.001901, -0.000793 |
+| Metalness 0.5, zero-thickness film | 0.003251 | -0.000830, -0.000563, -0.000190 |
 
 Before compensation, the inverted-ratio and high-roughness cases had RMSE
 0.012625 and 0.009748 and maximum absolute channel means 0.014903 and 0.010430;
 both failed the channel-mean limit. White-furnace checks include the OpenPBR
 path, and a Monte Carlo sampling estimate is checked against quadrature.
 
-The `--strict-coat` diagnostic retains two metallic cases that fail the same
-limits: metalness 0.5 gives RMSE 0.052400 and channel means
-(-0.008397, -0.035459, -0.082817); metalness 1 gives RMSE 0.016186 and means
-(-0.003102, -0.011813, -0.024309). They are not passing gate coverage. The
-reference and implementation use different sphere meshes and rendering
+The metallic base now mixes a weighted generalized-Schlick closure with the
+dielectric base before the coat. Before that change, metalness 0.5 and 1 had
+RMSE 0.052400 and 0.016186 and exceeded the channel-mean limit. Before the
+CPU bridge preserved above-one OpenPBR specular weights, the weight-1.5 case
+had RMSE 0.209898. The CPU path now also preserves positive IORs below one;
+GPU shaders still clamp these controls separately and were not verified here.
+The reference and implementation use different sphere meshes and rendering
 methods, and other BSDF approximations may contribute.
 
 This comparison covers a small controlled region, a uniform environment, and

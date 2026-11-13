@@ -33,11 +33,11 @@ does not imply all planned conformance coverage is complete.**
 | `lightusd_schema_tests` | LightUSD schema and color-transform tests | pass, 13/13 |
 | `lightusd_mtlx_mip_tests` | Opt-in mip preload and derivative-selected sampling through the MaterialX image evaluator | pass |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
-| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass: 1,114 exact + 189 approximate comparisons; 56 exact rows have no modeled expected value |
+| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass: 1,120 exact + 195 approximate comparisons; 56 exact rows have no modeled expected value |
 | `lightrt_bsdf_response` | LightRT evaluates the Lean-generated isotropic GGX response fixtures | pass, 5 vectors |
 | `lightrt_texture` | LightRT texture sampling and mip-pyramid regression | pass |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
-| `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 185 agree, 16 allowlisted |
+| `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 189 agree, 16 allowlisted |
 | `openpbr_structure` | Vendored OpenPBR 1.1.2 mixture, coat formula, and layer wiring | pass |
 | `openpbr_source_structure` | Current MaterialX OpenPBR 1.1.2 mixture, coat formula, and layer wiring | pass |
 | `openpbr_vectors` | Exact OpenPBR lobe weights and per-channel coat formula outputs | pass, 10 vectors, no drift |
@@ -76,7 +76,7 @@ them without upgrading), units, geometry assignment (`look`, `materialassign`, `
 
 ## 3. Node evaluation (Phase 2a)
 
-The model defines 59 standard node categories directly as functions on exact rational channels
+The model defines 61 standard node categories directly as functions on exact rational channels
 (`MtlxSpec/Ops.lean`): arithmetic and rounding, `clamp`/`min`/`max`, `mix`, `remap`,
 `smoothstep`, `contrast`, `luminance`, `saturate`, the blend and merge compositing nodes,
 `premult`/`unpremult`, the conditionals, `switch`, `extract`, `convert`, `combine`,
@@ -86,11 +86,11 @@ Two independent checks:
 
 | Check | Against | Result |
 | --- | --- | --- |
-| 1,170 exact rows plus 189 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | 1,114 exact and 189 approximate comparisons pass; 56 exact rows have no modeled expected value |
-| 201 nodegraph evaluations (100 reference definitions × 2 inputs, plus one crosshatch case) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 185 agree; 16 differ, all `switch` (LEAN-203) |
+| 1,176 exact rows plus 195 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | 1,120 exact and 195 approximate comparisons pass; 56 exact rows have no modeled expected value |
+| 205 nodegraph evaluations (102 reference definitions × 2 inputs, plus one crosshatch case) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 189 agree; 16 differ, all `switch` (LEAN-203) |
 
 A further four nodegraph evaluations have no graph value because their graphs use operations the
-model does not define. Another 174 evaluations have no modeled direct formula, including 16
+model does not define. Another 170 evaluations have no modeled direct formula, including 16
 surface-shader conversion cases; these are not counted as graph comparisons.
 
 The nodegraph-formula comparison does not execute generated reference shaders: it compares
@@ -1279,3 +1279,20 @@ Full integrated verification passed all 33 conformance tests including
 MaterialXView, all 26 golden comparisons, and the 20-test LightUSD selection
 with three skips (volume CPU, Vulkan cold fallback and flake parity). The axiom
 audit covered 1,305 theorems; report pages built successfully.
+
+### Circle and tiled-circles models
+
+The rational model now evaluates circle and regular/staggered tiled-circles
+nodes; `circleQ_matches_real` proves the circle classifier agrees with the
+real model for all rational inputs. The shipped circle and tiled-circles graphs
+add four sample agreements, bringing the gate to 189 agreements and 170
+unmodeled formulas. LightUSD `41343ab37` adds tiled-circles constant folding;
+LightRT `b1e2728` replays the generated vectors. Six exact and six approximate
+cases cover regular and staggered layouts, negative UVs and signed size; the
+previous Tydra evaluator rejects the new vectors. These selected samples do
+not establish general binary32 or boundary parity.
+
+Full integrated verification passed all 33 conformance tests including
+MaterialXView, 26 golden comparisons and the 20-test LightUSD selection with
+three skips (volume CPU, Vulkan cold fallback and flake parity). The axiom
+audit covered 1,312 theorems; report pages built successfully.

@@ -271,3 +271,9 @@ binary floating-point equality or the shipped graph's degenerate behavior.
 always yields black, consistent with the underlying line nodes. Generated
 vectors exercise both native evaluators, and the nodegraph comparison includes
 a negative-thickness input on a diagonal.
+
+`circleFactorQ` and `tiledCirclesFactorQ` model the shipped circle and
+regular/staggered tiled-circles graphs over rationals. `circleQ_matches_real`
+proves the circle classifier agrees with its real counterpart for all rational
+inputs. The nodegraph checker compares two sample inputs per graph; generated
+exact and approximate vectors exercise LightRT and Tydra.

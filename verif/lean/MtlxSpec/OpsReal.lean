@@ -184,6 +184,19 @@ noncomputable def circleR (texcoord center : ℝ × ℝ) (radius : ℝ) : ℝ :=
   if (texcoord.1 - center.1) ^ 2 + (texcoord.2 - center.2) ^ 2 ≤ radius ^ 2
   then 1 else 0
 
+/-- Rational circle classification agrees with the real model on all rational inputs. -/
+theorem circleQ_matches_real (u v cx cy r : ℚ) :
+    ((circleFactorQ (u,v) (cx,cy) r : ℚ) : ℝ) =
+      circleR ((u : ℝ),(v : ℝ)) ((cx : ℝ),(cy : ℝ)) r := by
+  simp only [circleFactorQ, circleR, apply_ite, Rat.cast_one, Rat.cast_zero, pow_two]
+  have h : (u-cx)*(u-cx)+(v-cy)*(v-cy) ≤ r*r ↔
+      ((u:ℝ)-cx)*((u:ℝ)-cx)+((v:ℝ)-cy)*((v:ℝ)-cy) ≤ (r:ℝ)*r := by
+    constructor <;> intro hx <;> exact_mod_cast hx
+  by_cases hx : (u-cx)*(u-cx)+(v-cy)*(v-cy) ≤ r*r
+  · simp [hx, h.mp hx]
+  · have hn : ¬ (((u:ℝ)-cx)*((u:ℝ)-cx)+((v:ℝ)-cy)*((v:ℝ)-cy) ≤ (r:ℝ)*r) := fun v => hx (h.mpr v)
+    simp only [ite_eq_right hx, ite_eq_right hn]
+
 /-- Clamped real projection used by the line classifier. -/
 noncomputable def lineProjectionR (px py bx byy : ℝ) : ℝ :=
   let len := bx * bx + byy * byy

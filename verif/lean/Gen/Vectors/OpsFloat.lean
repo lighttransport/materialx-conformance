@@ -131,6 +131,28 @@ def crosshatchCase (u v tx ty ox oy thickness : Float) (staggered : Bool) : ACas
       ("staggered", "boolean", [if staggered then 1 else 0])],
     expect := [value, value, value] }
 
+def tiledCirclesFactorF (u v tx ty ox oy size : Float) (staggered : Bool) : Float :=
+  let x := u * tx - ox
+  let y := v * ty - oy
+  let inside (a b radius : Float) := a*a + b*b <= radius*radius
+  if !staggered then
+    if inside (2*floorModF x 1-1) (2*floorModF y 1-1) size then 1 else 0
+  else
+    let half : Float := 0.866025
+    let shift := if floorModF y (2*half) > half then 0.5 else 0
+    let mx := floorModF (x+shift) 1
+    let my := floorModF y half
+    let r := size/2
+    if inside mx my r || inside (1-mx) my r || inside (mx-0.5) (half-my) r then 1 else 0
+
+def tiledCirclesCase (u v tx ty ox oy size : Float) (staggered : Bool) : ACase :=
+  let value := tiledCirclesFactorF u v tx ty ox oy size staggered
+  { body := node "tiledcircles" "color3" [
+      ("texcoord", "vector2", [u, v]), ("uvtiling", "vector2", [tx, ty]),
+      ("uvoffset", "vector2", [ox, oy]), ("size", "float", [size]),
+      ("staggered", "boolean", [if staggered then 1 else 0])],
+    expect := [value, value, value] }
+
 def hexagonFactorF (u v cx cy radius : Float) : Float :=
   let kx := -0.866025
   let ky := 0.5
@@ -451,7 +473,13 @@ def cases : List ACase :=
     hexagonCase 0.6 0.2 0 0 0.5,
     hexagonCase 0.6 0.2 0.1 0.2 0.5,
     crosshatchCase 0.25 0.25 1 1 0 0 (-0.1) false,
-    crosshatchCase 0.125 1.625 1 1 0 0 (-0.1) true ]
+    crosshatchCase 0.125 1.625 1 1 0 0 (-0.1) true,
+    tiledCirclesCase 0.5 0.5 1 1 0 0 0.5 false,
+    tiledCirclesCase 0 0 1 1 0 0 0.5 false,
+    tiledCirclesCase 0 0 1 1 0 0 0.5 true,
+    tiledCirclesCase 0.25 0.4 1 1 0 0 0.5 true,
+    tiledCirclesCase (-0.1) (-0.1) 1 1 0 0 0.5 true,
+    tiledCirclesCase 0.5 0.5 1 1 0 0 (-0.5) false ]
 
 def rows : String := Id.run do
   let mut out := ""

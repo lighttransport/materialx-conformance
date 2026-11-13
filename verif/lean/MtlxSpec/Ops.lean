@@ -116,6 +116,40 @@ theorem gridR_subtractsOffset :
     gridR (1 / 4, 1 / 2) (1, 1) (1 / 4, 0) (1 / 10) false = [1, 1, 1] := by
   norm_num [gridR, gridFactorQ, moduloQ, floorQ]
 
+/-- Circle classification from the shipped squared-distance nodegraph. -/
+def circleFactorQ (texcoord center : ℚ × ℚ) (radius : ℚ) : ℚ :=
+  let dx := texcoord.1 - center.1
+  let dy := texcoord.2 - center.2
+  if dx * dx + dy * dy ≤ radius * radius then 1 else 0
+
+/-- Rational reduction of the shipped regular/staggered tiled-circles graph. -/
+def tiledCirclesFactorQ (texcoord tiling offset : ℚ × ℚ) (size : ℚ)
+    (staggered : Bool) : ℚ := Id.run do
+  let x := texcoord.1 * tiling.1 - offset.1
+  let y := texcoord.2 * tiling.2 - offset.2
+  if !staggered then
+    return circleFactorQ (2 * moduloQ x 1 - 1, 2 * moduloQ y 1 - 1) (0, 0) size
+  let half : ℚ := 866025 / 1000000
+  let shift := if moduloQ y (2 * half) > half then 1 / 2 else 0
+  let mx := moduloQ (x + shift) 1
+  let my := moduloQ y half
+  let r := size / 2
+  return max (circleFactorQ (mx, my) (0, 0) r)
+    (max (circleFactorQ (1 - mx, my) (0, 0) r)
+         (circleFactorQ (mx - 1 / 2, half - my) (0, 0) r))
+
+theorem circleFactorQ_center (center : ℚ × ℚ) (radius : ℚ) :
+    circleFactorQ center center radius = 1 := by
+  simp [circleFactorQ, mul_self_nonneg]
+
+theorem tiledCirclesFactorQ_regular_center :
+    tiledCirclesFactorQ (1 / 2, 1 / 2) (1, 1) (0, 0) (1 / 2) false = 1 := by
+  norm_num [tiledCirclesFactorQ, circleFactorQ, moduloQ, floorQ]
+
+theorem tiledCirclesFactorQ_regular_corner :
+    tiledCirclesFactorQ (0, 0) (1, 1) (0, 0) (1 / 2) false = 0 := by
+  norm_num [tiledCirclesFactorQ, circleFactorQ, moduloQ, floorQ]
+
 /-- Clamped projection used by the rational line classifier. -/
 def lineProjectionQ (px py bx byy : ℚ) : ℚ :=
   let len := bx * bx + byy * byy
@@ -603,6 +637,24 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
     match texcoord, tiling, offset with
     | [u, v], [tu, tv], [ou, ov] =>
       mkVal outTy (gridR (u, v) (tu, tv) (ou, ov) thickness (staggered != 0))
+    | _, _, _ => none
+  else if cat == ("circle" : Str) then do
+    let texcoord ← a "texcoord"
+    let center ← a "center"
+    let radius ← s "radius"
+    match texcoord, center with
+    | [u, v], [cx, cy] => mkVal outTy [circleFactorQ (u, v) (cx, cy) radius]
+    | _, _ => none
+  else if cat == ("tiledcircles" : Str) then do
+    let texcoord ← a "texcoord"
+    let tiling ← a "uvtiling"
+    let offset ← a "uvoffset"
+    let size ← s "size"
+    let staggered ← s "staggered"
+    match texcoord, tiling, offset with
+    | [u, v], [tu, tv], [ou, ov] =>
+      let q := tiledCirclesFactorQ (u, v) (tu, tv) (ou, ov) size (staggered != 0)
+      mkVal outTy [q, q, q]
     | _, _, _ => none
   else if cat == ("line" : Str) then do
     let texcoord ← a "texcoord"

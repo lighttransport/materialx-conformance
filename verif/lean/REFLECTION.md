@@ -277,3 +277,8 @@ regular/staggered tiled-circles graphs over rationals. `circleQ_matches_real`
 proves the circle classifier agrees with its real counterpart for all rational
 inputs. The nodegraph checker compares two sample inputs per graph; generated
 exact and approximate vectors exercise LightRT and Tydra.
+
+`cloverleafFactorQ` and `tiledCloverleafFactorQ` model the graph's four-circle
+cloverleaf and regular/staggered tiling over rationals. Sampled shipped-graph
+comparisons and shared exact/approximate LightRT and Tydra vectors cover both
+nodes. Full floating-point boundary equivalence remains open.

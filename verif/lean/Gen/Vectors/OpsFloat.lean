@@ -153,6 +153,38 @@ def tiledCirclesCase (u v tx ty ox oy size : Float) (staggered : Bool) : ACase :
       ("staggered", "boolean", [if staggered then 1 else 0])],
     expect := [value, value, value] }
 
+def cloverleafFactorF (u v cx cy radius : Float) : Float :=
+  let x := 2*(u-cx)
+  let y := 2*(v-cy)
+  let inside (a b : Float) := a*a + b*b <= radius*radius
+  if inside (x+radius) y || inside (x-radius) y || inside x (y-radius) || inside x (y+radius)
+  then 1 else 0
+
+def cloverleafCase (u v cx cy radius : Float) : ACase :=
+  { body := node "cloverleaf" "float" [("texcoord", "vector2", [u,v]),
+      ("center", "vector2", [cx,cy]), ("radius", "float", [radius])],
+    expect := [cloverleafFactorF u v cx cy radius] }
+
+def tiledCloverleafFactorF (u v tx ty ox oy size : Float) (staggered : Bool) : Float :=
+  let x := u*tx-ox
+  let y := v*ty-oy
+  if !staggered then cloverleafFactorF (2*floorModF x 1-1) (2*floorModF y 1-1) 0 0 size
+  else
+    let shift := if floorModF y 1 > 0.5 then 0.5 else 0
+    let mx := floorModF (x+shift) 1
+    let my := floorModF y 0.5
+    let r := size/2
+    max (cloverleafFactorF mx my 0 0 r)
+      (max (cloverleafFactorF (1-mx) my 0 0 r) (cloverleafFactorF (mx-0.5) (0.5-my) 0 0 r))
+
+def tiledCloverleafCase (u v tx ty ox oy size : Float) (staggered : Bool) : ACase :=
+  let value := tiledCloverleafFactorF u v tx ty ox oy size staggered
+  { body := node "tiledcloverleafs" "color3" [
+      ("texcoord", "vector2", [u,v]), ("uvtiling", "vector2", [tx,ty]),
+      ("uvoffset", "vector2", [ox,oy]), ("size", "float", [size]),
+      ("staggered", "boolean", [if staggered then 1 else 0])],
+    expect := [value,value,value] }
+
 def hexagonFactorF (u v cx cy radius : Float) : Float :=
   let kx := -0.866025
   let ky := 0.5
@@ -479,7 +511,16 @@ def cases : List ACase :=
     tiledCirclesCase 0 0 1 1 0 0 0.5 true,
     tiledCirclesCase 0.25 0.4 1 1 0 0 0.5 true,
     tiledCirclesCase (-0.1) (-0.1) 1 1 0 0 0.5 true,
-    tiledCirclesCase 0.5 0.5 1 1 0 0 (-0.5) false ]
+    tiledCirclesCase 0.5 0.5 1 1 0 0 (-0.5) false,
+    cloverleafCase 0 0 0 0 0.5,
+    cloverleafCase 0.5 0.5 0 0 0.5,
+    cloverleafCase 0.25 0 0 0 (-0.5),
+    tiledCloverleafCase 0.5 0.5 1 1 0 0 0.5 false,
+    tiledCloverleafCase 0 0 1 1 0 0 0.5 false,
+    tiledCloverleafCase 0 0 1 1 0 0 0.5 true,
+    tiledCloverleafCase 0.25 0.4 1 1 0 0 0.5 true,
+    tiledCloverleafCase (-0.1) (-0.1) 1 1 0 0 0.5 true,
+    tiledCloverleafCase 0.5 0.5 1 1 0 0 (-0.5) false ]
 
 def rows : String := Id.run do
   let mut out := ""

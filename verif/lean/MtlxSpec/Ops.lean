@@ -122,6 +122,39 @@ def circleFactorQ (texcoord center : ℚ × ℚ) (radius : ℚ) : ℚ :=
   let dy := texcoord.2 - center.2
   if dx * dx + dy * dy ≤ radius * radius then 1 else 0
 
+/-- Four circular lobes of the shipped cloverleaf graph. -/
+def cloverleafFactorQ (texcoord center : ℚ × ℚ) (radius : ℚ) : ℚ :=
+  let x := 2 * (texcoord.1 - center.1)
+  let y := 2 * (texcoord.2 - center.2)
+  max (circleFactorQ (x + radius, y) (0, 0) radius)
+    (max (circleFactorQ (x - radius, y) (0, 0) radius)
+      (max (circleFactorQ (x, y - radius) (0, 0) radius)
+           (circleFactorQ (x, y + radius) (0, 0) radius)))
+
+/-- Rational regular/staggered cloverleaf pattern from the nodegraph. -/
+def tiledCloverleafFactorQ (texcoord tiling offset : ℚ × ℚ) (size : ℚ)
+    (staggered : Bool) : ℚ := Id.run do
+  let x := texcoord.1 * tiling.1 - offset.1
+  let y := texcoord.2 * tiling.2 - offset.2
+  if !staggered then
+    return cloverleafFactorQ (2 * moduloQ x 1 - 1, 2 * moduloQ y 1 - 1) (0, 0) size
+  let half : ℚ := 1 / 2
+  let shift := if moduloQ y 1 > half then 1 / 2 else 0
+  let mx := moduloQ (x + shift) 1
+  let my := moduloQ y half
+  let r := size / 2
+  return max (cloverleafFactorQ (mx, my) (0, 0) r)
+    (max (cloverleafFactorQ (1 - mx, my) (0, 0) r)
+         (cloverleafFactorQ (mx - 1 / 2, half - my) (0, 0) r))
+
+theorem cloverleafFactorQ_center (center : ℚ × ℚ) (radius : ℚ) :
+    cloverleafFactorQ center center radius = 1 := by
+  simp [cloverleafFactorQ, circleFactorQ, mul_self_nonneg, max_eq_left]
+
+theorem tiledCloverleafFactorQ_regular_center :
+    tiledCloverleafFactorQ (1 / 2, 1 / 2) (1, 1) (0, 0) (1 / 2) false = 1 := by
+  norm_num [tiledCloverleafFactorQ, cloverleafFactorQ, circleFactorQ, moduloQ, floorQ]
+
 /-- Rational reduction of the shipped regular/staggered tiled-circles graph. -/
 def tiledCirclesFactorQ (texcoord tiling offset : ℚ × ℚ) (size : ℚ)
     (staggered : Bool) : ℚ := Id.run do
@@ -654,6 +687,24 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
     match texcoord, tiling, offset with
     | [u, v], [tu, tv], [ou, ov] =>
       let q := tiledCirclesFactorQ (u, v) (tu, tv) (ou, ov) size (staggered != 0)
+      mkVal outTy [q, q, q]
+    | _, _, _ => none
+  else if cat == ("cloverleaf" : Str) then do
+    let texcoord ← a "texcoord"
+    let center ← a "center"
+    let radius ← s "radius"
+    match texcoord, center with
+    | [u, v], [cx, cy] => mkVal outTy [cloverleafFactorQ (u, v) (cx, cy) radius]
+    | _, _ => none
+  else if cat == ("tiledcloverleafs" : Str) then do
+    let texcoord ← a "texcoord"
+    let tiling ← a "uvtiling"
+    let offset ← a "uvoffset"
+    let size ← s "size"
+    let staggered ← s "staggered"
+    match texcoord, tiling, offset with
+    | [u, v], [tu, tv], [ou, ov] =>
+      let q := tiledCloverleafFactorQ (u, v) (tu, tv) (ou, ov) size (staggered != 0)
       mkVal outTy [q, q, q]
     | _, _, _ => none
   else if cat == ("line" : Str) then do

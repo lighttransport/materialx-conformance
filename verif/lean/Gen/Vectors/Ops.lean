@@ -254,6 +254,17 @@ def tiledCirclesCases : List Case :=
    f1 "tiledcircles" "color3" [("texcoord", "vector2", "-0.1,-0.1"), ("size", "float", "0.5"), ("staggered", "boolean", "true")],
    f1 "tiledcircles" "color3" [("texcoord", "vector2", "0.5,0.5"), ("size", "float", "-0.5")]]
 
+def cloverleafCases : List Case :=
+  [f1 "cloverleaf" "float" [("texcoord", "vector2", "0,0"), ("center", "vector2", "0,0"), ("radius", "float", "0.5")],
+   f1 "cloverleaf" "float" [("texcoord", "vector2", "0.5,0.5"), ("center", "vector2", "0,0"), ("radius", "float", "0.5")],
+   f1 "cloverleaf" "float" [("texcoord", "vector2", "0.25,0"), ("center", "vector2", "0,0"), ("radius", "float", "-0.5")],
+   f1 "tiledcloverleafs" "color3" [("texcoord", "vector2", "0.5,0.5"), ("size", "float", "0.5")],
+   f1 "tiledcloverleafs" "color3" [("texcoord", "vector2", "0,0"), ("size", "float", "0.5")],
+   f1 "tiledcloverleafs" "color3" [("texcoord", "vector2", "0,0"), ("size", "float", "0.5"), ("staggered", "boolean", "true")],
+   f1 "tiledcloverleafs" "color3" [("texcoord", "vector2", "0.25,0.4"), ("size", "float", "0.5"), ("staggered", "boolean", "true")],
+   f1 "tiledcloverleafs" "color3" [("texcoord", "vector2", "-0.1,-0.1"), ("size", "float", "0.5"), ("staggered", "boolean", "true")],
+   f1 "tiledcloverleafs" "color3" [("texcoord", "vector2", "0.5,0.5"), ("size", "float", "-0.5")]]
+
 def constNode : Elem → Elem := id
 
 /-- `constant` is the identity on its `value` input. It is not an operator node, so it is
@@ -323,7 +334,7 @@ def autoCases (lib : List NodeDef) : List Case :=
 def rows (lib : List NodeDef) : String := Id.run do
   let mut out := ""
   let mut id := 0
-  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases ++ crosshatchCases ++ hexagonCases ++ booleanConditionalCases ++ lineCases ++ crosshatchNegativeCases ++ tiledCirclesCases do
+  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases ++ crosshatchCases ++ hexagonCases ++ booleanConditionalCases ++ lineCases ++ crosshatchNegativeCases ++ tiledCirclesCases ++ cloverleafCases do
     let r := evalCase lib c
     let (kind, payload) := match r with
       | some v => ValueVec.canon v

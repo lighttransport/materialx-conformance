@@ -1779,3 +1779,12 @@ MaterialX 1.39.5 rejects the tested cycle returning to a graph. The two
 original ordering/cycle regressions failed before the fix; all 244 native
 checks and the focused headless CTest pass afterward. This does not claim
 complete validation of every root-level node or general flattening parity.
+
+### Compound graph input dependencies
+
+LightUSD graph ordering now includes `nodegraph` connections authored on
+compound graph inputs. Two ordering/cycle regressions failed before the fix;
+all 247 native checks and the focused headless CTest pass afterward. MaterialX
+1.39.5 accepts the tested compound input connection. The ordering is conservative
+for unused authored inputs, and full graph-input source-port validation and
+indirect root-node traversal remain open.

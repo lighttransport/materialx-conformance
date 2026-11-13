@@ -300,3 +300,8 @@ for squared segment lengths above `1e-12`; a concrete intermediate evaluates
 to `√2`. The graph is not obtained from the MaterialX XML, and this proof
 provides neither an executable irrational-number representation nor coverage
 of the short-segment fallback or IEEE floating-point behavior.
+
+`real_line_structure` checks the line model's node categories, types, ports,
+connections, literals, output and clamp bounds against the vendored MaterialX
+XML. It is a structural gate, not a proof about XML parsing or evaluation of
+an arbitrary document.

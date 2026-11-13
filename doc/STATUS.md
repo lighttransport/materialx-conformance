@@ -1366,3 +1366,9 @@ length exceeds `1e-12`, and checks a graph evaluation whose distance is
 `√2`. This establishes a semantic example beyond exact rational roots; it
 does not translate the XML graph, evaluate general real-valued graphs
 computably, cover the short-segment fallback, or model floating-point behavior.
+
+The real line graph uses the MaterialX node and port names. The
+`real_line_structure` gate compares its transcription against the vendored
+`NG_line_float` XML, including node and port types, connections, literal
+values, output and clamp bounds. This is a structural drift check; it does not
+prove the semantics of the XML parser or automatically translate the graph.

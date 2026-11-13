@@ -165,9 +165,17 @@ conf_test(nodegraph_formulas ${Python3_EXECUTABLE} ${SRC}/tests/run-nodegraph-ch
   --ng ${SRC}/materialx/1.39/libraries/stdlib/stdlib_ng.mtlx
   --allowlist ${SRC}/tests/nodegraph-diff-allowlist.txt --min-agree 196 --max-undefined 3 --max-unmodelled 164)
 set_tests_properties(nodegraph_formulas PROPERTIES DEPENDS lean_build)
+conf_test(real_line_structure ${Python3_EXECUTABLE} ${SRC}/tests/check-real-line-structure.py
+  --graph ${SRC}/materialx/1.39/libraries/stdlib/stdlib_ng.mtlx
+  --defs ${SRC}/materialx/1.39/libraries/stdlib/stdlib_defs.mtlx
+  --lean ${SRC}/verif/lean/MtlxSpec/GraphRealLine.lean)
 conf_test(openpbr_structure ${Python3_EXECUTABLE} ${SRC}/tests/check-openpbr-structure.py
   --graph ${SRC}/materialx/1.39/libraries/bxdf/open_pbr_surface.mtlx)
 if(MATERIALX_ROOT)
+  conf_test(real_line_source_structure ${Python3_EXECUTABLE} ${SRC}/tests/check-real-line-structure.py
+    --graph ${MATERIALX_ROOT}/libraries/stdlib/stdlib_ng.mtlx
+    --defs ${MATERIALX_ROOT}/libraries/stdlib/stdlib_defs.mtlx
+    --lean ${SRC}/verif/lean/MtlxSpec/GraphRealLine.lean)
   conf_test(openpbr_source_structure ${Python3_EXECUTABLE} ${SRC}/tests/check-openpbr-structure.py
     --graph ${MATERIALX_ROOT}/libraries/bxdf/open_pbr_surface.mtlx)
   conf_test(openpbr_vectors ${Python3_EXECUTABLE} ${SRC}/tests/generate-openpbr-weights.py

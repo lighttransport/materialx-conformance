@@ -99,6 +99,12 @@ if(EXISTS ${LIGHTUSD_MTLX_CONDUCTOR_TEST})
   conf_test(lightusd_mtlx_conductor_response ${LIGHTUSD_MTLX_CONDUCTOR_TEST})
 endif()
 
+set(LIGHTUSD_MTLX_CONDUCTOR_MIXTURE_TEST
+  ${LIGHTUSD_BUILD_DIR}/lusdview_lightrt_c_build/lusdrender-mtlx-conductor-mixture)
+if(EXISTS ${LIGHTUSD_MTLX_CONDUCTOR_MIXTURE_TEST})
+  conf_test(lightusd_mtlx_conductor_mixture ${LIGHTUSD_MTLX_CONDUCTOR_MIXTURE_TEST})
+endif()
+
 if(LIGHTUSD_ROOT AND LIGHTRT_ROOT)
   conf_test(conductor_reference ${Python3_EXECUTABLE} ${SRC}/tests/conductor_reference.py
     ${LIGHTRT_ROOT}/examples/mtlxrender/tests/conductor_response.c

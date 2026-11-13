@@ -55,4 +55,44 @@ theorem geompropInherited :
       some "UV0" := by
   decide +kernel
 
+
+def geomNodeDef : NodeDef := ⟨"ND_geom", "geom", "geom", none, false, "", none,
+  [Port.ofElem geomPortElem], [⟨"out", "vector2", none, none⟩]⟩
+def geomNode : Elem := .mk "geom" [("name", "geom"), ("nodedef", "ND_geom")] []
+def geomPoint : Val := .agg [1, 2]
+def geomEnv : Str → Option Val := fun name => if name == "UV0" then some geomPoint else none
+
+theorem geometryDefaultResolvesAtPoint :
+    inputSrcWithGeom geomNode (Port.ofElem geomPortElem) geomEnv = some (.val geomPoint) := by
+  decide +kernel
+
+theorem authoredValueOverridesGeometryDefault :
+    inputSrcWithGeom (.mk "geom" [] [.mk "input" [("name", "uv"), ("value", "3,4")] []])
+      (Port.ofElem geomPortElem) geomEnv = some (.val (.agg [3, 4])) := by
+  decide +kernel
+
+theorem missingOrIllTypedGeometryDefaultIsUnbound :
+    inputSrcWithGeom geomNode (Port.ofElem geomPortElem) (fun _ => none) = none ∧
+    inputSrcWithGeom geomNode (Port.ofElem geomPortElem) (fun _ => some (.num 2)) = none := by
+  decide +kernel
+
+theorem geometryGraphCarriesPointValue :
+    buildGraphWithGeom [geomNodeDef] [geomNode] [] geomEnv =
+      [⟨"geom", "ND_geom", [("uv", .val geomPoint)]⟩] := by
+  decide +kernel
+
+
+def geomAddDef : NodeDef := ⟨"ND_add_vector2", "add", "add", none, false, "", none,
+  [⟨"in1", "vector2", none, some "UV0"⟩, ⟨"in2", "vector2", some "1,1", none⟩],
+  [⟨"out", "vector2", none, none⟩]⟩
+def geomAddNode : Elem := .mk "add" [("name", "add1"), ("nodedef", "ND_add_vector2")] []
+def geomGraph : Elem := .mk "nodegraph" [("name", "NG_geom")] [geomAddNode]
+def geomRoot : Elem := .mk "materialx" [] []
+
+theorem graphEvaluationUsesGeometryDefault :
+    evalInGraphWithGeom [geomAddDef] geomRoot geomGraph "add1" "out"
+      (fun name => if name == "UV0" then some (.agg [2, 3]) else none) =
+      some (.agg [3, 4]) := by
+  decide +kernel
+
 end GraphCoverageTest

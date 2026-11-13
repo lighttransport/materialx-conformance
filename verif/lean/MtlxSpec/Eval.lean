@@ -38,6 +38,42 @@ def buildGraph (lib : List NodeDef) (elems : List Elem) (outer : List Elem) : Li
       (allSome (fun p => (inputSrc e p).map fun s => (p.name, s))
         (activeInputs lib lib.length nd)).map fun ins => ⟨e.name, nd.name, ins⟩
 
+/-- Resolve a node input with a per-shading-point geometry-property environment.
+Authored connections and values are resolved first. For an unbound input, a
+`defaultgeomprop` requests the named geometric value; ordinary literal defaults
+are used only when no geometry-property default is declared.
+SPEC: MaterialX.Specification.md L480-482, L997-1001, L1019
+CLAIM: "the name of an intrinsic geometric property that provides the default value for this input" (L1001) -/
+def inputSrcWithGeom (e : Elem) (p : Port) (geom : Str → Option Val) : Option (Src Val) :=
+  let ty := Ty.ofString (String.ofList p.ty)
+  let authored := (e.childrenOf "input").find? (·.name == p.name)
+  match authored with
+  | some i =>
+    match i.attr? "interfacename", i.attr? "nodename", i.attr? "value" with
+    | some n, _, _ => some (.iface n)
+    | none, some n, _ => some (.node n ((i.attr? "output").getD "out"))
+    | none, none, some v => (parseValue ty v).map .val
+    | none, none, none =>
+      match p.defaultGeomProp with
+      | some name => (geom name).filter (·.hasType ty) |>.map .val
+      | none => (p.value.bind (parseValue ty)).map .val
+  | none =>
+    match p.defaultGeomProp with
+    | some name => (geom name).filter (·.hasType ty) |>.map .val
+    | none => (p.value.bind (parseValue ty)).map .val
+
+/-- Build a graph while binding `defaultgeomprop` inputs from the supplied
+per-point geometry environment. Missing or ill-typed geometry values leave the
+node unbuilt, matching the partial semantics of other unresolved inputs. -/
+def buildGraphWithGeom (lib : List NodeDef) (elems outer : List Elem)
+    (geom : Str → Option Val) : List (GNode Val) :=
+  (elems.filter isNodeElem).filterMap fun e =>
+    match resolveRef lib (NodeInst.ofElem e outer) with
+    | none => none
+    | some nd =>
+      (allSome (fun p => (inputSrcWithGeom e p geom).map fun s => (p.name, s))
+        (activeInputs lib lib.length nd)).map fun ins => ⟨e.name, nd.name, ins⟩
+
 /-- Standard-node semantics keyed by definition name. -/
 def stdSem (lib : List NodeDef) : Sem Val := fun op args out =>
   match lib.find? (·.name == op) with
@@ -48,6 +84,13 @@ def stdSem (lib : List NodeDef) : Sem Val := fun op args out =>
 /-- Evaluate output `out` of node `name` inside the nodegraph element `g` of `root`. -/
 def evalInGraph (lib : List NodeDef) (root g : Elem) (name out : Str) : Option Val :=
   let graph := buildGraph lib g.children [g, root]
+  evalNode (stdSem lib) graph (fun _ => none) (graph.length + 1) name out
+
+/-- Evaluate a nodegraph with its `defaultgeomprop` values bound at one shading
+point. -/
+def evalInGraphWithGeom (lib : List NodeDef) (root g : Elem) (name out : Str)
+    (geom : Str → Option Val) : Option Val :=
+  let graph := buildGraphWithGeom lib g.children [g, root] geom
   evalNode (stdSem lib) graph (fun _ => none) (graph.length + 1) name out
 
 end MtlxSpec

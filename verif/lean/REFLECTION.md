@@ -471,3 +471,13 @@ A proved bit-length shortcut handles very large root degrees; the graph gate
 requires three exact square-root range/colorcorrect cases and six new exact
 vectors replay in LightRT. Irrational and IEEE exceptional results remain
 outside this exact model.
+
+`inputSrcWithGeom` and `buildGraphWithGeom` bind nodedef `defaultgeomprop`
+inputs from an explicit per-point geometry environment. Authored node connections
+and values take precedence; an unavailable or ill-typed geometry value leaves the
+binding unresolved. `evalInGraphWithGeom` exposes the same environment at graph
+evaluation. Kernel-checked tests cover an inherited-capable port declaration,
+a geometry default, missing and ill-typed values, authored literal override,
+and the resolved graph binding. The environment abstracts geometry sampling:
+coordinate spaces, indices, custom geomprop definitions, and correspondence to
+LightRT/Tydra callbacks remain outside this Lean evaluator.

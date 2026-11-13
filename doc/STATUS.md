@@ -1823,3 +1823,14 @@ MaterialX 1.39.5 accepts the tested valid binding and rejects missing or
 mismatched outputs. Four regressions failed before the fix; all 260 native
 checks and the focused headless CTest pass afterward. General graph evaluation
 and flattening parity remain open.
+
+### Lean geometry-property input evaluation
+
+The Lean document evaluator now has an explicit per-point geometry environment:
+`inputSrcWithGeom`, `buildGraphWithGeom` and `evalInGraphWithGeom` resolve
+nodedef `defaultgeomprop` bindings, preserve authored connection/value precedence,
+and leave missing or ill-typed geometry values unresolved. Kernel-checked
+regressions cover geometry binding, authored literal override and invalid
+samples. This models the lookup boundary; it does not formalize geometry
+sampling, coordinate transforms, index selection or callback parity with native
+renderers.

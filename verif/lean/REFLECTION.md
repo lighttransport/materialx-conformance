@@ -99,3 +99,13 @@ port-aware rewrites when each step carries the single-call theorem's semantic
 and structural premises. `Test.GraphTwoCalls` checks two distinct calls with a
 dependency between them. It does not derive those premises for arbitrary
 nested or same-operation calls.
+
+`graphOutputValue_sem_on_graph`,
+`graphCallSemWithInputs_idempotent_on_body`,
+`graphCall_flattenCallPorts_route_contract_same_op`,
+`DenotesGraphOutput_flattenCallPorts_same_op`, and
+`DenotesGraphOutput_drop_unused_call_semantics` in
+`MtlxSpec/GraphSameCall.lean` retain shared operation semantics while one call
+site is flattened. `GraphSequence.lean` composes these steps, and
+`Test.GraphSameCall` checks two dependent instances with one operation. Nonrecursive implementation bodies and the structural and
+input-evaluation premises remain explicit.

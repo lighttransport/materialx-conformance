@@ -1,4 +1,4 @@
-import MtlxSpec.Graph
+import MtlxSpec.GraphSameCall
 
 /-!
 # Composition of graph-call flattening steps
@@ -41,6 +41,36 @@ inductive VerifiedPortFlattenStep (iface : Str → Option V) : GraphOutputState 
           rewriteCallPortOutputs callNode.name
             (graphCallOutputRoute outputs f (graphCallSourceMap interfaceMap callNode.ins) missing) callerOutputs⟩
 
+  | retainSameOp (sem : Sem V) (callOp : Str) (caller : List (GNode V)) (callNode : GNode V)
+      (body : List (GNode V)) (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+      (f : Str → Str) (missing : Str) (region : Str → Prop) (callerOutputs : List (GOutput V))
+      (hfind : findNode caller callNode.name = some callNode) (hop : callNode.op = callOp)
+      (hbodyNonCall : ∀ n nd, findNode body n = some nd → nd.op ≠ callOp)
+      (hinj : Function.Injective f)
+      (hfresh : ∀ nd ∈ caller, nd.name ≠ callNode.name → ∀ n, nd.name ≠ f n)
+      (hcallerMissing : ∀ nd ∈ caller, nd.name ≠ callNode.name → nd.name ≠ missing)
+      (hbodyMissing : ∀ nd ∈ body, f nd.name ≠ missing)
+      (hroots : ∀ input node port, callNode.ins.lookup input = some (.node node port) → region node)
+      (hdecl : ∀ n, region n → ∃ nd, findNode caller n = some nd)
+      (hexclude : ∀ n, region n → n ≠ callNode.name)
+      (hclosed : ∀ n, region n → ∀ nd, findNode caller n = some nd →
+        ∀ p ∈ nd.ins, ∀ dep out, p.2 = .node dep out → region dep)
+      (hinputs : ∃ args, ∃ fuel, evalGraphInputs
+        (graphCallSemWithInputs sem callOp body iface interfaceMap outputs)
+        caller iface fuel callNode.ins = some args)
+      (hcallerClosed : ∀ nd ∈ caller, ∀ p ∈ nd.ins,
+        match p.2 with
+        | .node m _ => m = callNode.name ∨ ∃ md, findNode caller m = some md
+        | _ => True)
+      (houtputs : ∀ outputName output, findGraphOutput callerOutputs outputName = some output → ∀ n port,
+        output.src = .node n port → n ≠ callNode.name → ∃ nd, findNode caller n = some nd) :
+      VerifiedPortFlattenStep iface
+        ⟨graphCallSemWithInputs sem callOp body iface interfaceMap outputs, caller, callerOutputs⟩
+        ⟨graphCallSemWithInputs sem callOp body iface interfaceMap outputs,
+          flattenCallPorts callNode.name f interfaceMap callNode.ins outputs missing caller body,
+          rewriteCallPortOutputs callNode.name
+            (graphCallOutputRoute outputs f (graphCallSourceMap interfaceMap callNode.ins) missing) callerOutputs⟩
+
 theorem VerifiedPortFlattenStep.preserves (iface : Str → Option V)
     (before after : GraphOutputState V) (h : VerifiedPortFlattenStep iface before after)
     (name : Str) (value : V) :
@@ -52,6 +82,12 @@ theorem VerifiedPortFlattenStep.preserves (iface : Str → Option V)
     exact DenotesGraphOutput_flattenCallPorts_equiv_of_demanded_sem sem callOp caller iface
       callNode hfind hop body interfaceMap outputs f hinj hfresh missing hcallerMissing hbodyMissing
       rank hwf hsem hnoncall callerOutputs name (houtputs name) value
+  | retainSameOp sem callOp caller callNode body interfaceMap outputs f missing region callerOutputs
+      hfind hop hbodyNonCall hinj hfresh hcallerMissing hbodyMissing hroots hdecl hexclude hclosed
+      hinputs hcallerClosed houtputs =>
+    exact DenotesGraphOutput_flattenCallPorts_same_op sem callOp caller iface callNode hfind hop
+      body interfaceMap outputs hbodyNonCall f hinj hfresh missing hcallerMissing hbodyMissing
+      region hroots hdecl hexclude hclosed hinputs hcallerClosed callerOutputs name (houtputs name) value
 
 /-- A finite sequence of justified call-flattening steps. -/
 inductive VerifiedPortFlattenSequence (iface : Str → Option V) : GraphOutputState V → GraphOutputState V → Prop

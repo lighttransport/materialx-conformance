@@ -897,3 +897,21 @@ or general nested graph implementations. Type-driven semantic validity and
 name freshness remain separate obligations. The Lean build, regression and
 vector checks, citation and issue-tag gates pass; the axiom audit covers 1,056
 theorems with only allowed foundational axioms.
+
+### Repeated instances of one graph-call operation — 2026-11-13
+
+A new same-operation flattening theorem retains the graph-call semantics after
+one call is flattened, so other caller nodes may use that operation. It proves
+that wrapping the call semantics twice is equivalent when the implementation
+body does not recursively invoke the same operation, derives the per-port
+route contract, and preserves caller graph-output denotations with the same
+semantics before and after the rewrite. The finite-sequence model includes this same-operation step. A regression
+constructs a two-step sequence for dependent instances of the same operation,
+removes the call-semantic wrapper once no call nodes remain, and proves the
+final base-semantics value is 6. The proof
+still assumes a nonrecursive body, successful call inputs, a closed upstream
+region, name/sentinel freshness, closed caller references and declared graph
+outputs. It does not yet derive those premises for arbitrary graphs or prove
+general recursive or nested implementations. The Lean build, regression and
+vector checks, citation and issue-tag gates pass; the axiom audit covers 1,061
+theorems with only allowed foundational axioms.

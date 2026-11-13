@@ -118,6 +118,41 @@ theorem openPbrMetalDielectric_nonneg (baseMetalness : ℝ)
 def openPbrScalarMix (weight foreground background : ℝ) : ℝ :=
   weight * foreground + (1 - weight) * background
 
+/-- The reference graph inverts coat-relative IOR ratios below one to avoid
+    total-internal-reflection artifacts. -/
+noncomputable def openPbrCoatRelativeIor (specularIor coatIor : ℝ) : ℝ :=
+  if specularIor / coatIor > 1 then specularIor / coatIor else coatIor / specularIor
+
+/-- Graph `eta_s`: interpolate from the uncoated to the coat-relative IOR. -/
+noncomputable def openPbrCoatedSpecularIor
+    (specularIor coatIor coatWeight : ℝ) : ℝ :=
+  openPbrScalarMix coatWeight (openPbrCoatRelativeIor specularIor coatIor) specularIor
+
+/-- Graph `effective_specular_roughness`, before anisotropic remapping. -/
+noncomputable def openPbrCoatedSpecularRoughness
+    (specularRoughness coatRoughness coatWeight : ℝ) : ℝ :=
+  openPbrScalarMix coatWeight
+    (Real.rpow (min 1 (2 * coatRoughness ^ 4 + specularRoughness ^ 4)) (1 / 4 : ℝ))
+    specularRoughness
+
+theorem openPbrCoatedSpecularIor_no_coat (specularIor coatIor : ℝ) :
+    openPbrCoatedSpecularIor specularIor coatIor 0 = specularIor := by
+  simp [openPbrCoatedSpecularIor, openPbrScalarMix]
+
+theorem openPbrCoatedSpecularIor_full_coat (specularIor coatIor : ℝ) :
+    openPbrCoatedSpecularIor specularIor coatIor 1 =
+      openPbrCoatRelativeIor specularIor coatIor := by
+  simp [openPbrCoatedSpecularIor, openPbrScalarMix]
+
+theorem openPbrCoatedSpecularRoughness_no_coat (specularRoughness coatRoughness : ℝ) :
+    openPbrCoatedSpecularRoughness specularRoughness coatRoughness 0 = specularRoughness := by
+  simp [openPbrCoatedSpecularRoughness, openPbrScalarMix]
+
+theorem openPbrCoatedSpecularRoughness_full_coat (specularRoughness coatRoughness : ℝ) :
+    openPbrCoatedSpecularRoughness specularRoughness coatRoughness 1 =
+      Real.rpow (min 1 (2 * coatRoughness ^ 4 + specularRoughness ^ 4)) (1 / 4 : ℝ) := by
+  simp [openPbrCoatedSpecularRoughness, openPbrScalarMix]
+
 theorem openPbrScalarMix_unit_range (weight foreground background : ℝ)
     (hWeightLo : 0 ≤ weight) (hWeightHi : weight ≤ 1)
     (hForegroundLo : 0 ≤ foreground) (hForegroundHi : foreground ≤ 1)
@@ -141,6 +176,36 @@ theorem openPbrScalarMix_unit_range (weight foreground background : ℝ)
         mul_le_mul_of_nonneg_left hBackgroundHi hOneWeight
       _ = 1 - weight := by ring
   constructor <;> linarith
+
+/-- On positive IORs the ratio inversion is always at least one. -/
+theorem openPbrCoatRelativeIor_ge_one (specularIor coatIor : ℝ)
+    (hs : 0 < specularIor) (hc : 0 < coatIor) :
+    1 ≤ openPbrCoatRelativeIor specularIor coatIor := by
+  unfold openPbrCoatRelativeIor
+  split_ifs with h
+  · exact le_of_lt h
+  · have hratio : specularIor / coatIor ≤ 1 := le_of_not_gt h
+    have hle : specularIor ≤ coatIor := (div_le_one hc).mp hratio
+    exact (one_le_div hs).mpr hle
+
+/-- The graph's roughness remapping stays in the unit interval for physical
+    roughness and coat weight inputs. -/
+theorem openPbrCoatedSpecularRoughness_unit_range
+    (specularRoughness coatRoughness coatWeight : ℝ)
+    (hs0 : 0 ≤ specularRoughness) (hs1 : specularRoughness ≤ 1)
+    (hw0 : 0 ≤ coatWeight) (hw1 : coatWeight ≤ 1) :
+    0 ≤ openPbrCoatedSpecularRoughness specularRoughness coatRoughness coatWeight ∧
+      openPbrCoatedSpecularRoughness specularRoughness coatRoughness coatWeight ≤ 1 := by
+  unfold openPbrCoatedSpecularRoughness
+  have hsum : 0 ≤ 2 * coatRoughness ^ 4 + specularRoughness ^ 4 := by positivity
+  have hmin0 : 0 ≤ min 1 (2 * coatRoughness ^ 4 + specularRoughness ^ 4) :=
+    le_min (by norm_num) hsum
+  have hmin1 : min 1 (2 * coatRoughness ^ 4 + specularRoughness ^ 4) ≤ 1 := min_le_left _ _
+  apply openPbrScalarMix_unit_range coatWeight _ specularRoughness hw0 hw1
+  · exact Real.rpow_nonneg hmin0 _
+  · exact Real.rpow_le_one hmin0 hmin1 (by norm_num)
+  · exact hs0
+  · exact hs1
 
 /-- Per-channel metal albedo estimate `Emetal` from the OpenPBR graph. -/
 def openPbrMetalAlbedo (baseColor specularWeight : ℝ) : ℝ :=

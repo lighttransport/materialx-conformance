@@ -50,6 +50,54 @@ def main() -> int:
         if actual != expected:
             fail(f"{node_name}.{input_name} {attribute}={actual!r}, expected {expected!r}")
 
+    # Coat-dependent roughness and the TIR-safe relative IOR used by the
+    # OpenPBR base dielectric. Check categories as well as every source port.
+    remap_nodes = {
+        "coat_roughness_to_power_4": "power",
+        "two_times_coat_roughness_to_power_4": "multiply",
+        "specular_roughness_to_power_4": "power",
+        "add_coat_and_spec_roughnesses_to_power_4": "add",
+        "min_1_add_coat_and_spec_roughnesses_to_power_4": "min",
+        "coat_affected_specular_roughness": "power",
+        "effective_specular_roughness": "mix",
+        "specular_to_coat_ior_ratio": "divide",
+        "coat_to_specular_ior_ratio": "divide",
+        "specular_to_coat_ior_ratio_tir_fix": "ifgreater",
+        "eta_s": "mix",
+    }
+    for name, category in remap_nodes.items():
+        node(name, category)
+    remap_ports = [
+        ("coat_roughness_to_power_4", "in1", "interfacename", "coat_roughness"),
+        ("coat_roughness_to_power_4", "in2", "value", "4.0"),
+        ("two_times_coat_roughness_to_power_4", "in1", "nodename", "coat_roughness_to_power_4"),
+        ("two_times_coat_roughness_to_power_4", "in2", "value", "2.0"),
+        ("specular_roughness_to_power_4", "in1", "interfacename", "specular_roughness"),
+        ("specular_roughness_to_power_4", "in2", "value", "4.0"),
+        ("add_coat_and_spec_roughnesses_to_power_4", "in1", "nodename", "two_times_coat_roughness_to_power_4"),
+        ("add_coat_and_spec_roughnesses_to_power_4", "in2", "nodename", "specular_roughness_to_power_4"),
+        ("min_1_add_coat_and_spec_roughnesses_to_power_4", "in1", "value", "1.0"),
+        ("min_1_add_coat_and_spec_roughnesses_to_power_4", "in2", "nodename", "add_coat_and_spec_roughnesses_to_power_4"),
+        ("coat_affected_specular_roughness", "in1", "nodename", "min_1_add_coat_and_spec_roughnesses_to_power_4"),
+        ("coat_affected_specular_roughness", "in2", "value", "0.25"),
+        ("effective_specular_roughness", "fg", "nodename", "coat_affected_specular_roughness"),
+        ("effective_specular_roughness", "bg", "interfacename", "specular_roughness"),
+        ("effective_specular_roughness", "mix", "interfacename", "coat_weight"),
+        ("specular_to_coat_ior_ratio", "in1", "interfacename", "specular_ior"),
+        ("specular_to_coat_ior_ratio", "in2", "interfacename", "coat_ior"),
+        ("coat_to_specular_ior_ratio", "in1", "interfacename", "coat_ior"),
+        ("coat_to_specular_ior_ratio", "in2", "interfacename", "specular_ior"),
+        ("specular_to_coat_ior_ratio_tir_fix", "value1", "nodename", "specular_to_coat_ior_ratio"),
+        ("specular_to_coat_ior_ratio_tir_fix", "value2", "value", "1.0"),
+        ("specular_to_coat_ior_ratio_tir_fix", "in1", "nodename", "specular_to_coat_ior_ratio"),
+        ("specular_to_coat_ior_ratio_tir_fix", "in2", "nodename", "coat_to_specular_ior_ratio"),
+        ("eta_s", "fg", "nodename", "specular_to_coat_ior_ratio_tir_fix"),
+        ("eta_s", "bg", "interfacename", "specular_ior"),
+        ("eta_s", "mix", "interfacename", "coat_weight"),
+    ]
+    for name, input_name, attribute, expected in remap_ports:
+        binding(name, input_name, attribute, expected)
+
     # The thin-walled subsurface mix gives reflection q=(1+a)/2 and transmission 1-q.
     node("subsurface_thin_walled", "mix")
     binding("subsurface_thin_walled", "fg", "nodename",

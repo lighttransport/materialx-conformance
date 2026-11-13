@@ -229,16 +229,29 @@ def main():
     cases += [('standard-specular', document(STANDARD.format(weight='1'))),
               ('openpbr-specular', document(OPENPBR.format(weight='1'))),
               ('usd-preview-ior1', USD_PREVIEW)]
+    coat = ('<open_pbr_surface name="s" type="surfaceshader">'
+            '<input name="base_color" type="color3" value="0.2,0.4,0.6"/>'
+            '<input name="specular_weight" type="float" value="1"/>'
+            '<input name="specular_roughness" type="float" value="0.3"/>'
+            '<input name="coat_weight" type="float" value="0.8"/>'
+            '<input name="coat_roughness" type="float" value="0.2"/>'
+            '<input name="coat_darkening" type="float" value="{dark}"/></open_pbr_surface>')
+    cases += [(f'coat-dark-{dark}', document(coat.format(dark=dark)))
+              for dark in ('0', '0.5', '1')]
+    coat_variant = ('<open_pbr_surface name="s" type="surfaceshader">'
+                    '<input name="base_color" type="color3" value="0.2,0.4,0.6"/>'
+                    '<input name="specular_ior" type="float" value="{si}"/>'
+                    '<input name="specular_roughness" type="float" value="{sr}"/>'
+                    '<input name="coat_weight" type="float" value="{cw}"/>'
+                    '<input name="coat_ior" type="float" value="{ci}"/>'
+                    '<input name="coat_roughness" type="float" value="{cr}"/>'
+                    '<input name="coat_darkening" type="float" value="1"/></open_pbr_surface>')
+    variants = [('coat-low-rough', '1.3', '0.15', '0.6', '1.7', '0.1')]
     if args.strict_coat:
-        coat = ('<open_pbr_surface name="s" type="surfaceshader">'
-                '<input name="base_color" type="color3" value="0.2,0.4,0.6"/>'
-                '<input name="specular_weight" type="float" value="1"/>'
-                '<input name="specular_roughness" type="float" value="0.3"/>'
-                '<input name="coat_weight" type="float" value="0.8"/>'
-                '<input name="coat_roughness" type="float" value="0.2"/>'
-                '<input name="coat_darkening" type="float" value="{dark}"/></open_pbr_surface>')
-        cases += [(f'coat-dark-{dark}', document(coat.format(dark=dark)))
-                  for dark in ('0', '0.5', '1')]
+        variants += [('coat-inverted', '1.8', '0.7', '0.4', '1.2', '0.4'),
+                     ('coat-high-rough', '1.5', '0.2', '1', '1.5', '0.9')]
+    cases += [(name, document(coat_variant.format(si=si, sr=sr, cw=cw, ci=ci, cr=cr)))
+              for name, si, sr, cw, ci, cr in variants]
     failed = False
     with tempfile.TemporaryDirectory(prefix='mtlxview-compare-') as tmp:
         tmp = Path(tmp)

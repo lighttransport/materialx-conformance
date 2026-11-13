@@ -74,7 +74,7 @@ The compatibility setting permits NanoGUI's resource-generation script to run
 on newer CMake versions. The comparison requires Xvfb and uses only Python's
 standard library. See
 [the comparison report](doc/validation/materialxview-2026-11-13.md) for scene
-matching, thresholds, and the currently failing specular diagnostic. To reproduce
+matching, thresholds, and the currently failing coated-material diagnostic. To reproduce
 the latter, run the harness with `--strict-coat` under `scripts/xctest.sh`.
 
 ## Relationship to LightUSD and LightRT

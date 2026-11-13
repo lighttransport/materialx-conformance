@@ -86,3 +86,4 @@ by the vectors or the differential and fixed. These carry no `SPEC-ISSUE` tag.
 | IMPL-023 | LightRT `pathtrace.c`, `pathtrace_wf.c` | Standalone integrators left the MaterialX view direction zero at each surface hit | view-dependent emission renders on both CPU integrators | LightRT `1f01253` |
 | IMPL-024 | LightRT `mtlx_eval.c` | Sheen tops failed to attenuate underlying closures by view-dependent directional albedo | sheen layer point and rendered image regressions | LightRT `e700f11` |
 | IMPL-025 | LightRT `mtlx_eval.c`, `bsdf.c` | Explicit conductors collapsed into global metalness, discarding diffuse mixtures and underlayers | conductor graph, furnace and rendered mixture regressions | LightRT `8967e2a` |
+| IMPL-026 | LightRT `mtlx_eval.c`, `bsdf.c` | Conductor closures discarded their second roughness component and tangent orientation | 60-digit response vectors, graph and directional-light render regressions | LightRT `7dc1d03` |

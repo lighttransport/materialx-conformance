@@ -228,4 +228,96 @@ theorem bothCallsYieldSix : DenotesGraphOutput callSem graph iface graphOut "res
   apply (bothCallsToBase 6).mpr
   exact ⟨1, by decide⟩
 
+/-- Flatten the downstream call first, while its input depends on another
+instance of the same operation. -/
+def rank (n : Str) := if n == "sink".toList then 2 else if n == "b".toList then 1 else 0
+
+theorem graphRanked : WellRanked graph iface rank := by
+  intro nd hnd p hp
+  simp [graph] at hnd
+  rcases hnd with rfl | rfl | rfl <;> simp [a,b,sink] at hp
+  all_goals
+    rcases hp with rfl | rfl <;> simp [findNode, graph, a, b, sink, rank]
+
+theorem findOriginalB : findNode graph b.name = some b := by simp [findNode, graph, a, b]
+
+theorem demandedOnlyA (n out : Str) (h : GraphDemand graph b.name n out) :
+    n = a.name ∧ out = "out".toList := by
+  induction h with
+  | direct hfind hp hsrc =>
+    have hb : _ = b := Option.some.inj (hfind.symm.trans findOriginalB)
+    subst_vars
+    simp [b] at hp
+    subst_vars
+    simp [a] at hsrc ⊢
+    exact ⟨hsrc.1.symm, hsrc.2.symm⟩
+  | step hn hfind hp hsrc ih =>
+    obtain ⟨hname, _⟩ := ih
+    subst_vars
+    rw [findA] at hfind
+    cases hfind
+    simp [a] at hp
+    subst_vars
+    cases hsrc
+
+theorem demandedWrappedSem : ∀ n out, GraphDemand graph b.name n out → ∀ nd,
+    findNode graph n = some nd → ∀ fuel args,
+    evalGraphInputs callSem graph iface fuel nd.ins = some args →
+      ∃ v, callSem nd.op args out = some v := by
+  intro n out hd nd hf fuel args ha
+  obtain ⟨hn, ho⟩ := demandedOnlyA n out hd
+  subst n
+  subst out
+  rw [findA] at hf
+  cases hf
+  have hargs : args = [("in".toList, 3)] := by simpa [evalGraphInputs, a, allSome] using ha.symm
+  subst args
+  refine ⟨3, ?_⟩
+  change graphOutputValue sem [] (graphCallIface iface mapping [("in".toList, 3)]) bodyOut "out".toList = some 3
+  apply (graphOutputValue_spec _ _ _ _ _ _).mpr
+  exact ⟨0, by decide⟩
+
+def graphB := flattenCallPorts b.name nsB mapping b.ins bodyOut absent graph []
+def outputsB := rewriteCallPortOutputs b.name
+  (graphCallOutputRoute bodyOut nsB (graphCallSourceMap mapping b.ins) absent) graphOut
+
+theorem rankedDownstreamFirst : VerifiedPortFlattenStep iface
+    ⟨callSem, graph, graphOut⟩ ⟨callSem, graphB, outputsB⟩ := by
+  apply VerifiedPortFlattenStep.retainSameOp_ranked iface sem b.op graph b [] mapping bodyOut
+    nsB absent rank graphOut findOriginalB rfl
+  · intro n nd h; simp [findNode] at h
+  · intro x y h; exact List.append_cancel_left h
+  · intro nd hnd hne n
+    simp [graph] at hnd
+    rcases hnd with rfl | rfl | rfl
+    · simp [a, nsB]
+    · exact (hne rfl).elim
+    · simp [sink, nsB]
+  · intro nd hnd hne
+    simp [graph] at hnd
+    rcases hnd with rfl | rfl | rfl <;> simp [a,b,sink,absent] at *
+  · intro nd hnd; simp at hnd
+  · exact graphRanked
+  · exact demandedWrappedSem
+  · intro name output hout n port hsrc hne
+    have hm : output ∈ graphOut := List.mem_of_find?_eq_some hout
+    simp [graphOut] at hm
+    subst output
+    simp only [Src.node.injEq] at hsrc
+    rcases hsrc with ⟨rfl, rfl⟩
+    exact ⟨sink, by simp [findNode, graph, a, b, sink]⟩
+
+theorem downstreamFirstPreserves (value : Nat) :
+    DenotesGraphOutput callSem graph iface graphOut "result".toList value ↔
+    DenotesGraphOutput callSem graphB iface outputsB "result".toList value :=
+  rankedDownstreamFirst.preserves iface _ _ "result".toList value
+
+/-- The upstream operation is genuinely provided by the graph wrapper, not
+by the base semantics; the rewritten graph still denotes the same result. -/
+theorem baseCannotEvaluateCall : sem a.op [("in".toList, 3)] "out".toList = none := by decide
+
+theorem downstreamFirstYieldsSix :
+    DenotesGraphOutput callSem graphB iface outputsB "result".toList 6 :=
+  (downstreamFirstPreserves 6).mp bothCallsYieldSix
+
 end SameCalls

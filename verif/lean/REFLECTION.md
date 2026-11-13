@@ -109,3 +109,13 @@ nested or same-operation calls.
 site is flattened. `GraphSequence.lean` composes these steps, and
 `Test.GraphSameCall` checks two dependent instances with one operation. Nonrecursive implementation bodies and the structural and
 input-evaluation premises remain explicit.
+
+`graphCall_inputs_total_of_demanded_wrapped_sem` and
+`VerifiedPortFlattenStep.retainSameOp_ranked` in `MtlxSpec/GraphSequence.lean`
+derive successful input evaluation, upstream closure and caller closure from a
+ranked caller even when a demanded upstream operation is the same graph call.
+`Test.GraphSameCall` flattens the downstream of two dependent same-operation
+calls first, while the upstream call remains, and proves the result is 6. The
+wrapped semantics must succeed on the demanded argument lists; a ranking,
+freshness, nonrecursive body and declared output references remain premises.
+This does not derive a flattening sequence for arbitrary typed graphs.

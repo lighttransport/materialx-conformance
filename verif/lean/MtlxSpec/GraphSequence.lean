@@ -10,6 +10,56 @@ single-call proof; this sequence theorem does not derive those premises.
 namespace MtlxSpec
 variable {V : Type}
 
+/-- Demanded upstream operations may themselves be graph calls. -/
+theorem graphCall_inputs_total_of_demanded_wrapped_sem
+    (sem : Sem V) (callOp : Str) (caller : List (GNode V)) (iface : Str → Option V)
+    (callNode : GNode V) (hfind : findNode caller callNode.name = some callNode)
+    (body : List (GNode V)) (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (rank : Str → Nat) (hwf : WellRanked caller iface rank)
+    (hsem : ∀ n out, GraphDemand caller callNode.name n out → ∀ nd,
+      findNode caller n = some nd → ∀ fuel args,
+      evalGraphInputs (graphCallSemWithInputs sem callOp body iface interfaceMap outputs)
+        caller iface fuel nd.ins = some args → ∃ v, (graphCallSemWithInputs sem callOp body iface interfaceMap outputs) nd.op args out = some v) :
+    ∃ args, ∃ fuel, evalGraphInputs
+      (graphCallSemWithInputs sem callOp body iface interfaceMap outputs)
+      caller iface fuel callNode.ins = some args := by
+  let cs := graphCallSemWithInputs sem callOp body iface interfaceMap outputs
+  have closed : ∀ n out, GraphDemand caller callNode.name n out → ∀ nd,
+      findNode caller n = some nd → ∀ p ∈ nd.ins, ∀ dep depOut,
+      p.2 = .node dep depOut → GraphDemand caller callNode.name dep depOut := by
+    intro n out hn nd hnd p hp dep depOut hsrc
+    exact GraphDemand.step hn hnd hp hsrc
+  have total : ∀ n out, GraphDemand caller callNode.name n out → ∀ nd,
+      findNode caller n = some nd → ∀ fuel args,
+      evalGraphInputs cs caller iface fuel nd.ins = some args → ∃ v, cs nd.op args out = some v := by
+    intro n out hn nd hnd fuel args ha
+    exact hsem n out hn nd hnd fuel args ha
+  have hmem := (findNode_some hfind).1
+  have hinputs : ∀ p ∈ callNode.ins, ∃ b, (match p.2 with
+        | .val v => some (p.1, v)
+        | .iface i => (iface i).map fun v => (p.1, v)
+        | .node m o => (evalNode cs caller iface (rank callNode.name + 1) m o).map fun v => (p.1, v)) = some b := by
+    intro p hp
+    have hi := hwf callNode hmem p hp
+    cases hs : p.2 with
+    | val v => exact ⟨(p.1, v), by simp⟩
+    | iface i =>
+      simp only [hs] at hi
+      obtain ⟨v, hv⟩ := hi
+      exact ⟨(p.1, v), by simp [hv]⟩
+    | node dep out =>
+      simp only [hs] at hi
+      obtain ⟨⟨nd, hnd⟩, hlt⟩ := hi
+      have hr : GraphDemand caller callNode.name dep out := GraphDemand.direct hfind hp hs
+      obtain ⟨v, hv⟩ := evalNode_total_demand cs caller iface rank hwf
+        (GraphDemand caller callNode.name) closed total (rank dep) dep nd (le_refl _) hnd out hr
+      have hlift := evalNode_le cs caller iface (show rank dep + 1 ≤ rank callNode.name + 1 by omega)
+        dep out v hv
+      exact ⟨(p.1, v), by simp [hlift]⟩
+  obtain ⟨args, ha⟩ := allSome_exists _ callNode.ins hinputs
+  exact ⟨args, rank callNode.name + 1, ha⟩
+
+
 /-- A graph and its interpretation at one step of a flattening sequence. -/
 structure GraphOutputState (V : Type) where
   sem : Sem V
@@ -70,6 +120,59 @@ inductive VerifiedPortFlattenStep (iface : Str → Option V) : GraphOutputState 
           flattenCallPorts callNode.name f interfaceMap callNode.ins outputs missing caller body,
           rewriteCallPortOutputs callNode.name
             (graphCallOutputRoute outputs f (graphCallSourceMap interfaceMap callNode.ins) missing) callerOutputs⟩
+
+/-- Ranked repeated-call flattening: dependency closure and successful call
+inputs follow from the graph ranking and demanded wrapped-operation semantics. -/
+theorem VerifiedPortFlattenStep.retainSameOp_ranked
+    (iface : Str → Option V) (sem : Sem V) (callOp : Str)
+    (caller : List (GNode V)) (callNode : GNode V) (body : List (GNode V))
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V))
+    (f : Str → Str) (missing : Str) (rank : Str → Nat) (callerOutputs : List (GOutput V))
+    (hfind : findNode caller callNode.name = some callNode) (hop : callNode.op = callOp)
+    (hbodyNonCall : ∀ n nd, findNode body n = some nd → nd.op ≠ callOp)
+    (hinj : Function.Injective f)
+    (hfresh : ∀ nd ∈ caller, nd.name ≠ callNode.name → ∀ n, nd.name ≠ f n)
+    (hcallerMissing : ∀ nd ∈ caller, nd.name ≠ callNode.name → nd.name ≠ missing)
+    (hbodyMissing : ∀ nd ∈ body, f nd.name ≠ missing)
+    (hwf : WellRanked caller iface rank)
+    (hsem : ∀ n out, GraphDemand caller callNode.name n out → ∀ nd,
+      findNode caller n = some nd → ∀ fuel args,
+      evalGraphInputs (graphCallSemWithInputs sem callOp body iface interfaceMap outputs)
+        caller iface fuel nd.ins = some args → ∃ v,
+        (graphCallSemWithInputs sem callOp body iface interfaceMap outputs) nd.op args out = some v)
+    (houtputs : ∀ outputName output, findGraphOutput callerOutputs outputName = some output → ∀ n port,
+      output.src = .node n port → n ≠ callNode.name → ∃ nd, findNode caller n = some nd) :
+    VerifiedPortFlattenStep iface
+      ⟨graphCallSemWithInputs sem callOp body iface interfaceMap outputs, caller, callerOutputs⟩
+      ⟨graphCallSemWithInputs sem callOp body iface interfaceMap outputs,
+        flattenCallPorts callNode.name f interfaceMap callNode.ins outputs missing caller body,
+        rewriteCallPortOutputs callNode.name
+          (graphCallOutputRoute outputs f (graphCallSourceMap interfaceMap callNode.ins) missing) callerOutputs⟩ := by
+  apply VerifiedPortFlattenStep.retainSameOp sem callOp caller callNode body interfaceMap outputs f missing
+    (GraphUpstream caller callNode.name) callerOutputs hfind hop hbodyNonCall hinj hfresh hcallerMissing hbodyMissing
+  · intro input node port hlookup
+    obtain ⟨l₁,l₂,heq,_⟩ := List.lookup_eq_some_iff.mp hlookup
+    have hp : (input, Src.node node port) ∈ callNode.ins := by rw [heq]; simp
+    exact GraphUpstream.direct hfind hp rfl
+  · intro n hn
+    exact hn.declared caller iface rank hwf callNode.name n
+  · intro n hn heq
+    have hlt := hn.rank_lt caller iface rank hwf callNode.name n
+    subst n
+    exact (Nat.lt_irrefl _) hlt
+  · intro n hn nd hnd p hp dep out hsrc
+    exact GraphUpstream.step hn hnd hp hsrc
+  · exact graphCall_inputs_total_of_demanded_wrapped_sem sem callOp caller iface callNode hfind
+      body interfaceMap outputs rank hwf hsem
+  · intro nd hnd p hp
+    have hi := hwf nd hnd p hp
+    cases hs : p.2 with
+    | val v => trivial
+    | iface i => trivial
+    | node dep out =>
+      simp only [hs] at hi ⊢
+      exact Or.inr hi.1
+  · exact houtputs
 
 theorem VerifiedPortFlattenStep.preserves (iface : Str → Option V)
     (before after : GraphOutputState V) (h : VerifiedPortFlattenStep iface before after)

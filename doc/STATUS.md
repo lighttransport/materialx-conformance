@@ -926,3 +926,20 @@ opaque MaterialXView fuzz cases, including fuzz over coat, have linear RMSE
 0.001896–0.005294; see the dated validation note. The old evaluator fails the
 new layer check. This does not establish fuzzed transmission image parity or
 arbitrary multi-lobe layering.
+
+### Ranked same-operation call dependencies
+
+The repeated-call flattening proof now derives its dependency-region closure,
+caller closure and successful call inputs from a ranked caller and success of
+wrapped operation semantics on demanded inputs. The upstream operations may
+include the same graph-call operation. A regression flattens the downstream
+call first while its input still depends on an upstream instance, proves the
+base semantics cannot evaluate that upstream operation, and preserves the
+output value 6. A supplied ranking, demanded semantic success, namespace and
+sentinel freshness, nonrecursive implementation body, and declared caller
+outputs remain assumptions; this is not an arbitrary typed-graph or nested
+flattening theorem.
+
+The six focused Lean/vector/citation/issue gates pass; the axiom audit covers
+1,064 theorems and permits only the listed Lean foundations. Report pages
+build successfully.

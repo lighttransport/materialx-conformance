@@ -93,7 +93,7 @@ def main():
     p.add_argument('--probe-pearl-film', action='store_true',
                    help='also render pearl with film and subsurface toggled')
     p.add_argument('--probe-transmission-ior', action='store_true',
-                   help='also render OpenPBR transmission at three specular weights')
+                   help='also render OpenPBR transmission at three specular weights and a rough case')
     p.add_argument('--pixel-filter', choices=('tent', 'box'), default='tent',
                    help='LightRT pixel filter; tent matches the OSL reference (default)')
     p.add_argument('--spp', type=int, default=256, help='LightRT samples per pixel')
@@ -155,15 +155,16 @@ def main():
                     material.write_text(source)
                     materials.append((name, material))
         if args.probe_transmission_ior:
-            for weight in ('0', '0.25', '1'):
-                name = f'transmission-ior-weight-{weight}'
+            for weight, roughness in (('0', '0.02'), ('0.25', '0.02'),
+                                      ('1', '0.02'), ('1', '0.7')):
+                name = f'transmission-ior-weight-{weight}-roughness-{roughness}'
                 material = out / (name + '.mtlx')
                 material.write_text(
                     '<materialx version="1.39"><open_pbr_surface name="s" '
                     'type="surfaceshader"><input name="base_weight" type="float" value="0"/>'
                     f'<input name="specular_weight" type="float" value="{weight}"/>'
                     '<input name="specular_ior" type="float" value="1.6"/>'
-                    '<input name="specular_roughness" type="float" value="0.02"/>'
+                    f'<input name="specular_roughness" type="float" value="{roughness}"/>'
                     '<input name="transmission_weight" type="float" value="1"/>'
                     '</open_pbr_surface><surfacematerial name="m" type="material">'
                     '<input name="surfaceshader" type="surfaceshader" nodename="s"/>'

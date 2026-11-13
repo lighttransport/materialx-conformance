@@ -1768,3 +1768,14 @@ output values. MaterialX 1.39.5 accepts the tested valid document output and
 rejects a missing reference. Three missing/type/source cases failed before the
 fix; the native regression now passes 239 checks and its focused headless
 CTest. This does not establish general graph evaluation or flattening parity.
+
+### Indirect document-output dependencies
+
+LightUSD graph ordering now follows document-level output references through
+reachable root nodes to upstream nodegraphs, using an iterative traversal
+that distinguishes active and completed nodes. It orders indirect and multi-hop
+dependencies and rejects cycles through a graph or among reachable root nodes.
+MaterialX 1.39.5 rejects the tested cycle returning to a graph. The two
+original ordering/cycle regressions failed before the fix; all 244 native
+checks and the focused headless CTest pass afterward. This does not claim
+complete validation of every root-level node or general flattening parity.

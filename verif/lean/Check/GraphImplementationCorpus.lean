@@ -1,4 +1,5 @@
 import MtlxSpec.GraphImplementation
+import MtlxSpec.GraphLinkedImplementation
 import MtlxSpec.GraphRadical
 open MtlxSpec
 
@@ -43,9 +44,19 @@ def readElem (path : System.FilePath) : IO Elem := do
 
 def main (args : List String) : IO UInt32 := do
   match args with
-  | [defs, graphs] =>
+  | [defs, graphs, linked] =>
     let d ← readElem defs
     let root ← readElem graphs
+    let linkedRoot ← readElem linked
+    for defName in (["ND_standard_surface_surfaceshader", "ND_standard_surface_surfaceshader_100"] : List Str) do
+      match selectUniqueImplementationGraph linkedRoot defName with
+      | some (impl, graph) =>
+        if impl.tag != ("implementation" : Str) || graph.name != ("NG_standard_surface_surfaceshader_100" : Str) then
+          IO.eprintln s!"unexpected linked implementation for {String.ofList defName}"
+          return 1
+      | none =>
+        IO.eprintln s!"missing linked implementation for {String.ofList defName}"
+        return 1
     let lib := nodeDefsOf d
     let mut selected := 0
     let mut built := 0
@@ -203,5 +214,5 @@ def main (args : List String) : IO UInt32 := do
       return 1
     return 0
   | _ =>
-    IO.eprintln "usage: mtlxspec-check-direct-graphs DEFS GRAPH_LIBRARY"
+    IO.eprintln "usage: mtlxspec-check-direct-graphs DEFS GRAPH_LIBRARY LINKED_LIBRARY"
     return 2

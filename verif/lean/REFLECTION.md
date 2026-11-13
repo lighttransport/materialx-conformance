@@ -212,6 +212,13 @@ against resolved nodedef ports, and rejects duplicate graph output names. It
 retains explicit-nodedef resolution semantics when a node category differs
 from the named definition.
 
+`MtlxSpec/GraphLinkedImplementation.lean` extends checked construction to a
+unique untargeted `<implementation>` linked to a unique top-level nodegraph.
+It rejects ambiguous candidates and proves selection/delegation facts. The
+corpus gate resolves two vendored standard-surface nodedef links to their shared
+graph, without claiming that graph has been flattened or evaluated. Target and
+namespace resolution remain unsupported.
+
 `VerifiedPortFlattenSequence.outputs_agree` proves that any two verified
 sequences from a common state agree on every named output, and
 `preserves_drop_unused` combines sequence preservation with removal of a

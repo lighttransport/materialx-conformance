@@ -88,7 +88,8 @@ if(LAKE)
   add_test(NAME direct_graph_corpus
     COMMAND ${LEAN_DIR}/.lake/build/bin/mtlxspec-check-direct-graphs
       ${SRC}/materialx/1.39/libraries/stdlib/stdlib_defs.mtlx
-      ${SRC}/materialx/1.39/libraries/stdlib/stdlib_ng.mtlx)
+      ${SRC}/materialx/1.39/libraries/stdlib/stdlib_ng.mtlx
+      ${SRC}/materialx/1.39/libraries/bxdf/standard_surface.mtlx)
   set_tests_properties(direct_graph_corpus PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 3600)
   set_tests_properties(lean_build lean_test lean_vectors_check lean_axioms
     PROPERTIES LABELS "lean;proofs" TIMEOUT 3600)

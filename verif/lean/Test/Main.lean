@@ -17,6 +17,7 @@ import Test.GraphBodyCheck
 import Test.GraphBodyTyping
 import Test.GraphCoverage
 import Test.GraphImplementation
+import Test.GraphLinkedImplementation
 import Test.MagnitudeExact
 import Test.GraphOutputCheck
 import Test.GraphRadical

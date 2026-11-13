@@ -18,6 +18,7 @@ import MtlxSpec.GraphBodyCheck
 import MtlxSpec.GraphBodyTyping
 import MtlxSpec.GraphCoverage
 import MtlxSpec.GraphImplementation
+import MtlxSpec.GraphLinkedImplementation
 import MtlxSpec.GraphOutputCheck
 import MtlxSpec.GraphSequence
 import MtlxSpec.GraphSameCall

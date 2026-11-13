@@ -1717,3 +1717,16 @@ previous adapter and pass with these checks; the vendored corpus counts remain
 unchanged. Explicit nodedef selection retains the model's existing behavior
 even when an element category differs from its named definition. This is a
 conservative direct-graph subset, not complete document validation.
+
+### Linked nodegraph implementations
+
+`GraphLinkedImplementation` selects a unique untargeted direct nodegraph or
+a top-level `<implementation>` that links to a unique untargeted nodegraph,
+then delegates to the checked flattening constructor. Lean proves that a
+successful selection has one candidate and that successful construction uses
+the selected body and existing checks. Tests cover linked construction, missing
+links, duplicate implementations and graphs, direct/linked ambiguity and
+targeted elements. The corpus gate also resolves the two vendored standard
+surface definitions to their shared graph; it does not flatten or evaluate
+that body. Namespace and target resolution, full implementation selection,
+semantic contracts and native parity remain open.

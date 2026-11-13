@@ -1665,3 +1665,14 @@ all samples; named ramp, mincomponent and smoothstep graphs must match under
 both synthetic sets. Unsupported sample types use their nodedef defaults.
 These tests exercise sampled Lean evaluation, not complete semantic or native
 renderer parity.
+
+### Exact rational vector magnitude
+
+The standard-node evaluator now handles vector2/3/4 magnitude when the squared
+norm has an exact rational square root. Lean proves the returned rational
+agrees with the real-valued magnitude model; irrational roots remain undefined
+in this evaluator. Tests cover 3-4-5 and 2-3-6 vectors, zero, irrational roots
+and malformed shapes. The default-valued direct-graph gate gains the three
+vendored distance graphs: 139 equal outputs and 18 mutually undefined, with no
+mismatches or one-sided failures. Synthetic counts remain 319 equal and 117
+mutually undefined. This does not establish floating-point or native parity.

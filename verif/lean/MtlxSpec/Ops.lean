@@ -124,6 +124,9 @@ def sqrtQExact (q : ℚ) : Option ℚ :=
   let r := Rat.sqrt q
   if r * r = q then some r else none
 
+/-- Exact Euclidean magnitude when the squared norm has a rational square root. -/
+def magnitudeQExact (v : List ℚ) : Option ℚ := sqrtQExact ((v.map fun x => x * x).sum)
+
 /-- Every returned square root is nonnegative and squares exactly to its input. -/
 theorem sqrtQExact_sound (q r : ℚ) (h : sqrtQExact q = some r) :
     0 ≤ r ∧ r * r = q := by
@@ -816,6 +819,11 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
     let x ← s "in"
     let root ← sqrtQExact x
     mkVal outTy [root]
+  else if cat == ("magnitude" : Str) then do
+    let xs ← a "in"
+    if outTy != ("float" : Str) || xs.length < 2 || xs.length > 4 then none else do
+      let root ← magnitudeQExact xs
+      mkVal outTy [root]
   else if cat == ("distance" : Str) then do
     let x ← a "in1"
     let y ← a "in2"

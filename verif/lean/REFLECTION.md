@@ -179,6 +179,11 @@ This avoids silently dropping forms that `buildGraph` does not interpret. These
 checks define a conservative subset; they are not full MaterialX document
 validation or channel-selection support.
 
+`magnitudeQExact` computes vector norms whose squared norm has a rational
+square root; `magnitudeQExact_eq_real` proves each result agrees with the
+real-valued norm. `stdNode` uses it for vector2/3/4 magnitude. Irrational
+results remain undefined in the rational evaluator.
+
 `Check.GraphImplementationCorpus` runs the document-selected constructor over
 the vendored standard graph library with default-valued synthetic callers. The
 CTest gate ratchets graph selection, construction and structural acceptance,

@@ -299,6 +299,20 @@ theorem sqrtQExact_eq_real (q r : ℚ) (h : sqrtQExact q = some r) :
   have hs' : (r : ℝ) * r = (q : ℝ) := by exact_mod_cast hs
   rw [← hs', ← pow_two, Real.sqrt_sq hr']
 
+/-- Every exact rational magnitude agrees with the real-valued vector norm. -/
+theorem magnitudeQExact_eq_real (v : List ℚ) (r : ℚ) (h : magnitudeQExact v = some r) :
+    (r : ℝ) = magnitudeR (v.map (fun x => (x : ℝ))) := by
+  have heq : (((v.map fun x => x * x).sum : ℚ) : ℝ) =
+      ((v.map (fun x => (x : ℝ))).map fun x => x * x).sum := by
+    clear h
+    induction v with
+    | nil => simp
+    | cons a rest ih => simp [ih]
+  have hr := sqrtQExact_eq_real _ r h
+  unfold magnitudeR
+  rw [← heq]
+  exact hr.symm
+
 /-- SPEC: MaterialX.StandardNodes.md L592-600. The graph evaluator's safe
 projection uses a `1e-12` squared-length threshold for a degenerate segment. -/
 noncomputable def lineR (texcoord center : ℝ × ℝ) (radius : ℝ)

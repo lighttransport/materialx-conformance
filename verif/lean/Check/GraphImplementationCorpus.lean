@@ -97,10 +97,11 @@ def main (args : List String) : IO UInt32 := do
     let missingSample := requiredSample.filter fun p => !sampleNames.contains p
     let required : List Str := ["NG_place2d_vector2", "NG_mincomponent_color3", "NG_ramp_gradient"]
     let missing := required.filter fun name => !accepted.contains name
-    let requiredEval : List Str := ["NG_ramp_gradient", "NG_mincomponent_color3", "NG_smoothstep_vector2"]
+    let requiredEval : List Str := ["NG_ramp_gradient", "NG_mincomponent_color3", "NG_smoothstep_vector2",
+      "NG_distance_vector2", "NG_distance_vector3", "NG_distance_vector4"]
     let missingEval := requiredEval.filter fun name => !evalNames.contains name
     if selected < 208 || built < 207 || checked < 146 || !missing.isEmpty ||
-        agree < 136 || sampleAgree < 319 || differ != 0 || oneNone != 0 || !missingEval.isEmpty || !missingSample.isEmpty then
+        agree < 139 || sampleAgree < 319 || differ != 0 || oneNone != 0 || !missingEval.isEmpty || !missingSample.isEmpty then
       IO.eprintln s!"direct nodegraph regression; missing structural: {missing.map String.ofList}; missing value: {missingEval.map String.ofList}; missing synthetic: {missingSample}"
       return 1
     return 0

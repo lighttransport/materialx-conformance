@@ -312,3 +312,9 @@ square-root intermediates for scalar `sqrt`, vector `distance` and float
 all rational inputs, while `Test.GraphRadical` checks irrational, boundary,
 negative-root and unsupported-operation cases. The fallback is partial and is
 not an IEEE-754 model.
+
+`radicalGt_correct` proves scalar comparison for rational/root operands in
+either order and for two roots. The symbolic fallback handles `ifgreater`,
+`ifgreatereq`, and `ifequal`, validates branch output types, and can propagate
+a root as a float branch result. `Test.GraphRadical` covers graph evaluation
+with two irrational roots and conditional boundaries.

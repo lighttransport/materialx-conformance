@@ -1388,3 +1388,15 @@ differences, zero undefined graphs and 164 unmodelled formulas.
 This is a partial symbolic evaluator, not a general real or IEEE floating-point
 evaluator. Other operations on irrational intermediate values and negative
 square-root behavior remain unsupported.
+
+### Symbolic conditional comparisons
+
+The partial radical evaluator now compares rational and square-root scalars
+in either order and compares two square roots. Lean proves each successful
+comparison agrees with real ordering, including negative radicands under
+Lean's real-square-root convention. The three MaterialX conditional operators
+`ifgreater`, `ifgreatereq` and `ifequal` can use these values, with output-type
+checks and support for passing a radical through a selected float branch.
+Tests cover two irrational roots in an evaluated graph, equality, reversed
+operands, boolean outputs, and rejected mismatched branch types. This remains
+a partial evaluator; irrational arithmetic and IEEE behavior are not modeled.

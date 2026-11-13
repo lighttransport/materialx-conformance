@@ -32,11 +32,16 @@ if(NOT EXISTS ${NATIVE_VECTORS})
 endif()
 
 if(MTLXSPEC_REQUIRE_FULL_SUITE)
+  if(NOT LAKE OR NOT ORACLE_PYTHON)
+    message(FATAL_ERROR "Full suite requires lake and ORACLE_PYTHON")
+  endif()
   foreach(path ${LMTLXINFO} ${NATIVE_VECTORS} ${ORACLE_PYTHONPATH}/MaterialX/__init__.py
                ${MATERIALX_ROOT}/resources/Materials/TestSuite ${LIGHTUSD_ROOT}/src/core/mtlx-resolve.cc
                ${LIGHTRT_ROOT}/examples/mtlxrender/tests/lean_vectors.c
                ${LIGHTUSD_BUILD_DIR}/src/test_schemas
-               ${LIGHTUSD_BUILD_DIR}/mtlx_mip_evaluator_test)
+               ${LIGHTUSD_BUILD_DIR}/mtlx_mip_evaluator_test
+               ${LIGHTUSD_BUILD_DIR}/lusdview_lightrt_c_build/lusdrender-mtlx-conductor-mixture
+               ${LIGHTUSD_BUILD_DIR}/lusdview_lightrt_c_build/lusdrender-mtlx-conductor-response)
     if(NOT EXISTS "${path}")
       message(FATAL_ERROR "Full suite requires: ${path}")
     endif()

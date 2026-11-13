@@ -39,14 +39,19 @@ ctest --test-dir build -R 'spec_citations|issue_tags|spec_provenance'
 scripts/setup-oracle.sh                             # reference MaterialX wheel under build/
 cmake -S . -B build \
   -DLIGHTUSD_ROOT=<LightUSD checkout> -DLIGHTUSD_BUILD_DIR=<LightUSD build dir> \
-  -DMATERIALX_ROOT=<MaterialX checkout> \
+  -DLIGHTRT_ROOT=<LightRT checkout> -DMATERIALX_ROOT=<MaterialX checkout> \
   -DORACLE_PYTHON=python3 -DORACLE_PYTHONPATH=$PWD/build/materialx-oracle/site-packages
 ctest --test-dir build --output-on-failure
+
+# With the full paths configured, build and run all native and conformance gates.
+# Output, including skips or failures, is recorded under build/verification.log.
+scripts/verify-local.sh
 ```
 
-Tests that need an implementation exit with code 77 (reported as skipped) when it is not
-configured; `-DMTLXSPEC_REQUIRE_FULL_SUITE=ON` turns a missing implementation into a configure
-error.
+Some implementation-dependent tests are registered only when their paths are configured;
+others report a skip when a dependency is missing. `-DMTLXSPEC_REQUIRE_FULL_SUITE=ON`
+rejects missing required paths, and `scripts/verify-local.sh` rejects conformance-test skips.
+The LightUSD selection can still report platform-dependent skips; review them in the log.
 
 ## Relationship to LightUSD and LightRT
 

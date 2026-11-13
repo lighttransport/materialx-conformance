@@ -5,8 +5,7 @@ import Gen.Inc
 Point-response vectors for LightRT's CPU isotropic dielectric GGX lobe. The
 binary64 calculation mirrors the native operation order and compares against
 the C float implementation with a tolerance. These vectors validate the
-renderer implementation model; they do not assert height-correlated Smith or
-full OpenPBR response parity.
+renderer implementation model; they do not assert full OpenPBR response parity.
 -/
 namespace Gen.BsdfFloatVec
 open Gen
@@ -25,11 +24,12 @@ def vnormalize (a : V3) : V3 :=
 def clampF (x lo hi : Float) : Float :=
   if x < lo then lo else if hi < x then hi else x
 
-def smithG1 (alpha nDot : Float) : Float := Id.run do
-  if nDot ≤ 0 then return 0
+def smithG2 (alpha nDotV nDotL : Float) : Float := Id.run do
+  if nDotV ≤ 0 || nDotL ≤ 0 then return 0
   let alpha2 := alpha * alpha
-  let t := nDot * nDot
-  return 2 * nDot / (nDot + Float.sqrt (alpha2 + (1 - alpha2) * t))
+  let lv := Float.sqrt (alpha2 + (1 - alpha2) * nDotV * nDotV)
+  let ll := Float.sqrt (alpha2 + (1 - alpha2) * nDotL * nDotL)
+  return 2 * nDotV * nDotL / (nDotV * ll + nDotL * lv)
 
 def response (roughness ior weight : Float) (color wo wi : V3) : V3 := Id.run do
   let h := vnormalize (vadd wo wi)
@@ -42,7 +42,7 @@ def response (roughness ior weight : Float) (color wo wi : V3) : V3 := Id.run do
   let alpha2 := alpha * alpha
   let d := nDotH * nDotH * (alpha2 - 1) + 1
   let distribution := alpha2 / (3.141592653589793 * d * d)
-  let g := smithG1 alpha nDotV * smithG1 alpha nDotL
+  let g := smithG2 alpha nDotV nDotL
   let dielectric := (ior - 1) / (ior + 1)
   let dielectric := dielectric * dielectric * weight
   let m := clampF (1 - vDotH) 0 1
@@ -70,7 +70,9 @@ def cases : List Case :=
     { roughness := 0.75, ior := 2.0, weight := 1.0,
       color := ⟨0.9, 0.7, 0.2⟩, wo := ⟨0.8, 0, 0.6⟩, wi := ⟨0.6, 0, 0.8⟩ },
     { roughness := 1.0, ior := 1.33, weight := 0.5,
-      color := ⟨0.25, 0.6, 1.0⟩, wo := ⟨0.6, 0, 0.8⟩, wi := ⟨0.8, 0, 0.6⟩ } ]
+      color := ⟨0.25, 0.6, 1.0⟩, wo := ⟨0.6, 0, 0.8⟩, wi := ⟨0.8, 0, 0.6⟩ },
+    { roughness := 1.0, ior := 1.5, weight := 1.0,
+      color := ⟨1, 0.5, 0.25⟩, wo := ⟨0.96, 0, 0.28⟩, wi := ⟨0, 0.96, 0.28⟩ } ]
 
 /-- A binary64 value as an exact fraction over 2^40. -/
 def fracStr (f : Float) : String :=

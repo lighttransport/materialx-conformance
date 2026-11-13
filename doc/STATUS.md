@@ -32,7 +32,7 @@ Nothing below makes a claim about a phase that has not started.
 | `lightusd_mtlx_mip_tests` | Opt-in mip preload and derivative-selected sampling through the MaterialX image evaluator | pass |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
 | `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,157 exact + 187 approximate vectors |
-| `lightrt_bsdf_response` | LightRT evaluates the Lean-generated isotropic GGX response fixtures | pass, 4 vectors |
+| `lightrt_bsdf_response` | LightRT evaluates the Lean-generated isotropic GGX response fixtures | pass, 5 vectors |
 | `lightrt_texture` | LightRT texture sampling and mip-pyramid regression | pass |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
 | `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 178 agree, 16 allowlisted |
@@ -166,9 +166,9 @@ nodegraph definitions do not clamp (LEAN-203).
   evaluator fixes, `tests/lean_vectors.c`, `mtlx_stdlib_defs.inc`, and the BSDF white-furnace
   regression. LightRT `make test-lean` passed 1,324 vectors with 0 failures;
   `make test-white-furnace` passed its deterministic hemisphere integration after the weighted
-  Fresnel diffuse-energy fix. Four Lean-generated pointwise response vectors now check the
-  isolated isotropic dielectric GGX lobe through `bsdf_eval_lobes`; the formal implementation
-  model names the renderer's separable Smith term separately from MaterialX's correlated G2.
+  Fresnel diffuse-energy fix. Five Lean-generated pointwise response vectors check the isolated isotropic dielectric GGX lobe
+  through `bsdf_eval_lobes`; the renderer now uses height-correlated Smith G2, proved equivalent
+  to the PBRSpec formula for unit directions above the surface.
   The full CPU renderer was built with local TinyGLTF/TinyEXR
   dependencies; it exposed uninitialized optional `ShadeContext` fields in both integrators.
   After zero-initialization, repeated onyx renders are identical and all 26 regenerated golden
@@ -656,3 +656,7 @@ The Lean graph model now rewrites each graph-call output port independently to i
 ### Direct caller graph outputs — 2026-11-13
 
 The port-aware rewrite now also transforms caller graph outputs. A source-level equivalence lemma and a graph-output theorem cover direct references to any call port, retained caller nodes, literals and interfaces, including missing ports. The specialized single-call theorem inherits the prior freshness, input-region, successful-input, closure and non-call assumptions and additionally requires referenced non-call output nodes to be declared. Regression proofs check a direct literal-routed output and an undefined missing output. Nested or multiple calls and automatic well-formedness derivation remain open.
+
+### Height-correlated GGX visibility — 2026-11-13
+
+LightRT `5827793` and the LightUSD vendored BSDF now use height-correlated Smith G2 for the isotropic base and coat GGX lobes instead of the separable approximation. `lightRtGgxSmithG2_eq_ggxG2` proves the implemented isotropic expression agrees with the PBRSpec G2 for unit directions above the surface. Five generated point-response vectors include a grazing case; native and vendored evaluators pass them. The native MaterialX suite passes, including its 108-case white-furnace sweep. The native golden-image check passes 26/26 at RMSE tolerance 0.02; the largest reported RMSE is 0.016259. The LightUSD renderer builds and four focused CPU CTests pass; one volume fixture skips and three GPU parity tests time out in the private Xvfb environment. This establishes the Smith visibility term and selected point responses only; anisotropic and complete OpenPBR response parity remain open.

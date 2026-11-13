@@ -213,13 +213,25 @@ theorem ggxG2_nonneg (alphaX alphaY ix iy iz ox oy oz : ℝ)
   · positivity
   · exact le_of_lt hDenom
 
-/-- LightRT CPU implementation model for the isotropic GGX visibility term.
-This renderer uses the separable Smith approximation; the MaterialX PBRSpec
-defines the height-correlated G2 above. Keep this implementation model named
-separately so native vector checks cannot be mistaken for full spec parity. -/
-noncomputable def lightRtGgxSmithG1 (alpha nDot : ℝ) : ℝ :=
-  if nDot ≤ 0 then 0 else
-    2 * nDot / (nDot + sqrt (alpha ^ 2 + (1 - alpha ^ 2) * nDot ^ 2))
+/-- LightRT isotropic height-correlated Smith visibility; it agrees with the
+PBRSpec G2 for unit directions in the upper hemisphere. -/
+noncomputable def lightRtGgxSmithG2 (alpha nDotV nDotL : ℝ) : ℝ :=
+  if nDotV ≤ 0 ∨ nDotL ≤ 0 then 0 else
+    let lv := sqrt (alpha ^ 2 + (1 - alpha ^ 2) * nDotV ^ 2)
+    let ll := sqrt (alpha ^ 2 + (1 - alpha ^ 2) * nDotL ^ 2)
+    2 * nDotV * nDotL / (nDotV * ll + nDotL * lv)
+
+theorem lightRtGgxSmithG2_eq_ggxG2 (alpha ix iy iz ox oy oz : ℝ)
+    (hi : ix ^ 2 + iy ^ 2 + iz ^ 2 = 1)
+    (ho : ox ^ 2 + oy ^ 2 + oz ^ 2 = 1)
+    (hiz : 0 < iz) (hoz : 0 < oz) :
+    lightRtGgxSmithG2 alpha iz oz = ggxG2 alpha alpha ix iy iz ox oy oz := by
+  have hli : alpha ^ 2 + (1 - alpha ^ 2) * iz ^ 2 =
+      alpha ^ 2 * ix ^ 2 + alpha ^ 2 * iy ^ 2 + iz ^ 2 := by nlinarith [hi]
+  have hlo : alpha ^ 2 + (1 - alpha ^ 2) * oz ^ 2 =
+      alpha ^ 2 * ox ^ 2 + alpha ^ 2 * oy ^ 2 + oz ^ 2 := by nlinarith [ho]
+  simp [lightRtGgxSmithG2, ggxG2, ggxStretchedLength, not_le_of_gt hiz, not_le_of_gt hoz,
+    abs_of_pos hiz, abs_of_pos hoz, hli, hlo]
 
 /-- LightRT's Schlick approximation used by its isotropic dielectric GGX lobe. -/
 noncomputable def lightRtSchlick (f0 f90 cosine : ℝ) : ℝ :=
@@ -234,12 +246,12 @@ noncomputable def lightRtGgxD (alpha nDotH : ℝ) : ℝ :=
     alpha2 / (π * (nDotH ^ 2 * (alpha2 - 1) + 1) ^ 2)
 
 /-- Pointwise LightRT specular response before material-layer attenuation.
-Its G term is separable Smith, distinct from `ggxG2`'s height-correlated term. -/
+Its visibility term is height-correlated Smith. -/
 noncomputable def lightRtGgxSpecular
     (alpha nDotH nDotV nDotL vDotH f0 f90 : ℝ) : ℝ :=
   if nDotV ≤ 0 ∨ nDotL ≤ 0 then 0 else
     lightRtSchlick f0 f90 vDotH * lightRtGgxD alpha nDotH *
-      lightRtGgxSmithG1 alpha nDotV * lightRtGgxSmithG1 alpha nDotL /
+      lightRtGgxSmithG2 alpha nDotV nDotL /
         (4 * nDotV * nDotL)
 
 /-- SPEC: MaterialX.PBRSpec.md L572-590. Total internal reflection is handled explicitly. -/

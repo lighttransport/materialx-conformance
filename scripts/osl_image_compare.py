@@ -94,6 +94,8 @@ def main():
                    help='also render pearl with film and subsurface toggled')
     p.add_argument('--probe-transmission-ior', action='store_true',
                    help='also render OpenPBR transmission at three specular weights and a rough case')
+    p.add_argument('--probe-coated-transmission', action='store_true',
+                   help='also render a colored, darkened coated OpenPBR glass')
     p.add_argument('--pixel-filter', choices=('tent', 'box'), default='tent',
                    help='LightRT pixel filter; tent matches the OSL reference (default)')
     p.add_argument('--spp', type=int, default=256, help='LightRT samples per pixel')
@@ -170,6 +172,26 @@ def main():
                     '<input name="surfaceshader" type="surfaceshader" nodename="s"/>'
                     '</surfacematerial></materialx>')
                 materials.append((name, material))
+        if args.probe_coated_transmission:
+            name = 'coated-transmission'
+            material = out / (name + '.mtlx')
+            material.write_text(
+                '<materialx version="1.39"><open_pbr_surface name="s" type="surfaceshader">'
+                '<input name="base_weight" type="float" value="0"/>'
+                '<input name="base_color" type="color3" value="0.2,0.5,0.8"/>'
+                '<input name="specular_weight" type="float" value="1"/>'
+                '<input name="specular_ior" type="float" value="1.6"/>'
+                '<input name="specular_roughness" type="float" value="0.7"/>'
+                '<input name="transmission_weight" type="float" value="1"/>'
+                '<input name="coat_weight" type="float" value="0.7"/>'
+                '<input name="coat_color" type="color3" value="0.2,0.6,0.9"/>'
+                '<input name="coat_ior" type="float" value="1.4"/>'
+                '<input name="coat_roughness" type="float" value="0.25"/>'
+                '<input name="coat_darkening" type="float" value="0.7"/>'
+                '</open_pbr_surface><surfacematerial name="m" type="material">'
+                '<input name="surfaceshader" type="surfaceshader" nodename="s"/>'
+                '</surfacematerial></materialx>')
+            materials.append((name, material))
         for name, material in materials:
             case_dir = out / name
             case_dir.mkdir(exist_ok=True)

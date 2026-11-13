@@ -1546,3 +1546,14 @@ under unambiguous declarations, success is equivalent to the existence of a
 valid rank. Regression cases cover large sparse ranks and a shadowed duplicate
 whose valid rank discovery cannot recover. This does not yet prove that every
 acyclic graph with valid sources has a ranking, nor general graph flattening.
+
+### Acyclic graphs admit a discovered rank and order
+
+`GraphAcyclic` constructs a mathematical rank by counting distinct declared
+upstream node names. For graphs with unambiguous node declarations and bound
+sources, no dependency cycles implies that this rank satisfies `WellRanked`.
+Combining this with discovery soundness and completeness proves that discovery
+succeeds exactly when sources are bound and dependency paths are acyclic. The
+executable ordering procedure also succeeds under those conditions. The rank
+construction is a proof device; the executable algorithm remains the bounded
+relaxation and checker. General graph flattening remains open.

@@ -11,6 +11,7 @@ import MtlxSpec.GraphFloatBinary
 import MtlxSpec.GraphTypeCheck
 import MtlxSpec.GraphRankCheck
 import MtlxSpec.GraphRankComplete
+import MtlxSpec.GraphAcyclic
 import MtlxSpec.GraphOutputCheck
 import MtlxSpec.GraphSequence
 import MtlxSpec.GraphSameCall

@@ -10,6 +10,7 @@ import Test.GraphFloatBinary
 import Test.GraphTypeCheck
 import Test.GraphRankCheck
 import Test.GraphRankComplete
+import Test.GraphAcyclic
 import Test.GraphOutputCheck
 import Test.GraphRadical
 

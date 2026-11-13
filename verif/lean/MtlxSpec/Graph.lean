@@ -1997,8 +1997,9 @@ theorem allSome_exists {α β : Type} (f : α → Option β) (l : List α)
     exact ⟨b :: bs, by simp [allSome, hb, hbs]⟩
 
 /-- Well-formedness with respect to a ranking: every connection points at an existing node of
-strictly smaller rank, and every interface reference is bound. A ranking exists exactly when
-the connection graph is acyclic (L110: "a directed acyclic graph of nodes"). -/
+strictly smaller rank, and every interface reference is bound. The converse for acyclic
+graphs additionally needs bound sources and unambiguous node declarations; it is proved
+in GraphAcyclic (L110: "a directed acyclic graph of nodes"). -/
 def WellRanked (g : List (GNode V)) (iface : Str → Option V) (rank : Str → Nat) : Prop :=
   ∀ nd ∈ g, ∀ p ∈ nd.ins,
     match p.2 with

@@ -213,9 +213,11 @@ chain, a mixed graph, cycles, missing nodes and bound/unbound interfaces.
 ranking exists and declarations are unambiguous, even when the supplied rank
 values exceed the graph size. Under that condition, discovery succeeds exactly
 when `WellRanked` has a witness. A shadowed duplicate demonstrates why the
-unambiguous-declaration premise matters. The converse from acyclicity to a
-valid ranking is not yet proved, and rejection can also indicate missing nodes
-or unbound interfaces. This is a Lean model procedure, not LightUSD's runtime
+unambiguous-declaration premise matters. `MtlxSpec/GraphAcyclic.lean` constructs a rank from the finite set of upstream
+names and proves that, for unambiguous graphs, discovery succeeds exactly when
+every source is bound and there are no dependency cycles. Discovery also
+produces a dependency-first declaration order. Rejection can indicate a missing
+node or unbound interface as well as a cycle. This is a Lean model procedure, not LightUSD's runtime
 graph traversal.
 
 `MtlxSpec/GraphOutputCheck.lean` checks every stored graph output against a

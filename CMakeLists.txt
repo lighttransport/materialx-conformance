@@ -93,6 +93,18 @@ if(EXISTS ${LIGHTUSD_MTLX_MIP_TEST})
     ${LIGHTUSD_MTLX_MIP_TEST})
 endif()
 
+set(LIGHTUSD_MTLX_CONDUCTOR_TEST
+  ${LIGHTUSD_BUILD_DIR}/lusdview_lightrt_c_build/lusdrender-mtlx-conductor-response)
+if(EXISTS ${LIGHTUSD_MTLX_CONDUCTOR_TEST})
+  conf_test(lightusd_mtlx_conductor_response ${LIGHTUSD_MTLX_CONDUCTOR_TEST})
+endif()
+
+if(LIGHTUSD_ROOT AND LIGHTRT_ROOT)
+  conf_test(conductor_reference ${Python3_EXECUTABLE} ${SRC}/tests/conductor_reference.py
+    ${LIGHTRT_ROOT}/examples/mtlxrender/tests/conductor_response.c
+    ${LIGHTUSD_ROOT}/tools/lusdrender/tests/mtlx_conductor_response.c)
+endif()
+
 # ---- LightRT node evaluator ----
 if(LIGHTRT_ROOT)
   conf_test(lightrt_vector_copy ${Python3_EXECUTABLE} ${SRC}/scripts/check-native-vector-copy.py

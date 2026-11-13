@@ -88,7 +88,12 @@ def main : IO UInt32 := do
   ok := (← check "irrational sqrt remains undefined" (sqrtQExact 2 == none)) && ok
   ok := (← check "negative sqrt remains undefined" (sqrtQExact (-1) == none)) && ok
   ok := (← check "exact integer power" (powQExact 2 (-2) == some (1/4))) && ok
-  ok := (← check "fractional exponent remains undefined" (powQExact 2 (1/2) == none)) && ok
+  ok := (← check "exact cube root" (powQExact 8 (1/3) == some 2)) && ok
+  ok := (← check "exact fractional power" (powQExact (16/81) (3/4) == some (8/27))) && ok
+  ok := (← check "exact negative fractional power" (powQExact 16 (-3/4) == some (1/8))) && ok
+  ok := (← check "irrational cube root remains undefined" (powQExact 2 (1/3) == none)) && ok
+  ok := (← check "large root degree shortcut" (nthRootQExact 2 1000000000 == none)) && ok
+  ok := (← check "irrational root remains undefined" (powQExact 2 (1/2) == none)) && ok
   ok := (← check "negative power base remains undefined" (powQExact (-2) 2 == none)) && ok
   ok := (← check "zero to nonpositive power remains undefined"
     (powQExact 0 0 == none && powQExact 0 (-1) == none)) && ok

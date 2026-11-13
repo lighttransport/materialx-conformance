@@ -374,10 +374,19 @@ def exactColorCorrectCases : List Case :=
    f1 "colorcorrect" "color3" [("in", "color3", "0.25,0.5,0.75"), ("lift", "float", "0.25"), ("gain", "float", "0.5"), ("contrast", "float", "2"), ("exposure", "float", "1")],
    f1 "colorcorrect" "color4" [("in", "color4", "0.25,0.5,0.75,0.375")]]
 
+/-- Rational powers whose nontrivial roots are exactly representable. -/
+def exactFractionalPowerCases : List Case :=
+  [f1 "power" "float" [("in1", "float", "32"), ("in2", "float", "0.2")],
+   f1 "power" "float" [("in1", "float", "16"), ("in2", "float", "0.75")],
+   f1 "power" "float" [("in1", "float", "16"), ("in2", "float", "-0.75")],
+   f1 "safepower" "float" [("in1", "float", "-0.25"), ("in2", "float", "0.5")],
+   f1 "range" "float" [("in", "float", "0.25"), ("gamma", "float", "2")],
+   f1 "colorcorrect" "color3" [("in", "color3", "0.25,0.0625,1"), ("gamma", "float", "2")]]
+
 def rows (lib : List NodeDef) : String := Id.run do
   let mut out := ""
   let mut id := 0
-  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases ++ crosshatchCases ++ hexagonCases ++ booleanConditionalCases ++ lineCases ++ crosshatchNegativeCases ++ tiledCirclesCases ++ cloverleafCases ++ tiledHexagonsCases ++ exactSqrtDistanceCases ++ rampBoundaryCases ++ triangleReflectCases ++ exactColorCorrectCases do
+  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases ++ crosshatchCases ++ hexagonCases ++ booleanConditionalCases ++ lineCases ++ crosshatchNegativeCases ++ tiledCirclesCases ++ cloverleafCases ++ tiledHexagonsCases ++ exactSqrtDistanceCases ++ rampBoundaryCases ++ triangleReflectCases ++ exactColorCorrectCases ++ exactFractionalPowerCases do
     let r := evalCase lib c
     let (kind, payload) := match r with
       | some v => ValueVec.canon v

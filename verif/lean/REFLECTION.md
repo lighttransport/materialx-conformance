@@ -353,3 +353,11 @@ integral exponents with zero-to-nonpositive powers excluded. The partial
 `range` and `colorcorrect` dispatches use this exact subset. The shipped graph
 checker covers scalar-gamma range and colorcorrect samples, including additional
 half-gamma/nonzero-exposure cases; six exact vectors replay in LightRT.
+
+`nthRootQExact_complete` proves discovery of every nonnegative rational nth
+root, and `powQExact_complete` characterizes the resulting rational-power
+success domain. `powQExact_sound_real` proves agreement with real exponentiation.
+A proved bit-length shortcut handles very large root degrees; the graph gate
+requires three exact square-root range/colorcorrect cases and six new exact
+vectors replay in LightRT. Irrational and IEEE exceptional results remain
+outside this exact model.

@@ -1516,3 +1516,22 @@ The three added half-gamma cases are individually required by the graph gate;
 a negative control that removed one was rejected. All ten focused Lean,
 nodegraph, vector and native-copy checks passed, and the individually required
 case gate passed after its reporting change. Report pages built successfully.
+
+### Exact rational powers
+
+`powQExact` now accepts any rational exponent when the nonnegative rational
+root required by its denominator exists, while retaining the undefined zero to
+nonpositive-power case. The root search verifies its candidate; Lean proves
+both completeness for nonnegative rational nth roots and agreement of every
+returned power with real exponentiation. A proved integer-root shortcut avoids
+searching when the root degree exceeds the input's bit length. Irrational
+results, negative bases and IEEE exceptional behavior remain outside the model.
+
+Three individually required shipped-graph cases now exercise exact square-root
+powers in scalar range and colorcorrect. The gate reports 229 agreements,
+16 allowlisted differences, zero undefined graphs and 140 unmodeled formulas.
+Six exact fractional-power vectors replay in LightRT.
+
+All ten focused Lean, nodegraph, native-vector and copy checks passed;
+LightRT replayed 1,467 vectors. The axiom audit covered 1,420 theorems in
+23 modules; report pages built successfully.

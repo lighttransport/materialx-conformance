@@ -2,6 +2,7 @@ import MtlxSpec.Graph
 import Mathlib.Algebra.Order.Floor.Defs
 import Mathlib.Data.Rat.Floor
 import Mathlib.Data.Rat.Sqrt
+import Mathlib.Analysis.SpecialFunctions.Pow.NthRootLemmas
 
 /-!
 # Standard operator nodes over exact rationals
@@ -538,10 +539,89 @@ def reflect3Q (i n : ℚ × ℚ × ℚ) : ℚ × ℚ × ℚ :=
   let d := 2 * (i.1 * n.1 + i.2.1 * n.2.1 + i.2.2 * n.2.2)
   (i.1 - d * n.1, i.2.1 - d * n.2.1, i.2.2 - d * n.2.2)
 
-/-- Exact power for nonnegative rational bases and integral rational exponents.
-Zero to a nonpositive exponent is left undefined. -/
-def powQExact (x e : ℚ) : Option ℚ :=
-  if e.den = 1 ∧ 0 ≤ x ∧ (x ≠ 0 ∨ 0 < e.num) then some (x ^ e.num) else none
+/-- Compute an integer root with a shortcut when the degree exceeds the input's bit length. -/
+def fastNatRoot (n a : ℕ) : ℕ :=
+  if n = 0 then 1 else if a ≤ 1 then a else if a.log2 < n then 1 else Nat.nthRoot n a
+
+theorem fastNatRoot_eq (n a : ℕ) : fastNatRoot n a = Nat.nthRoot n a := by
+  unfold fastNatRoot
+  split
+  · rename_i hn; subst n; simp
+  · rename_i hn
+    split
+    · rename_i ha
+      have : a = 0 ∨ a = 1 := by omega
+      rcases this with rfl | rfl
+      · simp [Nat.nthRoot_zero_right hn]
+      · simp [Nat.nthRoot_one_right]
+    · rename_i ha
+      split
+      · rename_i hlog
+        have hpos : a ≠ 0 := by omega
+        have hlt : a < 2 ^ n := (Nat.log2_lt hpos).mp hlog
+        have hlo : 1 ^ n ≤ a := by simp; omega
+        symm
+        exact Nat.nthRoot_eq_of_le_of_lt hlo (by simpa using hlt)
+      · rfl
+
+/-- Checked nonnegative rational nth root, or `none` if no exact candidate. -/
+def nthRootQExact (q : ℚ) (n : ℕ) : Option ℚ :=
+  let r : ℚ := (fastNatRoot n q.num.natAbs : ℚ) / (fastNatRoot n q.den : ℚ)
+  if n ≠ 0 ∧ 0 ≤ q ∧ r ^ n = q then some r else none
+
+theorem nthRootQExact_sound (q r : ℚ) (n : ℕ) (h : nthRootQExact q n = some r) :
+    n ≠ 0 ∧ 0 ≤ q ∧ 0 ≤ r ∧ r ^ n = q := by
+  unfold nthRootQExact at h
+  dsimp only at h
+  split at h
+  · rename_i hc
+    cases h
+    exact ⟨hc.1, hc.2.1, div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _), hc.2.2⟩
+  · contradiction
+
+theorem nthRootQExact_pow (a : ℚ) (n : ℕ) (hn : n ≠ 0) (ha : 0 ≤ a) :
+    nthRootQExact (a ^ n) n = some a := by
+  have hnnum : (0 : ℚ) ≤ a.num := by exact_mod_cast (Rat.num_nonneg.mpr ha)
+  have hrep : |(a.num : ℚ)| / (a.den : ℚ) = a := by
+    rw [abs_of_nonneg hnnum, Rat.num_div_den]
+  simp [nthRootQExact, fastNatRoot_eq, Rat.num_pow, Rat.den_pow, Int.natAbs_pow, Nat.nthRoot_pow hn, hrep, hn, pow_nonneg ha]
+
+/-- Every nonnegative rational nth root is found, and only exact roots are returned. -/
+theorem nthRootQExact_complete (q : ℚ) (n : ℕ) (hn : n ≠ 0) :
+    (nthRootQExact q n).isSome = true ↔ ∃ r : ℚ, 0 ≤ r ∧ r ^ n = q := by
+  constructor
+  · cases hr : nthRootQExact q n with
+    | none => simp
+    | some r =>
+      intro _
+      exact ⟨r, (nthRootQExact_sound q r n hr).2.2.1,
+        (nthRootQExact_sound q r n hr).2.2.2⟩
+  · rintro ⟨r, hr, hq⟩
+    subst q
+    simp [nthRootQExact_pow r n hn hr]
+
+/-- Checked rational power for nonnegative bases. Zero to a nonpositive power is undefined. -/
+def powQExact (x e : ℚ) : Option ℚ := do
+  if x = 0 ∧ e ≤ 0 then none else do
+    let r ← nthRootQExact x e.den
+    some (r ^ e.num)
+
+/-- Exact power succeeds precisely when its required nonnegative rational root exists. -/
+theorem powQExact_complete (x e : ℚ) :
+    (powQExact x e).isSome = true ↔
+      ¬ (x = 0 ∧ e ≤ 0) ∧ ∃ r : ℚ, 0 ≤ r ∧ r ^ e.den = x := by
+  unfold powQExact
+  split
+  · rename_i h
+    simp [h]
+  · rename_i h
+    cases hr : nthRootQExact x e.den with
+    | none =>
+      simp [hr, h, ← nthRootQExact_complete x e.den e.den_ne_zero]
+    | some r =>
+      have hc := nthRootQExact_sound x r e.den hr
+      simp [h]
+      exact ⟨r, hc.2.2.1, hc.2.2.2⟩
 
 /-- Channelwise exact power with the same scalar broadcasting as `bzip`. -/
 def powChans (xs es : Chans) : Option Chans :=
@@ -551,7 +631,7 @@ def powChans (xs es : Chans) : Option Chans :=
     | [x], _ => allSome (fun e => powQExact x e) es
     | _, _ => none
 
-/-- Signed integral-exponent power used in the reference range graph. -/
+/-- Signed exact power used in the reference range graph. -/
 def safePowQExact (x e : ℚ) : Option ℚ :=
   (powQExact |x| e).map fun y => signQ x * y
 

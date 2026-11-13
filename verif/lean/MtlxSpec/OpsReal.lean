@@ -116,17 +116,32 @@ theorem rotate2dRef_quarter : rotate2dRef 1 0 90 = (0, -1) := by
   have h : (90 : ℝ) * π / 180 = π / 2 := by ring
   simp [rotate2dRef, h]
 
-/-- An exact power result embeds into the corresponding integer power over the reals. -/
-theorem powQExact_sound_real (x e r : ℚ) (h : powQExact x e = some r) :
-    e.den = 1 ∧ 0 ≤ x ∧ (x ≠ 0 ∨ 0 < e.num) ∧
-      (r : ℝ) = (x : ℝ) ^ e.num := by
+/-- Checked rational roots and powers agree with their real counterparts. -/
+theorem nthRootQExact_real (q r : ℚ) (n : ℕ) (h : nthRootQExact q n = some r) :
+    (r : ℝ) = (q : ℝ) ^ ((n : ℝ)⁻¹) := by
+  obtain ⟨hn, _, hr, hp⟩ := nthRootQExact_sound q r n h
+  have hr' : (0 : ℝ) ≤ r := by exact_mod_cast hr
+  have hp' : (r : ℝ) ^ n = (q : ℝ) := by exact_mod_cast hp
+  rw [← hp', Real.pow_rpow_inv_natCast hr' hn]
+
+theorem powQExact_sound_real (x e y : ℚ) (h : powQExact x e = some y) :
+    (y : ℝ) = (x : ℝ) ^ (e : ℝ) := by
   unfold powQExact at h
   split at h
-  · rename_i hc
-    simp only [Option.some.injEq] at h
-    subst r
-    exact ⟨hc.1, hc.2.1, hc.2.2, by norm_cast⟩
   · contradiction
+  · cases hr : nthRootQExact x e.den with
+    | none => simp [hr] at h
+    | some r =>
+      simp [hr] at h
+      subst y
+      have hx : (0 : ℝ) ≤ x := by
+        exact_mod_cast (nthRootQExact_sound x r e.den hr).2.1
+      have he : (e : ℝ) = (e.den : ℝ)⁻¹ * (e.num : ℝ) := by
+        rw [Rat.cast_def]
+        ring
+      rw [he, Real.rpow_mul hx, Real.rpow_intCast, ← nthRootQExact_real x r e.den hr]
+      norm_cast
+
 
 /-- StandardNodes `range`: signed reciprocal-gamma remap, optionally clamped
 between the two output endpoints. Division uses Lean's total real division. -/

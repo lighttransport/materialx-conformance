@@ -87,3 +87,6 @@ by the vectors or the differential and fixed. These carry no `SPEC-ISSUE` tag.
 | IMPL-024 | LightRT `mtlx_eval.c` | Sheen tops failed to attenuate underlying closures by view-dependent directional albedo | sheen layer point and rendered image regressions | LightRT `e700f11` |
 | IMPL-025 | LightRT `mtlx_eval.c`, `bsdf.c` | Explicit conductors collapsed into global metalness, discarding diffuse mixtures and underlayers | conductor graph, furnace and rendered mixture regressions | LightRT `8967e2a` |
 | IMPL-026 | LightRT `mtlx_eval.c`, `bsdf.c` | Conductor closures discarded their second roughness component and tangent orientation | 60-digit response vectors, graph and directional-light render regressions | LightRT `7dc1d03` |
+| IMPL-027 | LightRT `bsdf.c` | Sampling probabilities used an extra denominator epsilon, leaving a residual selection probability unrepresented in the PDF | lobe-probability sum and Monte Carlo furnace checks | LightRT `99e5a9e` |
+| IMPL-028 | LightRT `bsdf.c` | Smooth GGX density lost precision near the normal and the reflection Jacobian used an added epsilon | smooth normal-incidence proposal PDF regression | LightRT `99e5a9e` |
+| IMPL-029 | LightRT `bsdf.c` | Nonfinite aggregate specular roughness could produce nonfinite GGX proposals | mixed conductor nonfinite-roughness sampling regression | LightRT `ac60f55` |

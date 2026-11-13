@@ -2,6 +2,8 @@
 
 Focused update (2026-11-14): generated stdlib nodedefs retain `defaultgeomprop`; all 703 definitions and 145 active geometry-property defaults match the vendored source. Lean metadata proofs, six focused conformance gates and the LightRT vector replay pass. LightRT now binds standard geometry defaults and evaluates object/world geometry nodes when the renderer supplies transforms; its context supports one UV/tangent set and rejects unsupported default overrides. The Lean evaluator does not yet evaluate geometry-property defaults. Native document flattening materializes geometry nodes using document definitions or nine generated standard-library definitions, with document overrides taking precedence. Native lookup also accepts external-library geometry definitions, with document, external and standard precedence; namespace-aware geometry-definition selection and general geometry-property evaluation remain open.
 
+Texture update (2026-11-14): LightRT and LightUSD now honor literal image coordinates, give those literals zero screen-space footprint, and pass tiled-image derivatives to UDIM sampling. Focused texture, evaluator, UDIM, surface and volume regressions pass. Derivatives through arbitrary connected coordinate graphs remain open.
+
 Snapshot: 2026-11-13.
 
 | Phase | Scope | State |

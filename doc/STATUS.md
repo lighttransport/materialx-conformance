@@ -1567,3 +1567,15 @@ no longer needs separately supplied rank, namespace-injectivity or freshness
 witnesses. Its operation-totality, nonrecursive-body and output-reference
 conditions remain explicit; arbitrary flattening sequences and native parity
 are not yet proved.
+
+### Checked single-step graph flattening
+
+`GraphFlattenCheck` adds a computable constructor that selects a caller node,
+checks caller input/output types and rank discovery, rejects a body containing
+the same operation (including shadowed declarations), and constructs a fresh
+renaming and rewritten outputs. Under explicit semantic soundness and demanded
+progress contracts, its result preserves every named output. Tests cover a
+successful construction and rejection of missing calls, recursive bodies and
+invalid caller outputs. The procedure trusts the supplied resolved body and
+interface mapping; it does not validate body typing, prove arbitrary sequences,
+or establish native flattening parity.

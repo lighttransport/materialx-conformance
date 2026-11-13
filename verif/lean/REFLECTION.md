@@ -128,6 +128,15 @@ semantic progress, nonrecursive body and declared output references are still
 premises. The name construction belongs to the Lean model; it does not establish
 that native flattening uses the same naming scheme.
 
+`MtlxSpec/GraphFlattenCheck.lean` adds a computable single-step constructor:
+it selects a caller node, rejects the same operation in any stored body node,
+checks caller inputs and outputs, and requires successful rank discovery. It
+then generates fresh names and rewrites the graph. A soundness theorem derives
+output preservation under explicit semantic soundness and demanded-progress
+contracts. The procedure does not resolve a nodedef or verify that the supplied
+body is its implementation, check body input/output types, or prove general
+multi-step flattening. It is a Lean model, not the native implementation.
+
 `VerifiedPortFlattenSequence.outputs_agree` proves that any two verified
 sequences from a common state agree on every named output, and
 `preserves_drop_unused` combines sequence preservation with removal of a

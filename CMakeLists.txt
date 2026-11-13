@@ -15,6 +15,7 @@ set(LIGHTUSD_ROOT "" CACHE PATH "LightUSD source checkout")
 set(LIGHTUSD_BUILD_DIR "" CACHE PATH "LightUSD build directory")
 set(LIGHTRT_ROOT "" CACHE PATH "LightRT source checkout (examples/mtlxrender evaluator)")
 set(MATERIALX_ROOT "" CACHE PATH "MaterialX source checkout (corpus)")
+set(MATERIALX_VIEW "" CACHE FILEPATH "Optional independently built MaterialXView executable")
 set(ORACLE_PYTHON "" CACHE STRING "Python used with the reference MaterialX wheel")
 set(ORACLE_PYTHONPATH "" CACHE PATH "site-packages directory holding the MaterialX wheel")
 option(MTLXSPEC_REQUIRE_FULL_SUITE "Require every external implementation" OFF)
@@ -55,6 +56,24 @@ function(conf_test name)
   add_test(NAME ${name} COMMAND ${ARGN})
   set_tests_properties(${name} PROPERTIES LABELS "conformance" SKIP_RETURN_CODE 77)
 endfunction()
+
+# Optional independent image reference. The test runs the viewer under a private
+# display and compares decoded sRGB captures against scene-linear CPU renders.
+if(MATERIALX_VIEW)
+  set(MTLX_RENDER ${LIGHTUSD_BUILD_DIR}/lusdview_lightrt_c_build/lusdrender)
+  foreach(path ${MATERIALX_VIEW} ${MTLX_RENDER}
+               ${LIGHTUSD_ROOT}/scripts/xctest.sh
+               ${MATERIALX_ROOT}/resources/Geometry/sphere.obj)
+    if(NOT EXISTS "${path}")
+      message(FATAL_ERROR "MaterialXView comparison requires: ${path}")
+    endif()
+  endforeach()
+  conf_test(materialxview_image_comparison bash ${LIGHTUSD_ROOT}/scripts/xctest.sh
+    ${Python3_EXECUTABLE} ${SRC}/scripts/materialx_view_compare.py
+    --viewer ${MATERIALX_VIEW} --materialx-root ${MATERIALX_ROOT}
+    --lusdrender ${MTLX_RENDER})
+  set_tests_properties(materialxview_image_comparison PROPERTIES TIMEOUT 600)
+endif()
 
 # ---- Lean proofs and generated artifacts (need only elan/lake) ----
 if(LAKE)

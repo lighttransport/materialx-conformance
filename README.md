@@ -53,6 +53,30 @@ others report a skip when a dependency is missing. `-DMTLXSPEC_REQUIRE_FULL_SUIT
 rejects missing required paths, and `scripts/verify-local.sh` rejects conformance-test skips.
 The LightUSD selection can still report platform-dependent skips; review them in the log.
 
+An optional independent image gate uses a separately built MaterialXView and the
+configured MaterialX checkout, together with LightUSD's CPU path tracer:
+
+```sh
+cmake -S . -B build -DMATERIALX_VIEW=/path/to/MaterialXView
+<LightUSD checkout>/scripts/xctest.sh ctest --test-dir build -R '^materialxview_image_comparison$' --output-on-failure
+```
+
+For example, build the reference viewer from a MaterialX source checkout with:
+
+```sh
+cmake -S <MaterialX checkout> -B /tmp/materialxview-build -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release -DMATERIALX_BUILD_VIEWER=ON \
+  -DMATERIALX_BUILD_RENDER=ON -DMATERIALX_BUILD_PYTHON=OFF
+CMAKE_POLICY_VERSION_MINIMUM=3.5 cmake --build /tmp/materialxview-build --target MaterialXView
+```
+
+The compatibility setting permits NanoGUI's resource-generation script to run
+on newer CMake versions. The comparison requires Xvfb and uses only Python's
+standard library. See
+[the comparison report](doc/validation/materialxview-2026-11-13.md) for scene
+matching, thresholds, and the currently failing specular diagnostic. To reproduce
+the latter, run the harness with `--strict-specular` under `scripts/xctest.sh`.
+
 ## Relationship to LightUSD and LightRT
 
 The Lean generators are the source of truth for `tests/generated/lean/*.inc`. LightUSD compiles a

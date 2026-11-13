@@ -65,6 +65,16 @@ noncomputable def radicalScalar : RadicalVal → Option ℝ
   | .root a => some (Real.sqrt a)
   | _ => none
 
+/-- A symbolic squared norm denotes the corresponding real magnitude. -/
+theorem radicalMagnitude_correct (xs : List ℚ) :
+    radicalScalar (.root ((xs.map fun x => x * x).sum)) =
+      some (magnitudeR (xs.map fun x => (x : ℝ))) := by
+  simp only [radicalScalar, magnitudeR, Option.some.injEq]
+  congr 1
+  induction xs with
+  | nil => simp
+  | cons a rest ih => simp [ih]
+
 set_option linter.unusedSimpArgs false in
 set_option linter.unusedTactic false in
 set_option linter.unnecessarySeqFocus false in
@@ -130,6 +140,11 @@ def radicalSem (lib : List NodeDef) (base : Sem Val) : Sem RadicalVal := fun op 
         if x.length ≠ y.length then none else
           let delta := List.zipWith (· - ·) x y
           let q := dotQ delta delta
+          if q ≥ 0 then some (.root q) else none
+      else if nd.node == ("magnitude" : Str) && ty == ("float" : Str) then do
+        let x ← (exact.lookup ("in" : Str)).bind Val.chans
+        if x.length < 2 || x.length > 4 then none else
+          let q := (x.map fun a => a * a).sum
           if q ≥ 0 then some (.root q) else none
       else if nd.node == ("sqrt" : Str) && ty == ("float" : Str) then do
         let .num q ← exact.lookup ("in" : Str) | none

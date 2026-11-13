@@ -76,3 +76,13 @@ theorem branch_type_checked :
   decide +kernel
 
 end GraphRadicalTest
+
+namespace MagnitudeRadicalTest
+open MtlxSpec
+def magnitudeDef : NodeDef := ⟨"mag", "magnitude", "magnitude", none, false, [], none,
+  [⟨"in", "vector2", none⟩], [⟨"out", "float", none⟩]⟩
+def sem := radicalSem [magnitudeDef] (stdSem [magnitudeDef])
+theorem irrationalMagnitude : sem "mag" [("in", .exact (.agg [1, 1]))] "out" = some (.root 2) := by decide +kernel
+theorem exactMagnitude : sem "mag" [("in", .exact (.agg [3, 4]))] "out" = some (.exact (.num 5)) := by decide +kernel
+theorem invalidMagnitude : sem "mag" [("in", .exact (.agg [1]))] "out" = none := by decide +kernel
+end MagnitudeRadicalTest

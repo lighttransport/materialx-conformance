@@ -1,4 +1,5 @@
 import MtlxSpec.GraphImplementation
+import MtlxSpec.GraphRadical
 open MtlxSpec
 
 /-! Exercise the direct graph flattening adapter on vendored standard graphs.
@@ -51,6 +52,9 @@ def main (args : List String) : IO UInt32 := do
     let mut sampleAgree := 0
     let mut sampleBothNone := 0
     let mut sampleNames : List (Str × Nat) := []
+    let mut symbolicAgree := 0
+    let mut symbolicMismatch := 0
+    let mut symbolicNames : List (Str × Nat) := []
     for graph in root.childrenOf "nodegraph" do
       if let some ndName := graph.attr? "nodedef" then
         if let some nd := lib.find? (·.name == ndName) then
@@ -83,14 +87,37 @@ def main (args : List String) : IO UInt32 := do
                             differ := differ + 1
                             IO.println s!"DIFFER {String.ofList graph.name} {repr a} {repr b}"
                         | none, none =>
-                          if variant == 0 then bothNone := bothNone + 1
-                          else sampleBothNone := sampleBothNone + 1
+                          let liftedIface := fun name => (graphCallIface (fun _ => none) body.interfaceMap vals name).map RadicalVal.exact
+                          let liftedOutputs := body.outputs.map fun output => GOutput.mk output.name (liftSrc output.src)
+                          let liftedFlatOutputs := flatOuts.map fun output => GOutput.mk output.name (liftSrc output.src)
+                          let rsem := radicalSem lib (stdSem lib)
+                          let beforeRoot := evalGraphOutput rsem (liftGraph body.nodes) liftedIface liftedOutputs (body.nodes.length + 2) out.name
+                          let afterRoot := evalGraphOutput rsem (liftGraph flat) (fun _ => none) liftedFlatOutputs (flat.length + 2) out.name
+                          match beforeRoot, afterRoot with
+                          | some a, some b =>
+                            if a = b then
+                              symbolicAgree := symbolicAgree + 1
+                              symbolicNames := (graph.name, variant) :: symbolicNames
+                            else
+                              symbolicMismatch := symbolicMismatch + 1
+                              IO.println s!"SYMBOLIC-DIFFER {String.ofList graph.name} {repr a} {repr b}"
+                          | none, none =>
+                            if variant == 0 then bothNone := bothNone + 1
+                            else sampleBothNone := sampleBothNone + 1
+                          | _, _ =>
+                            symbolicMismatch := symbolicMismatch + 1
+                            IO.println s!"SYMBOLIC-ONE-NONE {String.ofList graph.name} {repr beforeRoot} {repr afterRoot}"
                         | _, _ =>
                           oneNone := oneNone + 1
                           IO.println s!"ONE-NONE {String.ofList graph.name} {repr before} {repr after}"
     IO.println s!"direct nodegraphs: selected={selected} built={built} checked={checked}"
     IO.println s!"flattened output values: agree={agree} differ={differ} both_undefined={bothNone} one_undefined={oneNone}"
     IO.println s!"synthetic samples: agree={sampleAgree} both_undefined={sampleBothNone}"
+    IO.println s!"symbolic fallback: agree={symbolicAgree} mismatch={symbolicMismatch} names={symbolicNames.length}"
+    let requiredSymbolic : List (Str × Nat) := [("NG_distance_vector2", 1), ("NG_distance_vector2", 2),
+      ("NG_distance_vector3", 1), ("NG_distance_vector3", 2),
+      ("NG_distance_vector4", 1), ("NG_distance_vector4", 2), ("NG_line_float", 2)]
+    let missingSymbolic := requiredSymbolic.filter fun p => !symbolicNames.contains p
     let requiredSample : List (Str × Nat) := [("NG_ramp_gradient", 1), ("NG_ramp_gradient", 2),
       ("NG_mincomponent_color3", 1), ("NG_mincomponent_color3", 2),
       ("NG_smoothstep_vector2", 1), ("NG_smoothstep_vector2", 2)]
@@ -101,8 +128,9 @@ def main (args : List String) : IO UInt32 := do
       "NG_distance_vector2", "NG_distance_vector3", "NG_distance_vector4"]
     let missingEval := requiredEval.filter fun name => !evalNames.contains name
     if selected < 208 || built < 207 || checked < 146 || !missing.isEmpty ||
-        agree < 139 || sampleAgree < 319 || differ != 0 || oneNone != 0 || !missingEval.isEmpty || !missingSample.isEmpty then
-      IO.eprintln s!"direct nodegraph regression; missing structural: {missing.map String.ofList}; missing value: {missingEval.map String.ofList}; missing synthetic: {missingSample}"
+        agree < 139 || sampleAgree < 319 || symbolicAgree < 7 || symbolicMismatch != 0 ||
+        differ != 0 || oneNone != 0 || !missingEval.isEmpty || !missingSample.isEmpty || !missingSymbolic.isEmpty then
+      IO.eprintln s!"direct nodegraph regression; missing structural: {missing.map String.ofList}; missing value: {missingEval.map String.ofList}; missing synthetic: {missingSample}; missing symbolic: {missingSymbolic}"
       return 1
     return 0
   | _ =>

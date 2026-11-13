@@ -192,6 +192,12 @@ two synthetic input sets (falling back to defaults for unsupported types).
 Mutually undefined results are reported separately; this sampled comparison
 does not prove operation semantic contracts or native parity.
 
+`radicalSem` represents irrational vector magnitude as a symbolic root, and
+`radicalMagnitude_correct` proves the squared-norm root denotes the real norm.
+The vendored flattening gate compares symbolic results as a fallback when both
+rational evaluations are undefined; it checks representation equality and does
+not establish total evaluation of general irrational expressions.
+
 `VerifiedPortFlattenSequence.outputs_agree` proves that any two verified
 sequences from a common state agree on every named output, and
 `preserves_drop_unused` combines sequence preservation with removal of a

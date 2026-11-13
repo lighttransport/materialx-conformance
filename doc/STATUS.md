@@ -1676,3 +1676,14 @@ and malformed shapes. The default-valued direct-graph gate gains the three
 vendored distance graphs: 139 equal outputs and 18 mutually undefined, with no
 mismatches or one-sided failures. Synthetic counts remain 319 equal and 117
 mutually undefined. This does not establish floating-point or native parity.
+
+### Symbolic magnitude in flattened graphs
+
+The symbolic evaluator now represents irrational vector magnitude as the square
+root of an exact rational squared norm; Lean proves this root denotes the real
+vector magnitude. The vendored graph gate uses the symbolic evaluator only when
+the rational evaluator is undefined on both sides. Seven previously undefined
+comparisons now agree symbolically: both synthetic cases for each distance
+graph and one line case. Synthetic mutually undefined comparisons fall from
+117 to 110, with no symbolic mismatches. The symbolic evaluator remains
+partial and this is sampled model evidence, not IEEE or native parity.

@@ -122,6 +122,9 @@ if(LIGHTUSD_ROOT AND LIGHTRT_ROOT)
   conf_test(specular_layer_reference ${Python3_EXECUTABLE} ${SRC}/tests/specular_layer_reference.py
     ${LIGHTRT_ROOT}/examples/mtlxrender/tests/diffuse_mixture.c
     ${LIGHTUSD_ROOT}/tools/lusdrender/tests/mtlx_diffuse_mixture.c)
+  conf_test(specular_response_reference ${Python3_EXECUTABLE} ${SRC}/tests/specular_response_reference.py
+    ${LIGHTRT_ROOT}/examples/mtlxrender/tests/diffuse_mixture.c
+    ${LIGHTUSD_ROOT}/tools/lusdrender/tests/mtlx_diffuse_mixture.c)
 endif()
 
 # ---- LightRT node evaluator ----

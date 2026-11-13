@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Measure LightRT against MaterialX-generated OSL on a white environment.
+"""Measure LightRT against MaterialX-generated OSL on a chosen environment.
 
 The driver, oslc and testrender are supplied by the caller; no dependencies are
 installed or written into the MaterialX checkout. Comparisons use the existing
 LightRT camera/sphere setup and fit a single exposure in linear RGB. The output
-is diagnostic: fitting exposure and using one environment cannot prove parity.
+is diagnostic: exposure fitting and finite samples cannot prove parity.
 """
 import argparse
 import math
 import os
+import re
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import tempfile
 
@@ -48,13 +50,51 @@ def compare(candidate, reference):
     return exposure, rmse
 
 
+def read_exr(reader, path):
+    proc = subprocess.run([str(reader), str(path)], stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, check=True)
+    header, sep, data = proc.stdout.partition(b'\n')
+    if not sep:
+        raise ValueError('EXR reader did not return dimensions')
+    w, h = map(int, header.split())
+    if w <= 0 or h <= 0 or len(data) != w*h*3*4:
+        raise ValueError('invalid EXR reader output')
+    pixels = struct.unpack('=' + str(w*h*3) + 'f', data)
+    if not all(math.isfinite(v) for v in pixels):
+        raise ValueError(f'non-finite EXR pixels in {path}')
+    return w, h, pixels
+
+
+def compare_linear(reader, candidate, reference):
+    w, h, c = read_exr(reader, candidate)
+    wr, hr, r = read_exr(reader, reference)
+    if (w, h) != (wr, hr):
+        raise ValueError('reference and candidate EXR dimensions differ')
+    pixels = []
+    for y in range(h):
+        for x in range(w):
+            if (x-(w-1)/2)**2 + (y-(h-1)/2)**2 <= (0.27*min(w,h))**2:
+                pixels.extend(3*(y*w+x)+k for k in range(3))
+    denom = sum(c[i]*c[i] for i in pixels)
+    exposure = sum(c[i]*r[i] for i in pixels)/denom if denom else 1.0
+    errors = [c[i]*exposure-r[i] for i in pixels]
+    rmse = math.sqrt(sum(e*e for e in errors)/len(errors))
+    means = [sum(errors[k::3])/(len(errors)/3) for k in range(3)]
+    return exposure, rmse, means
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     for name in ('driver', 'oslc', 'testrender', 'osl-include', 'lightrt-root', 'materialx-root'):
         p.add_argument('--'+name, required=True, type=Path)
     p.add_argument('--osl-ld-library-path', default='', help='library search path for the OSL tools')
     p.add_argument('--output-dir', type=Path, help='retain generated images and shaders here')
+    p.add_argument('--environment', type=Path, help='HDR environment; defaults to uniform white')
+    p.add_argument('--exr-reader', type=Path, help='optional compiled read_exr_float helper')
+    p.add_argument('--background-resolution', type=int, default=512,
+                   help='OSL importance table width/height (default: 512)')
     args = p.parse_args()
+    if args.background_resolution < 32:
+        p.error('--background-resolution must be at least 32')
     root = args.materialx_root.resolve()
     light = args.lightrt_root.resolve() / 'examples/mtlxrender'
     verify = light / 'verify'
@@ -68,24 +108,50 @@ def main():
         utils = out / 'utils'
         shutil.copytree(root / 'source/MaterialXTest/MaterialXRenderOsl/Utilities', utils,
                         dirs_exist_ok=True)
-        white = out / 'white.hdr'
-        write_white_hdr(white)
+        if args.environment:
+            envmap = args.environment.resolve()
+            if not envmap.is_file():
+                raise FileNotFoundError(envmap)
+        else:
+            envmap = out / 'white.hdr'
+            write_white_hdr(envmap)
+        template = (verify / 'osl_scene_template.xml').read_text()
+        template, count = re.subn(r'(<Background\s+resolution=")[0-9]+(")',
+                                  lambda m: m.group(1)+str(args.background_resolution)+m.group(2),
+                                  template)
+        if count != 1:
+            raise ValueError('expected exactly one Background resolution in scene template')
+        scene = out / 'scene_template.xml'
+        scene.write_text(template)
         sphere = out / 'sphere.obj'
         run(['python3', verify / 'assets/gen_sphere.py', sphere, '128', '64'])
         for case in cases:
             name = case.split('/')[-1]
             material = root / 'resources/Materials/Examples' / (case + '.mtlx')
-            ref, candidate = out / (name+'-osl.png'), out / (name+'-lightrt.png')
-            run([args.driver.resolve(), material, ref, white, '128', '128', root,
+            case_dir = out / name
+            case_dir.mkdir(exist_ok=True)
+            ref, candidate = case_dir / 'osl.png', case_dir / 'lightrt.png'
+            candidate_exr = case_dir / 'lightrt.exr'
+            run([args.driver.resolve(), material, ref, envmap, '128', '128', root,
                  args.oslc.resolve(), args.testrender.resolve(), args.osl_include.resolve(),
-                 utils, verify / 'osl_scene_template.xml'], osl_env)
+                 utils, scene], osl_env)
             run([light / 'mtlxrender', '--obj', sphere, '--mtlx', material,
-                 '--env', white, '--env-intensity', '1', '--env-rotation', '180',
+                 '--env', envmap, '--env-intensity', '1', '--env-rotation', '180',
                  '--hide-env', '--cam-eye', '0,0,5', '--cam-target', '0,0,0',
                  '--cam-fov', '45', '--w', '128', '--h', '128', '--spp', '256',
-                 '--bounces', '8', '--out', out/(name+'-lightrt.exr'), '--srgb', candidate])
+                 '--bounces', '8', '--out', candidate_exr, '--srgb', candidate])
             exposure, rmse = compare(candidate, ref)
             print(f'{name}: fitted exposure={exposure:.6f}, masked sRGB RMSE={rmse:.6f}', flush=True)
+            if args.exr_reader:
+                scenes = list(case_dir.glob('*_scene_template.xml'))
+                if len(scenes) != 1:
+                    raise ValueError(f'expected one generated OSL scene in {case_dir}')
+                ref_exr = case_dir / 'osl.exr'
+                run([args.testrender.resolve(), scenes[0], ref_exr, '-r', '128', '128',
+                     '--path', str(utils)+os.pathsep+str(case_dir), '-aa', '16'], osl_env)
+                scale, linear_rmse, means = compare_linear(args.exr_reader.resolve(), candidate_exr, ref_exr)
+                print(f'  linear EXR: fitted exposure={scale:.6f}, masked RMSE={linear_rmse:.6f}, '
+                      f'mean RGB error=({means[0]:+.6f}, {means[1]:+.6f}, {means[2]:+.6f})', flush=True)
     if args.output_dir:
         execute(args.output_dir.resolve())
     else:

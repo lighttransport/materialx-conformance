@@ -794,6 +794,10 @@ white environment with the existing verification framing. Exposure-fitted,
 central-disk sRGB RMSE was 0.007595 for OpenPBR default, 0.012277 for car
 paint, 0.030092 for pearl, and 0.012159 for Standard Surface glass. These
 controlled, exposure-fitted results do not prove absolute radiance or general
-transmission parity. A high-dynamic-range environment produced black speckles
-in the OSL image and remains an unresolved diagnostic. The reproducible
-`scripts/osl_image_compare.py` and detailed validation note record this scope.
+transmission parity. A high-dynamic-range environment exposed zero-PDF divisions in OSL's 2048²
+background importance table; at 512² all four raw reference images are finite
+and exposure-fitted masked errors range from 0.011373 to 0.033208. The reference
+PNG clamps values above one. Optional finite-checked linear EXR comparisons
+show substantially larger HDR errors (0.026288 default, 0.792237 car paint,
+0.141093 pearl and 0.219629 glass); exposure fitting means they still do not
+establish absolute-radiance parity. The reproducible `scripts/osl_image_compare.py` and validation note record this scope.

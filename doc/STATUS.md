@@ -11,14 +11,14 @@ Snapshot: 2026-11-14.
 | 1 | Document format, values, XInclude, node definitions, graph structure | partial; broad corpus and resolver checks pass, but general graph-flatten preservation and automatic discharge of its structural premises remain open |
 | 2a | Standard operator nodes that stay within the rationals | complete |
 | 2b | Real-valued standard nodes and PBS equations | partial; scalar/vector nodes through range, reflect/refract, place2d, trianglewave, ramps/splits, circle, line and graph-derived hexagon are replayed; selected pbrlib formulas and invariants (GGX distribution, Smith G2, Schlick endpoints/dip, dielectric and conductor Fresnel, qualitative and EON Oren–Nayar, Burley diffuse normal-incidence limit and physical-domain response bounds, sheen distribution nonnegativity over physical inputs, layer/mix identities and positivity preservation) plus uniform EDF, Beer–Lambert absorption, extinction, single-scattering-albedo bounds, volume emission source and nonsingular Henyey–Greenstein VDF are modeled and proved; OpenPBR 1.1.2 nested mix expressions are evaluated as lobe coefficients and proved equal to the closed-form diffuse, subsurface, and transmission weights; coat F0/Kcoat, per-channel metal/dielectric/base albedo estimates, base darkening and coat attenuation are modeled with unit-range proofs; CTest checks the mix, coat formula and layer structure in both vendored and current MaterialX graphs; ten OpenPBR examples have exact drift-checked lobe-weight and coat-formula vectors; complete lobe responses, native LightRT/LightUSD parity, and further pbrlib vectors/proofs remain |
-| 3 | Validation rendering | partial; deterministic CPU path tracing, analytic emission/Lambert checks, node and lobe AOVs, and white-furnace coverage are implemented; the 48-case MaterialXView image gate passes in the current build; broader material coverage, OSL image comparisons, and full lobe-response parity remain |
+| 3 | Validation rendering | partial; deterministic CPU path tracing, analytic emission/Lambert checks, node and lobe AOVs, and white-furnace coverage are implemented; the 51-case MaterialXView image gate passes in the current build, including official OpenPBR, Standard Surface and USD Preview defaults; broader material coverage, OSL image comparisons, and full lobe-response parity remain |
 | 4 | Textures and procedural noise | exact-rational address-mode maps (with bounds and clamp idempotence proofs), closest/linear/Catmull–Rom axis kernels, 2D image sampling with lower-left UV origin and constant-default handling, bounded derivative-aware 4×4 footprint filtering, exact round-down/up box-filtered mip generation and trilinear LOD selection, with dimension/count positivity proofs, the `tiledimage` transform from its reference graph, and `checkerboard`, `grid` and `crosshatch` modulo/shape semantics from their reference graphs; sRGB ↔ linear Rec.709 channel transfer is modeled over the reals with branch/endpoint proofs, decode nonnegativity and unit-range bounds, and encode input clamping; exact decimal-rational cmlib matrices model ACEScg, linear AdobeRGB, linear Display P3, linear ACES2065-1 (AP0), linear Rec.2020, and XYZ D65 to linear Rec.709; real-valued cmlib curves model gamma 1.8/2.2/2.4 Rec.709 and gamma-2.2 AP1 / gamma-563/256 AdobeRGB matrix compositions; color4 alpha is preserved; 2D/3D Worley Distance and Solid styles are modeled; the spec names `cubic` but does not specify a reconstruction kernel (`LEAN-501`); LightRT selects Catmull–Rom and dispatches closest/linear/cubic through image, latlong, triplanar and tiled-image evaluators; native tests pass for top/bottom UV rows, tiledimage transform, zero-size fallback, bilinear/cubic reconstruction, constant/periodic/clamp/mirror addressing, out-of-range default, both sRGB transfer directions and threshold branches, linear-space mip generation and derivative-based LOD; cmlib ACEScg/AdobeRGB matrices and gamma-before-matrix outputs, plus linear Display P3/AP0/Rec.2020/XYZ D65 matrices, through LightRT's MaterialX evaluator; LightUSD's built-in ColorTransform also matches cmlib AP0, Display P3, Rec.2020, AdobeRGB and XYZ D65 matrices to linear Rec.709, plus Rec.709 gamma-1.8/2.2/2.4 and encoded AP1 gamma-2.2 / AdobeRGB gamma-563/256 transforms for positive RGB samples; its MaterialX cache also supports opt-in round-up linear-RGBA mips with derivative-selected trilinear image sampling; checkerboard parity/offset, grid negative-UV/stagger, and crosshatch diagonal/negative-UV/stagger vectors replay in both native evaluators; the hexagon signed-distance shape and its center/radius vectors replay in both; four approximate Solid vectors replay in LightRT and LightUSD; unified-noise semantics model default jitter and exact rational half-turn/full-turn rotations, plus real-valued 2D/3D Worley Distance at arbitrary feature jitter; 68 unified-noise vectors replay in both native evaluators, including eight default-jitter rows and sixty selected non-default cases; 2D half-turns plus selected binary32 2D/3D rotations at jitter 1.12345, 1.25, 0.7345, 1.07123, 0.314159 and 1.61803 are covered, along with 2D/3D Perlin, Cell, Fractal, Worley Distance and Worley Solid at four added non-special jitters; proof for arbitrary float jitter angles, exhaustive jitter coverage, mip integration into LightUSD shared Tydra decoding, broader color-space conversions and cross-renderer cubic kernel parity remain open |
 
 Nothing below makes a claim about a phase that has not started.
 
 **Latest integrated run: 37 of 37 CTest tests pass, including the optional
 MaterialXView comparison, with `-DMTLXSPEC_REQUIRE_FULL_SUITE=ON`; no
-conformance tests skipped. The 48 controlled MaterialXView cases all pass.
+conformance tests skipped. The 51 MaterialXView cases all pass, including the three official default examples.
 This does not imply all planned conformance coverage is complete.**
 
 ## 1. Test suite
@@ -1840,10 +1840,16 @@ callback parity with native renderers.
 
 Built MaterialX 1.39.6's `MaterialXView` out of source and enabled the optional
 `materialxview_image_comparison` CTest. The current comparison script exercised
-48 controlled scenes against the LightUSD CPU path tracer; all passed, with
-linear RMSE from 0.000152 to 0.011227 and each channel mean within the gate's
-0.01 limit. The run took 135.46 seconds at 128×128, 1,024 path samples and a
-fixed seed. OSL image comparison remains open: `oslc` is installed, but the
+51 scenes against the LightUSD CPU path tracer; all passed, with linear RMSE
+from 0.000152 to 0.011227 and each channel mean within the gate's 0.01 limit.
+The suite includes the official `OpenPbr/open_pbr_default.mtlx`,
+`StandardSurface/standard_surface_default.mtlx`, and
+`UsdPreviewSurface/usd_preview_surface_default.mtlx` examples. Their RMSEs are
+0.003031, 0.003179, and 0.001655 respectively. USD Preview's metalness workflow
+now ignores the nodedef's default-black `specularColor`, matching the MaterialX
+nodegraph and retaining dielectric Fresnel; explicit specular-workflow color is
+preserved. The complete conformance suite passed 37/37 tests in 143.40 seconds
+with no skips. OSL image comparison remains open: `oslc` is installed, but the
 MaterialX OSL `testrender` executable is unavailable on this host.
 
 Reproduce after building MaterialXView and configuring `MATERIALX_VIEW`:

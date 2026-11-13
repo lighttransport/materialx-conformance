@@ -397,6 +397,14 @@ def main():
                       '<input name="thin_film_ior" type="float" value="1.3"/>'
                       '</open_pbr_surface>')
             cases.append((f'coat-film-metal-{metal}-weight-{weight}', document(shader)))
+    examples = root / 'resources/Materials/Examples'
+    cases += [
+        ('official-openpbr-default', (examples / 'OpenPbr/open_pbr_default.mtlx', 'Default')),
+        ('official-standard-surface-default',
+         (examples / 'StandardSurface/standard_surface_default.mtlx', 'Default')),
+        ('official-usd-preview-default',
+         (examples / 'UsdPreviewSurface/usd_preview_surface_default.mtlx', 'USD_Default')),
+    ]
     if args.case:
         available = {name for name, _ in cases}
         missing = set(args.case) - available
@@ -412,13 +420,20 @@ def main():
         (tmp / 'irradiance').mkdir()
         write_white_hdr(tmp / 'irradiance/white.hdr')
         for name, source in cases:
-            material, png, pfm = tmp / (name + '.mtlx'), tmp / (name + '.png'), tmp / (name + '.pfm')
-            material.write_text(source, encoding='utf-8')
+            png, pfm = tmp / (name + '.png'), tmp / (name + '.pfm')
+            if isinstance(source, tuple):
+                material, material_name = source
+                material = material.resolve()
+                if not material.is_file():
+                    raise RuntimeError(f'official MaterialX example is missing: {material}')
+            else:
+                material, material_name = tmp / (name + '.mtlx'), 'm'
+                material.write_text(source, encoding='utf-8')
             run([str(viewer), '--material', str(material), '--mesh', str(mesh), '--meshScale', '1.000001',
                  '--cameraPosition', '0,0,4.18154', '--cameraViewAngle', '45', '--screenWidth', '128',
                  '--screenHeight', '128', '--envRad', str(env), '--envSampleCount', '256',
                  '--enableDirectLight', 'false', '--captureFilename', str(png)], root)
-            run([str(render), '--mtlx', str(material), str(pfm), '--mtlx-material', 'm',
+            run([str(render), '--mtlx', str(material), str(pfm), '--mtlx-material', material_name,
                  '-w', '128', '-height', '128', '--path-trace', '--pt-samples', '1024',
                  '--pt-max-depth', '1', '--pt-seed', '1', '-viewDir', '0,0,1', '-fitScale', '1'], root)
             rmse, means = compare(png, pfm)

@@ -498,5 +498,6 @@ graph evaluation where a `Pobject` default converts a supplied world position in
 object space. `transformSpace3QChecked` validates each forward/inverse affine pair on the origin
 and coordinate basis points before conversion. Normalization is modeled for rational magnitudes,
 with zero preserved and irrational magnitudes left undefined in the exact evaluator. LightRT now implements model-space transforms over renderer-supplied matrices, and its parsed
-`defaultgeomprop` path accepts model-space declarations. Arbitrary custom-primvar callback
-sampling, binary32 parity, and GPU parity remain open.
+`defaultgeomprop` path accepts model-space declarations and nonnegative texcoord indices can be
+sampled through an indexed callback. Other arbitrary custom-primvar callback types, binary32
+parity, and GPU parity remain open.

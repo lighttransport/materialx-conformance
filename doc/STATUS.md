@@ -1939,3 +1939,11 @@ world hit point with the supplied inverse matrix. Its expanded node-truth suite 
 LightUSD `88b119e15` syncs this parser change; the rebuilt renderer passes the evaluator, graph,
 CPU graph and MaterialX validation CTests. Arbitrary custom-primvar callback sampling and GPU
 parity remain open.
+
+LightRT `4a7c3c0` extends generated `texcoord` geometry nodes to nonnegative indices and adds an
+optional indexed UV callback to the shading context. A document-level regression overrides `UV0`
+with `index=1` and samples the callback value `(0.375, 0.625)`; UV0 remains the fallback when the
+callback declines the requested set. LightRT node-truth passes 82/82 and its full native suite
+passes. LightUSD `120e25380` syncs the evaluator and parser, rebuilds `lusdrender`, and passes four
+focused evaluator/graph/validation CTests. Arbitrary custom-primvar callback sampling and GPU
+parity remain open.

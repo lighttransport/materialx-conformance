@@ -1749,3 +1749,13 @@ rejects invalid connected output values and output interface names, and accepts
 a valid connected output with a value. Five native regressions bring the focused
 test to 230 passing checks. General graph flattening and native parity remain
 open.
+
+### Native node-input binding validation
+
+LightUSD graph resolution now rejects node inputs combining a value with a
+node, nodegraph or interface connection, and explicitly authored inputs with
+no binding. The MaterialX 1.39.5 validator rejects those cases; an omitted
+input can still use its nodedef default. Three conflicting-binding regressions
+failed before the fix, and all 234 native checks pass afterward, including
+the focused headless CTest. General graph flattening and native parity remain
+open.

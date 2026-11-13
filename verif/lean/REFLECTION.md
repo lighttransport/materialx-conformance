@@ -179,6 +179,11 @@ This avoids silently dropping forms that `buildGraph` does not interpret. These
 checks define a conservative subset; they are not full MaterialX document
 validation or channel-selection support.
 
+`Check.GraphImplementationCorpus` runs the document-selected constructor over
+the vendored standard graph library with default-valued synthetic callers. The
+CTest gate ratchets graph selection, construction and structural acceptance; it
+does not prove the operation semantic contracts or compare evaluated values.
+
 `VerifiedPortFlattenSequence.outputs_agree` proves that any two verified
 sequences from a common state agree on every named output, and
 `preserves_drop_unused` combines sequence preservation with removal of a

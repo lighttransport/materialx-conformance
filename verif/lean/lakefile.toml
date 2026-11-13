@@ -29,3 +29,7 @@ root = "Test.Main"
 [[lean_exe]]
 name = "mtlxspec-check-corpus"
 root = "Check.Corpus"
+
+[[lean_exe]]
+name = "mtlxspec-check-direct-graphs"
+root = "Check.GraphImplementationCorpus"

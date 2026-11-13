@@ -1635,3 +1635,13 @@ the existing builder. It also rejects output channel selectors. Regressions
 exercise the earlier silent-discard cases and a full rejected flattening call.
 These are conservative guards rather than implementations of the unsupported
 MaterialX forms; other document interpretation and parity gaps remain open.
+
+### Vendored direct-graph coverage gate
+
+`direct_graph_corpus` exercises the actual document-selected checked-flattening
+entry point over the vendored standard library using nodedef default values.
+The current ratchet requires 208 selected graphs, 207 built graphs and 146
+structurally accepted calls, including three individually named graphs. These
+counts measure this adapter subset and do not establish semantic contracts,
+output equivalence or native renderer parity. Inputs without usable defaults
+are not counted as accepted calls.

@@ -109,6 +109,9 @@ if(LIGHTUSD_ROOT AND LIGHTRT_ROOT)
   conf_test(conductor_reference ${Python3_EXECUTABLE} ${SRC}/tests/conductor_reference.py
     ${LIGHTRT_ROOT}/examples/mtlxrender/tests/conductor_response.c
     ${LIGHTUSD_ROOT}/tools/lusdrender/tests/mtlx_conductor_response.c)
+  conf_test(conductor_film_reference ${Python3_EXECUTABLE} ${SRC}/tests/conductor_film_reference.py
+    ${LIGHTRT_ROOT}/examples/mtlxrender/tests/conductor_mixture.c
+    ${LIGHTUSD_ROOT}/tools/lusdrender/tests/mtlx_conductor_mixture.c)
 endif()
 
 # ---- LightRT node evaluator ----

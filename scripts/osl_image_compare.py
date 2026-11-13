@@ -90,15 +90,26 @@ def main():
     p.add_argument('--output-dir', type=Path, help='retain generated images and shaders here')
     p.add_argument('--environment', type=Path, help='HDR environment; defaults to uniform white')
     p.add_argument('--exr-reader', type=Path, help='optional compiled read_exr_float helper')
+    p.add_argument('--probe-pearl-film', action='store_true',
+                   help='also render pearl with film and subsurface toggled')
+    p.add_argument('--pixel-filter', choices=('tent', 'box'), default='tent',
+                   help='LightRT pixel filter; tent matches the OSL reference (default)')
+    p.add_argument('--spp', type=int, default=256, help='LightRT samples per pixel')
+    p.add_argument('--osl-aa', type=int, default=16, help='OSL samples per pixel is this value squared')
     p.add_argument('--background-resolution', type=int, default=512,
                    help='OSL importance table width/height (default: 512)')
     args = p.parse_args()
+    if args.probe_pearl_film and not args.exr_reader:
+        p.error('--probe-pearl-film requires --exr-reader')
+    if args.spp < 1 or args.osl_aa < 1:
+        p.error('--spp and --osl-aa must be positive')
     if args.background_resolution < 32:
         p.error('--background-resolution must be at least 32')
     root = args.materialx_root.resolve()
     light = args.lightrt_root.resolve() / 'examples/mtlxrender'
     verify = light / 'verify'
     osl_env = os.environ.copy()
+    osl_env['TESTRENDER_AA'] = str(args.osl_aa)
     if args.osl_ld_library_path:
         osl_env['LD_LIBRARY_PATH'] = args.osl_ld_library_path
     cases = ('OpenPbr/open_pbr_default', 'OpenPbr/open_pbr_carpaint',
@@ -125,9 +136,23 @@ def main():
         scene.write_text(template)
         sphere = out / 'sphere.obj'
         run(['python3', verify / 'assets/gen_sphere.py', sphere, '128', '64'])
-        for case in cases:
-            name = case.split('/')[-1]
-            material = root / 'resources/Materials/Examples' / (case + '.mtlx')
+        materials = [(case.split('/')[-1], root / 'resources/Materials/Examples' /
+                      (case + '.mtlx')) for case in cases]
+        if args.probe_pearl_film:
+            pearl = (root / 'resources/Materials/Examples/OpenPbr/open_pbr_pearl.mtlx').read_text()
+            for subsurface in (0, 1):
+                for film in (0, 1):
+                    source, n1 = re.subn(r'(name="subsurface_weight" type="float" value=")[^"]+(")',
+                                         lambda m: m.group(1)+str(subsurface)+m.group(2), pearl)
+                    source, n2 = re.subn(r'(name="thin_film_weight" type="float" value=")[^"]+(")',
+                                         lambda m: m.group(1)+str(film)+m.group(2), source)
+                    if n1 != 1 or n2 != 1:
+                        raise ValueError('unexpected pearl input structure')
+                    name = f'pearl-ss{subsurface}-film{film}'
+                    material = out / (name + '.mtlx')
+                    material.write_text(source)
+                    materials.append((name, material))
+        for name, material in materials:
             case_dir = out / name
             case_dir.mkdir(exist_ok=True)
             ref, candidate = case_dir / 'osl.png', case_dir / 'lightrt.png'
@@ -138,8 +163,9 @@ def main():
             run([light / 'mtlxrender', '--obj', sphere, '--mtlx', material,
                  '--env', envmap, '--env-intensity', '1', '--env-rotation', '180',
                  '--hide-env', '--cam-eye', '0,0,5', '--cam-target', '0,0,0',
-                 '--cam-fov', '45', '--w', '128', '--h', '128', '--spp', '256',
-                 '--bounces', '8', '--out', candidate_exr, '--srgb', candidate])
+                 '--cam-fov', '45', '--w', '128', '--h', '128', '--spp', str(args.spp),
+                 '--bounces', '8', '--pixel-filter', args.pixel_filter,
+                 '--out', candidate_exr, '--srgb', candidate])
             exposure, rmse = compare(candidate, ref)
             print(f'{name}: fitted exposure={exposure:.6f}, masked sRGB RMSE={rmse:.6f}', flush=True)
             if args.exr_reader:
@@ -148,10 +174,21 @@ def main():
                     raise ValueError(f'expected one generated OSL scene in {case_dir}')
                 ref_exr = case_dir / 'osl.exr'
                 run([args.testrender.resolve(), scenes[0], ref_exr, '-r', '128', '128',
-                     '--path', str(utils)+os.pathsep+str(case_dir), '-aa', '16'], osl_env)
+                     '--path', str(utils)+os.pathsep+str(case_dir), '-aa', str(args.osl_aa)], osl_env)
                 scale, linear_rmse, means = compare_linear(args.exr_reader.resolve(), candidate_exr, ref_exr)
                 print(f'  linear EXR: fitted exposure={scale:.6f}, masked RMSE={linear_rmse:.6f}, '
                       f'mean RGB error=({means[0]:+.6f}, {means[1]:+.6f}, {means[2]:+.6f})', flush=True)
+        if args.probe_pearl_film:
+            for subsurface in (0, 1):
+                base = out / f'pearl-ss{subsurface}-film0'
+                film = out / f'pearl-ss{subsurface}-film1'
+                for label, filename in (('OSL', 'osl.exr'), ('LightRT', 'lightrt.exr')):
+                    w0, h0, a = read_exr(args.exr_reader.resolve(), base / filename)
+                    w1, h1, b = read_exr(args.exr_reader.resolve(), film / filename)
+                    if (w0, h0) != (w1, h1):
+                        raise ValueError('film probe image dimensions differ')
+                    print(f'pearl subsurface={subsurface}: {label} film-toggle '
+                          f'max absolute linear difference={max(abs(x-y) for x, y in zip(a, b)):.6f}', flush=True)
     if args.output_dir:
         execute(args.output_dir.resolve())
     else:

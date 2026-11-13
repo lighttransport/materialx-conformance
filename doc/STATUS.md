@@ -801,3 +801,22 @@ PNG clamps values above one. Optional finite-checked linear EXR comparisons
 show substantially larger HDR errors (0.026288 default, 0.792237 car paint,
 0.141093 pearl and 0.219629 glass); exposure fitting means they still do not
 establish absolute-radiance parity. The reproducible `scripts/osl_image_compare.py` and validation note record this scope.
+
+### Matching OSL pixel filters — 2026-11-13
+
+LightRT `ae2acb3` adds an optional tent pixel filter to its scalar and
+wavefront MaterialX renderer paths, with box still the default; `e6427f0`
+fixes the standalone CMake test's include paths. Distribution checks, the
+full native suite, 26 golden images and wavefront compilation pass. The OSL
+comparison defaults to matching tent filters and exposes both sample counts.
+For HDR car paint at 16,384 samples, fitted linear RMSE against unmodified OSL
+fell from 0.355253 with LightRT's box filter to 0.065473 with its tent filter.
+Four-material white and HDR comparisons at 4,096 samples are recorded in the
+validation note. Pearl, glass, high-intensity HDR and general material parity
+remain unresolved.
+
+The optional pearl control probe shows identical OSL EXRs when film weight is
+toggled, with and without subsurface, while LightRT changes. In the tested OSL
+revision the MaterialX dielectric implementation registers but does not use
+the film parameters. The finding is documented under `issues/osl/`; OSL images
+from this reference cannot establish thin-film parity.

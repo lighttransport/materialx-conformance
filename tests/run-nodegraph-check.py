@@ -21,6 +21,7 @@ ap.add_argument('--ng', required=True)
 ap.add_argument('--allowlist', required=True)
 ap.add_argument('--min-agree', type=int, default=1)
 ap.add_argument('--max-undefined', type=int, help='maximum graph-undefined cases')
+ap.add_argument('--max-unmodelled', type=int, help='maximum formula-unmodelled cases')
 args = ap.parse_args()
 if not Path(args.lean).is_file():
     print('missing Lean checker'); sys.exit(77)
@@ -29,7 +30,7 @@ allow = [a for a in allow if a]
 out = subprocess.run([args.lean, '--check-nodegraphs', args.defs, args.ng],
                      capture_output=True, text=True).stdout
 differ = re.findall(r'^  differ (\S+)', out, re.M)
-summary = re.search(r'nodegraph check: (\d+) agree, (\d+) differ, (\d+) graph undefined', out)
+summary = re.search(r'nodegraph check: (\d+) agree, (\d+) differ, (\d+) graph undefined, (\d+) not modelled', out)
 if not summary:
     print(out[-2000:]); sys.exit(1)
 unexpected = sorted({d for d in differ if not any(d.startswith(a) for a in allow)})
@@ -41,5 +42,6 @@ for d in unexpected:
 for a in stale:
     print(f'  stale allowlist prefix: {a}')
 ok = (not unexpected and not stale and int(summary.group(1)) >= args.min_agree and
-      (args.max_undefined is None or int(summary.group(3)) <= args.max_undefined))
+      (args.max_undefined is None or int(summary.group(3)) <= args.max_undefined) and
+      (args.max_unmodelled is None or int(summary.group(4)) <= args.max_unmodelled))
 sys.exit(0 if ok else 1)

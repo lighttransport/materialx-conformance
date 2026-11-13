@@ -80,6 +80,10 @@ def main : IO UInt32 := do
   -- lookup3 transcription: seeds, and the well-known value of hash(0,0,0) under this seeding
   ok := (← check "hash seeds" (hashSeed 1 == 0xdeadbf00 && hashSeed 2 == 0xdeadbf04 &&
     hashSeed 3 == 0xdeadbf08)) && ok
+  ok := (← check "mkVal rejects surface shader" (mkVal "surfaceshader" [1] == none)) && ok
+  ok := (← check "mkVal rejects string" (mkVal "string" [1] == none)) && ok
+  ok := (← check "mkVal accepts color3" (mkVal "color3" [1, 2, 3] == some (.agg [1, 2, 3]))) && ok
+  ok := (← check "mkVal rejects malformed color3" (mkVal "color3" [1, 2] == none)) && ok
   ok := (← check "rotl32" (rotl32 0x80000001 4 == 0x00000018)) && ok
   ok := (← check "perlin lattice" (perlin2 3 (-2) == 0 && perlin3 1 2 3 == 0)) && ok
   ok := (← check "cell noise range" (0 ≤ cell2 (3/2) (5/2) && cell2 (3/2) (5/2) ≤ 1)) && ok

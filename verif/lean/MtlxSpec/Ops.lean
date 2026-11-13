@@ -408,7 +408,50 @@ def mkVal (ty : Str) (xs : Chans) : Option Val :=
     match xs with
     | [x] => some (.bool (x != 0))
     | _ => none
-  else if xs.length = tyArity ty then some (.agg xs) else none
+  else match (Ty.ofString (String.ofList ty)).arity with
+    | some n => if xs.length = n then some (.agg xs) else none
+    | none => none
+
+/-- Every successfully constructed value has its declared MaterialX type. -/
+theorem mkVal_hasType (ty : Str) (xs : Chans) (v : Val) (h : mkVal ty xs = some v) :
+    v.hasType (Ty.ofString (String.ofList ty)) = true := by
+  unfold mkVal at h
+  split at h
+  · rename_i ht
+    have he : ty = ("float" : Str) := by simpa using ht
+    subst ty
+    cases xs with
+    | nil => simp at h
+    | cons x rest => cases rest with
+      | nil => simp at h; subst v; rfl
+      | cons y ys => simp at h
+  · split at h
+    · rename_i ht
+      have he : ty = ("integer" : Str) := by simpa using ht
+      subst ty
+      cases xs with
+      | nil => simp at h
+      | cons x rest => cases rest with
+        | nil => simp at h; subst v; rfl
+        | cons y ys => simp at h
+    · split at h
+      · rename_i ht
+        have he : ty = ("boolean" : Str) := by simpa using ht
+        subst ty
+        cases xs with
+        | nil => simp at h
+        | cons x rest => cases rest with
+          | nil => simp at h; subst v; rfl
+          | cons y ys => simp at h
+      · cases ha : (Ty.ofString (String.ofList ty)).arity with
+        | none => simp [ha] at h
+        | some n =>
+          simp only [ha] at h
+          split at h
+          · rename_i hlen
+            cases h
+            simp [Val.hasType, ha, hlen]
+          · contradiction
 
 def isMatrixTy (ty : Str) : Bool := ty == ("matrix33" : Str) || ty == ("matrix44" : Str)
 

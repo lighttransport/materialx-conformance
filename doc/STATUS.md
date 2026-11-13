@@ -33,7 +33,7 @@ does not imply all planned conformance coverage is complete.**
 | `lightusd_schema_tests` | LightUSD schema and color-transform tests | pass, 13/13 |
 | `lightusd_mtlx_mip_tests` | Opt-in mip preload and derivative-selected sampling through the MaterialX image evaluator | pass |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
-| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,164 exact + 187 approximate vectors |
+| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass: 1,108 exact + 187 approximate comparisons; 56 exact rows have no modeled expected value |
 | `lightrt_bsdf_response` | LightRT evaluates the Lean-generated isotropic GGX response fixtures | pass, 5 vectors |
 | `lightrt_texture` | LightRT texture sampling and mip-pyramid regression | pass |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
@@ -86,11 +86,12 @@ Two independent checks:
 
 | Check | Against | Result |
 | --- | --- | --- |
-| 1,164 exact vectors plus 187 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | **1,164 exact vectors agree** after fixes; 187 approximate vectors use tolerance 1e-4 |
+| 1,164 exact rows plus 187 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | 1,108 exact and 187 approximate comparisons pass; 56 exact rows have no modeled expected value |
 | 198 nodegraph evaluations (99 reference nodegraph definitions × 2 input sets) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 182 agree; 16 differ, all `switch` (LEAN-203) |
 
-A further 20 nodegraph evaluations have no graph value because their graphs use nodes the model
-does not define; the remaining evaluations are definitions of categories the model does not cover.
+A further four nodegraph evaluations have no graph value because their graphs use operations the
+model does not define. Another 176 evaluations have no modeled direct formula, including 16
+surface-shader conversion cases; these are not counted as graph comparisons.
 
 The nodegraph-formula comparison does not execute generated reference shaders: it compares
 the model with shipped graph data, and primitive-node agreement also relies on the reference
@@ -1212,3 +1213,21 @@ MaterialXView, and the 20-test LightUSD selection with three skips (volume CPU,
 Vulkan cold fallback and flake parity). The new maximum-undefined gate was
 also checked with a deliberately too-low limit and rejected it. Report pages
 built successfully.
+
+### Typed constructor and coverage accounting
+
+The Lean `mkVal` constructor now returns aggregate values only for declared
+fixed-size numeric aggregate types. `mkVal_hasType` proves every successful
+result has the declared type. The earlier constructor incorrectly encoded
+unsupported `surfaceshader` outputs as one-channel aggregates; 16 generated
+rows are now explicitly unmodeled. The nodegraph gate distinguishes four
+undefined graph evaluations from 176 unmodeled formulas and bounds both
+counts. LightRT `b92dfd6` reports rows without expected values separately:
+1,295 of 1,351 rows have comparisons, and 56 do not. The change corrects
+coverage accounting; it does not implement surface-shader conversion.
+
+The integrated verification passed all 33 conformance checks including
+MaterialXView, all 26 golden images and the 20-test LightUSD selection with
+three skips (volume CPU, Vulkan cold fallback and flake parity). The axiom
+audit covered 1,293 theorems; a negative control confirmed the unmodeled
+formula limit rejects a lower threshold. Report pages built successfully.

@@ -248,3 +248,9 @@ exercise float, integer and boolean comparisons in LightRT; LightUSD's Tydra
 constant-folder tests cover the same result shape and exact float equality.
 The reference integer-to-boolean conversion graph now evaluates and agrees on
 both corpus samples.
+
+`mkVal_hasType` proves every value produced by the numeric constructor has its
+declared type. Fixed-size aggregate results require an actual declared arity;
+unsupported types such as `surfaceshader` return no result instead of an
+ill-typed one-channel aggregate. Generated vectors explicitly mark these
+cases unmodeled rather than treating a numeric placeholder as an oracle.

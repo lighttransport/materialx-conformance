@@ -163,7 +163,7 @@ conf_test(nodegraph_formulas ${Python3_EXECUTABLE} ${SRC}/tests/run-nodegraph-ch
   --lean ${LEAN_CHECKER}
   --defs ${SRC}/materialx/1.39/libraries/stdlib/stdlib_defs.mtlx
   --ng ${SRC}/materialx/1.39/libraries/stdlib/stdlib_ng.mtlx
-  --allowlist ${SRC}/tests/nodegraph-diff-allowlist.txt --min-agree 182 --max-undefined 20)
+  --allowlist ${SRC}/tests/nodegraph-diff-allowlist.txt --min-agree 182 --max-undefined 4 --max-unmodelled 176)
 set_tests_properties(nodegraph_formulas PROPERTIES DEPENDS lean_build)
 conf_test(openpbr_structure ${Python3_EXECUTABLE} ${SRC}/tests/check-openpbr-structure.py
   --graph ${SRC}/materialx/1.39/libraries/bxdf/open_pbr_surface.mtlx)

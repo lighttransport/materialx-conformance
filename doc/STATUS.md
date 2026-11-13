@@ -836,3 +836,19 @@ assumptions. This does not prove general nested/multiple-call flattening or
 that a typed acyclic graph automatically satisfies semantic totality. The Lean
 build, runtime and drift tests, citation and issue-tag gates pass; the axiom
 audit checks 1,023 theorems with only allowed foundational axioms.
+
+### Local semantic totality for ranked flattening — 2026-11-13
+
+A strengthened input-evaluation and port-aware flattening theorem requires
+total operation semantics only for declared caller nodes whose rank is below
+the call's rank. It does not require the base semantics to be total for
+undeclared operations, the call itself, or downstream nodes. A regression
+uses a semantics whose downstream sink operation is partial for empty input,
+proves the local totality premise for the two upstream nodes, and proves the
+flattened downstream output is 52. The Lean build, vector drift and regression
+tests, and axiom audit pass; the audit checks 1,033 theorems. The modified
+partial-sink regression was also checked directly after the suite. This is
+still stronger than requiring totality only on reachable, well-typed inputs:
+it applies to every argument list and output for each declared lower-ranked
+node, including unrelated ones. The other structural and single-call
+assumptions remain.

@@ -1161,4 +1161,64 @@ theorem rankedDownstreamOutput52 :
   apply (rankedDirectOutputsEquiv "downstream".toList 52).mpr
   exact ⟨4, by decide⟩
 
+-- Partial outside the operations in the call's upstream rank region.
+def partialUpstreamSem : Sem Nat := fun op args out =>
+  if op == "identity".toList then some ((args.lookup "in".toList).getD 0)
+  else if op == "add".toList && args.isEmpty then none
+  else testSem op args out
+
+-- Even the downstream sink's operation is partial for some arguments.
+theorem partialUpstreamSem_not_total :
+    partialUpstreamSem portSink.op [] outName = none := by decide
+
+theorem upstreamOperationsTotal : ∀ nd ∈ portCaller, portRank nd.name < portRank regionCall.name →
+    ∀ args out, ∃ v, partialUpstreamSem nd.op args out = some v := by
+  intro nd hnd hlt args out
+  simp [portCaller] at hnd
+  rcases hnd with rfl | rfl | rfl | rfl | rfl
+  · exact ⟨6, by simp [partialUpstreamSem, seedNode, testSem]⟩
+  · exact ⟨(args.lookup "in".toList).getD 0, by simp [partialUpstreamSem, regionMiddle]⟩
+  · simp at hlt
+  · simp [portRank, regionCall, connectedCallName, seedName, regionMiddleName,
+      portSink, portSinkName] at hlt
+  · simp [portRank, regionCall, connectedCallName, seedName, regionMiddleName,
+      missingSink, missingSinkName] at hlt
+
+theorem partialRankedInputsExist : ∃ args, ∃ fuel, evalGraphInputs
+    (graphCallSemWithInputs partialUpstreamSem connectedCallOp connectedBody mixedIface
+      connectedInterfaceMap mixedOutputs) portCaller mixedIface fuel regionCall.ins = some args := by
+  exact graphCall_inputs_total_of_local_sem partialUpstreamSem connectedCallOp portCaller mixedIface
+    regionCall portCallLookup connectedBody connectedInterfaceMap mixedOutputs
+    portRank portCallerWellRanked upstreamOperationsTotal portCallerNonCall
+
+theorem partialDirectOutputsEquiv (name : Str) (value : Nat) :
+    DenotesGraphOutput (graphCallSemWithInputs partialUpstreamSem connectedCallOp connectedBody mixedIface connectedInterfaceMap mixedOutputs) portCaller mixedIface directOutputs name value ↔
+    DenotesGraphOutput partialUpstreamSem portsFlat mixedIface directFlatOutputs name value := by
+  apply DenotesGraphOutput_flattenCallPorts_equiv_of_local_sem partialUpstreamSem connectedCallOp
+    portCaller mixedIface regionCall portCallLookup rfl connectedBody connectedInterfaceMap
+    mixedOutputs connectedNamespace ?_ portNamesFresh sentinelName portCallerMissing portBodyMissing
+    portRank portCallerWellRanked upstreamOperationsTotal portCallerNonCall directOutputs name ?_ value
+  · intro a b h; exact List.append_cancel_left h
+  · intro output hfind n port hsrc hne
+    have hm : output ∈ directOutputs := List.mem_of_find?_eq_some hfind
+    simp [directOutputs] at hm
+    rcases hm with rfl | rfl | rfl
+    · simp only [Src.node.injEq] at hsrc
+      rcases hsrc with ⟨rfl, rfl⟩
+      exact (hne rfl).elim
+    · simp only [Src.node.injEq] at hsrc
+      rcases hsrc with ⟨rfl, rfl⟩
+      exact (hne rfl).elim
+    · simp only [Src.node.injEq] at hsrc
+      rcases hsrc with ⟨rfl, rfl⟩
+      exact ⟨portSink, by simp [findNode, portCaller, seedNode, seedName, regionMiddle,
+        regionMiddleName, regionCall, connectedCallName, portSink, portSinkName]⟩
+
+
+theorem partialDownstreamOutput52 :
+    DenotesGraphOutput (graphCallSemWithInputs partialUpstreamSem connectedCallOp connectedBody mixedIface
+      connectedInterfaceMap mixedOutputs) portCaller mixedIface directOutputs "downstream".toList 52 := by
+  apply (partialDirectOutputsEquiv "downstream".toList 52).mpr
+  exact ⟨4, by decide⟩
+
 end GraphFlattenRegression

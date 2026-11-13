@@ -68,3 +68,11 @@ approximate evaluation vectors, including 2D/3D Worley Distance and Solid styles
 all 187 approximate vectors, including checkerboard, grid, crosshatch, hexagon and all 68 unified-noise cases.
 
 `evalGraphInputs_total_of_wellRanked`, `graphCall_inputs_total_of_wellRanked`, and `DenotesGraphOutput_flattenCallPorts_equiv_of_wellRanked` in `MtlxSpec/Graph.lean` derive successful call input evaluation, the dependency region and caller closure from a ranked caller, total ordinary operation semantics and non-call operations outside the call. `Test.GraphFlatten` proves a connected, multi-output example including a downstream value. Namespace and sentinel freshness, output declarations and ordinary semantic totality remain explicit assumptions; this is not general flattening preservation.
+
+`evalNode_total_below`, `evalGraphInputs_total_of_local_sem`,
+`graphCall_inputs_total_of_local_sem`, and
+`DenotesGraphOutput_flattenCallPorts_equiv_of_local_sem` in
+`MtlxSpec/Graph.lean` restrict totality to declared nodes below the call's
+rank. `Test.GraphFlatten` checks a partial downstream operation and preserves
+a concrete downstream output; lower-ranked unrelated nodes and arbitrary
+arguments/outputs are still covered by the assumption.

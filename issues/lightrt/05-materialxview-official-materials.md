@@ -7,7 +7,7 @@ retains the existing RMSE and channel-bias limits.
 
 | Example | RMSE | Channel mean (R, G, B) | Notes |
 | --- | ---: | --- | --- |
-| `OpenPbr/open_pbr_pearl.mtlx` | 0.032038 | (−0.034867, −0.029095, −0.026284) | Subsurface + coat + thin film combination |
+| `OpenPbr/open_pbr_pearl.mtlx` | 0.032038 | (−0.034867, −0.029095, −0.026284) | Subsurface approximation is the main measured contributor |
 | `StandardSurface/standard_surface_jade.mtlx` | 0.009777 | (−0.002449, −0.014348, −0.006736) | Green channel mean exceeds the bias limit |
 
 To reproduce, configure the MaterialXView and LightUSD renderer paths and run
@@ -24,7 +24,10 @@ The probe uses a 128×128 sphere under a uniform white environment, fixed seed,
 bounces to include sphere entry and exit. The Standard Surface glass difference in the initial probe was resolved by
 preventing Fresnel reflection from being sampled in both the specular and
 transmission branches. It now passes at RMSE 0.009449 with two path bounces and
-is included in the normal 63-scene gate. The remaining measurements do not
-identify a single cause for the pearl or jade differences. The independent passing
+is included in the normal 63-scene gate. An ablation that sets `subsurface_weight=0` reduces pearl RMSE to 0.010355
+with near-zero channel bias. Turning off thin film leaves RMSE at 0.032170;
+disabling coat increases it to 0.047416. The current renderer's simplified
+diffuse approximation does not match the full subsurface closure. The cause of
+the jade bias remains unresolved. The independent passing
 comparisons and details are in
 [the 2026-11-14 validation report](../../doc/validation/materialxview-2026-11-14.md).

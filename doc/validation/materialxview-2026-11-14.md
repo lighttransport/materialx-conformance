@@ -53,14 +53,18 @@ without making them part of the passing gate:
 
 | Official example | Linear RMSE | Channel mean (R, G, B) | Observation |
 | --- | ---: | --- | --- |
-| OpenPBR pearl | 0.032038 | (−0.034867, −0.029095, −0.026284) | Combined subsurface, coat and thin-film response remains different |
+| OpenPBR pearl | 0.032038 | (−0.034867, −0.029095, −0.026284) | Subsurface approximation is the main measured contributor |
 | Standard Surface jade | 0.009777 | (−0.002449, −0.014348, −0.006736) | Green bias exceeds the 0.01 limit |
 
 The optional diagnostic reports `KNOWN-DIFFERENCE` for pearl and jade and exits
 successfully when the images can be produced. It does not weaken the 63-scene
 pass criteria.
-These observations do not isolate a single implementation cause for pearl or
-jade. See [the LightRT finding](../../issues/lightrt/05-materialxview-official-materials.md).
+A parameter ablation of OpenPBR pearl supports the subsurface diagnosis: setting
+`subsurface_weight=0` reduces RMSE to 0.010355 with near-zero channel bias;
+setting `thin_film_weight=0` leaves RMSE at 0.032170, while disabling coat
+increases it to 0.047416. The simplified diffuse approximation still misses the
+full subsurface closure, so the unmodified official material remains outside the
+gate. Jade's cause remains unresolved. See [the LightRT finding](../../issues/lightrt/05-materialxview-official-materials.md).
 
 ## Verification
 

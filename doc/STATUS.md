@@ -1590,3 +1590,14 @@ also satisfies the previously proved single-step preservation theorem under
 its semantic contracts. This conservative check requires explicit mappings,
 even for potential fallback bindings. Body output-port validity and types,
 implementation resolution, multi-step flattening and native parity remain open.
+
+### Typed flattening body connections
+
+`GraphBodyTyping` checks every stored body input and output against resolved
+operation signatures, including mapped interfaces and their caller sources.
+The checked constructor composes this with prior body binding, cycle, caller
+type and ranking checks. Lean reflects the Boolean result into explicit mapped
+source typing facts; tests reject wrong literal types, unknown inputs, missing
+source or call output ports, and invalid mappings. Required input and output
+coverage, implementation resolution, semantic contracts, arbitrary sequences
+and native parity remain separate work.

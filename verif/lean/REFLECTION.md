@@ -145,6 +145,15 @@ success also implies the earlier checked step succeeded. Node output-port names,
 body types and implementation resolution are not checked. This conservative
 entry point rejects fallback interface bindings that are not explicitly mapped.
 
+`MtlxSpec/GraphBodyTyping.lean` adds type checking for stored body input
+bindings and outputs. Mapped interfaces are checked against the selected call
+input's declared type and caller source; body node connections are checked
+against source output signatures, and body outputs against the call operation's
+output signature. A reflection theorem describes exactly those checked facts.
+The stricter constructor also runs the prior body and caller checks. It does not
+check required-input or declared-output coverage, resolve the implementation, or
+establish the operation's semantic contracts.
+
 `VerifiedPortFlattenSequence.outputs_agree` proves that any two verified
 sequences from a common state agree on every named output, and
 `preserves_drop_unused` combines sequence preservation with removal of a

@@ -15,6 +15,7 @@ import MtlxSpec.GraphAcyclic
 import MtlxSpec.GraphFresh
 import MtlxSpec.GraphFlattenCheck
 import MtlxSpec.GraphBodyCheck
+import MtlxSpec.GraphBodyTyping
 import MtlxSpec.GraphOutputCheck
 import MtlxSpec.GraphSequence
 import MtlxSpec.GraphSameCall

@@ -915,3 +915,14 @@ outputs. It does not yet derive those premises for arbitrary graphs or prove
 general recursive or nested implementations. The Lean build, regression and
 vector checks, citation and issue-tag gates pass; the axiom audit covers 1,061
 theorems with only allowed foundational axioms.
+
+### OpenPBR Zeltner fuzz layer
+
+LightRT `c317a90` and LightUSD `03f27e1b4` evaluate the OpenPBR fuzz
+reflection as Zeltner sheen and apply its directional throughput to the coat,
+base reflection, diffuse substrate and transmission. Independent analytic
+checks cover three views and paired reflection/transmission samples. Three new
+opaque MaterialXView fuzz cases, including fuzz over coat, have linear RMSE
+0.001896–0.005294; see the dated validation note. The old evaluator fails the
+new layer check. This does not establish fuzzed transmission image parity or
+arbitrary multi-lobe layering.

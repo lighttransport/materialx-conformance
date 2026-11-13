@@ -226,6 +226,20 @@ def main():
     cases = [('oren-nayar', DIFFUSE), ('standard-diffuse', document(STANDARD.format(weight='0'))),
              ('openpbr-diffuse', document(OPENPBR.format(weight='0'))), ('emission', EMISSION),
              ('position', POSITION), ('noise3d', NOISE), ('image-gradient', IMAGE)]
+    fuzz = ('<open_pbr_surface name="s" type="surfaceshader">'
+            '<input name="base_color" type="color3" value="0.2,0.4,0.6"/>'
+            '<input name="specular_roughness" type="float" value="0.4"/>'
+            '<input name="coat_weight" type="float" value="{coat}"/>'
+            '<input name="coat_roughness" type="float" value="0.25"/>'
+            '<input name="fuzz_weight" type="float" value="{weight}"/>'
+            '<input name="fuzz_color" type="color3" value="0.8,0.4,0.2"/>'
+            '<input name="fuzz_roughness" type="float" value="{roughness}"/>'
+            '</open_pbr_surface>')
+    cases += [(f'fuzz-{weight}-coat-{coat}-roughness-{roughness}',
+               document(fuzz.format(weight=weight, coat=coat, roughness=roughness)))
+              for weight, coat, roughness in (('0.5', '0', '0.5'),
+                                               ('1', '0', '0.3'),
+                                               ('0.8', '0.7', '0.5'))]
     low_ior = document('<open_pbr_surface name="s" type="surfaceshader">'
                        '<input name="base_weight" type="float" value="0"/>'
                        '<input name="specular_ior" type="float" value="0.8"/>'

@@ -216,6 +216,14 @@ def main() -> int:
     binding("coat_substrate_attenuated", "in2", "nodename", "coat_attenuation")
     binding("coat_layer", "base", "nodename", "coat_substrate_attenuated")
 
+    node("fuzz_bsdf", "sheen_bsdf")
+    for input_name in ("weight", "color", "roughness"):
+        binding("fuzz_bsdf", input_name, "interfacename", "fuzz_" + input_name)
+    binding("fuzz_bsdf", "mode", "value", "zeltner")
+    node("fuzz_layer", "layer")
+    binding("fuzz_layer", "top", "nodename", "fuzz_bsdf")
+    binding("fuzz_layer", "base", "nodename", "coat_layer")
+
     print("OpenPBR structure: 1.1.2 mix, coat formula, and layer checks passed")
     return 0
 

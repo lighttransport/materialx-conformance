@@ -103,3 +103,15 @@ The same six cases with coat weight 0.65 and roughness 0.35 also pass:
 This comparison covers a small controlled region, a uniform environment, and
 selected materials, one procedural and one image texture. It does not establish full image, texture, roughness,
 layering, transmission, OpenPBR, or OSL parity.
+
+Three controlled OpenPBR Zeltner fuzz cases, including fuzz over a coat, pass
+against MaterialXView:
+
+| Fuzz weight | Coat weight | Fuzz roughness | Linear RMSE | Mean RGB error |
+| ---: | ---: | ---: | ---: | --- |
+| 0.5 | 0 | 0.5 | 0.001896 | +0.000294, +0.000825, -0.000175 |
+| 1 | 0 | 0.3 | 0.002078 | +0.000302, +0.001027, -0.000013 |
+| 0.8 | 0.7 | 0.5 | 0.005294 | -0.000053, -0.000189, +0.002013 |
+
+These are opaque, uniform-environment comparisons; they do not establish
+transmission or general layered parity.

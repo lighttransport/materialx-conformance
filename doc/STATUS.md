@@ -1730,3 +1730,12 @@ targeted elements. The corpus gate also resolves the two vendored standard
 surface definitions to their shared graph; it does not flatten or evaluate
 that body. Namespace and target resolution, full implementation selection,
 semantic contracts and native parity remain open.
+
+### Native literal and unconnected graph outputs
+
+LightUSD now accepts typed nodegraph outputs with an authored literal or no
+connection, validating builtin literal syntax. The MaterialX 1.39.5 document
+validator accepts both forms and rejects the tested cross-graph connection to
+a literal output; LightUSD retains that connection rejection. The native
+regression has 225 checks and passes its focused headless CTest. This does not
+implement evaluation of unconnected outputs or general graph flattening.

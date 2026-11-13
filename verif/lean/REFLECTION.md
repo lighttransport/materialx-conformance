@@ -266,3 +266,8 @@ under rational coercion, including the short-segment branch. Together with
 the squared-distance lemma, `lineQ_matches_real` proves agreement of the full
 rational and real line models for all rational inputs. This does not establish
 binary floating-point equality or the shipped graph's degenerate behavior.
+
+`crosshatchFactorQ_negative_thickness` proves that negative rational thickness
+always yields black, consistent with the underlying line nodes. Generated
+vectors exercise both native evaluators, and the nodegraph comparison includes
+a negative-thickness input on a diagonal.

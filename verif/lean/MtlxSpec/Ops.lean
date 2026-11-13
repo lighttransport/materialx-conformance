@@ -157,7 +157,8 @@ theorem lineFactorQ_negative_radius :
 /-- SPEC: MaterialX Standard Library `NG_crosshatch_color3` (stdlib_ng.mtlx L2624-2693).
 The graph reduces two `line` nodes to diagonals in the centered tile. Squaring both sides removes
 the square root in point-to-segment distance: for points in `[-1,1]^2`, the projected foot stays
-on the segment, so a diagonal hits iff `(x±y)^2 ≤ 2 * thickness^2`. -/
+on the segment, so for nonnegative thickness a diagonal hits iff
+`(x±y)^2 ≤ 2 * thickness^2`. A negative radius never hits. -/
 def crosshatchFactorQ (texcoord tiling offset : ℚ × ℚ) (thickness : ℚ)
     (staggered : Bool) : ℚ := Id.run do
   let x := texcoord.1 * tiling.1 - offset.1
@@ -169,7 +170,12 @@ def crosshatchFactorQ (texcoord tiling offset : ℚ × ℚ) (thickness : ℚ)
   let radiusSq := 2 * thickness * thickness
   let onDiagonal := (sx - sy) * (sx - sy) ≤ radiusSq ||
     (sx + sy) * (sx + sy) ≤ radiusSq
-  return if onDiagonal then 1 else 0
+  return if thickness ≥ 0 ∧ onDiagonal then 1 else 0
+
+theorem crosshatchFactorQ_negative_thickness (texcoord tiling offset : ℚ × ℚ)
+    (thickness : ℚ) (staggered : Bool) (h : thickness < 0) :
+    crosshatchFactorQ texcoord tiling offset thickness staggered = 0 := by
+  simp [crosshatchFactorQ, not_le_of_gt h]
 
 def crosshatchR (texcoord tiling offset : ℚ × ℚ) (thickness : ℚ)
     (staggered : Bool) : Chans :=

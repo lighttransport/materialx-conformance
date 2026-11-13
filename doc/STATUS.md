@@ -33,11 +33,11 @@ does not imply all planned conformance coverage is complete.**
 | `lightusd_schema_tests` | LightUSD schema and color-transform tests | pass, 13/13 |
 | `lightusd_mtlx_mip_tests` | Opt-in mip preload and derivative-selected sampling through the MaterialX image evaluator | pass |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
-| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass: 1,112 exact + 187 approximate comparisons; 56 exact rows have no modeled expected value |
+| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass: 1,114 exact + 189 approximate comparisons; 56 exact rows have no modeled expected value |
 | `lightrt_bsdf_response` | LightRT evaluates the Lean-generated isotropic GGX response fixtures | pass, 5 vectors |
 | `lightrt_texture` | LightRT texture sampling and mip-pyramid regression | pass |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
-| `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 184 agree, 16 allowlisted |
+| `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 185 agree, 16 allowlisted |
 | `openpbr_structure` | Vendored OpenPBR 1.1.2 mixture, coat formula, and layer wiring | pass |
 | `openpbr_source_structure` | Current MaterialX OpenPBR 1.1.2 mixture, coat formula, and layer wiring | pass |
 | `openpbr_vectors` | Exact OpenPBR lobe weights and per-channel coat formula outputs | pass, 10 vectors, no drift |
@@ -86,8 +86,8 @@ Two independent checks:
 
 | Check | Against | Result |
 | --- | --- | --- |
-| 1,168 exact rows plus 187 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | 1,112 exact and 187 approximate comparisons pass; 56 exact rows have no modeled expected value |
-| 200 nodegraph evaluations (100 reference nodegraph definitions × 2 input sets) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 184 agree; 16 differ, all `switch` (LEAN-203) |
+| 1,170 exact rows plus 189 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | 1,114 exact and 189 approximate comparisons pass; 56 exact rows have no modeled expected value |
+| 201 nodegraph evaluations (100 reference definitions × 2 inputs, plus one crosshatch case) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 185 agree; 16 differ, all `switch` (LEAN-203) |
 
 A further four nodegraph evaluations have no graph value because their graphs use operations the
 model does not define. Another 174 evaluations have no modeled direct formula, including 16
@@ -1263,3 +1263,19 @@ remain separate questions.
 
 All seven focused Lean, vector, nodegraph, citation and issue checks passed.
 The axiom audit covered 1,304 theorems in 21 modules; report pages built.
+
+### Negative crosshatch thickness
+
+The rational crosshatch model and LightUSD `d12b057ac` now return black for
+negative thickness, matching the line nodes in the shipped crosshatch graph.
+A Lean theorem covers all negative rational thicknesses. Two exact and two
+approximate vectors exercise regular and staggered cases; the previous Tydra
+evaluator fails the new vector and the fixed version passes. LightRT
+`728e2fa` already handled the sign and replays the vectors. A new comparison
+against the actual shipped graph at a negative thickness raises the nodegraph
+gate to 185 agreements.
+
+Full integrated verification passed all 33 conformance tests including
+MaterialXView, all 26 golden comparisons, and the 20-test LightUSD selection
+with three skips (volume CPU, Vulkan cold fallback and flake parity). The axiom
+audit covered 1,305 theorems; report pages built successfully.

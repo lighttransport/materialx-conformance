@@ -109,7 +109,11 @@ def checkNodeGraph (lib : List NodeDef) (root g : Elem) (variant : Nat) : Option
   let nd ← lib.find? (·.name == ndName)
   let ins := activeInputs lib lib.length nd
   let args ← allSome (fun (kp : Nat × Port) =>
-    (sampleFor kp.2.ty kp.1 variant).bind fun text =>
+    (if variant == 2 && g.name == ("NG_crosshatch_color3" : Str) && kp.2.name == ("texcoord" : Str) then
+      some ("0.25,0.25" : Str)
+    else if variant == 2 && g.name == ("NG_crosshatch_color3" : Str) && kp.2.name == ("thickness" : Str) then
+      some ("-0.1" : Str)
+    else sampleFor kp.2.ty kp.1 (if variant == 2 then 0 else variant)).bind fun text =>
       (parseValue (Ty.ofString (String.ofList kp.2.ty)) text).map fun v => (kp.2.name, v))
     ((List.range ins.length).zip ins)
   let outElem ← (g.childrenOf "output").head?
@@ -135,7 +139,8 @@ def checkNodeGraphs (defsPath ngPath : String) : IO UInt32 := do
   let mut noGraph := 0
   let mut skipped := 0
   for g in ng.childrenOf "nodegraph" do
-    for variant in [0, 1] do
+    let variants := if g.name == ("NG_crosshatch_color3" : Str) then [0, 1, 2] else [0, 1]
+    for variant in variants do
       match checkNodeGraph lib ng g variant with
       | none => skipped := skipped + 1
       | some .agree => agree := agree + 1

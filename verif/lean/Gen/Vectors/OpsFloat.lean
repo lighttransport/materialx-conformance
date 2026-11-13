@@ -449,7 +449,9 @@ def cases : List ACase :=
     hexagonCase 0 0 0 0 0.5,
     hexagonCase 0.5 0 0 0 0.5,
     hexagonCase 0.6 0.2 0 0 0.5,
-    hexagonCase 0.6 0.2 0.1 0.2 0.5 ]
+    hexagonCase 0.6 0.2 0.1 0.2 0.5,
+    crosshatchCase 0.25 0.25 1 1 0 0 (-0.1) false,
+    crosshatchCase 0.125 1.625 1 1 0 0 (-0.1) true ]
 
 def rows : String := Id.run do
   let mut out := ""

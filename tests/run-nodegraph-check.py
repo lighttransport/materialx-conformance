@@ -3,8 +3,8 @@
 
 Runs `mtlxspec-check-corpus --check-nodegraphs` on the vendored standard
 library. Every nodegraph whose node category the model defines directly is
-evaluated twice, on two sets of sample inputs: through the graph semantics and
-by the formula. A difference is only tolerated for nodegraphs whose name
+evaluated on two sets of sample inputs through the graph semantics and
+by the formula. Crosshatch also gets a negative-thickness boundary sample. A difference is only tolerated for nodegraphs whose name
 starts with a prefix in the allowlist; an allowlisted prefix that no longer
 differs is an error, so the list can only shrink.
 """

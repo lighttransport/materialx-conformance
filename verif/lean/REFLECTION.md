@@ -164,3 +164,14 @@ resolved outputs, and the actual float-add evaluator for arbitrary rational
 inputs; it proves shape-aware float-add progress for the concrete signature. The model also proves output-type soundness for every successful float-add result.
 Connection and interface type consistency, full operation contracts, and
 uniqueness of arbitrary input libraries remain separate obligations.
+
+The resolved typing model now proves shape-aware progress and successful-output
+soundness through actual `stdSem` dispatch for any library definition resolved
+to float add with the specified float inputs. A float-add-only library and graph
+satisfy the corresponding graph soundness and progress contracts. Constructed
+graph inputs are typed when their nonliteral connections are compatible;
+literal type correctness follows from construction. A concrete two-node graph
+exercises resolved nodedefs, a connected output and default inputs, proves the
+contracts and evaluates to 2. The subset is float add only; compatible
+connections, a supplied ranking and demanded output declarations remain
+premises for the general constructed-graph result.

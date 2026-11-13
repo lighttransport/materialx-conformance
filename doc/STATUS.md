@@ -1012,3 +1012,20 @@ remain open.
 All six focused Lean, vector, citation and issue gates pass. The axiom audit
 covers 1,147 theorems across 17 modules using only the allowed Lean
 foundations; the report pages build successfully.
+
+### Connected float-add graph contracts
+
+The actual `stdSem` float-add dispatch now has reusable soundness and
+typed-input progress theorems, including inherited resolved definitions.
+A library and graph restricted to this subset satisfy the graph-level
+operation contracts. Constructed graph inputs are typed when nonliteral node
+and interface connections are compatible; literal typing follows from the
+builder. A two-node constructed graph proves these contracts, preserves an
+upstream float connection and evaluates to 2. The general input-totality
+result still requires connection compatibility, a ranking and declared
+demanded outputs. Other standard-node contracts and full library coverage
+remain open.
+
+All six focused Lean, vector, citation and issue checks pass. The axiom audit
+covers 1,158 theorems in 17 modules with only the allowed Lean foundations;
+report pages build successfully.

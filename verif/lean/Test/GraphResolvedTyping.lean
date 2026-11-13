@@ -102,6 +102,183 @@ theorem inheritedDefaultsTyped : ∃ ty,
     (uniqueNodeDefinitionsByName_of_nodup inheritedLib (by decide +kernel))
     derivedBuilt inheritedDefaultsConstructed "in2" (.num 0) (by rfl)
 
+/-- The same audited progress contract applies to an inherited nodedef, for
+any correctly named and typed argument values. -/
+theorem inheritedAddTypedProgress (args : List (Str × Val))
+    (hnames : args.map Prod.fst = ["in1", "in2"])
+    (htyped : GraphArgsTyped (resolvedGraphSignatures inheritedLib) "ND_derived" args) :
+    ∃ value, stdSem inheritedLib "ND_derived" args "out" = some value := by
+  apply stdSem_float_add_typed_progress inheritedLib "ND_derived" derived args
+    (resolvedGraphSignatures inheritedLib)
+  · decide +kernel
+  · rfl
+  · decide +kernel
+  · decide +kernel
+  · exact inheritedSignatures.1
+  · exact hnames
+  · exact htyped
+
+/-- Even malformed arguments cannot make the inherited float-add evaluator
+return a non-float value. -/
+theorem inheritedAddOutputSound (args : List (Str × Val)) (out : Str) (value : Val)
+    (h : stdSem inheritedLib "ND_derived" args out = some value) : value.hasType .float = true := by
+  apply stdSem_float_add_output_sound inheritedLib "ND_derived" derived args out value
+  · decide +kernel
+  · rfl
+  · decide +kernel
+  · exact h
+
+/-- A second float-add node consumes the first node's result. -/
+def connectedInput : Elem := .mk "input"
+  [("name", "in1"), ("type", "float"), ("nodename", "n")] []
+def connectedNode : Elem := .mk "add"
+  [("name", "m"), ("type", "float"), ("nodedef", "ND_add_float")] [connectedInput]
+def connectedBuilt : GNode Val := ⟨"m", "ND_add_float",
+  [("in1", .node "n" "out"), ("in2", .val (.num 0))]⟩
+def connectedGraph := buildGraph lib [node, connectedNode] []
+
+theorem connectedGraphShape : connectedGraph = [built, connectedBuilt] := by decide +kernel
+
+theorem connectedInputType : GraphInputsTyped (resolvedGraphSignatures lib) connectedGraph (fun _ => none) := by
+  apply buildGraph_inputs_typed_of_compatible_connections lib [node, connectedNode] [] (fun _ => none) uniqueLib
+  rw [show buildGraph lib [node, connectedNode] [] = [built, connectedBuilt] from connectedGraphShape]
+  intro name nd hf key src hlookup ty hty
+  have hm := (findNode_some hf).1
+  simp at hm
+  rcases hm with rfl | rfl
+  · simp only [built, List.lookup] at hlookup
+    split at hlookup
+    · cases hlookup; trivial
+    · split at hlookup
+      · cases hlookup; trivial
+      · simp at hlookup
+  · simp only [connectedBuilt, List.lookup] at hlookup
+    split at hlookup
+    · rename_i heq
+      cases hlookup
+      have hkey : key = "in1".toList := by simpa using heq
+      subst key
+      have ht : ty = .float := by
+        change (resolvedGraphSignatures lib).inputType "ND_add_float" "in1" = some ty at hty
+        rw [signatures.1] at hty
+        exact (Option.some.inj hty).symm
+      subst ty
+      exact ⟨built, by simp [findNode, built, connectedBuilt], signatures.2.2⟩
+    · split at hlookup
+      · cases hlookup; trivial
+      · simp at hlookup
+
+
+theorem floatAddLib : FloatAddLibrary lib := by
+  intro op nd hf
+  have hm := List.mem_of_find?_eq_some hf
+  have hnd : nd = addFloat := by simpa [lib] using hm
+  subst nd
+  have hop : op = "ND_add_float".toList := by
+    have h := List.find?_some hf
+    simpa [addFloat] using (beq_iff_eq.mp h).symm
+  subst op
+  refine ⟨rfl, ?_, ?_⟩
+  · decide +kernel
+  · intro out ty hty
+    by_cases he : out = "out".toList
+    · subst out
+      rw [signatures.2.2] at hty
+      exact (Option.some.inj hty).symm
+    · have hn : (resolvedGraphSignatures lib).outputType "ND_add_float" out = none := by
+        simp [resolvedGraphSignatures, lib, addFloat, activeOutputs, lookupPort]
+        intro eq
+        apply he
+        exact eq.symm
+      rw [hn] at hty
+      contradiction
+
+
+theorem connectedFloatAddInputs : GraphFloatAddInputs lib connectedGraph := by
+  intro name nd hf
+  have hm := (findNode_some hf).1
+  rw [connectedGraphShape] at hm
+  simp at hm
+  rcases hm with rfl | rfl
+  · exact ⟨⟨addFloat, by decide +kernel⟩, rfl, signatures.1, signatures.2.1⟩
+  · exact ⟨⟨addFloat, by decide +kernel⟩, rfl, signatures.1, signatures.2.1⟩
+
+theorem connectedSemSound : GraphSemOutputSound (resolvedGraphSignatures lib) (stdSem lib) :=
+  floatAddLibrary_output_sound lib floatAddLib
+
+theorem connectedSemProgress : GraphNodeTypedProgress (resolvedGraphSignatures lib) (stdSem lib) connectedGraph :=
+  floatAddGraph_typed_progress lib connectedGraph floatAddLib connectedFloatAddInputs
+
+
+def connectedRank (name : Str) := if name == "m".toList then 1 else 0
+
+theorem connectedRootFound : findNode connectedGraph connectedBuilt.name = some connectedBuilt := by
+  rw [connectedGraphShape]
+  simp [findNode, built, connectedBuilt]
+
+theorem connectedLeafFound : findNode connectedGraph built.name = some built := by
+  rw [connectedGraphShape]
+  simp [findNode, built]
+
+theorem connectedRanked : WellRanked connectedGraph (fun _ => none) connectedRank := by
+  rw [connectedGraphShape]
+  intro nd hnd p hp
+  simp at hnd
+  rcases hnd with rfl | rfl
+  · simp [built] at hp
+    rcases hp with rfl | rfl <;> trivial
+  · simp [connectedBuilt] at hp
+    rcases hp with rfl | rfl
+    · simp [findNode, built, connectedBuilt, connectedRank]
+    · trivial
+
+theorem connectedDemandOnlyLeaf (name out : Str)
+    (h : GraphDemand connectedGraph connectedBuilt.name name out) :
+    name = built.name ∧ out = "out".toList := by
+  induction h with
+  | direct hf hp hs =>
+    have hroot : _ = connectedBuilt := Option.some.inj (hf.symm.trans connectedRootFound)
+    subst_vars
+    simp [connectedBuilt] at hp
+    rcases hp with rfl | rfl
+    · simp [built] at hs ⊢
+      exact ⟨hs.1.symm, hs.2.symm⟩
+    · cases hs
+  | step hn hf hp hs ih =>
+    obtain ⟨hn, _⟩ := ih
+    subst_vars
+    rw [connectedLeafFound] at hf
+    cases hf
+    simp [built] at hp
+    rcases hp with rfl | rfl <;> cases hs
+
+theorem connectedDemandOutputs : ∀ name out,
+    GraphDemand connectedGraph connectedBuilt.name name out → ∀ nd,
+    findNode connectedGraph name = some nd →
+      ∃ ty, (resolvedGraphSignatures lib).outputType nd.op out = some ty := by
+  intro name out hd nd hf
+  obtain ⟨hn, ho⟩ := connectedDemandOnlyLeaf name out hd
+  subst name
+  subst out
+  rw [connectedLeafFound] at hf
+  cases hf
+  exact ⟨.float, signatures.2.2⟩
+
+/-- Input evaluation of the constructed connected graph follows from the
+real float-add semantics and typed graph contracts, not global totality. -/
+theorem constructedConnectedInputsSucceed : ∃ args, ∃ fuel,
+    evalGraphInputs (stdSem lib) connectedGraph (fun _ => none) fuel connectedBuilt.ins = some args := by
+  exact graphInputs_total_of_typed (resolvedGraphSignatures lib) (stdSem lib) connectedGraph
+    (fun _ => none) connectedBuilt connectedRootFound connectedRank connectedRanked connectedSemSound
+    connectedInputType (connectedSemProgress.demand (resolvedGraphSignatures lib) (stdSem lib)
+      connectedGraph connectedBuilt.name) connectedDemandOutputs
+
+/-- The constructed graph evaluates the authored value through both add
+nodes, including the defaulted zero inputs. -/
+theorem constructedConnectedResult :
+    evalNode (stdSem lib) connectedGraph (fun _ => none) 2 connectedBuilt.name "out" =
+      some (.num 2) := by decide +kernel
+
 /-- Missing required inputs with no default are not silently constructed. -/
 def required : Port := ⟨"required", "float", none⟩
 theorem missingRequired : inputSrc node required = none := by decide +kernel

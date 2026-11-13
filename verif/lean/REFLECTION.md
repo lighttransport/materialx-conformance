@@ -476,8 +476,10 @@ outside this exact model.
 inputs from an explicit per-point geometry environment. Authored node connections
 and values take precedence; an unavailable or ill-typed geometry value leaves the
 binding unresolved. `evalInGraphWithGeom` exposes the same environment at graph
-evaluation. Kernel-checked tests cover an inherited-capable port declaration,
-a geometry default, missing and ill-typed values, authored literal override,
-and the resolved graph binding. The environment abstracts geometry sampling:
+evaluation. `inputSrcWithGeom_default_typed` proves every resolved geometry
+value has the nodedef input type. Kernel-checked tests cover an inherited-capable port
+declaration, a geometry default, missing and ill-typed values, authored literal
+override, and a complete graph evaluation. The environment abstracts geometry
+sampling:
 coordinate spaces, indices, custom geomprop definitions, and correspondence to
 LightRT/Tydra callbacks remain outside this Lean evaluator.

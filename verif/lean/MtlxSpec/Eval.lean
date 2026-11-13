@@ -62,6 +62,24 @@ def inputSrcWithGeom (e : Elem) (p : Port) (geom : Str → Option Val) : Option 
     | some name => (geom name).filter (·.hasType ty) |>.map .val
     | none => (p.value.bind (parseValue ty)).map .val
 
+/-- A resolved geometry default has the declared input type.
+SPEC: MaterialX.Specification.md L997-1001
+CLAIM: "the name of an intrinsic geometric property that provides the default value for this input" (L1001) -/
+theorem inputSrcWithGeom_default_typed (e : Elem) (p : Port) (geom : Str → Option Val)
+    (name : Str)
+    (hauthored : (e.childrenOf "input").find? (·.name == p.name) = none)
+    (hdefault : p.defaultGeomProp = some name) (v : Val)
+    (hsource : inputSrcWithGeom e p geom = some (.val v)) :
+    v.hasType (Ty.ofString (String.ofList p.ty)) = true := by
+  unfold inputSrcWithGeom at hsource
+  simp only [hauthored, hdefault] at hsource
+  cases hgeom : geom name with
+  | none => simp [hgeom] at hsource
+  | some value =>
+    cases htyped : value.hasType (Ty.ofString (String.ofList p.ty)) with
+    | false => simp_all
+    | true => simp_all
+
 /-- Build a graph while binding `defaultgeomprop` inputs from the supplied
 per-point geometry environment. Missing or ill-typed geometry values leave the
 node unbuilt, matching the partial semantics of other unresolved inputs. -/

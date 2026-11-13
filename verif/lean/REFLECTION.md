@@ -162,6 +162,16 @@ as bindings. Proofs characterize input coverage and guarantee that each
 resolved call output selects a body output. This does not resolve the selected
 body, check inherited-definition cycles, or prove semantic operation contracts.
 
+`MtlxSpec/GraphImplementation.lean` connects checked flattening to a narrow
+document subset: exactly one untargeted direct `nodegraph` with an exact
+`nodedef` name. It builds nodes with the existing `buildGraph`, requires every
+recognized node to be built, parses supported direct output sources, derives
+identity interface mappings and invokes the checked constructor. The selection
+and delegation are proved, and a document-shaped fixture is tested. Target
+selection, namespaces, linked `<implementation>` elements, unsupported input
+forms and full fidelity of the existing document builder remain outside this
+result; its semantic contracts still apply.
+
 `VerifiedPortFlattenSequence.outputs_agree` proves that any two verified
 sequences from a common state agree on every named output, and
 `preserves_drop_unused` combines sequence preservation with removal of a

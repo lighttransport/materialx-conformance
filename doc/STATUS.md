@@ -1614,3 +1614,14 @@ Tests cover unknown nodedefs, missing default and inherited bindings, inherited
 outputs, and valid/invalid checked steps. Implementation selection, cyclic
 inheritance handling, semantic contracts, arbitrary sequences and native parity
 remain open.
+
+### Document-selected direct graph implementations
+
+`GraphImplementation` selects a unique untargeted direct nodegraph by exact
+resolved nodedef name, builds its nodes and supported outputs, derives identity
+interface mappings, and invokes the checked flattening constructor. It rejects
+ambiguous candidates, unbuilt recognized nodes and unsupported output forms.
+A document-shaped regression exercises selection through flattening. The result
+is a subset: target/namespace resolution, linked implementation elements,
+unsupported document inputs, full document-builder fidelity, operation semantic
+contracts, arbitrary sequences and native parity remain open.

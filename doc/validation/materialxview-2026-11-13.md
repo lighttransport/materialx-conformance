@@ -73,6 +73,22 @@ GPU shaders still clamp these controls separately and were not verified here.
 The reference and implementation use different sphere meshes and rendering
 methods, and other BSDF approximations may contribute.
 
+Positive-thickness OpenPBR film now converts the shader's micrometer input
+into the BSDF's nanometer units and mixes film-coated dielectric and metallic
+closures. Six additional controlled comparisons pass:
+
+| Metalness | Film weight | Linear RMSE | Mean RGB error |
+| ---: | ---: | ---: | --- |
+| 0 | 0.5 | 0.002827 | +0.000196, +0.000679, +0.000575 |
+| 0 | 1 | 0.002938 | +0.000180, +0.000331, +0.001006 |
+| 0.5 | 0.5 | 0.002965 | -0.000106, -0.000452, +0.000713 |
+| 0.5 | 1 | 0.003303 | -0.000259, -0.000525, +0.000003 |
+| 1 | 0.5 | 0.002907 | -0.000104, -0.000408, +0.000054 |
+| 1 | 1 | 0.002130 | -0.000002, -0.000140, +0.000124 |
+
+These use a 0.45 micrometer film and film IOR 1.3, without transmission or
+coat. They do not establish general thin-film or GPU parity.
+
 This comparison covers a small controlled region, a uniform environment, and
 selected materials, one procedural and one image texture. It does not establish full image, texture, roughness,
 layering, transmission, OpenPBR, or OSL parity.

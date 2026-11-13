@@ -139,3 +139,16 @@ list and demonstrates that distinct duplicate-name declarations can change
 first-match evaluation. This is declaration-order independence for the
 existing recursive evaluator; it does not prove equivalence of arbitrary
 execution schedules or derive operation totality from MaterialX typing.
+
+`MtlxSpec/GraphTyping.lean` links `Val.hasType`, declared input/output types,
+and first-match graph evaluation. It proves successful source and input
+binding evaluation preserves declared types and input-name order, and derives
+demanded-operation success from output soundness and shape-aware progress on
+well-typed arguments. `graphInputs_total_of_typed` proves successful inputs for
+a ranked node under those contracts; `retainSameOp_typed` applies the result to
+a repeated-call flattening step. `Test.GraphTyping` uses a partial identity
+operation that rejects boolean or missing arguments and proves a connected
+float graph succeeds while a boolean literal fails the typing condition. The
+signature mapping, operation soundness and progress, ranked caller, and
+flattening freshness and nonrecursive-body premises remain explicit. This is
+not yet a proof that the full MaterialX standard library satisfies them.

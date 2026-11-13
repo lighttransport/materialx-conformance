@@ -974,3 +974,23 @@ schedules; typed-operation totality and deriving a ranking remain open.
 All six focused Lean, vector, citation and issue checks pass. The axiom audit
 covers 1,076 theorems across 15 modules using only the allowed Lean
 foundations; report pages build successfully.
+
+### Typed input preservation and demanded progress
+
+The new `GraphTyping` model connects `Val.hasType` with resolved operation
+input/output signatures and first-match node/input lookup. Successful source
+and input evaluation preserves declared types and input-name order. For a
+ranked caller, sound operation results and shape-aware typed progress on
+actually demanded ports imply successful input evaluation; the same conditions
+can justify a repeated-call flattening step. A regression uses an identity
+operation that is undefined for boolean and missing inputs, proves the typed
+connected graph succeeds, and rejects a boolean literal wired to a float port.
+The signature table and operation contracts are assumptions, and they have not
+been proven for the complete MaterialX library. Ranking, freshness,
+nonrecursive implementation bodies, and arbitrary typed/nested flattening
+remain open.
+
+All six focused Lean, vector, citation and issue gates pass. The axiom audit
+covers 1,096 theorems across 16 modules using the allowed Lean foundations;
+the final interface and mismatched-connection regressions were also rechecked
+in the Lean test executable. Report pages build successfully.

@@ -82,3 +82,4 @@ by the vectors or the differential and fixed. These carry no `SPEC-ISSUE` tag.
 | IMPL-019 | LightRT `mtlx_eval.c` | `ramptb`, `ramp4` and `splittb` inverted the documented V axis | `MTLX_EVAL_APPROX` vectors | LightRT `a640b3b` |
 | IMPL-020 | LightRT `mtlx_eval.c` | Worley feature-point channels used hash bytes instead of the reference GLSL cell-noise channels | `MTLX_EVAL_APPROX` vectors | LightRT `8dd2a78` |
 | IMPL-021 | LightRT `mtlx_eval.c` | BSDF, EDF and VDF mix defaulted to 0.5 for graphs without injected nodedef inputs instead of the specified 0.0 | in-memory closure mix regressions | LightRT `398db9a` |
+| IMPL-022 | LightRT `mtlx_eval.c` | Layered opaque diffuse top closures did not attenuate the base by uncovered coverage | diffuse layer graph coefficients and render validation | LightRT `1daffcb` |

@@ -324,3 +324,9 @@ Lean proves the one-dimensional ramps saturate at both endpoints. The
 `nodegraph_formulas` gate compares all six ramp4 output types against their
 shipped graphs on two samples. Eight exact and eight approximate boundary
 vectors replay in LightRT and the Tydra constant folder.
+
+`rangeR` now follows the shipped `NG_range` graph's signed reciprocal-gamma
+remap and optional sorted-output clamp. LightRT and Tydra replay corrected
+and added approximate vectors for gamma, extrapolation, optional clamping,
+reversed bounds and color-valued parameters. Zero divisors and nonfinite
+floating-point values are outside these vectors.

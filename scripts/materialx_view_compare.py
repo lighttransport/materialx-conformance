@@ -139,6 +139,19 @@ EMISSION = document('<standard_surface name="s" type="surfaceshader">'
                     f'<input name="emission_color" type="color3" value="{COLOR}"/>'
                     '</standard_surface>')
 
+def range_emission(values, gamma, do_clamp):
+    return document('<range name="r" type="color3">'
+                    f'<input name="in" type="color3" value="{values}"/>'
+                    f'<input name="gamma" type="color3" value="{gamma}"/>'
+                    f'<input name="doclamp" type="boolean" value="{do_clamp}"/>'
+                    '</range><standard_surface name="s" type="surfaceshader">'
+                    '<input name="base" type="float" value="0"/>'
+                    '<input name="specular" type="float" value="0"/>'
+                    '<input name="emission" type="float" value="1"/>'
+                    '<input name="emission_color" type="color3" nodename="r"/>'
+                    '</standard_surface>')
+
+
 POSITION = document('<position name="p" type="vector3"/>'
                     '<multiply name="half" type="vector3"><input name="in1" type="vector3" nodename="p"/>'
                     '<input name="in2" type="vector3" value="0.5,0.5,0.5"/></multiply>'
@@ -225,7 +238,9 @@ def main():
         raise RuntimeError('a private X display, MaterialXView, sphere.obj, and lusdrender are required')
     cases = [('oren-nayar', DIFFUSE), ('standard-diffuse', document(STANDARD.format(weight='0'))),
              ('openpbr-diffuse', document(OPENPBR.format(weight='0'))), ('emission', EMISSION),
-             ('position', POSITION), ('noise3d', NOISE), ('image-gradient', IMAGE)]
+             ('position', POSITION), ('noise3d', NOISE), ('image-gradient', IMAGE),
+             ('range-gamma', range_emission('0.25,0.0625,0.5', '2,2,2', 'false')),
+             ('range-clamped', range_emission('1.5,-0.25,0.5', '1,1,1', 'true'))]
     fuzz = ('<open_pbr_surface name="s" type="surfaceshader">'
             '<input name="base_color" type="color3" value="0.2,0.4,0.6"/>'
             '<input name="specular_roughness" type="float" value="0.4"/>'

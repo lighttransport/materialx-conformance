@@ -116,10 +116,12 @@ theorem rotate2dRef_quarter : rotate2dRef 1 0 90 = (0, -1) := by
   have h : (90 : ℝ) * π / 180 = π / 2 := by ring
   simp [rotate2dRef, h]
 
-/-- StandardNodes `range`: clamp normalized input, apply gamma, then map output bounds. -/
-noncomputable def rangeR (x inLow inHigh outLow outHigh gamma : ℝ) : ℝ :=
-  let t := min 1 (max 0 ((x - inLow) / (inHigh - inLow)))
-  outLow + t ^ gamma * (outHigh - outLow)
+/-- StandardNodes `range`: signed reciprocal-gamma remap, optionally clamped
+between the two output endpoints. Division uses Lean's total real division. -/
+noncomputable def rangeR (x inLow inHigh outLow outHigh gamma : ℝ) (doClamp : Bool) : ℝ :=
+  let t := (x - inLow) / (inHigh - inLow)
+  let y := outLow + safepowerR t (1 / gamma) * (outHigh - outLow)
+  if doClamp then max (min outLow outHigh) (min y (max outLow outHigh)) else y
 
 /-- StandardNodes `trianglewave`, a unit-period triangular waveform. -/
 noncomputable def trianglewaveR (x : ℝ) : ℝ :=

@@ -1418,3 +1418,25 @@ MaterialXView; LightRT passed 1,421 vectors and 26 golden comparisons. The
 20-test LightUSD MaterialX selection had no failures and three skips. The
 separate Tydra regression passed after demonstrating failure before the fix.
 The axiom audit covered 1,391 theorems; report pages built successfully.
+
+### MaterialX range semantics
+
+The prior model and both native evaluators clamped the normalized input and
+raised it to `gamma`. The shipped MaterialX `NG_range` graph instead applies
+signed power with exponent `1 / gamma`, remaps the result, and clamps between
+the sorted output bounds only when `doclamp` is true. The Lean real model,
+LightRT evaluator and Tydra constant folder now follow this structure; LightRT
+also handles per-channel bounds and gamma. An omitted `doclamp` defaults to
+false, while Tydra rejects an unresolved authored connection.
+
+Two previously incorrect expected vectors were corrected and six boundary,
+gamma, clamp and color cases were added. Both native implementations failed
+the new vectors before the fix. These tests do not establish IEEE behavior for
+zero input spans, zero gamma, NaNs or infinities; Lean uses total real division.
+
+LightRT `df64395` and LightUSD `66e594046` passed the full native suite,
+1,427 vectors and 26 golden comparisons. Tydra passed its focused test after
+the old implementation failed the corrected vectors. Two new MaterialXView
+comparisons passed (linear RMSE 0.001921 for reciprocal gamma and 0.001771 for
+clamping). Full conformance passed 35/35 tests; the 20-test LightUSD selection
+had no failures and three skips, and the axiom audit covered 1,391 theorems.

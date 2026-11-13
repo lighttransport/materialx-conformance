@@ -401,8 +401,8 @@ def cases : List ACase :=
     { body := node "trianglewave" "float" [("in", "float", [1.25])], expect := [0.25] },
     { body := node "trianglewave" "float" [("in", "float", [-0.75])], expect := [0.25] },
     { body := node "range" "float" [("in", "float", [0.25]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [-1]), ("outhigh", "float", [1]), ("gamma", "float", [1])], expect := [-0.5] },
-    { body := node "range" "float" [("in", "float", [-1]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [0]), ("outhigh", "float", [1]), ("gamma", "float", [2])], expect := [0] },
-    { body := node "range" "float" [("in", "float", [1.5]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [1]), ("outhigh", "float", [-1]), ("gamma", "float", [2])], expect := [-1] },
+    { body := node "range" "float" [("in", "float", [-1]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [0]), ("outhigh", "float", [1]), ("gamma", "float", [2])], expect := [-1] },
+    { body := node "range" "float" [("in", "float", [1.5]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [1]), ("outhigh", "float", [-1]), ("gamma", "float", [2])], expect := [1 - 2 * Float.sqrt 1.5] },
     { body := node "reflect" "vector3" [("in", "vector3", [1, -1, 0]), ("normal", "vector3", [0, 1, 0])], expect := [1, 1, 0] },
     { body := node "refract" "vector3" [("in", "vector3", [0, 0, -1]), ("normal", "vector3", [0, 0, 1]), ("ior", "float", [1])], expect := [0, 0, -1] },
     { body := node "refract" "vector3" [("in", "vector3", [0.8660254038, 0, -0.5]), ("normal", "vector3", [0, 0, 1]), ("ior", "float", [1.5])], expect := [0, 0, 0] },
@@ -555,7 +555,13 @@ def cases : List ACase :=
     { body := node "ramp4" "float" [("valuetl", "float", [10]), ("valuetr", "float", [20]), ("valuebl", "float", [0]), ("valuebr", "float", [8]), ("texcoord", "vector2", [-0.5, 1.5])], expect := [10] },
     { body := node "ramp4" "float" [("valuetl", "float", [10]), ("valuetr", "float", [20]), ("valuebl", "float", [0]), ("valuebr", "float", [8]), ("texcoord", "vector2", [1.5, -0.5])], expect := [8] },
     { body := node "ramp4" "float" [("valuetl", "float", [10]), ("valuetr", "float", [20]), ("valuebl", "float", [0]), ("valuebr", "float", [8]), ("texcoord", "vector2", [1.5, 0.25])], expect := [11] },
-    { body := node "ramp4" "color3" [("valuetl", "color3", [1, 2, 3]), ("valuetr", "color3", [4, 5, 6]), ("valuebl", "color3", [7, 8, 9]), ("valuebr", "color3", [10, 11, 12]), ("texcoord", "vector2", [0.25, 1.5])], expect := [1.75, 2.75, 3.75] } ]
+    { body := node "ramp4" "color3" [("valuetl", "color3", [1, 2, 3]), ("valuetr", "color3", [4, 5, 6]), ("valuebl", "color3", [7, 8, 9]), ("valuebr", "color3", [10, 11, 12]), ("texcoord", "vector2", [0.25, 1.5])], expect := [1.75, 2.75, 3.75] },
+    { body := node "range" "float" [("in", "float", [0.25]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [0]), ("outhigh", "float", [1]), ("gamma", "float", [2])], expect := [0.5] },
+    { body := node "range" "float" [("in", "float", [0.25]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [0]), ("outhigh", "float", [1]), ("gamma", "float", [0.5])], expect := [0.0625] },
+    { body := node "range" "float" [("in", "float", [-0.25]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [0]), ("outhigh", "float", [1]), ("gamma", "float", [2])], expect := [-0.5] },
+    { body := node "range" "float" [("in", "float", [1.5]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("outlow", "float", [0]), ("outhigh", "float", [1]), ("gamma", "float", [1]), ("doclamp", "boolean", [1])], expect := [1] },
+    { body := node "range" "float" [("in", "float", [1.5]), ("inlow", "float", [0]), ("inhigh", "float", [1]), ("gamma", "float", [1]), ("outlow", "float", [1]), ("outhigh", "float", [-1]), ("doclamp", "boolean", [1])], expect := [-1] },
+    { body := node "range" "color3" [("in", "color3", [0.25, -0.25, 2]), ("inlow", "color3", [0, 0, 0]), ("inhigh", "color3", [1, 1, 1]), ("outlow", "color3", [0, 0, 0]), ("outhigh", "color3", [1, 1, 1]), ("gamma", "color3", [2, 2, 1])], expect := [0.5, -0.5, 2] } ]
 
 def rows : String := Id.run do
   let mut out := ""

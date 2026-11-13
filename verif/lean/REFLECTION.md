@@ -212,3 +212,15 @@ chain, a mixed graph, cycles, missing nodes and bound/unbound interfaces.
 Discovery completeness for every acyclic graph is not proved; rejection does
 not establish cyclicity. This is a Lean model procedure, not LightUSD's
 runtime graph traversal.
+
+`MtlxSpec/GraphOutputCheck.lean` checks every stored graph output against a
+declared type and proves the selected first-match output is typed. Declarations
+can be extracted from a chosen nodedef, with a proof that lookup agrees with
+resolved, inherited nodedef outputs. Combined with input checks and successful
+rank discovery, the float-binary subset has a unique correctly typed denotation
+for each checked selected output, including literal and interface sources.
+The checker also supplies an output-declaration premise for repeated-call
+flattening. Tests cover inherited declarations, a mixed graph, invalid sources
+and shadowed duplicate outputs. It does not require every declared output to be
+present, establish that a graph implements the chosen nodedef, or extend the
+operation/type scope of the existing float-binary results.

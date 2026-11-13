@@ -14,8 +14,8 @@ Nothing below makes a claim about a phase that has not started.
 
 **Latest integrated run: 33 of 33 CTest tests pass, including the optional
 MaterialXView comparison, with `-DMTLXSPEC_REQUIRE_FULL_SUITE=ON`; no
-conformance tests skipped. The expanded seven-case image gate was also run
-separately. This does not imply all planned conformance coverage is complete.**
+conformance tests skipped. The image gate covers ten controlled cases. This
+does not imply all planned conformance coverage is complete.**
 
 ## 1. Test suite
 
@@ -764,4 +764,8 @@ LightUSD `00af839ee` adds deterministic CPU path tracing for `--mtlx`, evaluatin
 
 ### Independent MaterialXView image checks — 2026-11-13
 
-A separately built MaterialXView 1.39.6 now supplies reference captures for a controlled sphere under a uniform environment. The optional `materialxview_image_comparison` CTest checks central-crop linear RMSE and per-channel mean error for Oren–Nayar diffuse, diffuse-only Standard Surface and OpenPBR, constant emission, position-driven emission, 3D noise and a gradient image texture; all seven pass. A strict diagnostic exposes remaining Standard Surface and OpenPBR specular differences (RMSE 0.0362 and 0.0364) and USD Preview Surface channel-mean errors up to 0.0255; these cases are not counted as passing. Details, reproduction, rendering assumptions and the layered-BSDF investigation are in [the validation report](validation/materialxview-2026-11-13.md). Broader textures, other lobes, complete images and OSL references are still unverified.
+A separately built MaterialXView 1.39.6 now supplies reference captures for a controlled sphere under a uniform environment. The optional `materialxview_image_comparison` CTest checks central-crop linear RMSE and per-channel mean error for Oren–Nayar diffuse, diffuse-only Standard Surface and OpenPBR, constant emission, position-driven emission, 3D noise and a gradient image texture; those seven cases passed at this stage. The subsequent correction below adds three formerly failing specular and USD Preview cases to the passing gate. Details, reproduction, rendering assumptions and the layered-BSDF investigation are in [the validation report](validation/materialxview-2026-11-13.md). Broader textures, other lobes, complete images and OSL references are still unverified.
+
+### OpenPBR coat and layer correction — 2026-11-13
+
+LightRT `dc45d46` and LightUSD `70a202683` replace the legacy incoming-and-outgoing diffuse attenuation with a single view-direction approximation to the top-layer throughput and apply the OpenPBR graph's per-channel coat-darkening ratio to the substrate. The authored `coat_darkening` value now reaches the CPU BSDF through native graph evaluation and the LightUSD bridge. Analytic formula checks, connected-input render checks, a 108-case white-furnace sweep and the existing energy bounds pass; furnace accumulation uses double precision. Four affected native visual baselines were regenerated after independent reference comparisons. Standard Surface and OpenPBR specular reference RMSEs fell from 0.0362/0.0364 to 0.00345/0.00305, and the USD Preview IOR-1 case fell from 0.01974 to 0.00280. The ten-case MaterialXView gate passes; coated OpenPBR remains a strict diagnostic, with RMSE 0.0132–0.0228 and channel means exceeding the limits. Full local verification passes 1,344 native vectors, 26 native golden comparisons, the LightUSD selection with three skips and 33/33 conformance tests in 68.40 seconds; the additional connected-input render test passed separately afterward. Full coat, transmission, general layering, external OSL and complete OpenPBR parity remain open.

@@ -216,8 +216,8 @@ def main():
     parser.add_argument('--viewer', type=Path, required=True)
     parser.add_argument('--materialx-root', type=Path, required=True)
     parser.add_argument('--lusdrender', type=Path, required=True)
-    parser.add_argument('--strict-specular', action='store_true',
-                        help='also require known-different specular and USD Preview cases to meet the same limits')
+    parser.add_argument('--strict-coat', action='store_true',
+                        help='also require known-different coated cases to meet the same limits')
     args = parser.parse_args()
     viewer, root, render = (p.resolve() for p in (args.viewer, args.materialx_root, args.lusdrender))
     mesh = root / 'resources/Geometry/sphere.obj'
@@ -226,10 +226,19 @@ def main():
     cases = [('oren-nayar', DIFFUSE), ('standard-diffuse', document(STANDARD.format(weight='0'))),
              ('openpbr-diffuse', document(OPENPBR.format(weight='0'))), ('emission', EMISSION),
              ('position', POSITION), ('noise3d', NOISE), ('image-gradient', IMAGE)]
-    if args.strict_specular:
-        cases += [('standard-specular', document(STANDARD.format(weight='1'))),
-                  ('openpbr-specular', document(OPENPBR.format(weight='1'))),
-                  ('usd-preview-ior1', USD_PREVIEW)]
+    cases += [('standard-specular', document(STANDARD.format(weight='1'))),
+              ('openpbr-specular', document(OPENPBR.format(weight='1'))),
+              ('usd-preview-ior1', USD_PREVIEW)]
+    if args.strict_coat:
+        coat = ('<open_pbr_surface name="s" type="surfaceshader">'
+                '<input name="base_color" type="color3" value="0.2,0.4,0.6"/>'
+                '<input name="specular_weight" type="float" value="1"/>'
+                '<input name="specular_roughness" type="float" value="0.3"/>'
+                '<input name="coat_weight" type="float" value="0.8"/>'
+                '<input name="coat_roughness" type="float" value="0.2"/>'
+                '<input name="coat_darkening" type="float" value="{dark}"/></open_pbr_surface>')
+        cases += [(f'coat-dark-{dark}', document(coat.format(dark=dark)))
+                  for dark in ('0', '0.5', '1')]
     failed = False
     with tempfile.TemporaryDirectory(prefix='mtlxview-compare-') as tmp:
         tmp = Path(tmp)

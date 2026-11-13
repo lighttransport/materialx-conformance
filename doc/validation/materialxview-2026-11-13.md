@@ -20,21 +20,33 @@ is quantized to 8-bit; the LightUSD render uses 1,024 samples and one bounce.
 | Position-driven emission | 0.002089 | +0.000337, +0.000369, -0.000211 |
 | 3D noise-driven emission | 0.001785 | +0.000379, +0.000379, +0.000379 |
 | Position-mapped gradient texture | 0.001554 | +0.000220, +0.000202, -0.000928 |
-| Standard Surface, default specular | 0.036158 | -0.016693, -0.032256, -0.050699 |
-| OpenPBR, default specular | 0.036413 | -0.016977, -0.032707, -0.050934 |
-| USD Preview Surface, IOR 1 | 0.019741 | -0.010782, -0.019674, -0.025475 |
+| Standard Surface, default specular | 0.003451 | -0.000245, +0.000639, -0.001356 |
+| OpenPBR, default specular | 0.003051 | -0.000539, +0.000169, -0.001620 |
+| USD Preview Surface, IOR 1 | 0.002800 | -0.001265, -0.000640, +0.003076 |
 
-The first seven cases are the registered gate: RMSE at most 0.02 and each
-absolute channel-mean error at most 0.01. The last three currently fail those
-limits and are reproducible with the harness's `--strict-specular` option. They
-are a known discrepancy, not passing conformance coverage. LightRT's legacy
-BSDF applies separate incoming and outgoing Fresnel attenuation to diffuse,
-while the MaterialXView graph uses its top closure's directional throughput;
-other differences in BSDF approximation and sampling may also contribute. The USD Preview Surface mismatch has not yet been isolated.
-An experimental removal of the incoming attenuation made the existing coated
-white-furnace case exceed unity (1.044214), so it was reverted. Correcting this
-requires modeling the complete layered response and retaining the energy tests,
-not merely relaxing a threshold.
+All ten cases above are the registered gate: RMSE at most 0.02 and each
+absolute channel-mean error at most 0.01. Before the layer correction, the
+Standard Surface and OpenPBR specular RMSEs were 0.036158 and 0.036413; the USD
+Preview case had RMSE 0.019741 and mean blue error -0.025475. The correction
+uses a single view-directional substrate attenuation and the OpenPBR graph's
+bounded coat-darkening ratio, including its authored control. The deterministic
+white-furnace checks retain their energy bounds and accumulate in double
+precision to avoid summation error in the split-lobe check.
+
+Coated OpenPBR materials remain outside the passing gate. The `--strict-coat`
+diagnostic uses the same limits with coat weight 0.8, roughness 0.2, and three
+coat-darkening values:
+
+| Darkening | Previous RMSE | Current RMSE | Current mean RGB error |
+| ---: | ---: | ---: | --- |
+| 0 | 0.122926 | 0.022795 | +0.025606, +0.019153, +0.013542 |
+| 0.5 | 0.193386 | 0.017628 | +0.019461, +0.014590, +0.010184 |
+| 1 | 0.266968 | 0.013218 | +0.013506, +0.011223, +0.008353 |
+
+Each case fails at least one strict limit; these are diagnostic findings, not
+passing conformance coverage. Other layered approximations and sampling may
+contribute. The reference and implementation use different sphere meshes and
+rendering methods; these measurements do not isolate every source of error.
 
 This comparison covers a small controlled region, a uniform environment, and
 selected materials, one procedural and one image texture. It does not establish full image, texture, roughness,

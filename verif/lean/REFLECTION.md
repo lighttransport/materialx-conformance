@@ -495,6 +495,7 @@ translation, directions omit it, and normals use the transpose of the appropriat
 inverse transform. Kernel-checked cases cover translated/nonuniform object-world
 transforms, a model-world identity context, the normal covector step, and a complete
 graph evaluation where a `Pobject` default converts a supplied world position into
-object space. Normalization after the covector transform, consistency/invertibility
-of caller-supplied matrix pairs, binary32 renderer parity, and LightRT's model-space
-callback remain open.
+object space. `transformSpace3QChecked` validates each forward/inverse affine pair on the origin
+and coordinate basis points before conversion. Normalization is modeled for rational magnitudes,
+with zero preserved and irrational magnitudes left undefined in the exact evaluator. Binary32
+renderer parity and LightRT's model-space callback remain open.

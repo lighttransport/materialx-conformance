@@ -1911,3 +1911,16 @@ vectors and passed, LightRT replayed 1,485 vector records with zero failures, an
 canonical vector-copy checks passed. The complete conformance CTest suite then passed 37/37 in
 176.93 seconds, including the 63-scene MaterialXView comparison, Lean build/tests/axioms and
 corpus diff. `node pages/build.mjs` completed cleanly after updating the report.
+
+
+### Lean checked geometry transforms — 2026-11-14
+
+Normals now pass through exact-rational normalization after inverse-transpose conversion.
+Zero remains zero; vectors whose magnitude is irrational return `none` because the evaluator
+represents only rational results. Renderer transform contexts also have a decidable affine-pair
+check: both forward/inverse compositions are checked on the origin and three basis points, which
+determines an affine map. `transformSpace3QChecked` rejects inconsistent model/world, object/world
+or view/world pairs before conversion. Kernel-checked tests cover the valid context, a malformed
+pair, normalized and zero normals, and the partial irrational case. This closes the Lean
+normalization and pair-consistency modeling gap; it does not establish binary32 parity, native
+callback parity, or LightRT model-space support.

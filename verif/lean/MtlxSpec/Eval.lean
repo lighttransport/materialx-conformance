@@ -91,6 +91,21 @@ def applyCovector3Q (m : Mat3Q) (v : Vec3Q) : Vec3Q :=
    m.m01 * v.x + m.m11 * v.y + m.m21 * v.z,
    m.m02 * v.x + m.m12 * v.y + m.m22 * v.z⟩
 
+/-- Check that both compositions of an affine transform pair preserve the origin and the
+three coordinate basis points. For affine maps, these four points determine the full transform.
+This turns the caller-supplied forward/inverse relationship into a decidable premise.
+SPEC: MaterialX.StandardNodes.md L1305-1339 -/
+def affinePairConsistentQ (forward inverse : Affine3Q) : Bool :=
+  let probes : List Vec3Q := [⟨0, 0, 0⟩, ⟨1, 0, 0⟩, ⟨0, 1, 0⟩, ⟨0, 0, 1⟩]
+  probes.all (fun p => applyAffine3Q inverse .point (applyAffine3Q forward .point p) == p) &&
+    probes.all (fun p => applyAffine3Q forward .point (applyAffine3Q inverse .point p) == p)
+
+/-- All model/world, object/world and view/world transform pairs must be mutual inverses. -/
+def spaceTransformsConsistentQ (spaces : SpaceTransformsQ) : Bool :=
+  affinePairConsistentQ spaces.modelToWorld spaces.worldToModel &&
+  affinePairConsistentQ spaces.objectToWorld spaces.worldToObject &&
+  affinePairConsistentQ spaces.viewToWorld spaces.worldToView
+
 /-- Convert points, directions and the unnormalized covector component of normals between renderer
 object/world/view spaces. Normalization remains a separate step.
 SPEC: MaterialX.Specification.md L527-533; MaterialX.StandardNodes.md L1305-1339 -/
@@ -124,6 +139,32 @@ def transformSpace3Q (spaces : SpaceTransformsQ) (kind : GeomVectorKind)
     | _ => applyAffine3Q spaces.worldToModel kind world
   else world
   result
+
+/-- Normalize a rational 3D vector when its magnitude is rational. Zero remains zero; vectors with
+irrational magnitude are outside this exact evaluator.
+SPEC: MaterialX.StandardNodes.md L1329-1339 -/
+def normalizeVec3QExact (v : Vec3Q) : Option Vec3Q := do
+  let magnitude ← sqrtQExact (v.x * v.x + v.y * v.y + v.z * v.z)
+  if magnitude == 0 then some ⟨0, 0, 0⟩
+  else some ⟨v.x / magnitude, v.y / magnitude, v.z / magnitude⟩
+
+/-- Complete a space transform by normalizing normals after the inverse-transpose operation.
+The exact-rational model is partial when that normalized result has an irrational magnitude.
+SPEC: MaterialX.StandardNodes.md L1329-1339 -/
+def transformSpace3QExact (spaces : SpaceTransformsQ) (kind : GeomVectorKind)
+    (fromSpace toSpace : Str) (value : Vec3Q) : Option Vec3Q :=
+  let transformed := transformSpace3Q spaces kind fromSpace toSpace value
+  match kind with
+  | .normal => normalizeVec3QExact transformed
+  | _ => some transformed
+
+/-- Checked coordinate conversion rejects renderer contexts with inconsistent affine pairs.
+Normal normalization may still be partial when the exact rational magnitude is irrational.
+SPEC: MaterialX.Specification.md L527-533; MaterialX.StandardNodes.md L1305-1339 -/
+def transformSpace3QChecked (spaces : SpaceTransformsQ) (kind : GeomVectorKind)
+    (fromSpace toSpace : Str) (value : Vec3Q) : Option Vec3Q := do
+  if !spaceTransformsConsistentQ spaces then none else
+    transformSpace3QExact spaces kind fromSpace toSpace value
 
 /-- The full request made by an unbound `defaultgeomprop` input. `space` and `index` come from
 the matching document declaration, so a renderer callback can select the correct geometry set.

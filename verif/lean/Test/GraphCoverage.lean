@@ -164,8 +164,37 @@ theorem modelAndWorldIdentityContext :
     transformSpace3Q testSpaces .point "model" "world" ⟨1, 2, 3⟩ = ⟨1, 2, 3⟩ := by
   decide +kernel
 
+theorem testSpaceTransformsAreConsistent :
+    spaceTransformsConsistentQ testSpaces = true := by
+  decide +kernel
+
+theorem checkedTransformRejectsInconsistentPair :
+    let badSpaces := { testSpaces with
+      worldToObject := { testSpaces.worldToObject with
+        linear := { testSpaces.worldToObject.linear with m00 := 1 } } }
+    transformSpace3QChecked badSpaces .point "world" "object" ⟨3, 8, 15⟩ = none := by
+  decide +kernel
+
+theorem checkedTransformAcceptsConsistentPair :
+    transformSpace3QChecked testSpaces .point "world" "object" ⟨3, 8, 15⟩ =
+      some ⟨1, 2, 3⟩ := by
+  decide +kernel
+
 theorem worldNormalUsesInverseTransposeBeforeNormalization :
     transformSpace3Q testSpaces .normal "world" "object" ⟨3 / 2, 4 / 3, 0⟩ = ⟨3, 4, 0⟩ := by
+  decide +kernel
+
+theorem worldNormalUsesInverseTransposeAndNormalizes :
+    transformSpace3QChecked testSpaces .normal "world" "object" ⟨3 / 2, 4 / 3, 0⟩ =
+      some ⟨3 / 5, 4 / 5, 0⟩ := by
+  decide +kernel
+
+theorem zeroNormalRemainsZero :
+    normalizeVec3QExact ⟨0, 0, 0⟩ = some ⟨0, 0, 0⟩ := by
+  decide +kernel
+
+theorem irrationalNormalMagnitudeIsOutsideExactModel :
+    normalizeVec3QExact ⟨1, 1, 0⟩ = none := by
   decide +kernel
 
 def positionAliasDef : GeomPropDef :=
@@ -180,8 +209,10 @@ theorem documentGraphEvaluationTransformsPositionDefault :
     evalInGraphWithGeomDefs [positionNodeDef] geomRoot positionGraph "addPosition" "out"
       [positionAliasDef] (fun request =>
         if request.geomprop == some "position" then
-          let p := transformSpace3Q testSpaces .point "world" (request.space.getD "object") ⟨3, 8, 15⟩
-          some (Val.agg [p.x, p.y, p.z])
+          match transformSpace3QChecked testSpaces .point "world" (request.space.getD "object")
+              ⟨3, 8, 15⟩ with
+          | some p => some (Val.agg [p.x, p.y, p.z])
+          | none => none
         else none) = some (.agg [1, 2, 3]) := by
   decide +kernel
 

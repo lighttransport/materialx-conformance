@@ -1882,4 +1882,6 @@ order. Tydra now follows that binary32 operation order. The volume transform reg
 authors `position.space=world` explicitly, since its default is object space. Verification: the
 LightUSD core vector test passed 296 checks, the Tydra executable replayed all 263 approximate
 vectors and passed, LightRT replayed 1,485 vector records with zero failures, and all 12
-canonical vector-copy checks passed.
+canonical vector-copy checks passed. The complete conformance CTest suite then passed 37/37 in
+176.93 seconds, including the 63-scene MaterialXView comparison, Lean build/tests/axioms and
+corpus diff. `node pages/build.mjs` completed cleanly after updating the report.

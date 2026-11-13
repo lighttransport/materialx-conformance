@@ -1924,3 +1924,11 @@ or view/world pairs before conversion. Kernel-checked tests cover the valid cont
 pair, normalized and zero normals, and the partial irrational case. This closes the Lean
 normalization and pair-consistency modeling gap; it does not establish binary32 parity, native
 callback parity, or LightRT model-space support.
+
+LightRT `21d7c2d` and the LightUSD vendor sync `17b8a30ce` now provide model/world point and
+direction transforms plus inverse-transpose normal transforms with normalization, including
+same-space normals. The LightRT node-truth suite passes 80/80 and its full native test target
+passes. LightUSD's vendored `lusdrender` rebuilds; CPU MaterialX graph and validation CTests pass.
+The OpenPBR parity CTest did not return an observable result in this sandbox and remains
+unverified. Renderer-supplied transform matrices are consumed; per-point `defaultgeomprop`
+callback integration, GPU parity and native binary32 parity remain open.

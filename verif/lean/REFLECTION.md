@@ -497,5 +497,5 @@ transforms, a model-world identity context, the normal covector step, and a comp
 graph evaluation where a `Pobject` default converts a supplied world position into
 object space. `transformSpace3QChecked` validates each forward/inverse affine pair on the origin
 and coordinate basis points before conversion. Normalization is modeled for rational magnitudes,
-with zero preserved and irrational magnitudes left undefined in the exact evaluator. Binary32
-renderer parity and LightRT's model-space callback remain open.
+with zero preserved and irrational magnitudes left undefined in the exact evaluator. LightRT now implements model-space transforms over renderer-supplied matrices. Per-point
+`defaultgeomprop` callback integration, binary32 parity, and GPU parity remain open.

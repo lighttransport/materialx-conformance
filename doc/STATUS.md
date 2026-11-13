@@ -1932,3 +1932,10 @@ passes. LightUSD's vendored `lusdrender` rebuilds; CPU MaterialX graph and valid
 The OpenPBR parity CTest did not return an observable result in this sandbox and remains
 unverified. Renderer-supplied transform matrices are consumed; per-point `defaultgeomprop`
 callback integration, GPU parity and native binary32 parity remain open.
+
+LightRT `f2bf750` extends the parsed `geompropdef` path to accept `space="model"`; an override
+of the standard `Pobject` definition now creates a model-space position node that transforms the
+world hit point with the supplied inverse matrix. Its expanded node-truth suite passes 81/81.
+LightUSD `88b119e15` syncs this parser change; the rebuilt renderer passes the evaluator, graph,
+CPU graph and MaterialX validation CTests. Arbitrary custom-primvar callback sampling and GPU
+parity remain open.

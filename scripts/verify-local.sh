@@ -37,7 +37,7 @@ printf '\nChecking LightRT golden images\n' | tee -a "$log"
 if ! MATERIALX_ROOT="$materialx" "$lightrt/examples/mtlxrender/golden.sh" check 2>&1 | tee -a "$log"; then failed=1; fi
 printf '\nRunning LightUSD MaterialX tests (headless)\n' | tee -a "$log"
 if ! XCTEST_REAL_DISPLAY=0 "$lightusd/scripts/xctest.sh" ctest --test-dir "$lightusd_build" \
-  -R 'mtlx|tool-lusdrender-materialx' --output-on-failure --no-tests=error -j "$jobs" 2>&1 | tee -a "$log"; then failed=1; fi
+  -R 'mtlx|tool-lusdrender-materialx|^lusdview_lightrt_bridge_test$' --output-on-failure --no-tests=error -j "$jobs" 2>&1 | tee -a "$log"; then failed=1; fi
 printf '\nRunning full conformance tests (headless)\n' | tee -a "$log"
 # Keep the conformance output separately so skips are never mistaken for a full run.
 conformance_log="$(mktemp "$build/conformance.XXXXXX")"

@@ -40,6 +40,7 @@ if(MTLXSPEC_REQUIRE_FULL_SUITE)
                ${LIGHTRT_ROOT}/examples/mtlxrender/tests/lean_vectors.c
                ${LIGHTUSD_BUILD_DIR}/src/test_schemas
                ${LIGHTUSD_BUILD_DIR}/mtlx_mip_evaluator_test
+               ${LIGHTUSD_BUILD_DIR}/examples/lusdview/lusdview_lightrt_bridge_test
                ${LIGHTUSD_BUILD_DIR}/lusdview_lightrt_c_build/lusdrender-mtlx-conductor-mixture
                ${LIGHTUSD_BUILD_DIR}/lusdview_lightrt_c_build/lusdrender-mtlx-conductor-response)
     if(NOT EXISTS "${path}")

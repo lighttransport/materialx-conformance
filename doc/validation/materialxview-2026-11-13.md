@@ -89,6 +89,17 @@ closures. Six additional controlled comparisons pass:
 These use a 0.45 micrometer film and film IOR 1.3, without transmission or
 coat. They do not establish general thin-film or GPU parity.
 
+The same six cases with coat weight 0.65 and roughness 0.35 also pass:
+
+| Metalness | Film weight | Linear RMSE | Mean RGB error |
+| ---: | ---: | ---: | --- |
+| 0 | 0.5 | 0.005643 | -0.000088, -0.000005, +0.000575 |
+| 0 | 1 | 0.005611 | -0.000188, -0.000443, -0.000893 |
+| 0.5 | 0.5 | 0.004457 | -0.000684, -0.000397, -0.000435 |
+| 0.5 | 1 | 0.004302 | -0.000530, +0.000300, +0.000009 |
+| 1 | 0.5 | 0.002951 | -0.000841, -0.000441, +0.000001 |
+| 1 | 1 | 0.002146 | -0.000204, -0.000568, +0.000022 |
+
 This comparison covers a small controlled region, a uniform environment, and
 selected materials, one procedural and one image texture. It does not establish full image, texture, roughness,
 layering, transmission, OpenPBR, or OSL parity.

@@ -309,6 +309,19 @@ def main():
                       '<input name="thin_film_ior" type="float" value="1.3"/>'
                       '</open_pbr_surface>')
             cases.append((f'film-metal-{metal}-weight-{weight}', document(shader)))
+    for metal in ('0', '0.5', '1'):
+        for weight in ('0.5', '1'):
+            shader = ('<open_pbr_surface name="s" type="surfaceshader">'
+                      '<input name="base_color" type="color3" value="0.2,0.4,0.6"/>'
+                      f'<input name="base_metalness" type="float" value="{metal}"/>'
+                      '<input name="specular_roughness" type="float" value="0.45"/>'
+                      '<input name="coat_weight" type="float" value="0.65"/>'
+                      '<input name="coat_roughness" type="float" value="0.35"/>'
+                      f'<input name="thin_film_weight" type="float" value="{weight}"/>'
+                      '<input name="thin_film_thickness" type="float" value="0.45"/>'
+                      '<input name="thin_film_ior" type="float" value="1.3"/>'
+                      '</open_pbr_surface>')
+            cases.append((f'coat-film-metal-{metal}-weight-{weight}', document(shader)))
     failed = False
     with tempfile.TemporaryDirectory(prefix='mtlxview-compare-') as tmp:
         tmp = Path(tmp)

@@ -1833,9 +1833,8 @@ and leave missing or ill-typed geometry values unresolved. A Lean theorem
 proves every resolved geometry value matches the input type; kernel-checked
 regressions cover binding, authored literal override and invalid samples, plus
 a complete vector2 graph evaluation. This models the lookup boundary; it does
-not implement geometry sampling itself, coordinate transforms or callback
-parity with native renderers. Declaration-driven space and index requests are
-covered in the following increment.
+not implement geometry sampling itself or callback parity with native renderers.
+Declaration-driven space and index requests are covered in the following increment.
 
 ### Lean geometry-property declaration metadata
 
@@ -1847,8 +1846,21 @@ regression routes the custom alias `uv1` (texcoord, object space, index 1) throu
 an `add` node; missing declarations remain unresolved. `lake build Test.GraphCoverage`,
 `mtlxspec-test` (including authored-binding precedence and declaration-type rejection),
 the axiom audit (1,588 theorems), citation checker (63 quote fragments) and generator
-`--check` all pass. This models request construction; coordinate transforms and native
-callback parity remain open.
+`--check` all pass. This models request construction. Pure coordinate math follows below;
+automatic transform sampling and native callback parity remain open.
+
+### Lean geometry coordinate-space transforms
+
+Added fixed-size rational affine math for model, object, world and view spaces.
+Points include translation, directions omit it, and normals use the transpose of the
+corresponding inverse linear transform. Kernel-checked examples cover a translated,
+nonuniform object/world pair, object-to-world and world-to-object points, a direction,
+the normal covector step, and a model/world identity transform. A full nodegraph proof
+converts a sampled world position through a `Pobject` default before evaluating an add
+node. The Lean CTest gate passes 5/5, citation and issue-tag gates pass 2/2, generator
+`--check` is clean, and report pages build successfully. Normalization after the
+covector transform, matrix-pair consistency/invertibility, binary32 parity, and native
+model-space support remain open; this is exact rational math, not a GPU/native parity claim.
 
 ### MaterialXView image comparison rerun (2026-11-14)
 

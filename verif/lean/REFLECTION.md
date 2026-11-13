@@ -17,7 +17,7 @@ resolved-document dump (`tests/run-dump-diff.py`).
 | `NodeDef.ofElem`, `activeInputs`, `activeOutputs`, `outTypeOf` | `MtlxLibrary::AddNodeDef`, `ActiveInputs`, `ActiveOutputs`, `OutType` | `MTLX_DUMP` vectors; dump |
 | `Port.ofElem`, `activeInputs` (geometry-property metadata) | `MtlxLibrary::AddNodeDef`, generated standard nodedef table, `MtlxDocument` defaults | Lean parsed/inherited metadata proofs; `stdlib_geometry_defaults` compares all 703 definitions and 145 geometry defaults; native standard-UV flatten regression |
 | `Gen.OpsVec.stdlibGeomprops` | `MtlxDocument::FlattenNodeGraph` standard geometry-definition lookup | `stdlib_geometry_defaults` compares all nine definitions with vendored XML; native UV, world-position and document-override regressions |
-| `Gen.OpsVec.stdlibGeomprops`, `GeomPropDef.ofElem`, `inputSrcWithGeomDefs` | LightRT `apply_stdlib_geometry_defaults`, `eval_node` | evaluator checks UV0, object/world positions, normals/tangents, overrides, shared nodes and unsupported indices; Lean formalizes declaration-driven request metadata and lookup |
+| `Gen.OpsVec.stdlibGeomprops`, `GeomPropDef.ofElem`, `inputSrcWithGeomDefs`, `transformSpace3Q` | LightRT `apply_stdlib_geometry_defaults`, `transform_space`, `eval_node` | evaluator checks UV0, object/world positions, normals/tangents, overrides, shared nodes and unsupported indices; Lean models affine point/direction transforms and the normal inverse-transpose step |
 | — (native texture-coordinate routing) | LightRT `eval_image` | authored UV, zero-footprint, connected/nonlinear coordinate, varying tiling, position and UDIM seam regressions; finite differences do not cover normal, tangent or arbitrary geomprop derivatives |
 | `versionCompatible`, `parseNodeVersion` | `VersionCompatible`, `ParseNodeVersion` | `MTLX_RESOLVE` vectors |
 | `resolveStrict`, `resolveRef`, `resolveRough`, `lookupKeys`, `findNamed` | `MtlxLibrary::ResolveStrict`, `ResolveReference`, `ResolveRough`, `Candidates`, `FindNamed` | `MTLX_RESOLVE` vectors (17 rows); dump |
@@ -486,5 +486,15 @@ It resolves a custom alias by its `<geompropdef name>`, passes the optional
 underlying standard property, coordinate space and index to the sampler, and
 preserves the declared input type. Kernel-checked regressions exercise a custom
 `uv1` alias for texcoord index 1 in object space through complete graph evaluation.
-Actual coordinate transforms and correspondence to LightRT/Tydra callbacks remain
-outside the Lean evaluator.
+Geometry sampling itself and native callback parity remain outside the Lean evaluator;
+the following pure functions model coordinate conversion for sampled values.
+
+`Affine3Q`, `Mat3Q`, `Vec3Q` and `transformSpace3Q` formalize the affine path
+for model, object, world and view spaces over exact rationals. Points include
+translation, directions omit it, and normals use the transpose of the appropriate
+inverse transform. Kernel-checked cases cover translated/nonuniform object-world
+transforms, a model-world identity context, the normal covector step, and a complete
+graph evaluation where a `Pobject` default converts a supplied world position into
+object space. Normalization after the covector transform, consistency/invertibility
+of caller-supplied matrix pairs, binary32 renderer parity, and LightRT's model-space
+callback remain open.

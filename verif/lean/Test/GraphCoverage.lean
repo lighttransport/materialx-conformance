@@ -139,4 +139,50 @@ theorem authoredGeometryInputBindingTakesPrecedence :
         some (.val (.agg [3, 4])) := by
   decide +kernel
 
+def testSpaces : SpaceTransformsQ :=
+  { modelToWorld := ⟨⟨1, 0, 0, 0, 1, 0, 0, 0, 1⟩, ⟨0, 0, 0⟩⟩
+    worldToModel := ⟨⟨1, 0, 0, 0, 1, 0, 0, 0, 1⟩, ⟨0, 0, 0⟩⟩
+    objectToWorld := ⟨⟨2, 0, 0, 0, 3, 0, 0, 0, 4⟩, ⟨1, 2, 3⟩⟩
+    worldToObject := ⟨⟨1 / 2, 0, 0, 0, 1 / 3, 0, 0, 0, 1 / 4⟩,
+      ⟨-1 / 2, -2 / 3, -3 / 4⟩⟩
+    viewToWorld := ⟨⟨1, 0, 0, 0, 1, 0, 0, 0, 1⟩, ⟨0, 0, 0⟩⟩
+    worldToView := ⟨⟨1, 0, 0, 0, 1, 0, 0, 0, 1⟩, ⟨0, 0, 0⟩⟩ }
+
+theorem objectPointTransformsWithTranslation :
+    transformSpace3Q testSpaces .point "object" "world" ⟨1, 2, 3⟩ = ⟨3, 8, 15⟩ := by
+  decide +kernel
+
+theorem objectDirectionIgnoresTranslation :
+    transformSpace3Q testSpaces .direction "object" "world" ⟨1, 2, 3⟩ = ⟨2, 6, 12⟩ := by
+  decide +kernel
+
+theorem worldPointReturnsToObject :
+    transformSpace3Q testSpaces .point "world" "object" ⟨3, 8, 15⟩ = ⟨1, 2, 3⟩ := by
+  decide +kernel
+
+theorem modelAndWorldIdentityContext :
+    transformSpace3Q testSpaces .point "model" "world" ⟨1, 2, 3⟩ = ⟨1, 2, 3⟩ := by
+  decide +kernel
+
+theorem worldNormalUsesInverseTransposeBeforeNormalization :
+    transformSpace3Q testSpaces .normal "world" "object" ⟨3 / 2, 4 / 3, 0⟩ = ⟨3, 4, 0⟩ := by
+  decide +kernel
+
+def positionAliasDef : GeomPropDef :=
+  ⟨"Pobject", some "position", "vector3", some "object", none⟩
+def positionNodeDef : NodeDef := ⟨"ND_add_position", "add", "add", none, false, "", none,
+  [⟨"in1", "vector3", none, some "Pobject"⟩, ⟨"in2", "vector3", some "0,0,0", none⟩],
+  [⟨"out", "vector3", none, none⟩]⟩
+def positionNode : Elem := .mk "add" [("name", "addPosition"), ("nodedef", "ND_add_position")] []
+def positionGraph : Elem := .mk "nodegraph" [("name", "NG_position")] [positionNode]
+
+theorem documentGraphEvaluationTransformsPositionDefault :
+    evalInGraphWithGeomDefs [positionNodeDef] geomRoot positionGraph "addPosition" "out"
+      [positionAliasDef] (fun request =>
+        if request.geomprop == some "position" then
+          let p := transformSpace3Q testSpaces .point "world" (request.space.getD "object") ⟨3, 8, 15⟩
+          some (Val.agg [p.x, p.y, p.z])
+        else none) = some (.agg [1, 2, 3]) := by
+  decide +kernel
+
 end GraphCoverageTest

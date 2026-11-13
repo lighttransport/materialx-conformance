@@ -30,6 +30,101 @@ SPEC: MaterialX.Specification.md L498-512 -/
 def GeomPropDef.ofElem (e : Elem) : GeomPropDef :=
   ⟨e.attrD "name", e.attr? "geomprop", e.attrD "type", e.attr? "space", e.attr? "index"⟩
 
+/-- A rational 3D vector. -/
+structure Vec3Q where
+  x : ℚ
+  y : ℚ
+  z : ℚ
+  deriving DecidableEq, Repr
+
+/-- A row-major rational 3×3 matrix. -/
+structure Mat3Q where
+  m00 : ℚ
+  m01 : ℚ
+  m02 : ℚ
+  m10 : ℚ
+  m11 : ℚ
+  m12 : ℚ
+  m20 : ℚ
+  m21 : ℚ
+  m22 : ℚ
+  deriving DecidableEq, Repr
+
+/-- Affine transform for a 3D coordinate space. -/
+structure Affine3Q where
+  linear : Mat3Q
+  translation : Vec3Q
+  deriving DecidableEq, Repr
+
+/-- Model, object, world and view transforms supplied by a renderer. -/
+structure SpaceTransformsQ where
+  modelToWorld : Affine3Q
+  worldToModel : Affine3Q
+  objectToWorld : Affine3Q
+  worldToObject : Affine3Q
+  viewToWorld : Affine3Q
+  worldToView : Affine3Q
+  deriving DecidableEq, Repr
+
+inductive GeomVectorKind where
+  | point | direction | normal
+  deriving DecidableEq, Repr
+
+/-- Apply a row-major 3×3 matrix to a rational vector. -/
+def applyLinear3Q (m : Mat3Q) (v : Vec3Q) : Vec3Q :=
+  ⟨m.m00 * v.x + m.m01 * v.y + m.m02 * v.z,
+   m.m10 * v.x + m.m11 * v.y + m.m12 * v.z,
+   m.m20 * v.x + m.m21 * v.y + m.m22 * v.z⟩
+
+/-- Apply an affine transform to a point or direction; only points receive translation.
+SPEC: MaterialX.StandardNodes.md L1305-1327 -/
+def applyAffine3Q (m : Affine3Q) (kind : GeomVectorKind) (v : Vec3Q) : Vec3Q :=
+  let linear := applyLinear3Q m.linear v
+  match kind with
+  | .point => ⟨linear.x + m.translation.x, linear.y + m.translation.y, linear.z + m.translation.z⟩
+  | .direction | .normal => linear
+
+/-- Apply the transpose of a row-major matrix, the normal-vector transform for an inverse matrix.
+SPEC: MaterialX.StandardNodes.md L1329-1339 -/
+def applyCovector3Q (m : Mat3Q) (v : Vec3Q) : Vec3Q :=
+  ⟨m.m00 * v.x + m.m10 * v.y + m.m20 * v.z,
+   m.m01 * v.x + m.m11 * v.y + m.m21 * v.z,
+   m.m02 * v.x + m.m12 * v.y + m.m22 * v.z⟩
+
+/-- Convert points, directions and the unnormalized covector component of normals between renderer
+object/world/view spaces. Normalization remains a separate step.
+SPEC: MaterialX.Specification.md L527-533; MaterialX.StandardNodes.md L1305-1339 -/
+def transformSpace3Q (spaces : SpaceTransformsQ) (kind : GeomVectorKind)
+    (fromSpace toSpace : Str) (value : Vec3Q) : Vec3Q :=
+  let world :=
+    if fromSpace == "object" then
+      match kind with
+      | .normal => applyCovector3Q spaces.worldToObject.linear value
+      | _ => applyAffine3Q spaces.objectToWorld kind value
+    else if fromSpace == "view" then
+      match kind with
+      | .normal => applyCovector3Q spaces.worldToView.linear value
+      | _ => applyAffine3Q spaces.viewToWorld kind value
+    else if fromSpace == "model" then
+      match kind with
+      | .normal => applyCovector3Q spaces.worldToModel.linear value
+      | _ => applyAffine3Q spaces.modelToWorld kind value
+    else value
+  let result := if toSpace == "object" then
+    match kind with
+    | .normal => applyCovector3Q spaces.objectToWorld.linear world
+    | _ => applyAffine3Q spaces.worldToObject kind world
+  else if toSpace == "view" then
+    match kind with
+    | .normal => applyCovector3Q spaces.viewToWorld.linear world
+    | _ => applyAffine3Q spaces.worldToView kind world
+  else if toSpace == "model" then
+    match kind with
+    | .normal => applyCovector3Q spaces.modelToWorld.linear world
+    | _ => applyAffine3Q spaces.worldToModel kind world
+  else world
+  result
+
 /-- The full request made by an unbound `defaultgeomprop` input. `space` and `index` come from
 the matching document declaration, so a renderer callback can select the correct geometry set.
 SPEC: MaterialX.Specification.md L498-512, L997-1001

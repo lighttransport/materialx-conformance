@@ -1535,3 +1535,14 @@ Six exact fractional-power vectors replay in LightRT.
 All ten focused Lean, nodegraph, native-vector and copy checks passed;
 LightRT replayed 1,467 vectors. The axiom audit covered 1,420 theorems in
 23 modules; report pages built successfully.
+
+### Rank discovery completeness with a supplied witness
+
+`GraphRankComplete` proves that iterative rank discovery succeeds for every
+graph with unambiguous node declarations and an existing `WellRanked` witness.
+It compresses arbitrary natural-number ranks to a graph-size bound and proves
+relaxation has stabilized by the time discovery checks its candidate. Thus,
+under unambiguous declarations, success is equivalent to the existence of a
+valid rank. Regression cases cover large sparse ranks and a shadowed duplicate
+whose valid rank discovery cannot recover. This does not yet prove that every
+acyclic graph with valid sources has a ranking, nor general graph flattening.

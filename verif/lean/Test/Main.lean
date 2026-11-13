@@ -9,6 +9,7 @@ import Test.GraphResolvedTyping
 import Test.GraphFloatBinary
 import Test.GraphTypeCheck
 import Test.GraphRankCheck
+import Test.GraphRankComplete
 import Test.GraphOutputCheck
 import Test.GraphRadical
 

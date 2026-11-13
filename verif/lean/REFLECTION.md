@@ -209,9 +209,14 @@ The checker and successful discovery can discharge ranking obligations in
 float-binary node-totality and repeated-call flattening, with their remaining
 semantic and structural premises. `Test.GraphRankCheck` covers a reverse-order
 chain, a mixed graph, cycles, missing nodes and bound/unbound interfaces.
-Discovery completeness for every acyclic graph is not proved; rejection does
-not establish cyclicity. This is a Lean model procedure, not LightUSD's
-runtime graph traversal.
+`MtlxSpec/GraphRankComplete.lean` proves discovery succeeds whenever a valid
+ranking exists and declarations are unambiguous, even when the supplied rank
+values exceed the graph size. Under that condition, discovery succeeds exactly
+when `WellRanked` has a witness. A shadowed duplicate demonstrates why the
+unambiguous-declaration premise matters. The converse from acyclicity to a
+valid ranking is not yet proved, and rejection can also indicate missing nodes
+or unbound interfaces. This is a Lean model procedure, not LightUSD's runtime
+graph traversal.
 
 `MtlxSpec/GraphOutputCheck.lean` checks every stored graph output against a
 declared type and proves the selected first-match output is typed. Declarations

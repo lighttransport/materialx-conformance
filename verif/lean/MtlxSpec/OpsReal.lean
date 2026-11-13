@@ -123,6 +123,22 @@ noncomputable def rangeR (x inLow inHigh outLow outHigh gamma : ℝ) (doClamp : 
   let y := outLow + safepowerR t (1 / gamma) * (outHigh - outLow)
   if doClamp then max (min outLow outHigh) (min y (max outLow outHigh)) else y
 
+/-- `NG_colorcorrect_color3` default ACEScg luma after hue adjustment. -/
+noncomputable def colorcorrectLumaR (r g b : ℝ) : ℝ :=
+  (2722287 / 10000000 : ℝ) * r + (6740818 / 10000000 : ℝ) * g +
+    (536895 / 10000000 : ℝ) * b
+
+/-- One colorcorrect channel after HSV hue adjustment, with its supplied luma. -/
+noncomputable def colorcorrectChannelR (x gray saturation gamma lift gain contrast pivot exposure : ℝ) : ℝ :=
+  let saturated := gray + saturation * (x - gray)
+  let graded := (safepowerR saturated (1 / gamma) * (1 - lift) + lift) * gain
+  ((graded - pivot) * contrast + pivot) * (2 : ℝ) ^ exposure
+
+/-- Neutral post-hue controls preserve the input channel. -/
+theorem colorcorrectChannelR_neutral (x gray pivot : ℝ) :
+    colorcorrectChannelR x gray 1 1 0 1 1 pivot 0 = x := by
+  simp [colorcorrectChannelR, safepowerR, sign_mul_abs]
+
 /-- StandardNodes `trianglewave`, a unit-period triangular waveform. -/
 noncomputable def trianglewaveR (x : ℝ) : ℝ :=
   let q := |x| - (⌊|x|⌋ : ℤ)

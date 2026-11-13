@@ -1476,3 +1476,23 @@ the focused Tydra test. Both added MaterialXView cases pass: linear RMSE
 0.001934 for SRT and 0.001393 for TRS. Full integrated verification passed
 35/35 conformance tests, 26 goldens and the 20-test LightUSD selection with
 three skips; the axiom audit covered 1,403 theorems in 23 modules.
+
+### MaterialX colorcorrect
+
+The reference `NG_colorcorrect_color3` graph uses the saturate node's ACEScg
+luma defaults; LightRT previously used Rec.709 coefficients. LightRT now uses
+the graph defaults and its unguarded reciprocal gamma, and Tydra supports
+constant folding for color3/color4, preserving alpha and rejecting unresolved
+authored controls. The Lean model covers the per-channel post-hue adjustment
+chain and proves its neutral controls preserve the input. It does not yet prove
+full HSV graph equivalence or IEEE behavior at zero gamma and nonfinite values.
+
+Eight approximate vectors cover saturation, hue wrapping, gamma, adjustment
+ordering, alpha and omitted input defaults. A pre-fix MaterialXView saturation comparison had linear
+RMSE 0.019702; after the correction it is 0.000166. A mixed-control reference
+comparison passes at 0.001543.
+
+LightRT `bda215a` and LightUSD `6e8786e26` pass 1,455 shared vectors and the
+focused Tydra suite, including omitted defaults. Full verification passed all
+35 conformance tests, 26 goldens and the LightUSD selection with three skips;
+the axiom audit covered 1,409 theorems in 23 modules.

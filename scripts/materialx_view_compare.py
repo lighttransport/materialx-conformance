@@ -247,6 +247,7 @@ def main():
     parser.add_argument('--viewer', type=Path, required=True)
     parser.add_argument('--materialx-root', type=Path, required=True)
     parser.add_argument('--lusdrender', type=Path, required=True)
+    parser.add_argument('--case', action='append', help='run only the named case (repeatable)')
     # Retain the old diagnostic flag for scripts; all its cases are now gated.
     parser.add_argument('--strict-coat', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -260,6 +261,32 @@ def main():
              ('range-gamma', range_emission('0.25,0.0625,0.5', '2,2,2', 'false')),
              ('range-clamped', range_emission('1.5,-0.25,0.5', '1,1,1', 'true')),
              ('place2d-srt', place2d_emission(0)), ('place2d-trs', place2d_emission(1))]
+    colorcorrect = document('<colorcorrect name="c" type="color3">'
+                            '<input name="in" type="color3" value="0.25,0.5,0.75"/>'
+                            '<input name="saturation" type="float" value="0"/>'
+                            '</colorcorrect><standard_surface name="s" type="surfaceshader">'
+                            '<input name="base" type="float" value="0"/>'
+                            '<input name="specular" type="float" value="0"/>'
+                            '<input name="emission" type="float" value="1"/>'
+                            '<input name="emission_color" type="color3" nodename="c"/>'
+                            '</standard_surface>')
+    cases.append(('colorcorrect-saturation', colorcorrect))
+    colorcorrect_mixed = document('<colorcorrect name="c" type="color3">'
+                                  '<input name="in" type="color3" value="0.2,0.4,0.6"/>'
+                                  '<input name="hue" type="float" value="0.1"/>'
+                                  '<input name="saturation" type="float" value="0.75"/>'
+                                  '<input name="gamma" type="float" value="2"/>'
+                                  '<input name="lift" type="float" value="0.1"/>'
+                                  '<input name="gain" type="float" value="0.8"/>'
+                                  '<input name="contrast" type="float" value="0.8"/>'
+                                  '<input name="exposure" type="float" value="0.5"/>'
+                                  '</colorcorrect><standard_surface name="s" type="surfaceshader">'
+                                  '<input name="base" type="float" value="0"/>'
+                                  '<input name="specular" type="float" value="0"/>'
+                                  '<input name="emission" type="float" value="1"/>'
+                                  '<input name="emission_color" type="color3" nodename="c"/>'
+                                  '</standard_surface>')
+    cases.append(('colorcorrect-mixed', colorcorrect_mixed))
     fuzz = ('<open_pbr_surface name="s" type="surfaceshader">'
             '<input name="base_color" type="color3" value="0.2,0.4,0.6"/>'
             '<input name="specular_roughness" type="float" value="0.4"/>'
@@ -370,6 +397,12 @@ def main():
                       '<input name="thin_film_ior" type="float" value="1.3"/>'
                       '</open_pbr_surface>')
             cases.append((f'coat-film-metal-{metal}-weight-{weight}', document(shader)))
+    if args.case:
+        available = {name for name, _ in cases}
+        missing = set(args.case) - available
+        if missing:
+            parser.error(f"unknown cases: {', '.join(sorted(missing))}")
+        cases = [(name, source) for name, source in cases if name in args.case]
     failed = False
     with tempfile.TemporaryDirectory(prefix='mtlxview-compare-') as tmp:
         tmp = Path(tmp)

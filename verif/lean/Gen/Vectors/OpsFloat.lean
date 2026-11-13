@@ -574,7 +574,15 @@ def cases : List ACase :=
     { body := node "place2d" "vector2" [("texcoord", "vector2", [1, 0.75]), ("pivot", "vector2", [0.25, 0.25]), ("scale", "vector2", [2, 4]), ("offset", "vector2", [0.25, 0.125]), ("rotate", "float", [0]), ("operationorder", "integer", [0])], expect := [0.375, 0.25] },
     { body := node "place2d" "vector2" [("texcoord", "vector2", [1, 0.75]), ("pivot", "vector2", [0.25, 0.25]), ("scale", "vector2", [2, 4]), ("offset", "vector2", [0.25, 0.125]), ("rotate", "float", [0]), ("operationorder", "integer", [1])], expect := [0.5, 0.34375] },
     { body := node "place2d" "vector2" [("texcoord", "vector2", [1, 0.75]), ("pivot", "vector2", [0.25, 0.25]), ("scale", "vector2", [2, 4]), ("offset", "vector2", [0.25, 0.125]), ("rotate", "float", [0]), ("operationorder", "integer", [-1])], expect := [0.375, 0.25] },
-    { body := node "place2d" "vector2" [("texcoord", "vector2", [1, 0.75]), ("pivot", "vector2", [0.25, 0.25]), ("scale", "vector2", [2, 4]), ("offset", "vector2", [0.25, 0.125]), ("rotate", "float", [0]), ("operationorder", "integer", [2])], expect := [0, 0] } ]
+    { body := node "place2d" "vector2" [("texcoord", "vector2", [1, 0.75]), ("pivot", "vector2", [0.25, 0.25]), ("scale", "vector2", [2, 4]), ("offset", "vector2", [0.25, 0.125]), ("rotate", "float", [0]), ("operationorder", "integer", [2])], expect := [0, 0] },
+    { body := node "colorcorrect" "color3" [("in", "color3", [0.25, 0.5, 0.75]), ("saturation", "float", [0])], expect := [0.4453652, 0.4453652, 0.4453652] },
+    { body := node "colorcorrect" "color3" [("in", "color3", [0.25, 0.0625, 1]), ("gamma", "float", [2])], expect := [0.5, 0.25, 1] },
+    { body := node "colorcorrect" "color3" [("in", "color3", [1, 0, 0]), ("hue", "float", [1/3])], expect := [0, 1, 0] },
+    { body := node "colorcorrect" "color3" [("in", "color3", [1, 0, 0]), ("hue", "float", [-1/3])], expect := [0, 0, 1] },
+    { body := node "colorcorrect" "color3" [("in", "color3", [0.25, 0.5, 0.75]), ("lift", "float", [0.25]), ("gain", "float", [0.5]), ("contrast", "float", [2]), ("exposure", "float", [1])], expect := [-0.125, 0.25, 0.625] },
+    { body := node "colorcorrect" "color4" [("in", "color4", [0.25, 0.5, 0.75, 0.3])], expect := [0.25, 0.5, 0.75, 0.3] },
+    { body := node "colorcorrect" "color3" [], expect := [1, 1, 1] },
+    { body := node "colorcorrect" "color4" [], expect := [1, 1, 1, 0] } ]
 
 def rows : String := Id.run do
   let mut out := ""

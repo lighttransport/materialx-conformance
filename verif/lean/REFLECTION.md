@@ -341,3 +341,9 @@ the specification and shipped rotation conventions respectively;
 `place2dRefR_eq_neg` proves their angle relationship. Corrected and added
 approximate vectors cover both orders and selector boundaries in LightRT and
 Tydra; zero-scale IEEE behavior is not established.
+
+`colorcorrectLumaR` and `colorcorrectChannelR` model the graph's default ACEScg
+luma and per-channel adjustment after hue conversion; neutral post-hue controls
+are proved to preserve the input. Eight approximate vectors replay in LightRT
+and Tydra, and saturation/mixed controls have MaterialXView image comparisons.
+Full HSV equivalence and zero-gamma/nonfinite behavior remain open.

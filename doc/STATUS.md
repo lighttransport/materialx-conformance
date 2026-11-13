@@ -1697,3 +1697,12 @@ and after flattening, 37 are undefined on both sides, and none mismatch. The
 gate requires individual ramp4, line and switch cases and treats failed caller
 input evaluation as a failure. This is sampled Lean-model evidence, not a proof
 of general connected-graph or native parity.
+
+### Downstream consumers in the graph corpus
+
+The connected-caller corpus also routes float-valued call outputs into a
+downstream add node and compares its value after flattening. Nineteen cases
+pass the structural checks: 11 output values match, eight are undefined on
+both sides, and none mismatch. Ramp4, line and switch are individually gated.
+The baseline evaluates the original graph body and then the consumer; this is
+sampled Lean-model evidence, not a general proof or native comparison.

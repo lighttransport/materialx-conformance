@@ -203,6 +203,10 @@ node and checks the flattened graph against the original body output. This
 exercises connected input rewriting on real vendored graph definitions, with
 undefined results recorded separately.
 
+For float outputs, the corpus additionally routes the call into a downstream
+add node and compares that consumer's result after flattening. It computes the
+baseline from the unflattened body result followed by the consumer operation.
+
 `VerifiedPortFlattenSequence.outputs_agree` proves that any two verified
 sequences from a common state agree on every named output, and
 `preserves_drop_unused` combines sequence preservation with removal of a

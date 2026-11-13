@@ -248,6 +248,8 @@ def main():
     parser.add_argument('--materialx-root', type=Path, required=True)
     parser.add_argument('--lusdrender', type=Path, required=True)
     parser.add_argument('--case', action='append', help='run only the named case (repeatable)')
+    parser.add_argument('--include-known-differences', action='store_true',
+                        help='also report measured material mismatches outside the pass gate')
     # Retain the old diagnostic flag for scripts; all its cases are now gated.
     parser.add_argument('--strict-coat', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -405,6 +407,7 @@ def main():
         ('official-usd-preview-default',
          (examples / 'UsdPreviewSurface/usd_preview_surface_default.mtlx', 'USD_Default')),
         ('official-openpbr-carpaint', (examples / 'OpenPbr/open_pbr_carpaint.mtlx', 'Car_Paint')),
+        ('official-openpbr-glass', (examples / 'OpenPbr/open_pbr_glass.mtlx', 'Glass')),
         ('official-openpbr-velvet', (examples / 'OpenPbr/open_pbr_velvet.mtlx', 'Velvet')),
         ('official-standard-gold', (examples / 'StandardSurface/standard_surface_gold.mtlx', 'Gold')),
         ('official-standard-plastic', (examples / 'StandardSurface/standard_surface_plastic.mtlx', 'Plastic')),
@@ -419,6 +422,14 @@ def main():
         ('official-usd-preview-plastic',
          (examples / 'UsdPreviewSurface/usd_preview_surface_plastic.mtlx', 'USD_Plastic')),
     ]
+    known_differences = [
+        ('known-openpbr-pearl', (examples / 'OpenPbr/open_pbr_pearl.mtlx', 'Pearl')),
+        ('known-standard-glass',
+         (examples / 'StandardSurface/standard_surface_glass.mtlx', 'Glass')),
+        ('known-standard-jade', (examples / 'StandardSurface/standard_surface_jade.mtlx', 'Jade')),
+    ]
+    if args.include_known_differences:
+        cases += known_differences
     if args.case:
         available = {name for name, _ in cases}
         missing = set(args.case) - available
@@ -434,6 +445,8 @@ def main():
         (tmp / 'irradiance').mkdir()
         write_white_hdr(tmp / 'irradiance/white.hdr')
         for name, source in cases:
+            # The transmissive OpenPBR sphere needs entry and exit bounces.
+            pt_max_depth = '2' if name in ('official-openpbr-glass', 'known-standard-glass') else '1'
             png, pfm = tmp / (name + '.png'), tmp / (name + '.pfm')
             if isinstance(source, tuple):
                 material, material_name = source
@@ -449,12 +462,16 @@ def main():
                  '--enableDirectLight', 'false', '--captureFilename', str(png)], root)
             run([str(render), '--mtlx', str(material), str(pfm), '--mtlx-material', material_name,
                  '-w', '128', '-height', '128', '--path-trace', '--pt-samples', '1024',
-                 '--pt-max-depth', '1', '--pt-seed', '1', '-viewDir', '0,0,1', '-fitScale', '1'], root)
+                 '--pt-max-depth', pt_max_depth, '--pt-seed', '1', '-viewDir', '0,0,1', '-fitScale', '1'], root)
             rmse, means = compare(png, pfm)
             ok = rmse <= 0.02 and max(map(abs, means)) <= 0.01
-            print(f'{"PASS" if ok else "FAIL"}: {name}: linear RMSE={rmse:.6f}; '
+            if name.startswith('known-'):
+                label = 'KNOWN-DIFFERENCE' if not ok else 'WITHIN-GATE'
+            else:
+                label = 'PASS' if ok else 'FAIL'
+                failed |= not ok
+            print(f'{label}: {name}: linear RMSE={rmse:.6f}; '
                   f'channel means=({means[0]:+.6f}, {means[1]:+.6f}, {means[2]:+.6f})', flush=True)
-            failed |= not ok
     return int(failed)
 
 

@@ -293,3 +293,10 @@ rational root is found. `sqrtQExact_sound` and `sqrtQExact_eq_real` prove
 returned values are nonnegative exact roots and agree with real square root.
 The procedure returns no result for irrational and negative inputs and is
 proved complete for every rational square.
+
+`GraphRealLine` instantiates the generic graph evaluator with a hand-constructed
+real-valued line graph. Its noncomputable semantics proves equality with `lineR`
+for squared segment lengths above `1e-12`; a concrete intermediate evaluates
+to `√2`. The graph is not obtained from the MaterialX XML, and this proof
+provides neither an executable irrational-number representation nor coverage
+of the short-segment fallback or IEEE floating-point behavior.

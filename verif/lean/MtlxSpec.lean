@@ -17,6 +17,7 @@ import MtlxSpec.Dump
 import MtlxSpec.Ops
 import MtlxSpec.Noise
 import MtlxSpec.OpsReal
+import MtlxSpec.GraphRealLine
 import MtlxSpec.Bsdf
 import MtlxSpec.OpenPBR
 import MtlxSpec.Texture

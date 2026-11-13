@@ -1357,3 +1357,12 @@ semantics.
 
 All seven focused Lean, vector, nodegraph, citation and issue checks passed.
 The axiom audit covered 1,329 theorems in 21 modules; report pages built.
+
+### Real-valued line graph model
+
+A hand-constructed line graph now has noncomputable real-valued operation
+semantics. Lean proves its result agrees with `lineR` when the squared segment
+length exceeds `1e-12`, and checks a graph evaluation whose distance is
+`√2`. This establishes a semantic example beyond exact rational roots; it
+does not translate the XML graph, evaluate general real-valued graphs
+computably, cover the short-segment fallback, or model floating-point behavior.

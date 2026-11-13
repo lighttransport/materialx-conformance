@@ -1149,3 +1149,17 @@ nonnegative throughput and a numerical energy bound, and requires the smooth
 interface to retain near-unit energy. The full LightRT native test suite
 passes. This is a stochastic numerical check of an isolated interface, not an
 analytic hemispherical proof or a resolution of the OSL image discrepancy.
+
+### OpenPBR visible-normal base reflection
+
+LightRT `fe231e6` and LightUSD `b7a33491f` sample OpenPBR base reflection with
+GGX visible normals and the matching PDF. In a deterministic grazing interior
+rough-glass furnace case, the maximum sample throughput fell from 79.1685 to
+11.8507 while mean energy remained near 0.884. The new regression fails the
+previous sampler; the native suite and 26 golden checks pass, as does the
+LightUSD MaterialX selection with two skips. A repeated OSL comparison remains
+noisy and does not establish image-parity improvement.
+
+The full integrated verification subsequently passed all 33 conformance tests,
+including MaterialXView, and the LightUSD selection passed with three skips
+(volume CPU, Vulkan cold fallback and flake parity). Report pages built.

@@ -227,3 +227,9 @@ subset. Tests cover inherited declarations, missing outputs, a mixed graph,
 invalid sources and shadowed duplicates. Neither checker establishes that a
 graph implements the chosen nodedef, or extends the operation/type scope of
 the existing float-binary results.
+
+The checked declared-output result also combines with declaration permutation:
+for unambiguous node names, any permutation has the same unique typed output
+denotation in the float-binary subset. A mixed graph is checked in both
+declaration orders. This is invariance of the recursive evaluator, not a proof
+of arbitrary scheduling or ranking-discovery completeness.

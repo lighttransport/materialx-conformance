@@ -76,6 +76,31 @@ theorem resolvedDeclarationUnique (name : Str) (ty : Ty)
     (nodeDefOutputDeclarations mixedLib multiplyFloat) [resolvedOutput] inputsAccepted
     resolvedOutputAccepted resolvedCoverage rankDiscovered mixedLibrary mixedGraphInputs name ty hdecl
 
+def reverseMixedGraph : List (GNode Val) := [multiplyBuilt, GraphResolvedTypingTest.built]
+
+theorem mixedGraphPermuted : mixedGraph.Perm reverseMixedGraph := by
+  rw [mixedGraphShape]
+  exact List.Perm.swap _ _ []
+
+theorem mixedGraphUnique : UniqueNodeDefinitions mixedGraph := by
+  apply uniqueNodeDefinitions_of_nodup_names
+  rw [mixedGraphShape]
+  decide +kernel
+
+theorem allDeclaredOutputsOrderIndependent (name : Str) (ty : Ty)
+    (hdecl : declarations.lookup name = some ty) :
+    ∃! value, DenotesGraphOutput (stdSem mixedLib) mixedGraph goodIface outputs name value ∧
+      DenotesGraphOutput (stdSem mixedLib) reverseMixedGraph goodIface outputs name value ∧
+      value.hasType ty = true := by
+  exact floatBinaryGraph_declared_output_perm_existsUnique mixedLib mixedGraph reverseMixedGraph
+    goodIface declarations outputs mixedGraphPermuted mixedGraphUnique inputsAccepted outputsAccepted
+    outputsCovered rankDiscovered mixedLibrary mixedGraphInputs name ty hdecl
+
+theorem reversedOutputSix :
+    DenotesGraphOutput (stdSem mixedLib) reverseMixedGraph goodIface outputs "result" (.num 6) := by
+  exact (DenotesGraphOutput_perm_of_unique (stdSem mixedLib) mixedGraph reverseMixedGraph
+    goodIface outputs mixedGraphPermuted mixedGraphUnique "result" (.num 6)).mp ⟨2, by decide +kernel⟩
+
 theorem literalOutputTotal : ∃ value, DenotesGraphOutput (stdSem mixedLib) mixedGraph goodIface outputs "constant" value ∧
     value.hasType .float = true := by
   apply floatBinaryGraph_output_total_of_checks mixedLib mixedGraph goodIface declarations outputs

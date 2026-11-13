@@ -1112,3 +1112,16 @@ cover missing and complete interfaces and nodedef-derived declarations.
 All six focused Lean, vector, citation and issue checks pass. The axiom audit
 covers 1,283 theorems in 21 modules using only allowed Lean foundations; report
 pages build successfully.
+
+### Typed outputs under declaration permutation
+
+For the modeled float-binary subset, output coverage, source type checks and
+successful rank discovery imply every resolved declaration has one correctly
+typed denotation shared by any permutation of unambiguous node declarations.
+A mixed graph regression checks the reversed order and result 6. This is
+recursive-evaluator declaration-order invariance; arbitrary execution
+schedules and completeness of rank discovery are not proved.
+
+All six focused Lean, vector, citation and issue checks pass; the axiom audit
+covers 1,284 theorems in 21 modules with allowed foundations, and report pages
+build successfully.

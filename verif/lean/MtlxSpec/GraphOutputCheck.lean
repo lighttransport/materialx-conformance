@@ -221,4 +221,24 @@ theorem floatBinaryGraph_declared_output_existsUnique_of_checks
   exact floatBinaryGraph_output_existsUnique_of_checks lib g iface declared outputs name output ty
     htypes houtputs hrank hlib hgraph hfind htype
 
+/-- For unambiguous names, every checked declared output has the same unique
+correctly typed denotation after any permutation of node declarations. -/
+theorem floatBinaryGraph_declared_output_perm_existsUnique
+    (lib : List NodeDef) (g₁ g₂ : List (GNode Val)) (iface : Str → Option Val)
+    (declared : List (Str × Ty)) (outputs : List (GOutput Val))
+    (hp : g₁.Perm g₂) (hu : UniqueNodeDefinitions g₁)
+    (htypes : checkGraphInputTypes (resolvedGraphSignatures lib) g₁ iface = true)
+    (houtputs : checkGraphOutputTypes (resolvedGraphSignatures lib) g₁ iface declared outputs = true)
+    (hcoverage : checkGraphOutputCoverage declared outputs = true)
+    (hrank : (discoverGraphRanking g₁ iface).isSome = true)
+    (hlib : FloatBinaryLibrary lib) (hgraph : GraphFloatBinaryInputs lib g₁)
+    (name : Str) (ty : Ty) (htype : declared.lookup name = some ty) :
+    ∃! value, DenotesGraphOutput (stdSem lib) g₁ iface outputs name value ∧
+      DenotesGraphOutput (stdSem lib) g₂ iface outputs name value ∧ value.hasType ty = true := by
+  obtain ⟨value, ⟨hv, ht⟩, huniq⟩ := floatBinaryGraph_declared_output_existsUnique_of_checks
+    lib g₁ iface declared outputs htypes houtputs hcoverage hrank hlib hgraph name ty htype
+  refine ⟨value, ⟨hv, (DenotesGraphOutput_perm_of_unique (stdSem lib) g₁ g₂ iface outputs hp hu name value).mp hv, ht⟩, ?_⟩
+  intro other ⟨ho, _, hot⟩
+  exact huniq other ⟨ho, hot⟩
+
 end MtlxSpec

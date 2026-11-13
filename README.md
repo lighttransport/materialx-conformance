@@ -93,5 +93,5 @@ use `python3 scripts/osl_image_compare.py --help` after building the MaterialX
 OSL driver, `oslc`, and `testrender`. The driver runs four example materials in
 a constant white environment by default (or `--environment` for HDR) and reports exposure-fitted masked image errors. It requires LightRT with `--pixel-filter tent` support and matches the OSL reference pixel filter by default. Build the optional `scripts/read_exr_float.cc` helper and pass `--exr-reader` for finite-checked linear EXR errors;
 it is a diagnostic, not a parity gate. See
-[the OSL validation note](doc/validation/osl-2026-11-13.md) for the reference
+`--probe-transmission-ior` adds controlled weighted-IOR glass cases; see [the OSL validation note](doc/validation/osl-2026-11-13.md) for the reference
 versions, results, and limitations.

@@ -1250,3 +1250,16 @@ Full integrated verification passed all 33 conformance tests including
 MaterialXView, 26 golden comparisons, and the 20-test LightUSD selection with
 three skips (volume CPU, Vulkan cold fallback and flake parity). The axiom
 audit covered 1,298 theorems; report pages built successfully.
+
+### Rational-to-real line equivalence
+
+The factored rational and real line projections now have a coercion theorem,
+and `lineQ_matches_real` proves that rational line classification agrees with
+the existing real model for every rational input, including negative radii
+and both sides of the small-segment threshold. Exact threshold regressions
+check the fallback and the projected branch. This equivalence concerns the
+models' shared fallback; floating-point and degenerate shipped-graph parity
+remain separate questions.
+
+All seven focused Lean, vector, nodegraph, citation and issue checks passed.
+The axiom audit covered 1,304 theorems in 21 modules; report pages built.

@@ -184,6 +184,11 @@ noncomputable def circleR (texcoord center : ℝ × ℝ) (radius : ℝ) : ℝ :=
   if (texcoord.1 - center.1) ^ 2 + (texcoord.2 - center.2) ^ 2 ≤ radius ^ 2
   then 1 else 0
 
+/-- Clamped real projection used by the line classifier. -/
+noncomputable def lineProjectionR (px py bx byy : ℝ) : ℝ :=
+  let len := bx * bx + byy * byy
+  if len > 1 / 1000000000000 then max 0 (min 1 ((px * bx + py * byy) / len)) else 0
+
 /-- SPEC: MaterialX.StandardNodes.md L592-600. The graph evaluator's safe
 projection uses a `1e-12` squared-length threshold for a degenerate segment. -/
 noncomputable def lineR (texcoord center : ℝ × ℝ) (radius : ℝ)
@@ -192,10 +197,7 @@ noncomputable def lineR (texcoord center : ℝ × ℝ) (radius : ℝ)
   let py := texcoord.2 - center.2 - point1.2
   let bx := point2.1 - point1.1
   let bY := point2.2 - point1.2
-  let lengthSquared := bx ^ 2 + bY ^ 2
-  let projection := if lengthSquared > (1 / 1000000000000 : ℝ) then
-      max 0 (min 1 ((px * bx + py * bY) / lengthSquared))
-    else 0
+  let projection := lineProjectionR px py bx bY
   let dx := px - bx * projection
   let dy := py - bY * projection
   if sqrt (dx ^ 2 + dy ^ 2) > radius then 0 else 1
@@ -219,13 +221,52 @@ theorem lineR_eq_squared (tc c : ℝ × ℝ) (r : ℝ) (p1 p2 : ℝ × ℝ) :
       let py := tc.2 - c.2 - p1.2
       let bx := p2.1 - p1.1
       let byy := p2.2 - p1.2
-      let len := bx * bx + byy * byy
-      let t := if len > (1 / 1000000000000 : ℝ) then max 0 (min 1 ((px * bx + py * byy) / len)) else 0
+      let t := lineProjectionR px py bx byy
       let dx := px - bx*t
       let dy := py - byy*t
       if 0 ≤ r ∧ dx*dx + dy*dy ≤ r*r then 1 else 0 := by
   simp only [lineR, pow_two]
   exact line_distance_squared _ _
+
+/-- The clamped short-segment projection commutes with rational-to-real coercion. -/
+theorem lineProjection_cast (px py bx byy : ℚ) :
+    ((lineProjectionQ px py bx byy : ℚ) : ℝ) = lineProjectionR px py bx byy := by
+  unfold lineProjectionQ lineProjectionR
+  dsimp only
+  have h : (bx*bx+byy*byy > (1/1000000000000 : ℚ)) ↔
+      ((bx : ℝ)*bx+(byy : ℝ)*byy > (1/1000000000000 : ℝ)) := by
+    have hc : ((1 / 1000000000000 : ℚ) : ℝ) = (1 / 1000000000000 : ℝ) := by norm_num
+    rw [← hc, ← Rat.cast_mul, ← Rat.cast_mul, ← Rat.cast_add]
+    exact (Rat.cast_lt (K := ℝ)).symm
+  by_cases hp : bx*bx+byy*byy > (1/1000000000000 : ℚ)
+  · rw [ite_eq_left hp, ite_eq_left (h.mp hp)]
+    simp only [Rat.cast_max, Rat.cast_min, Rat.cast_zero, Rat.cast_one, Rat.cast_div,
+      Rat.cast_add, Rat.cast_mul]
+  · rw [ite_eq_right hp, ite_eq_right (fun hr => hp (h.mpr hr))]
+    norm_num
+
+
+/-- For every rational input, rational line classification agrees with the real model. -/
+theorem lineQ_matches_real (ux uy cx cy radius x1 y1 x2 y2 : ℚ) :
+    ((lineFactorQ (ux,uy) (cx,cy) radius (x1,y1) (x2,y2) : ℚ) : ℝ) =
+      lineR ((ux : ℝ),(uy : ℝ)) ((cx : ℝ),(cy : ℝ)) (radius : ℝ)
+        ((x1 : ℝ),(y1 : ℝ)) ((x2 : ℝ),(y2 : ℝ)) := by
+  rw [lineR_eq_squared]
+  simp only [lineFactorQ, Id.run, pure]
+  change (fun q : ℚ => (q : ℝ)) (if 0 ≤ radius ∧
+    (ux-cx-x1-(x2-x1)*lineProjectionQ (ux-cx-x1) (uy-cy-y1) (x2-x1) (y2-y1))*(ux-cx-x1-(x2-x1)*lineProjectionQ (ux-cx-x1) (uy-cy-y1) (x2-x1) (y2-y1)) +
+    (uy-cy-y1-(y2-y1)*lineProjectionQ (ux-cx-x1) (uy-cy-y1) (x2-x1) (y2-y1))*(uy-cy-y1-(y2-y1)*lineProjectionQ (ux-cx-x1) (uy-cy-y1) (x2-x1) (y2-y1)) ≤ radius*radius
+    then (1 : ℚ) else 0) =
+    (if 0 ≤ (radius : ℝ) ∧
+      ((ux : ℝ)-cx-x1-(x2-x1)*lineProjectionR ((ux : ℝ)-cx-x1) ((uy : ℝ)-cy-y1) ((x2 : ℝ)-x1) ((y2 : ℝ)-y1))*((ux : ℝ)-cx-x1-(x2-x1)*lineProjectionR ((ux : ℝ)-cx-x1) ((uy : ℝ)-cy-y1) ((x2 : ℝ)-x1) ((y2 : ℝ)-y1)) +
+      ((uy : ℝ)-cy-y1-(y2-y1)*lineProjectionR ((ux : ℝ)-cx-x1) ((uy : ℝ)-cy-y1) ((x2 : ℝ)-x1) ((y2 : ℝ)-y1))*((uy : ℝ)-cy-y1-(y2-y1)*lineProjectionR ((ux : ℝ)-cx-x1) ((uy : ℝ)-cy-y1) ((x2 : ℝ)-x1) ((y2 : ℝ)-y1)) ≤ (radius : ℝ)*(radius : ℝ)
+    then 1 else 0)
+  simp only [apply_ite, Rat.cast_one, Rat.cast_zero]
+  rw [← Rat.cast_sub ux cx, ← Rat.cast_sub (ux-cx) x1,
+      ← Rat.cast_sub uy cy, ← Rat.cast_sub (uy-cy) y1,
+      ← Rat.cast_sub x2 x1, ← Rat.cast_sub y2 y1, ← lineProjection_cast]
+  norm_cast
+  split_ifs <;> rfl
 
 /-- SPEC-ISSUE: LEAN-206. The shipped line nodegraph returns one on the exact
 radius boundary, although the prose says "less than". Derived from
@@ -233,7 +274,7 @@ radius boundary, although the prose says "less than". Derived from
 than radius. -/
 theorem lineR_radiusBoundary_isInside :
     lineR (1 / 2, 1 / 4) (0, 0) (1 / 4) (1 / 4, 1 / 2) (3 / 4, 1 / 2) = 1 := by
-  norm_num [lineR]
+  norm_num [lineR, lineProjectionR]
 
 theorem rampLRR_left (left right : List ℝ) : rampLRR left right 0 =
     List.zipWith (fun l _ => l) left right := by

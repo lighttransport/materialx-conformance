@@ -116,6 +116,21 @@ theorem gridR_subtractsOffset :
     gridR (1 / 4, 1 / 2) (1, 1) (1 / 4, 0) (1 / 10) false = [1, 1, 1] := by
   norm_num [gridR, gridFactorQ, moduloQ, floorQ]
 
+/-- Clamped projection used by the rational line classifier. -/
+def lineProjectionQ (px py bx byy : ℚ) : ℚ :=
+  let len := bx * bx + byy * byy
+  if len > 1 / 1000000000000 then max 0 (min 1 ((px * bx + py * byy) / len)) else 0
+
+/-- At the native short-segment threshold the fallback is selected. -/
+theorem lineProjectionQ_at_threshold :
+    lineProjectionQ (1 / 1000000) 0 (1 / 1000000) 0 = 0 := by
+  norm_num [lineProjectionQ]
+
+/-- Just above the threshold a point at the end projects to one. -/
+theorem lineProjectionQ_above_threshold :
+    lineProjectionQ (1 / 500000) 0 (1 / 500000) 0 = 1 := by
+  norm_num [lineProjectionQ]
+
 /-- Rational point-to-segment classification for the MaterialX line node.
 The nonnegative-distance comparison is squared, preserving the inclusive
 boundary and the negative-radius behavior without needing a rational square
@@ -126,20 +141,18 @@ def lineFactorQ (texcoord center : ℚ × ℚ) (radius : ℚ)
   let py := texcoord.2 - center.2 - point1.2
   let bx := point2.1 - point1.1
   let byy := point2.2 - point1.2
-  let lengthSquared := bx * bx + byy * byy
-  let projection := if lengthSquared > 1 / 1000000000000 then
-      max 0 (min 1 ((px * bx + py * byy) / lengthSquared)) else 0
+  let projection := lineProjectionQ px py bx byy
   let dx := px - bx * projection
   let dy := py - byy * projection
   return if radius ≥ 0 ∧ dx * dx + dy * dy ≤ radius * radius then 1 else 0
 
 theorem lineFactorQ_boundary_inside :
     lineFactorQ (1 / 2, 1 / 4) (0, 0) (1 / 4) (1 / 4, 1 / 2) (3 / 4, 1 / 2) = 1 := by
-  norm_num [lineFactorQ]
+  norm_num [lineFactorQ, lineProjectionQ]
 
 theorem lineFactorQ_negative_radius :
     lineFactorQ (0, 0) (0, 0) (-1) (0, 0) (0, 0) = 0 := by
-  norm_num [lineFactorQ]
+  norm_num [lineFactorQ, lineProjectionQ]
 
 /-- SPEC: MaterialX Standard Library `NG_crosshatch_color3` (stdlib_ng.mtlx L2624-2693).
 The graph reduces two `line` nodes to diagonals in the centered tile. Squaring both sides removes

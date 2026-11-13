@@ -260,3 +260,9 @@ cases unmodeled rather than treating a numeric placeholder as an oracle.
 line model, and the native LightRT and Tydra tests cover selected cases.
 The threshold for very short segments is inherited from the native model.
 This does not prove floating-point or degenerate shipped-nodegraph parity.
+
+`lineProjection_cast` proves the real and rational clamped projections agree
+under rational coercion, including the short-segment branch. Together with
+the squared-distance lemma, `lineQ_matches_real` proves agreement of the full
+rational and real line models for all rational inputs. This does not establish
+binary floating-point equality or the shipped graph's degenerate behavior.

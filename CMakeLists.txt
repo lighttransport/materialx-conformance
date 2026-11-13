@@ -42,7 +42,8 @@ if(MTLXSPEC_REQUIRE_FULL_SUITE)
                ${LIGHTUSD_BUILD_DIR}/mtlx_mip_evaluator_test
                ${LIGHTUSD_BUILD_DIR}/examples/lusdview/lusdview_lightrt_bridge_test
                ${LIGHTUSD_BUILD_DIR}/lusdview_lightrt_c_build/lusdrender-mtlx-conductor-mixture
-               ${LIGHTUSD_BUILD_DIR}/lusdview_lightrt_c_build/lusdrender-mtlx-conductor-response)
+               ${LIGHTUSD_BUILD_DIR}/lusdview_lightrt_c_build/lusdrender-mtlx-conductor-response
+               ${LIGHTUSD_BUILD_DIR}/lusdview_lightrt_c_build/lusdrender-mtlx-diffuse-mixture)
     if(NOT EXISTS "${path}")
       message(FATAL_ERROR "Full suite requires: ${path}")
     endif()
@@ -118,6 +119,9 @@ if(LIGHTUSD_ROOT AND LIGHTRT_ROOT)
   conf_test(conductor_film_reference ${Python3_EXECUTABLE} ${SRC}/tests/conductor_film_reference.py
     ${LIGHTRT_ROOT}/examples/mtlxrender/tests/conductor_mixture.c
     ${LIGHTUSD_ROOT}/tools/lusdrender/tests/mtlx_conductor_mixture.c)
+  conf_test(specular_layer_reference ${Python3_EXECUTABLE} ${SRC}/tests/specular_layer_reference.py
+    ${LIGHTRT_ROOT}/examples/mtlxrender/tests/diffuse_mixture.c
+    ${LIGHTUSD_ROOT}/tools/lusdrender/tests/mtlx_diffuse_mixture.c)
 endif()
 
 # ---- LightRT node evaluator ----

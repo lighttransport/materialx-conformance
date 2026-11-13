@@ -1848,9 +1848,12 @@ The suite includes the official `OpenPbr/open_pbr_default.mtlx`,
 0.003031, 0.003179, and 0.001655 respectively. USD Preview's metalness workflow
 now ignores the nodedef's default-black `specularColor`, matching the MaterialX
 nodegraph and retaining dielectric Fresnel; explicit specular-workflow color is
-preserved. The complete conformance suite passed 37/37 tests in 143.40 seconds
-with no skips. OSL image comparison remains open: `oslc` is installed, but the
-MaterialX OSL `testrender` executable is unavailable on this host.
+preserved. LightRT commit `6b7db50` contains the evaluator fix and 75/75 node-truth
+checks; `3d586f6` refreshes the affected USD Preview golden. The full LightRT
+`make test`, 26/26 golden check, and 1,467 Lean-vector replay pass. The complete
+conformance suite passed 37/37 tests in 143.40 seconds with no skips. OSL image
+comparison remains open: `oslc` is installed, but the MaterialX OSL `testrender`
+executable is unavailable on this host.
 
 Reproduce after building MaterialXView and configuring `MATERIALX_VIEW`:
 

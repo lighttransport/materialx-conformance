@@ -82,6 +82,19 @@ def compare_linear(reader, candidate, reference):
     means = [sum(errors[k::3])/(len(errors)/3) for k in range(3)]
     return exposure, rmse, means
 
+def compare_toggle_linear(reader, ref_off, ref_on, candidate_off, candidate_on):
+    images = [read_exr(reader, path) for path in (ref_off, ref_on, candidate_off, candidate_on)]
+    w, h, _ = images[0]
+    if any((iw, ih) != (w, h) for iw, ih, _ in images):
+        raise ValueError('toggle probe image dimensions differ')
+    indices = [3*(y*w+x)+k for y in range(h) for x in range(w)
+               if (x-(w-1)/2)**2 + (y-(h-1)/2)**2 <= (0.27*min(w,h))**2
+               for k in range(3)]
+    ref_delta = [images[1][2][i]-images[0][2][i] for i in indices]
+    candidate_delta = [images[3][2][i]-images[2][2][i] for i in indices]
+    rms = lambda values: math.sqrt(sum(v*v for v in values)/len(values))
+    return rms(ref_delta), rms(candidate_delta), rms([a-b for a, b in zip(ref_delta, candidate_delta)])
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     for name in ('driver', 'oslc', 'testrender', 'osl-include', 'lightrt-root', 'materialx-root'):
@@ -96,6 +109,8 @@ def main():
                    help='also render OpenPBR transmission at three specular weights and a rough case')
     p.add_argument('--probe-coated-transmission', action='store_true',
                    help='also render a colored, darkened coated OpenPBR glass')
+    p.add_argument('--probe-fuzzed-transmission', action='store_true',
+                   help='also render matched coated-glass cases with fuzz disabled and enabled')
     p.add_argument('--pixel-filter', choices=('tent', 'box'), default='tent',
                    help='LightRT pixel filter; tent matches the OSL reference (default)')
     p.add_argument('--spp', type=int, default=256, help='LightRT samples per pixel')
@@ -192,6 +207,26 @@ def main():
                 '<input name="surfaceshader" type="surfaceshader" nodename="s"/>'
                 '</surfacematerial></materialx>')
             materials.append((name, material))
+        if args.probe_fuzzed_transmission:
+            for weight, coat in (('0', '0'), ('0.8', '0'), ('0', '0.7'), ('0.8', '0.7')):
+                name = f'fuzzed-transmission-fuzz-{weight}-coat-{coat}'
+                material = out / (name + '.mtlx')
+                material.write_text(
+                    '<materialx version="1.39"><open_pbr_surface name="s" type="surfaceshader">'
+                    '<input name="base_weight" type="float" value="0"/>'
+                    '<input name="specular_weight" type="float" value="1"/>'
+                    '<input name="specular_ior" type="float" value="1.6"/>'
+                    '<input name="specular_roughness" type="float" value="0.7"/>'
+                    '<input name="transmission_weight" type="float" value="1"/>'
+                    f'<input name="coat_weight" type="float" value="{coat}"/>'
+                    '<input name="coat_roughness" type="float" value="0.25"/>'
+                    f'<input name="fuzz_weight" type="float" value="{weight}"/>'
+                    '<input name="fuzz_color" type="color3" value="0.8,0.4,0.2"/>'
+                    '<input name="fuzz_roughness" type="float" value="0.5"/>'
+                    '</open_pbr_surface><surfacematerial name="m" type="material">'
+                    '<input name="surfaceshader" type="surfaceshader" nodename="s"/>'
+                    '</surfacematerial></materialx>')
+                materials.append((name, material))
         for name, material in materials:
             case_dir = out / name
             case_dir.mkdir(exist_ok=True)
@@ -218,6 +253,15 @@ def main():
                 scale, linear_rmse, means = compare_linear(args.exr_reader.resolve(), candidate_exr, ref_exr)
                 print(f'  linear EXR: fitted exposure={scale:.6f}, masked RMSE={linear_rmse:.6f}, '
                       f'mean RGB error=({means[0]:+.6f}, {means[1]:+.6f}, {means[2]:+.6f})', flush=True)
+        if args.probe_fuzzed_transmission and args.exr_reader:
+            for coat in ('0', '0.7'):
+                off = out / f'fuzzed-transmission-fuzz-0-coat-{coat}'
+                on = out / f'fuzzed-transmission-fuzz-0.8-coat-{coat}'
+                ref_rms, candidate_rms, delta_rmse = compare_toggle_linear(
+                    args.exr_reader.resolve(), off / 'osl.exr', on / 'osl.exr',
+                    off / 'lightrt.exr', on / 'lightrt.exr')
+                print(f'fuzz toggle coat={coat}: reference RMS={ref_rms:.6f}, '
+                      f'candidate RMS={candidate_rms:.6f}, difference RMSE={delta_rmse:.6f}', flush=True)
         if args.probe_pearl_film:
             for subsurface in (0, 1):
                 base = out / f'pearl-ss{subsurface}-film0'

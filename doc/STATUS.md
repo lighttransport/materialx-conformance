@@ -1125,3 +1125,12 @@ schedules and completeness of rank discovery are not proved.
 All six focused Lean, vector, citation and issue checks pass; the axiom audit
 covers 1,284 theorems in 21 modules with allowed foundations, and report pages
 build successfully.
+
+### Fuzzed-transmission reference probe
+
+The optional OSL comparison now includes matched fuzz-on/off rough-glass
+cases with and without coat, and reports both exposure-fitted image error and
+unfitted linear fuzz-toggle differences. At 1,024 samples the four fitted
+linear RMSEs range from 0.172384 to 0.289754; unfuzzed controls also disagree
+substantially. Sampling sensitivity and existing transmission differences
+prevent isolating fuzz parity. See [the OSL report](validation/osl-2026-11-13.md#fuzz-over-rough-transmission).

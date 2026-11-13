@@ -1,6 +1,7 @@
 import MtlxSpec.Graph
 import Mathlib.Algebra.Order.Floor.Defs
 import Mathlib.Data.Rat.Floor
+import Mathlib.Data.Rat.Sqrt
 
 /-!
 # Standard operator nodes over exact rationals
@@ -116,13 +117,11 @@ theorem gridR_subtractsOffset :
     gridR (1 / 4, 1 / 2) (1, 1) (1 / 4, 0) (1 / 10) false = [1, 1, 1] := by
   norm_num [gridR, gridFactorQ, moduloQ, floorQ]
 
-/-- Compute a rational square root only when an exact nonnegative result is
-found. Irrational roots and negative inputs remain unrepresented. -/
+/-- Compute the nonnegative rational square root exactly when it exists.
+Negative inputs and positive inputs with irrational square roots return none. -/
 def sqrtQExact (q : ℚ) : Option ℚ :=
-  let n := Nat.sqrt q.num.natAbs
-  let d := Nat.sqrt q.den
-  let r := (n : ℚ) / (d : ℚ)
-  if 0 ≤ r ∧ r * r = q then some r else none
+  let r := Rat.sqrt q
+  if r * r = q then some r else none
 
 /-- Every returned square root is nonnegative and squares exactly to its input. -/
 theorem sqrtQExact_sound (q r : ℚ) (h : sqrtQExact q = some r) :
@@ -132,8 +131,29 @@ theorem sqrtQExact_sound (q r : ℚ) (h : sqrtQExact q = some r) :
   split at h
   · rename_i hp
     cases h
-    exact hp
+    exact ⟨Rat.sqrt_nonneg _, hp⟩
   · contradiction
+
+/-- The exact procedure succeeds if and only if a rational square root exists. -/
+theorem sqrtQExact_complete (q : ℚ) :
+    (sqrtQExact q).isSome = true ↔ ∃ r : ℚ, r * r = q := by
+  unfold sqrtQExact
+  dsimp only
+  rw [Rat.exists_mul_self]
+  split <;> simp_all
+
+/-- Failure exactly means that no rational square root exists. -/
+theorem sqrtQExact_none_iff (q : ℚ) :
+    sqrtQExact q = none ↔ ¬ ∃ r : ℚ, r * r = q := by
+  have h := sqrtQExact_complete q
+  cases hs : sqrtQExact q <;> simp_all
+
+/-- Squaring any rational and taking the exact root yields its absolute value. -/
+theorem sqrtQExact_square (r : ℚ) : sqrtQExact (r * r) = some |r| := by
+  unfold sqrtQExact
+  dsimp only
+  rw [Rat.sqrt_eq, abs_mul_abs_self]
+  simp
 
 theorem sqrtQExact_fraction : sqrtQExact (25 / 64) = some (5 / 8) := by decide +kernel
 theorem sqrtQExact_irrational : sqrtQExact 2 = none := by decide +kernel
@@ -172,7 +192,7 @@ def tiledCloverleafFactorQ (texcoord tiling offset : ℚ × ℚ) (size : ℚ)
 
 theorem cloverleafFactorQ_center (center : ℚ × ℚ) (radius : ℚ) :
     cloverleafFactorQ center center radius = 1 := by
-  simp [cloverleafFactorQ, circleFactorQ, mul_self_nonneg, max_eq_left]
+  simp [cloverleafFactorQ, circleFactorQ]
 
 theorem tiledCloverleafFactorQ_regular_center :
     tiledCloverleafFactorQ (1 / 2, 1 / 2) (1, 1) (0, 0) (1 / 2) false = 1 := by

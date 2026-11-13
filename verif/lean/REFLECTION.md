@@ -291,5 +291,5 @@ negative-square-root convention and binary32 boundary limits remain.
 `sqrtQExact` supports scalar `sqrt` and vector `distance` when an exact
 rational root is found. `sqrtQExact_sound` and `sqrtQExact_eq_real` prove
 returned values are nonnegative exact roots and agree with real square root.
-The procedure deliberately returns no result for irrational and negative
-inputs; completeness for every rational square is not proved.
+The procedure returns no result for irrational and negative inputs and is
+proved complete for every rational square.

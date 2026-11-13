@@ -1335,7 +1335,7 @@ The rational evaluator now supports scalar `sqrt` and vector `distance` when
 the result is exactly rational. The checked constructor returns a value only
 after verifying it is nonnegative and squares to its input; Lean proves this
 soundness and agreement with the real square root. Negative and irrational
-roots remain undefined, and completeness of root discovery is not proved.
+roots remain undefined; completeness for all rational squares is proved.
 One shipped line graph sample now agrees; its other sample and both hexagon
 samples still require non-rational roots. Four appended exact vectors replay
 in LightRT `27a3bbb`. This is a partial exact model, not general real-valued
@@ -1345,3 +1345,15 @@ Full integrated verification passed all 33 conformance tests including
 MaterialXView, 26 golden comparisons and the 20-test LightUSD selection with
 three skips (volume CPU, Vulkan cold fallback and flake parity). The axiom
 audit covered 1,327 theorems; report pages built successfully.
+
+### Complete exact rational-square discovery
+
+`sqrtQExact` now uses Mathlib's rational square-root construction and proves
+success exactly when a rational square root exists. Failure is likewise
+characterized, and taking the root of any rational square returns its absolute
+value. The existing soundness and real-square-root agreement remain in force.
+This does not supply irrational values to graph evaluation or model IEEE NaN
+semantics.
+
+All seven focused Lean, vector, nodegraph, citation and issue checks passed.
+The axiom audit covered 1,329 theorems in 21 modules; report pages built.

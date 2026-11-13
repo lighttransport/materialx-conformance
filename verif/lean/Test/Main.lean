@@ -82,6 +82,8 @@ def main : IO UInt32 := do
     hashSeed 3 == 0xdeadbf08)) && ok
   ok := (← check "exact rational sqrt zero" (sqrtQExact 0 == some 0)) && ok
   ok := (← check "exact rational sqrt fraction" (sqrtQExact (25/64) == some (5/8))) && ok
+  ok := (← check "exact rational sqrt reduced square" (sqrtQExact (25/169) == some (5/13))) && ok
+  ok := (← check "exact rational sqrt large square" (sqrtQExact (15241578750190521/100000000000000) == some (123456789/10000000))) && ok
   ok := (← check "irrational sqrt remains undefined" (sqrtQExact 2 == none)) && ok
   ok := (← check "negative sqrt remains undefined" (sqrtQExact (-1) == none)) && ok
   ok := (← check "mkVal rejects surface shader" (mkVal "surfaceshader" [1] == none)) && ok

@@ -17,7 +17,7 @@ resolved-document dump (`tests/run-dump-diff.py`).
 | `NodeDef.ofElem`, `activeInputs`, `activeOutputs`, `outTypeOf` | `MtlxLibrary::AddNodeDef`, `ActiveInputs`, `ActiveOutputs`, `OutType` | `MTLX_DUMP` vectors; dump |
 | `Port.ofElem`, `activeInputs` (geometry-property metadata) | `MtlxLibrary::AddNodeDef`, generated standard nodedef table, `MtlxDocument` defaults | Lean parsed/inherited metadata proofs; `stdlib_geometry_defaults` compares all 703 definitions and 145 geometry defaults; native standard-UV flatten regression |
 | `Gen.OpsVec.stdlibGeomprops` | `MtlxDocument::FlattenNodeGraph` standard geometry-definition lookup | `stdlib_geometry_defaults` compares all nine definitions with vendored XML; native UV, world-position and document-override regressions |
-| `Gen.OpsVec.stdlibGeomprops` (data only) | LightRT `apply_stdlib_geometry_defaults`, `eval_node` | evaluator checks UV0, object/world positions, normals/tangents, overrides, shared nodes and unsupported indices; Lean geometry evaluation remains open |
+| `Gen.OpsVec.stdlibGeomprops`, `GeomPropDef.ofElem`, `inputSrcWithGeomDefs` | LightRT `apply_stdlib_geometry_defaults`, `eval_node` | evaluator checks UV0, object/world positions, normals/tangents, overrides, shared nodes and unsupported indices; Lean formalizes declaration-driven request metadata and lookup |
 | — (native texture-coordinate routing) | LightRT `eval_image` | authored UV, zero-footprint, connected/nonlinear coordinate, varying tiling, position and UDIM seam regressions; finite differences do not cover normal, tangent or arbitrary geomprop derivatives |
 | `versionCompatible`, `parseNodeVersion` | `VersionCompatible`, `ParseNodeVersion` | `MTLX_RESOLVE` vectors |
 | `resolveStrict`, `resolveRef`, `resolveRough`, `lookupKeys`, `findNamed` | `MtlxLibrary::ResolveStrict`, `ResolveReference`, `ResolveRough`, `Candidates`, `FindNamed` | `MTLX_RESOLVE` vectors (17 rows); dump |
@@ -480,6 +480,11 @@ evaluation. `inputSrcWithGeom_default_typed` proves every resolved geometry
 value has the nodedef input type. Kernel-checked tests cover an inherited-capable port
 declaration, a geometry default, missing and ill-typed values, authored literal
 override, and a complete graph evaluation. The environment abstracts geometry
-sampling:
-coordinate spaces, indices, custom geomprop definitions, and correspondence to
-LightRT/Tydra callbacks remain outside this Lean evaluator.
+sampling. The declaration-driven path adds `GeomPropDef`, `GeomRequest`,
+`inputSrcWithGeomDefs`, `buildGraphWithGeomDefs` and `evalInGraphWithGeomDefs`.
+It resolves a custom alias by its `<geompropdef name>`, passes the optional
+underlying standard property, coordinate space and index to the sampler, and
+preserves the declared input type. Kernel-checked regressions exercise a custom
+`uv1` alias for texcoord index 1 in object space through complete graph evaluation.
+Actual coordinate transforms and correspondence to LightRT/Tydra callbacks remain
+outside the Lean evaluator.

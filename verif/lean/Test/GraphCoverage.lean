@@ -85,6 +85,8 @@ theorem geometryGraphCarriesPointValue :
 def geomAddDef : NodeDef := ⟨"ND_add_vector2", "add", "add", none, false, "", none,
   [⟨"in1", "vector2", none, some "UV0"⟩, ⟨"in2", "vector2", some "1,1", none⟩],
   [⟨"out", "vector2", none, none⟩]⟩
+def geomAddIndexedDef : NodeDef := { geomAddDef with
+  inputs := [⟨"in1", "vector2", none, some "uv1"⟩, ⟨"in2", "vector2", some "1,1", none⟩] }
 def geomAddNode : Elem := .mk "add" [("name", "add1"), ("nodedef", "ND_add_vector2")] []
 def geomGraph : Elem := .mk "nodegraph" [("name", "NG_geom")] [geomAddNode]
 def geomRoot : Elem := .mk "materialx" [] []
@@ -93,6 +95,48 @@ theorem graphEvaluationUsesGeometryDefault :
     evalInGraphWithGeom [geomAddDef] geomRoot geomGraph "add1" "out"
       (fun name => if name == "UV0" then some (.agg [2, 3]) else none) =
       some (.agg [3, 4]) := by
+  decide +kernel
+
+def indexedGeomElem : Elem := .mk "geompropdef"
+  [("name", "uv1"), ("geomprop", "texcoord"), ("type", "vector2"),
+   ("space", "object"), ("index", "1")] []
+def indexedGeomDef : GeomPropDef := GeomPropDef.ofElem indexedGeomElem
+def geomReqSample (req : GeomRequest) : Option Val :=
+  if req.name == "uv1" && req.geomprop == some "texcoord" && req.ty == .vector2 &&
+      req.space == some "object" && req.index == some "1"
+  then some (.agg [5, 7]) else none
+
+theorem geompropDefinitionPreservesSpaceAndIndex :
+    indexedGeomDef = ⟨"uv1", some "texcoord", "vector2", some "object", some "1"⟩ := by
+  decide +kernel
+
+theorem indexedGeometryRequestUsesDeclarationMetadata :
+    inputSrcWithGeomDefs geomNode
+      ⟨"uv", "vector2", none, some "uv1"⟩ [indexedGeomDef] geomReqSample =
+        some (.val (.agg [5, 7])) := by
+  decide +kernel
+
+theorem graphEvaluationPassesIndexedGeometryRequest :
+    evalInGraphWithGeomDefs [geomAddIndexedDef] geomRoot geomGraph "add1" "out"
+      [indexedGeomDef] geomReqSample = some (.agg [6, 8]) := by
+  decide +kernel
+
+theorem missingGeometryDeclarationDoesNotSample :
+    inputSrcWithGeomDefs geomNode
+      ⟨"uv", "vector2", none, some "missing"⟩ [indexedGeomDef] geomReqSample = none := by
+  decide +kernel
+
+theorem mismatchedDeclarationTypeIsRejected :
+    inputSrcWithGeomDefs geomNode
+      ⟨"uv", "vector2", none, some "uv1"⟩
+      [{indexedGeomDef with ty := "vector3"}] geomReqSample = none := by
+  decide +kernel
+
+theorem authoredGeometryInputBindingTakesPrecedence :
+    inputSrcWithGeomDefs
+      (.mk "geom" [] [.mk "input" [("name", "uv"), ("value", "3,4")] []])
+      ⟨"uv", "vector2", none, some "uv1"⟩ [indexedGeomDef] geomReqSample =
+        some (.val (.agg [3, 4])) := by
   decide +kernel
 
 end GraphCoverageTest

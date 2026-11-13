@@ -1833,8 +1833,22 @@ and leave missing or ill-typed geometry values unresolved. A Lean theorem
 proves every resolved geometry value matches the input type; kernel-checked
 regressions cover binding, authored literal override and invalid samples, plus
 a complete vector2 graph evaluation. This models the lookup boundary; it does
-not formalize geometry sampling, coordinate transforms, index selection or
-callback parity with native renderers.
+not implement geometry sampling itself, coordinate transforms or callback
+parity with native renderers. Declaration-driven space and index requests are
+covered in the following increment.
+
+### Lean geometry-property declaration metadata
+
+Extended the Lean lookup with a parsed `GeomPropDef` record that preserves the
+declared alias, optional underlying standard property, type, space and index.
+`defaultgeomprop` now resolves by the declaration's `name` and passes the complete
+metadata in a typed `GeomRequest` to the per-point sampler. A kernel-checked graph
+regression routes the custom alias `uv1` (texcoord, object space, index 1) through
+an `add` node; missing declarations remain unresolved. `lake build Test.GraphCoverage`,
+`mtlxspec-test` (including authored-binding precedence and declaration-type rejection),
+the axiom audit (1,588 theorems), citation checker (63 quote fragments) and generator
+`--check` all pass. This models request construction; coordinate transforms and native
+callback parity remain open.
 
 ### MaterialXView image comparison rerun (2026-11-14)
 

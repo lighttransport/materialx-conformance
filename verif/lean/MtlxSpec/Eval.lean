@@ -14,6 +14,69 @@ with the standard-node semantics of `MtlxSpec.Ops`.
 -/
 namespace MtlxSpec
 
+/-- A document geometry-property declaration, including its alias, underlying standard property,
+and optional coordinate space and index.
+SPEC: MaterialX.Specification.md L498-512 -/
+structure GeomPropDef where
+  name : Str
+  geomprop : Option Str
+  ty : Str
+  space : Option Str
+  index : Option Str
+  deriving DecidableEq, Repr
+
+/-- Parse a geometry-property declaration without discarding absent versus authored metadata.
+SPEC: MaterialX.Specification.md L498-512 -/
+def GeomPropDef.ofElem (e : Elem) : GeomPropDef :=
+  ⟨e.attrD "name", e.attr? "geomprop", e.attrD "type", e.attr? "space", e.attr? "index"⟩
+
+/-- The full request made by an unbound `defaultgeomprop` input. `space` and `index` come from
+the matching document declaration, so a renderer callback can select the correct geometry set.
+SPEC: MaterialX.Specification.md L498-512, L997-1001
+CLAIM: "the name of an intrinsic geometric property that provides the default value for this input" (L1001) -/
+structure GeomRequest where
+  name : Str
+  geomprop : Option Str
+  ty : Ty
+  space : Option Str
+  index : Option Str
+  deriving DecidableEq, Repr
+
+/-- Resolve a declared geometry property by its name. The first matching declaration
+is used, following the list lookup behavior of the document model.
+SPEC: MaterialX.Specification.md L498-514 -/
+def findGeomPropDef (defs : List GeomPropDef) (name : Str) : Option GeomPropDef :=
+  defs.find? (·.name == name)
+
+/-- Resolve a geometry-backed input using the declaration's full metadata. Authored bindings retain
+precedence; an absent or type-incompatible declaration leaves the input unresolved.
+SPEC: MaterialX.Specification.md L498-514, L997-1001, L1019
+CLAIM: "the name of an intrinsic geometric property that provides the default value for this input" (L1001) -/
+def inputSrcWithGeomDefs (e : Elem) (p : Port) (defs : List GeomPropDef)
+    (sample : GeomRequest → Option Val) : Option (Src Val) :=
+  let ty := Ty.ofString (String.ofList p.ty)
+  let authored := (e.childrenOf "input").find? (·.name == p.name)
+  match authored with
+  | some i =>
+    match i.attr? "interfacename", i.attr? "nodename", i.attr? "value" with
+    | some n, _, _ => some (.iface n)
+    | none, some n, _ => some (.node n ((i.attr? "output").getD "out"))
+    | none, none, some v => (parseValue ty v).map .val
+    | none, none, none => geomDefault
+  | none => geomDefault
+where
+  geomDefault : Option (Src Val) :=
+    match p.defaultGeomProp with
+    | none => (p.value.bind (parseValue (Ty.ofString (String.ofList p.ty)))).map .val
+    | some name =>
+      match findGeomPropDef defs name with
+      | none => none
+      | some gd =>
+        let request : GeomRequest := ⟨name, gd.geomprop, Ty.ofString (String.ofList p.ty), gd.space, gd.index⟩
+        if Ty.ofString (String.ofList gd.ty) == request.ty then
+          (sample request).filter (·.hasType request.ty) |>.map .val
+        else none
+
 /-- The source of one declared input `p` of a node instance `e`. `none` when the instance
 supplies an unparseable value, or supplies nothing and the definition has no default. -/
 def inputSrc (e : Elem) (p : Port) : Option (Src Val) :=
@@ -92,6 +155,17 @@ def buildGraphWithGeom (lib : List NodeDef) (elems outer : List Elem)
       (allSome (fun p => (inputSrcWithGeom e p geom).map fun s => (p.name, s))
         (activeInputs lib lib.length nd)).map fun ins => ⟨e.name, nd.name, ins⟩
 
+/-- Build a graph while resolving geometry defaults through document declarations and a typed
+per-point sampler. -/
+def buildGraphWithGeomDefs (lib : List NodeDef) (elems outer : List Elem)
+    (defs : List GeomPropDef) (sample : GeomRequest → Option Val) : List (GNode Val) :=
+  (elems.filter isNodeElem).filterMap fun e =>
+    match resolveRef lib (NodeInst.ofElem e outer) with
+    | none => none
+    | some nd =>
+      (allSome (fun p => (inputSrcWithGeomDefs e p defs sample).map fun s => (p.name, s))
+        (activeInputs lib lib.length nd)).map fun ins => ⟨e.name, nd.name, ins⟩
+
 /-- Standard-node semantics keyed by definition name. -/
 def stdSem (lib : List NodeDef) : Sem Val := fun op args out =>
   match lib.find? (·.name == op) with
@@ -109,6 +183,12 @@ point. -/
 def evalInGraphWithGeom (lib : List NodeDef) (root g : Elem) (name out : Str)
     (geom : Str → Option Val) : Option Val :=
   let graph := buildGraphWithGeom lib g.children [g, root] geom
+  evalNode (stdSem lib) graph (fun _ => none) (graph.length + 1) name out
+
+/-- Evaluate a nodegraph with declared geometry-property metadata available to its sampler. -/
+def evalInGraphWithGeomDefs (lib : List NodeDef) (root g : Elem) (name out : Str)
+    (defs : List GeomPropDef) (sample : GeomRequest → Option Val) : Option Val :=
+  let graph := buildGraphWithGeomDefs lib g.children [g, root] defs sample
   evalNode (stdSem lib) graph (fun _ => none) (graph.length + 1) name out
 
 end MtlxSpec

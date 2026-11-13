@@ -432,9 +432,12 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
   let cond (p : ℚ → ℚ → Bool) : Option Val := do
     let v1 ← s "value1"
     let v2 ← s "value2"
-    let x ← a "in1"
-    let y ← a "in2"
-    mkVal outTy (if p v1 v2 then x else y)
+    if outTy == ("boolean" : Str) then
+      pure (.bool (p v1 v2))
+    else do
+      let x ← a "in1"
+      let y ← a "in2"
+      mkVal outTy (if p v1 v2 then x else y)
   let sepIdx : Option Nat :=
     if out == ("outr" : Str) || out == ("outx" : Str) then some 0
     else if out == ("outg" : Str) || out == ("outy" : Str) then some 1

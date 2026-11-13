@@ -20,6 +20,7 @@ ap.add_argument('--defs', required=True)
 ap.add_argument('--ng', required=True)
 ap.add_argument('--allowlist', required=True)
 ap.add_argument('--min-agree', type=int, default=1)
+ap.add_argument('--max-undefined', type=int, help='maximum graph-undefined cases')
 args = ap.parse_args()
 if not Path(args.lean).is_file():
     print('missing Lean checker'); sys.exit(77)
@@ -39,5 +40,6 @@ for d in unexpected:
     print(f'  unexpected difference: {d}')
 for a in stale:
     print(f'  stale allowlist prefix: {a}')
-ok = not unexpected and not stale and int(summary.group(1)) >= args.min_agree
+ok = (not unexpected and not stale and int(summary.group(1)) >= args.min_agree and
+      (args.max_undefined is None or int(summary.group(3)) <= args.max_undefined))
 sys.exit(0 if ok else 1)

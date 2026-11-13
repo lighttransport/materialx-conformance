@@ -240,3 +240,11 @@ stored input edge to a later declaration, and no earlier declaration depends
 transitively on a later one under first-match evaluation. The reverse-chain
 regression checks the concrete computed order. This does not prove discovery
 complete, or implement an iterative topological evaluator.
+
+Boolean-output `ifgreater`, `ifgreatereq` and `ifequal` now return the
+comparison predicate directly, matching the MaterialX boolean nodedefs and
+GLSL implementations, rather than requiring `in1` and `in2`. Generated vectors
+exercise float, integer and boolean comparisons in LightRT; LightUSD's Tydra
+constant-folder tests cover the same result shape and exact float equality.
+The reference integer-to-boolean conversion graph now evaluates and agrees on
+both corpus samples.

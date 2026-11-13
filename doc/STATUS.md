@@ -33,11 +33,11 @@ does not imply all planned conformance coverage is complete.**
 | `lightusd_schema_tests` | LightUSD schema and color-transform tests | pass, 13/13 |
 | `lightusd_mtlx_mip_tests` | Opt-in mip preload and derivative-selected sampling through the MaterialX image evaluator | pass |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
-| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,157 exact + 187 approximate vectors |
+| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass, 1,164 exact + 187 approximate vectors |
 | `lightrt_bsdf_response` | LightRT evaluates the Lean-generated isotropic GGX response fixtures | pass, 5 vectors |
 | `lightrt_texture` | LightRT texture sampling and mip-pyramid regression | pass |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
-| `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 178 agree, 16 allowlisted |
+| `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 182 agree, 16 allowlisted |
 | `openpbr_structure` | Vendored OpenPBR 1.1.2 mixture, coat formula, and layer wiring | pass |
 | `openpbr_source_structure` | Current MaterialX OpenPBR 1.1.2 mixture, coat formula, and layer wiring | pass |
 | `openpbr_vectors` | Exact OpenPBR lobe weights and per-channel coat formula outputs | pass, 10 vectors, no drift |
@@ -86,11 +86,11 @@ Two independent checks:
 
 | Check | Against | Result |
 | --- | --- | --- |
-| 1,157 exact vectors plus 187 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | **1,157 exact vectors agree** after fixes; 187 approximate vectors use tolerance 1e-4 |
-| 194 nodegraph evaluations (97 reference nodegraph definitions × 2 input sets) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 178 agree; 16 differ, all `switch` (LEAN-203) |
+| 1,164 exact vectors plus 187 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | **1,164 exact vectors agree** after fixes; 187 approximate vectors use tolerance 1e-4 |
+| 198 nodegraph evaluations (99 reference nodegraph definitions × 2 input sets) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 182 agree; 16 differ, all `switch` (LEAN-203) |
 
-A further 18 nodegraph evaluations have no value because the graph uses a node the model does
-not define; the remaining evaluations are definitions of categories the model does not cover.
+A further 20 nodegraph evaluations have no graph value because their graphs use nodes the model
+does not define; the remaining evaluations are definitions of categories the model does not cover.
 
 The nodegraph-formula comparison does not execute generated reference shaders: it compares
 the model with shipped graph data, and primitive-node agreement also relies on the reference
@@ -1191,3 +1191,24 @@ open; this is a Lean model procedure.
 
 All six focused Lean, vector, citation and issue checks pass. The axiom audit
 covers 1,290 theorems in 21 modules with allowed foundations; report pages build.
+
+### Boolean conditional outputs
+
+The Lean model, LightRT `3d3db05`, and LightUSD `6ed4bfc9f` now evaluate
+boolean-output `ifgreater`, `ifgreatereq` and `ifequal` as the comparison
+predicate, consistent with their nodedefs and generated GLSL. LightUSD also
+uses exact float equality for `ifequal`. Seven appended vectors cover true,
+false and boundary cases without renumbering existing vectors. The updated
+vector suite finds ten failures in the previous LightRT evaluator and passes
+all 1,351 cases after the fix. Tydra tests cover integer, boolean and adjacent
+binary32 comparisons. The reference integer-to-boolean graph now agrees for
+both samples, increasing the nodegraph comparison to 182 agreements, 16
+allowlisted differences and 20 undefined graph evaluations; the gate ratchets
+both agreement and undefined counts. Native tests, 26 golden comparisons and
+the LightUSD selection pass, with three LightUSD skips.
+
+The complete integrated run passed 33/33 conformance checks including
+MaterialXView, and the 20-test LightUSD selection with three skips (volume CPU,
+Vulkan cold fallback and flake parity). The new maximum-undefined gate was
+also checked with a deliberately too-low limit and rejected it. Report pages
+built successfully.

@@ -254,3 +254,9 @@ declared type. Fixed-size aggregate results require an actual declared arity;
 unsupported types such as `surfaceshader` return no result instead of an
 ill-typed one-channel aggregate. Generated vectors explicitly mark these
 cases unmodeled rather than treating a numeric placeholder as an oracle.
+
+`lineFactorQ` models line classification with rational squared distances;
+`lineR_eq_squared` proves the equivalent squared expression for the real
+line model, and the native LightRT and Tydra tests cover selected cases.
+The threshold for very short segments is inherited from the native model.
+This does not prove floating-point or degenerate shipped-nodegraph parity.

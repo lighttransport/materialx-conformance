@@ -33,11 +33,11 @@ does not imply all planned conformance coverage is complete.**
 | `lightusd_schema_tests` | LightUSD schema and color-transform tests | pass, 13/13 |
 | `lightusd_mtlx_mip_tests` | Opt-in mip preload and derivative-selected sampling through the MaterialX image evaluator | pass |
 | `lightrt_vector_copy` | LightRT compiles the canonical vector bytes | pass |
-| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass: 1,108 exact + 187 approximate comparisons; 56 exact rows have no modeled expected value |
+| `lightrt_lean_vectors` | LightRT replays the node evaluation vectors | pass: 1,112 exact + 187 approximate comparisons; 56 exact rows have no modeled expected value |
 | `lightrt_bsdf_response` | LightRT evaluates the Lean-generated isotropic GGX response fixtures | pass, 5 vectors |
 | `lightrt_texture` | LightRT texture sampling and mip-pyramid regression | pass |
 | `lightrt_node_truth` | LightRT's own per-node test | pass, 67 of 67 |
-| `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 182 agree, 16 allowlisted |
+| `nodegraph_formulas` | Reference nodegraph definitions evaluated against the node formulas | pass: 184 agree, 16 allowlisted |
 | `openpbr_structure` | Vendored OpenPBR 1.1.2 mixture, coat formula, and layer wiring | pass |
 | `openpbr_source_structure` | Current MaterialX OpenPBR 1.1.2 mixture, coat formula, and layer wiring | pass |
 | `openpbr_vectors` | Exact OpenPBR lobe weights and per-channel coat formula outputs | pass, 10 vectors, no drift |
@@ -76,7 +76,7 @@ them without upgrading), units, geometry assignment (`look`, `materialassign`, `
 
 ## 3. Node evaluation (Phase 2a)
 
-The model defines 58 standard node categories directly as functions on exact rational channels
+The model defines 59 standard node categories directly as functions on exact rational channels
 (`MtlxSpec/Ops.lean`): arithmetic and rounding, `clamp`/`min`/`max`, `mix`, `remap`,
 `smoothstep`, `contrast`, `luminance`, `saturate`, the blend and merge compositing nodes,
 `premult`/`unpremult`, the conditionals, `switch`, `extract`, `convert`, `combine`,
@@ -86,11 +86,11 @@ Two independent checks:
 
 | Check | Against | Result |
 | --- | --- | --- |
-| 1,164 exact rows plus 187 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | 1,108 exact and 187 approximate comparisons pass; 56 exact rows have no modeled expected value |
-| 198 nodegraph evaluations (99 reference nodegraph definitions × 2 input sets) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 182 agree; 16 differ, all `switch` (LEAN-203) |
+| 1,168 exact rows plus 187 approximate vectors | LightRT `mtlx_eval.c` through its real XML reader and document builder | 1,112 exact and 187 approximate comparisons pass; 56 exact rows have no modeled expected value |
+| 200 nodegraph evaluations (100 reference nodegraph definitions × 2 input sets) | the reference library's own `stdlib_ng.mtlx`, evaluated with the model's graph semantics | 184 agree; 16 differ, all `switch` (LEAN-203) |
 
 A further four nodegraph evaluations have no graph value because their graphs use operations the
-model does not define. Another 176 evaluations have no modeled direct formula, including 16
+model does not define. Another 174 evaluations have no modeled direct formula, including 16
 surface-shader conversion cases; these are not counted as graph comparisons.
 
 The nodegraph-formula comparison does not execute generated reference shaders: it compares
@@ -1231,3 +1231,22 @@ MaterialXView, all 26 golden images and the 20-test LightUSD selection with
 three skips (volume CPU, Vulkan cold fallback and flake parity). The axiom
 audit covered 1,293 theorems; a negative control confirmed the unmodeled
 formula limit rejects a lower threshold. Report pages built successfully.
+
+### Rational line-node classification
+
+The Lean model now evaluates the MaterialX `line` node over rational inputs
+by comparing squared point-to-segment distance, including negative radius and
+the existing small-segment fallback. The real model proves its square-root
+comparison equivalent to the squared expression. Four new exact vectors pass
+in LightRT `9858811`; LightUSD `c4906741c` checks boundary and negative-radius
+cases in Tydra. Both reference crosshatch graph samples now evaluate and agree
+with the direct formula, giving 184 agreements, 16 allowlisted differences,
+four undefined graph evaluations and 174 unmodeled formulas. The line graph
+itself still needs the real-valued `distance` primitive, and the fallback is
+the existing native-model convention, not proof of degenerate reference
+nodegraph parity.
+
+Full integrated verification passed all 33 conformance tests including
+MaterialXView, 26 golden comparisons, and the 20-test LightUSD selection with
+three skips (volume CPU, Vulkan cold fallback and flake parity). The axiom
+audit covered 1,298 theorems; report pages built successfully.

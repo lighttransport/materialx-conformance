@@ -232,6 +232,15 @@ def booleanConditionalCases : List Case :=
    f1 "ifequal" "boolean" [("value1", "integer", "2"), ("value2", "integer", "0")],
    f1 "ifequal" "boolean" [("value1", "boolean", "true"), ("value2", "boolean", "false")]]
 
+def lineCases : List Case :=
+  [f1 "line" "float" [("texcoord", "vector2", "0.5,0.5")],
+   f1 "line" "float" [("texcoord", "vector2", "0.5,0.25"), ("radius", "float", "0.25"),
+     ("point1", "vector2", "0.25,0.5"), ("point2", "vector2", "0.75,0.5")],
+   f1 "line" "float" [("texcoord", "vector2", "0.5,0.25"), ("radius", "float", "0.125"),
+     ("point1", "vector2", "0.25,0.5"), ("point2", "vector2", "0.75,0.5")],
+   f1 "line" "float" [("texcoord", "vector2", "0,0"), ("radius", "float", "-1"),
+     ("point1", "vector2", "0,0"), ("point2", "vector2", "0,0")]]
+
 def constNode : Elem → Elem := id
 
 /-- `constant` is the identity on its `value` input. It is not an operator node, so it is
@@ -301,7 +310,7 @@ def autoCases (lib : List NodeDef) : List Case :=
 def rows (lib : List NodeDef) : String := Id.run do
   let mut out := ""
   let mut id := 0
-  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases ++ crosshatchCases ++ hexagonCases ++ booleanConditionalCases do
+  for c in cases ++ autoCases lib ++ noiseCases ++ checkerboardCases ++ gridCases ++ crosshatchCases ++ hexagonCases ++ booleanConditionalCases ++ lineCases do
     let r := evalCase lib c
     let (kind, payload) := match r with
       | some v => ValueVec.canon v

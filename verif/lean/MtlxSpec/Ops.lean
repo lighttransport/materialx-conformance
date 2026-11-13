@@ -116,6 +116,31 @@ theorem gridR_subtractsOffset :
     gridR (1 / 4, 1 / 2) (1, 1) (1 / 4, 0) (1 / 10) false = [1, 1, 1] := by
   norm_num [gridR, gridFactorQ, moduloQ, floorQ]
 
+/-- Rational point-to-segment classification for the MaterialX line node.
+The nonnegative-distance comparison is squared, preserving the inclusive
+boundary and the negative-radius behavior without needing a rational square
+root. The small-segment fallback matches the existing real/native model. -/
+def lineFactorQ (texcoord center : ℚ × ℚ) (radius : ℚ)
+    (point1 point2 : ℚ × ℚ) : ℚ := Id.run do
+  let px := texcoord.1 - center.1 - point1.1
+  let py := texcoord.2 - center.2 - point1.2
+  let bx := point2.1 - point1.1
+  let byy := point2.2 - point1.2
+  let lengthSquared := bx * bx + byy * byy
+  let projection := if lengthSquared > 1 / 1000000000000 then
+      max 0 (min 1 ((px * bx + py * byy) / lengthSquared)) else 0
+  let dx := px - bx * projection
+  let dy := py - byy * projection
+  return if radius ≥ 0 ∧ dx * dx + dy * dy ≤ radius * radius then 1 else 0
+
+theorem lineFactorQ_boundary_inside :
+    lineFactorQ (1 / 2, 1 / 4) (0, 0) (1 / 4) (1 / 4, 1 / 2) (3 / 4, 1 / 2) = 1 := by
+  norm_num [lineFactorQ]
+
+theorem lineFactorQ_negative_radius :
+    lineFactorQ (0, 0) (0, 0) (-1) (0, 0) (0, 0) = 0 := by
+  norm_num [lineFactorQ]
+
 /-- SPEC: MaterialX Standard Library `NG_crosshatch_color3` (stdlib_ng.mtlx L2624-2693).
 The graph reduces two `line` nodes to diagonals in the centered tile. Squaring both sides removes
 the square root in point-to-segment distance: for points in `[-1,1]^2`, the projected foot stays
@@ -560,6 +585,16 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
     | [u, v], [tu, tv], [ou, ov] =>
       mkVal outTy (gridR (u, v) (tu, tv) (ou, ov) thickness (staggered != 0))
     | _, _, _ => none
+  else if cat == ("line" : Str) then do
+    let texcoord ← a "texcoord"
+    let center ← a "center"
+    let radius ← s "radius"
+    let point1 ← a "point1"
+    let point2 ← a "point2"
+    match texcoord, center, point1, point2 with
+    | [u, v], [cx, cy], [x1, y1], [x2, y2] =>
+      mkVal outTy [lineFactorQ (u, v) (cx, cy) radius (x1, y1) (x2, y2)]
+    | _, _, _, _ => none
   else if cat == ("crosshatch" : Str) then do
     let texcoord ← a "texcoord"
     let tiling ← a "uvtiling"

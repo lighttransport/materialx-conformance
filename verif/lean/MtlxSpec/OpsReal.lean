@@ -200,6 +200,33 @@ noncomputable def lineR (texcoord center : ℝ × ℝ) (radius : ℝ)
   let dy := py - bY * projection
   if sqrt (dx ^ 2 + dy ^ 2) > radius then 0 else 1
 
+/-- Replacing a nonnegative-distance comparison with a squared comparison also handles negative radii. -/
+theorem line_distance_squared (d r : ℝ) :
+    (if Real.sqrt d > r then (0 : ℝ) else 1) =
+      (if 0 ≤ r ∧ d ≤ r * r then 1 else 0) := by
+  have h : Real.sqrt d ≤ r ↔ 0 ≤ r ∧ d ≤ r * r := by
+    simpa [pow_two] using (Real.sqrt_le_iff (x := d) (y := r))
+  by_cases hle : Real.sqrt d ≤ r
+  · have hr := h.mp hle
+    simp [not_lt_of_ge hle, hr]
+  · have hr : ¬ (0 ≤ r ∧ d ≤ r * r) := fun x => hle (h.mpr x)
+    simp [lt_of_not_ge hle, hr]
+
+/-- The modeled real line node admits the squared formulation used over rationals. -/
+theorem lineR_eq_squared (tc c : ℝ × ℝ) (r : ℝ) (p1 p2 : ℝ × ℝ) :
+    lineR tc c r p1 p2 =
+      let px := tc.1 - c.1 - p1.1
+      let py := tc.2 - c.2 - p1.2
+      let bx := p2.1 - p1.1
+      let byy := p2.2 - p1.2
+      let len := bx * bx + byy * byy
+      let t := if len > (1 / 1000000000000 : ℝ) then max 0 (min 1 ((px * bx + py * byy) / len)) else 0
+      let dx := px - bx*t
+      let dy := py - byy*t
+      if 0 ≤ r ∧ dx*dx + dy*dy ≤ r*r then 1 else 0 := by
+  simp only [lineR, pow_two]
+  exact line_distance_squared _ _
+
 /-- SPEC-ISSUE: LEAN-206. The shipped line nodegraph returns one on the exact
 radius boundary, although the prose says "less than". Derived from
 `NG_line_float`: `ifgreater` returns zero only when distance is strictly greater

@@ -1,5 +1,6 @@
 import MtlxSpec.GraphFlattenCheck
 import MtlxSpec.GraphSequence
+import MtlxSpec.GraphOutputCheck
 
 /-!
 # Multiple and nested graph-call flattening
@@ -239,5 +240,33 @@ theorem graphCallSemWithInputs_progress (sig : GraphSignatures) (sem : Sem Val) 
     unfold graphCallSemWithInputs
     simp only [hop]
     simpa using hv
+
+/-- The body-definedness obligation of `graphCallSemWithInputs_progress` is
+discharged by the executable checks (input typing, output typing, coverage,
+rank discovery) on the implementation body under each typed call-argument
+interface, for bodies inside the proven float-binary subset of the standard
+library. No semantic totality assumption on the body remains. -/
+theorem graphCall_body_defined_of_checks
+    (lib : List NodeDef) (callOp : Str) (body : List (GNode Val)) (iface : Str → Option Val)
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput Val)) (declared : List (Str × Ty))
+    (hlib : FloatBinaryLibrary lib)
+    (hchecks : ∀ args, GraphArgsTyped (resolvedGraphSignatures lib) callOp args →
+      checkGraphInputTypes (resolvedGraphSignatures lib) body (graphCallIface iface interfaceMap args) = true ∧
+      checkGraphOutputTypes (resolvedGraphSignatures lib) body (graphCallIface iface interfaceMap args)
+        declared outputs = true ∧
+      checkGraphOutputCoverage declared outputs = true ∧
+      (discoverGraphRanking body (graphCallIface iface interfaceMap args)).isSome = true ∧
+      GraphFloatBinaryInputs lib body)
+    (hdecl : ∀ out ty, (resolvedGraphSignatures lib).outputType callOp out = some ty →
+      declared.lookup out = some ty) :
+    ∀ args out ty, GraphArgsTyped (resolvedGraphSignatures lib) callOp args →
+      (resolvedGraphSignatures lib).outputType callOp out = some ty →
+      ∃ v, DenotesGraphOutput (stdSem lib) body (graphCallIface iface interfaceMap args) outputs out v := by
+  intro args out ty hargs hty
+  obtain ⟨h1, h2, h3, h4, h5⟩ := hchecks args hargs
+  obtain ⟨v, hv, _⟩ := (floatBinaryGraph_declared_output_existsUnique_of_checks lib body
+    (graphCallIface iface interfaceMap args) declared outputs h1 h2 h3 h4 hlib h5 out ty
+    (hdecl out ty hty)).exists
+  exact ⟨v, hv⟩
 
 end MtlxSpec

@@ -2057,6 +2057,16 @@ antiderivative of Fujii's `G`), and bounds `G <= pi/2 - 2/3` (`eonG_le`, no calc
 polynomial inequality) so that `E <= 1`. Grazing view (`theta_o = pi/2`) is not covered by the integral
 identities (the closed form there is a limit).
 
+3D binary32 rotation (2026-11-14): `Binary32Rodrigues.lean` instantiates the rounding model for
+`unifiedRotate3dBinary32`. `fl_mul_err`/`fl_add_err`/`fl_sub_err` propagate error through each
+rounded operation; `dot_err`, `cross_err`, `factor_err` and `coord_err` follow the pipeline order
+(`(ax x + ay y) + az z`, `ay z - az y`, `dot (1 - c)`, `(x c + cross s) + ax factor`);
+`unifiedAxis_binary32_error` bounds the axis normalised in binary32 from `(0.1, 1, 0)` by `5u`
+per component; `unified3d_binary32_error` combines these with `unifiedAngle_binary32_error` and
+`rod3_error`: every coordinate is within `M (2 (angleErrBound J + εf) + 150 u)` of the exact
+`rod3 (unifiedAngle j) unifiedAxis` for every jitter `|j| ≤ J` and point, `M = |x| + |y| + |z|`
+(`cosf`/`sinf` accuracy `εf ≤ 1` is a parameter; overflow and subnormals remain outside the model).
+
 ### Legacy upgrade parity, sheen energy finding and rough transmission — 2026-11-14
 
 LightUSD `679c162e9` ports the reference legacy upgrade ladder (1.23 to 1.38); eight authored fixtures and
@@ -2065,5 +2075,4 @@ LEAN-701 records that the specification's sheen formula has directional albedo a
 so no energy bound can be proved; `scripts/check-lobe-energy.py` checks this and the EON closed form
 numerically. The OSL rough-transmission probe gap (RMSE 0.152) is a modelling difference: LightRT
 implements single-scatter GGX (matching an independent quadrature) while OSL is energy-compensated.
-Open: 3D binary32 rounding of the noise rotation, GPU hardware
-parity.
+Open: GPU hardware parity (and the float-model limits above).

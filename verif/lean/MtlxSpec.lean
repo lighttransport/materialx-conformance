@@ -44,3 +44,4 @@ import MtlxSpec.EnergyIsotropy
 import MtlxSpec.EnergyEON
 import MtlxSpec.EnergyEONIntegral
 import MtlxSpec.Binary32Rounding
+import MtlxSpec.Binary32Rodrigues

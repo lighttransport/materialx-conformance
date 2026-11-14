@@ -122,7 +122,8 @@ theorem stdSem_float_binary_typed_progress (kind : FloatBinaryOp)
     ∃ value, stdSem lib op args out = some value := by
   obtain ⟨value, hv⟩ := stdNode_float_binary_typed_progress kind sig op args hin1 hin2 hnames htyped out
   refine ⟨value, ?_⟩
-  unfold stdSem
+  apply stdSem_of_partial
+  unfold stdSemPartial
   rw [hfind]
   simp only
   rw [hcat, hty, hv]
@@ -133,8 +134,8 @@ theorem stdSem_float_binary_output_sound (kind : FloatBinaryOp)
     (lib : List NodeDef) (op : Str) (nd : NodeDef) (args : List (Str × Val))
     (out : Str) (value : Val) (hfind : lib.find? (·.name == op) = some nd)
     (hcat : nd.node = kind.category) (hty : nd.outType lib = "float")
-    (h : stdSem lib op args out = some value) : value.hasType .float = true := by
-  unfold stdSem at h
+    (h : stdSemPartial lib op args out = some value) : value.hasType .float = true := by
+  unfold stdSemPartial at h
   rw [hfind] at h
   simp only at h
   rw [hcat, hty] at h
@@ -196,7 +197,9 @@ theorem floatBinaryLibrary_output_sound (lib : List NodeDef) (hlib : FloatBinary
     obtain ⟨⟨kind, hcat⟩, hout, htype⟩ := hlib op nd hf
     have ht : ty = .float := htype out ty hty
     subst ty
-    exact stdSem_float_binary_output_sound kind lib op nd args out value hf hcat hout heval
+    exact stdSem_sound_of lib op args out value .float
+      (fun hp => stdSem_float_binary_output_sound kind lib op nd args out value hf hcat hout hp)
+      (by simpa [stdOutputType, resolvedGraphSignatures] using hty) heval
 
 /-- The selected binary operations use the same two float inputs as add. -/
 def GraphFloatBinaryInputs (lib : List NodeDef) (g : List (GNode Val)) : Prop :=

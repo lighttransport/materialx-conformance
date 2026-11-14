@@ -99,7 +99,7 @@ def sampleFor (ty : Str) (k variant : Nat) : Option Str :=
 /-- `constant` is the identity on `value`; everything else is `stdSem`. -/
 def semC (lib : List NodeDef) : Sem Val := fun op args out =>
   match lib.find? (·.name == op) with
-  | some nd => if nd.node == ("constant" : Str) then args.lookup ("value" : Str) else stdSem lib op args out
+  | some nd => if nd.node == ("constant" : Str) then args.lookup ("value" : Str) else stdSemPartial lib op args out
   | none => none
 
 inductive NgResult

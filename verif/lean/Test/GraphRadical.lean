@@ -7,7 +7,7 @@ def sqrtNd : NodeDef := ⟨"sqrt", "sqrt", "sqrt", none, false, [], none,
 def ifNd : NodeDef := ⟨"ifgreater", "ifgreater", "ifgreater", none, false, [], none,
   [], [⟨"out", "float", none, none⟩]⟩
 def lib : List NodeDef := [sqrtNd, ifNd]
-def sem := radicalSem lib (stdSem lib)
+def sem := radicalSem lib (stdSemPartial lib)
 def graph (q r : ℚ) : List (GNode Val) :=
   [⟨"root", "sqrt", [("in", .val (.num q))]⟩,
    ⟨"choose", "ifgreater", [("value1", .node "root" "out"),
@@ -36,7 +36,7 @@ def eqNd : NodeDef := ⟨"eq", "ifequal", "ifequal", none, false, [], none,
 def boolNd : NodeDef := ⟨"gtBool", "ifgreater", "ifgreater", none, false, [], none,
   [], [⟨"out", "boolean", none, none⟩]⟩
 def wideLib := [sqrtNd, ifNd, geNd, eqNd, boolNd]
-def wideSem := radicalSem wideLib (stdSem wideLib)
+def wideSem := radicalSem wideLib (stdSemPartial wideLib)
 def args (a b : RadicalVal) : List (Str × RadicalVal) :=
   [("value1", a), ("value2", b), ("in1", .exact (.num 7)), ("in2", .exact (.num 9))]
 
@@ -81,7 +81,7 @@ namespace MagnitudeRadicalTest
 open MtlxSpec
 def magnitudeDef : NodeDef := ⟨"mag", "magnitude", "magnitude", none, false, [], none,
   [⟨"in", "vector2", none, none⟩], [⟨"out", "float", none, none⟩]⟩
-def sem := radicalSem [magnitudeDef] (stdSem [magnitudeDef])
+def sem := radicalSem [magnitudeDef] (stdSemPartial [magnitudeDef])
 theorem irrationalMagnitude : sem "mag" [("in", .exact (.agg [1, 1]))] "out" = some (.root 2) := by decide +kernel
 theorem exactMagnitude : sem "mag" [("in", .exact (.agg [3, 4]))] "out" = some (.exact (.num 5)) := by decide +kernel
 theorem invalidMagnitude : sem "mag" [("in", .exact (.agg [1]))] "out" = none := by decide +kernel

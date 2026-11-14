@@ -285,7 +285,7 @@ handled here rather than in `stdNode`. -/
 def semWithConstant (lib : List NodeDef) : Sem Val := fun op args out =>
   match lib.find? (·.name == op) with
   | some nd =>
-    if nd.node == ("constant" : Str) then args.lookup "value".toList else stdSem lib op args out
+    if nd.node == ("constant" : Str) then args.lookup "value".toList else stdSemPartial lib op args out
   | none => none
 
 def evalCase (lib : List NodeDef) (c : Case) : Option Val :=

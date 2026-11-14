@@ -106,10 +106,10 @@ def main (args : List String) : IO UInt32 := do
                         let downstreamTypes : List (Str × Ty) := [("result", .float)]
                         if let some (flat, flatOuts) := tryFlattenDirectImplementation lib root (fun _ => none) downstreamCaller call.name downstreamOuts downstreamTypes then
                           downstreamChecked := downstreamChecked + 1
-                          if let some vals := evalGraphInputs (stdSem lib) downstreamCaller (fun _ => none) 2 connectedCall.ins then
-                            let bodyValue := evalGraphOutput (stdSem lib) body.nodes (graphCallIface (fun _ => none) body.interfaceMap vals) body.outputs (body.nodes.length + 2) port.1
-                            let before := bodyValue.bind fun v => stdSem lib "ND_add_float" [("in1", v), ("in2", .num 3)] "out"
-                            let after := evalGraphOutput (stdSem lib) flat (fun _ => none) flatOuts (flat.length + 2) "result"
+                          if let some vals := evalGraphInputs (stdSemPartial lib) downstreamCaller (fun _ => none) 2 connectedCall.ins then
+                            let bodyValue := evalGraphOutput (stdSemPartial lib) body.nodes (graphCallIface (fun _ => none) body.interfaceMap vals) body.outputs (body.nodes.length + 2) port.1
+                            let before := bodyValue.bind fun v => stdSemPartial lib "ND_add_float" [("in1", v), ("in2", .num 3)] "out"
+                            let after := evalGraphOutput (stdSemPartial lib) flat (fun _ => none) flatOuts (flat.length + 2) "result"
                             match before, after with
                             | some a, some b =>
                               if a = b then
@@ -121,10 +121,10 @@ def main (args : List String) : IO UInt32 := do
                           else downstreamMismatch := downstreamMismatch + 1
                       if let some (flat, flatOuts) := tryFlattenDirectImplementation lib root (fun _ => none) caller call.name outs ds then
                         connectedChecked := connectedChecked + 1
-                        if let some vals := evalGraphInputs (stdSem lib) caller (fun _ => none) 2 connectedCall.ins then
+                        if let some vals := evalGraphInputs (stdSemPartial lib) caller (fun _ => none) 2 connectedCall.ins then
                           for out in outs do
-                            let before := evalGraphOutput (stdSem lib) body.nodes (graphCallIface (fun _ => none) body.interfaceMap vals) body.outputs (body.nodes.length + 2) out.name
-                            let after := evalGraphOutput (stdSem lib) flat (fun _ => none) flatOuts (flat.length + 2) out.name
+                            let before := evalGraphOutput (stdSemPartial lib) body.nodes (graphCallIface (fun _ => none) body.interfaceMap vals) body.outputs (body.nodes.length + 2) out.name
+                            let after := evalGraphOutput (stdSemPartial lib) flat (fun _ => none) flatOuts (flat.length + 2) out.name
                             match before, after with
                             | some a, some b =>
                               if a = b then
@@ -142,10 +142,10 @@ def main (args : List String) : IO UInt32 := do
                     if variant == 0 then
                       checked := checked + 1
                       accepted := graph.name :: accepted
-                    if let some vals := evalGraphInputs (stdSem lib) [call] (fun _ => none) 1 call.ins then
+                    if let some vals := evalGraphInputs (stdSemPartial lib) [call] (fun _ => none) 1 call.ins then
                       for out in outs do
-                        let before := evalGraphOutput (stdSem lib) body.nodes (graphCallIface (fun _ => none) body.interfaceMap vals) body.outputs (body.nodes.length + 2) out.name
-                        let after := evalGraphOutput (stdSem lib) flat (fun _ => none) flatOuts (flat.length + 2) out.name
+                        let before := evalGraphOutput (stdSemPartial lib) body.nodes (graphCallIface (fun _ => none) body.interfaceMap vals) body.outputs (body.nodes.length + 2) out.name
+                        let after := evalGraphOutput (stdSemPartial lib) flat (fun _ => none) flatOuts (flat.length + 2) out.name
                         match before, after with
                         | some a, some b =>
                           if a = b then
@@ -162,7 +162,7 @@ def main (args : List String) : IO UInt32 := do
                           let liftedIface := fun name => (graphCallIface (fun _ => none) body.interfaceMap vals name).map RadicalVal.exact
                           let liftedOutputs := body.outputs.map fun output => GOutput.mk output.name (liftSrc output.src)
                           let liftedFlatOutputs := flatOuts.map fun output => GOutput.mk output.name (liftSrc output.src)
-                          let rsem := radicalSem lib (stdSem lib)
+                          let rsem := radicalSem lib (stdSemPartial lib)
                           let beforeRoot := evalGraphOutput rsem (liftGraph body.nodes) liftedIface liftedOutputs (body.nodes.length + 2) out.name
                           let afterRoot := evalGraphOutput rsem (liftGraph flat) (fun _ => none) liftedFlatOutputs (flat.length + 2) out.name
                           match beforeRoot, afterRoot with

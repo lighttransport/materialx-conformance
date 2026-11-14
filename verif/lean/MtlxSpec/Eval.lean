@@ -302,29 +302,70 @@ def buildGraphWithGeomDefs (lib : List NodeDef) (elems outer : List Elem)
       (allSome (fun p => (inputSrcWithGeomDefs e p defs sample).map fun s => (p.name, s))
         (activeInputs lib lib.length nd)).map fun ins => ⟨e.name, nd.name, ins⟩
 
-/-- Standard-node semantics keyed by definition name. -/
-def stdSem (lib : List NodeDef) : Sem Val := fun op args out =>
+/-- Standard-node semantics keyed by definition name, as the partial operations
+are implemented (undefined on malformed arguments, unmodelled categories, and
+unknown definitions). -/
+def stdSemPartial (lib : List NodeDef) : Sem Val := fun op args out =>
   match lib.find? (·.name == op) with
   | none => none
   | some nd =>
     (stdNode nd.node (nd.outType lib) args out).or (noiseNode nd.node (nd.outType lib) args)
 
+/-- Declared type of output port `out` of definition `op` (same lookup as the
+resolved graph signatures). -/
+def stdOutputType (lib : List NodeDef) (op out : Str) : Option Ty := do
+  let nd ← lib.find? (·.name == op)
+  let port ← lookupPort (activeOutputs lib lib.length nd) out
+  pure (Ty.ofString (String.ofList port.ty))
+
+/-- The model's standard-node semantics. It is total on every declared output:
+where the partial operation has no result (division-free models of malformed
+arguments, unmodelled categories), the declared output type's default value is
+returned. Results the partial operation defines are unchanged
+(`stdSem_of_partial`). -/
+def stdSem (lib : List NodeDef) : Sem Val := fun op args out =>
+  match stdSemPartial lib op args out with
+  | some v => some v
+  | none => (stdOutputType lib op out).bind Ty.defaultVal
+
+/-- Soundness of the total semantics from soundness of the partial one plus the
+declared output type. -/
+theorem stdSem_sound_of (lib : List NodeDef) (op : Str) (args : List (Str × Val)) (out : Str)
+    (value : Val) (ty : Ty) (hpart : stdSemPartial lib op args out = some value → value.hasType ty = true)
+    (hty : stdOutputType lib op out = some ty) (h : stdSem lib op args out = some value) :
+    value.hasType ty = true := by
+  unfold stdSem at h
+  cases hs : stdSemPartial lib op args out with
+  | some v =>
+    rw [hs] at h
+    have hv : v = value := Option.some.inj h
+    subst hv
+    exact hpart hs
+  | none =>
+    rw [hs] at h
+    simp only [hty, Option.bind_some] at h
+    exact Ty.defaultVal_typed ty value h
+
+theorem stdSem_of_partial (lib : List NodeDef) (op : Str) (args : List (Str × Val)) (out : Str)
+    (v : Val) (h : stdSemPartial lib op args out = some v) : stdSem lib op args out = some v := by
+  simp [stdSem, h]
+
 /-- Evaluate output `out` of node `name` inside the nodegraph element `g` of `root`. -/
 def evalInGraph (lib : List NodeDef) (root g : Elem) (name out : Str) : Option Val :=
   let graph := buildGraph lib g.children [g, root]
-  evalNode (stdSem lib) graph (fun _ => none) (graph.length + 1) name out
+  evalNode (stdSemPartial lib) graph (fun _ => none) (graph.length + 1) name out
 
 /-- Evaluate a nodegraph with its `defaultgeomprop` values bound at one shading
 point. -/
 def evalInGraphWithGeom (lib : List NodeDef) (root g : Elem) (name out : Str)
     (geom : Str → Option Val) : Option Val :=
   let graph := buildGraphWithGeom lib g.children [g, root] geom
-  evalNode (stdSem lib) graph (fun _ => none) (graph.length + 1) name out
+  evalNode (stdSemPartial lib) graph (fun _ => none) (graph.length + 1) name out
 
 /-- Evaluate a nodegraph with declared geometry-property metadata available to its sampler. -/
 def evalInGraphWithGeomDefs (lib : List NodeDef) (root g : Elem) (name out : Str)
     (defs : List GeomPropDef) (sample : GeomRequest → Option Val) : Option Val :=
   let graph := buildGraphWithGeomDefs lib g.children [g, root] defs sample
-  evalNode (stdSem lib) graph (fun _ => none) (graph.length + 1) name out
+  evalNode (stdSemPartial lib) graph (fun _ => none) (graph.length + 1) name out
 
 end MtlxSpec

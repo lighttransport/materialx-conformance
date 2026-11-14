@@ -44,8 +44,18 @@ for arbitrary rational inputs, not just the fixture's concrete values. -/
 theorem addFloatStdSem (x y : ℚ) :
     stdSem lib "ND_add_float" [("in1", .num x), ("in2", .num y)] "out" =
       some (.num (x+y)) := by
-  simp [stdSem, lib, addFloat, NodeDef.outType, activeOutputs, outTypeOf,
+  simp [stdSem, stdSemPartial, lib, addFloat, NodeDef.outType, activeOutputs, outTypeOf,
         stdNode, Val.chans, bzip, mkVal, List.lookup]
+
+/-- `stdSem` is total: malformed arguments to a declared float output yield the
+float default, while `stdSemPartial` keeps the undefined result. -/
+theorem stdSem_total_on_malformed :
+    stdSemPartial lib "ND_add_float" [] "out" = none ∧
+    stdSem lib "ND_add_float" [] "out" = some (.num 0) := by
+  constructor <;>
+    simp [stdSem, stdSemPartial, stdOutputType, lib, addFloat, NodeDef.outType, activeOutputs,
+      outTypeOf, stdNode, noiseNode, Val.chans, bzip, mkVal, lookupPort, Ty.ofString,
+      Ty.defaultVal, Ty.builtins, List.lookup, activeOutputs]
 
 /-- The real float-add evaluator progresses for any two float-valued,
 properly named inputs; other shapes and types are outside this premise. -/
@@ -121,7 +131,7 @@ theorem inheritedAddTypedProgress (args : List (Str × Val))
 /-- Even malformed arguments cannot make the inherited float-add evaluator
 return a non-float value. -/
 theorem inheritedAddOutputSound (args : List (Str × Val)) (out : Str) (value : Val)
-    (h : stdSem inheritedLib "ND_derived" args out = some value) : value.hasType .float = true := by
+    (h : stdSemPartial inheritedLib "ND_derived" args out = some value) : value.hasType .float = true := by
   apply stdSem_float_add_output_sound inheritedLib "ND_derived" derived args out value
   · decide +kernel
   · rfl

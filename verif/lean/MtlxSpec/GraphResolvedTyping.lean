@@ -83,7 +83,8 @@ theorem stdSem_float_add_typed_progress (lib : List NodeDef) (op : Str) (nd : No
     ∃ value, stdSem lib op args "out" = some value := by
   obtain ⟨value, hv⟩ := stdNode_float_add_typed_progress sig op args hin1 hin2 hnames htyped
   refine ⟨value, ?_⟩
-  unfold stdSem
+  apply stdSem_of_partial
+  unfold stdSemPartial
   rw [hfind]
   simp only
   rw [hcat, hty, hv]
@@ -94,8 +95,8 @@ theorem stdSem_float_add_output_sound (lib : List NodeDef) (op : Str) (nd : Node
     (args : List (Str × Val)) (out : Str) (value : Val)
     (hfind : lib.find? (·.name == op) = some nd)
     (hcat : nd.node = "add") (hty : nd.outType lib = "float")
-    (h : stdSem lib op args out = some value) : value.hasType .float = true := by
-  unfold stdSem at h
+    (h : stdSemPartial lib op args out = some value) : value.hasType .float = true := by
+  unfold stdSemPartial at h
   rw [hfind] at h
   simp only at h
   rw [hcat, hty] at h
@@ -154,7 +155,9 @@ theorem floatAddLibrary_output_sound (lib : List NodeDef) (hlib : FloatAddLibrar
     obtain ⟨hcat, hout, htype⟩ := hlib op nd hf
     have ht : ty = .float := htype out ty hty
     subst ty
-    exact stdSem_float_add_output_sound lib op nd args out value hf hcat hout heval
+    exact stdSem_sound_of lib op args out value .float
+      (fun hp => stdSem_float_add_output_sound lib op nd args out value hf hcat hout hp)
+      (by simpa [stdOutputType, resolvedGraphSignatures] using hty) heval
 
 /-- A graph node uses the expected two-input float-add shape and types. -/
 def GraphFloatAddInputs (lib : List NodeDef) (g : List (GNode Val)) : Prop :=
@@ -176,7 +179,8 @@ theorem floatAddGraph_typed_progress (lib : List NodeDef) (g : List (GNode Val))
   obtain ⟨value, hv⟩ := stdNode_float_add_typed_progress (resolvedGraphSignatures lib)
     nd.op args hin1 hin2 ha htyped
   refine ⟨value, ?_⟩
-  unfold stdSem
+  apply stdSem_of_partial
+  unfold stdSemPartial
   rw [hdef]
   simp only
   rw [hcat, hty]

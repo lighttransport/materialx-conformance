@@ -106,6 +106,36 @@ def Val.hasType : Val → Ty → Bool
   | .strs _, .stringarray => true
   | _, _ => false
 
+/-- Default value of each built-in type; custom types have none. -/
+def Ty.defaultVal : Ty → Option Val
+  | .integer => some (.int 0)
+  | .boolean => some (.bool false)
+  | .float => some (.num 0)
+  | .color3 => some (.agg [0, 0, 0])
+  | .color4 => some (.agg [0, 0, 0, 0])
+  | .vector2 => some (.agg [0, 0])
+  | .vector3 => some (.agg [0, 0, 0])
+  | .vector4 => some (.agg [0, 0, 0, 0])
+  | .matrix33 => some (.agg [1, 0, 0, 0, 1, 0, 0, 0, 1])
+  | .matrix44 => some (.agg [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
+  | .string => some (.str [])
+  | .filename => some (.str [])
+  | .integerarray => some (.ints [])
+  | .floatarray => some (.nums [])
+  | .color3array => some (.nums [])
+  | .color4array => some (.nums [])
+  | .vector2array => some (.nums [])
+  | .vector3array => some (.nums [])
+  | .vector4array => some (.nums [])
+  | .stringarray => some (.strs [])
+  | .custom _ => none
+
+/-- Every built-in default has its type. -/
+theorem Ty.defaultVal_typed (ty : Ty) (d : Val) (h : ty.defaultVal = some d) :
+    d.hasType ty = true := by
+  cases ty <;> simp [Ty.defaultVal] at h <;> subst h <;>
+    simp [Val.hasType, Ty.arity, Ty.arrayStride]
+
 /-! ## Lexical layer -/
 
 def isSpace (c : Char) : Bool := c == ' ' || c == '\t' || c == '\n' || c == '\r'

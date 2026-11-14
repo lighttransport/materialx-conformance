@@ -17,36 +17,6 @@ checks. Nothing here changes results that `sem` already defines.
 -/
 namespace MtlxSpec
 
-/-- Default value of each built-in type; custom types have none. -/
-def Ty.defaultVal : Ty → Option Val
-  | .integer => some (.int 0)
-  | .boolean => some (.bool false)
-  | .float => some (.num 0)
-  | .color3 => some (.agg [0, 0, 0])
-  | .color4 => some (.agg [0, 0, 0, 0])
-  | .vector2 => some (.agg [0, 0])
-  | .vector3 => some (.agg [0, 0, 0])
-  | .vector4 => some (.agg [0, 0, 0, 0])
-  | .matrix33 => some (.agg [1, 0, 0, 0, 1, 0, 0, 0, 1])
-  | .matrix44 => some (.agg [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
-  | .string => some (.str [])
-  | .filename => some (.str [])
-  | .integerarray => some (.ints [])
-  | .floatarray => some (.nums [])
-  | .color3array => some (.nums [])
-  | .color4array => some (.nums [])
-  | .vector2array => some (.nums [])
-  | .vector3array => some (.nums [])
-  | .vector4array => some (.nums [])
-  | .stringarray => some (.strs [])
-  | .custom _ => none
-
-/-- Every built-in default has its type. -/
-theorem Ty.defaultVal_typed (ty : Ty) (d : Val) (h : ty.defaultVal = some d) :
-    d.hasType ty = true := by
-  cases ty <;> simp [Ty.defaultVal] at h <;> subst h <;>
-    simp [Val.hasType, Ty.arity, Ty.arrayStride]
-
 /-- Total completion of a semantics: undefined results become the declared
 output type's default. Defined results are unchanged. -/
 def totalizeSem (sig : GraphSignatures) (sem : Sem Val) : Sem Val :=
@@ -249,13 +219,52 @@ theorem graphCallSemWithInputs_sound_total
     (graphCallIface iface interfaceMap args) declared outputs out ty v h2 h3
     (totalizeSem_sound sig sem hsound) (hdecl out ty hty) hden
 
-/-- The model's standard-node semantics: `stdSem` completed with typed defaults,
-so every declared output of every standard operation is defined. -/
-def stdSemTotal (lib : List NodeDef) : Sem Val :=
-  totalizeSem (resolvedGraphSignatures lib) (stdSem lib)
+/-- The resolved signatures' output types are the standard evaluator's. -/
+theorem resolvedGraphSignatures_outputType_eq (lib : List NodeDef) (op out : Str) :
+    (resolvedGraphSignatures lib).outputType op out = stdOutputType lib op out := rfl
 
-theorem stdSemTotal_extends (lib : List NodeDef) (op : Str) (args : List (Str × Val)) (out : Str)
-    (v : Val) (h : stdSem lib op args out = some v) : stdSemTotal lib op args out = some v :=
-  totalizeSem_extends _ _ op args out v h
+/-- The model's standard-node semantics `stdSem` is total on every declared
+output whose type has a default: it never gets stuck on typed progress. -/
+theorem stdSem_progress (lib : List NodeDef)
+    (hd : SigDefaultable (resolvedGraphSignatures lib)) (g : List (GNode Val)) :
+    GraphNodeTypedProgress (resolvedGraphSignatures lib) (stdSem lib) g := by
+  intro name nd _ args out ty _ _ hty
+  obtain ⟨d, hdef⟩ := hd nd.op out ty hty
+  have hty' : stdOutputType lib nd.op out = some ty := hty
+  unfold stdSem
+  cases hs : stdSemPartial lib nd.op args out with
+  | some v => exact ⟨v, rfl⟩
+  | none => exact ⟨d, by simp [hty', hdef]⟩
+
+/-- Premise-free call progress for the model's standard semantics: for any
+implementation body passing the executable checks under every typed
+call-argument interface, the graph-call semantics over `stdSem lib` has typed
+progress. Only output soundness of the library (a typing fact, proved for the
+float subsets) and the absence of custom output types are assumed. -/
+theorem graphCallSemWithInputs_progress_stdSem
+    (lib : List NodeDef) (callOp : Str)
+    (body : List (GNode Val)) (iface : Str → Option Val) (interfaceMap : List (Str × Str))
+    (outputs : List (GOutput Val)) (declared : List (Str × Ty))
+    (caller : List (GNode Val)) (root : Str)
+    (hd : SigDefaultable (resolvedGraphSignatures lib))
+    (hsound : GraphSemOutputSound (resolvedGraphSignatures lib) (stdSem lib))
+    (hdecl : ∀ out ty, (resolvedGraphSignatures lib).outputType callOp out = some ty →
+      declared.lookup out = some ty)
+    (hchecks : ∀ args, GraphArgsTyped (resolvedGraphSignatures lib) callOp args →
+      checkGraphInputTypes (resolvedGraphSignatures lib) body (graphCallIface iface interfaceMap args) = true ∧
+      checkGraphOutputTypes (resolvedGraphSignatures lib) body (graphCallIface iface interfaceMap args)
+        declared outputs = true ∧
+      checkGraphOutputCoverage declared outputs = true ∧
+      (discoverGraphRanking body (graphCallIface iface interfaceMap args)).isSome = true) :
+    GraphDemandTypedProgress (resolvedGraphSignatures lib)
+      (graphCallSemWithInputs (stdSem lib) callOp body iface interfaceMap outputs) caller root := by
+  apply graphCallSemWithInputs_progress_of_body_defined _ (stdSem lib) callOp body iface interfaceMap
+    outputs caller root
+  · exact (stdSem_progress lib hd caller).demand _ _ caller root
+  · intro args out ty hargs hty
+    obtain ⟨h1, h2, h3, h4⟩ := hchecks args hargs
+    exact graph_output_defined_of_checks _ (stdSem lib) body
+      (graphCallIface iface interfaceMap args) declared outputs out ty h1 h2 h3 h4
+      hsound (stdSem_progress lib hd body) (hdecl out ty hty)
 
 end MtlxSpec

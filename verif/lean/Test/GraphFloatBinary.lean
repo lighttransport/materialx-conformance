@@ -59,7 +59,7 @@ theorem mixedSemantics (x y : ℚ) :
     stdSem mixedLib "ND_add_float" [("in1", .num x), ("in2", .num y)] "out" = some (.num (x+y)) ∧
     stdSem mixedLib "ND_multiply_float" [("in1", .num x), ("in2", .num y)] "out" = some (.num (x*y)) := by
   constructor <;>
-    simp [stdSem, mixedLib, GraphResolvedTypingTest.addFloat, multiplyFloat,
+    simp [stdSem, stdSemPartial, mixedLib, GraphResolvedTypingTest.addFloat, multiplyFloat,
       NodeDef.outType, activeOutputs, outTypeOf, stdNode, Val.chans, bzip, mkVal, List.lookup, isMatrixTy]
 
 

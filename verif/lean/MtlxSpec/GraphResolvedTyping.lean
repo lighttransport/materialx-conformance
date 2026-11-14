@@ -79,16 +79,17 @@ theorem stdSem_float_add_typed_progress (lib : List NodeDef) (op : Str) (nd : No
     (hcat : nd.node = "add") (hty : nd.outType lib = "float")
     (hin1 : sig.inputType op "in1" = some .float)
     (hin2 : sig.inputType op "in2" = some .float)
-    (hnames : args.map Prod.fst = ["in1", "in2"]) (htyped : GraphArgsTyped sig op args) :
+    (hnames : args.map Prod.fst = ["in1", "in2"]) (htyped : GraphArgsTyped sig op args)
+    (hd : ∀ ty, stdOutputType lib op "out" = some ty → ∃ d, ty.defaultVal = some d) :
     ∃ value, stdSem lib op args "out" = some value := by
   obtain ⟨value, hv⟩ := stdNode_float_add_typed_progress sig op args hin1 hin2 hnames htyped
-  refine ⟨value, ?_⟩
-  apply stdSem_of_partial
-  unfold stdSemPartial
-  rw [hfind]
-  simp only
-  rw [hcat, hty, hv]
-  rfl
+  have hpart : stdSemPartial lib op args "out" = some value := by
+    unfold stdSemPartial
+    rw [hfind]
+    simp only
+    rw [hcat, hty, hv]
+    rfl
+  exact stdSem_defined lib op args "out" hd (Or.inl (by rw [hpart]; simp))
 
 /-- A resolved float-add operation cannot return a value of the wrong type. -/
 theorem stdSem_float_add_output_sound (lib : List NodeDef) (op : Str) (nd : NodeDef)
@@ -156,7 +157,6 @@ theorem floatAddLibrary_output_sound (lib : List NodeDef) (hlib : FloatAddLibrar
     have ht : ty = .float := htype out ty hty
     subst ty
     exact stdSem_sound_of lib op args out value .float
-      (fun hp => stdSem_float_add_output_sound lib op nd args out value hf hcat hout hp)
       (by simpa [stdOutputType, resolvedGraphSignatures] using hty) heval
 
 /-- A graph node uses the expected two-input float-add shape and types. -/
@@ -178,16 +178,21 @@ theorem floatAddGraph_typed_progress (lib : List NodeDef) (g : List (GNode Val))
   have ha : args.map Prod.fst = ["in1", "in2"] := hnames.trans hshape
   obtain ⟨value, hv⟩ := stdNode_float_add_typed_progress (resolvedGraphSignatures lib)
     nd.op args hin1 hin2 ha htyped
-  refine ⟨value, ?_⟩
-  apply stdSem_of_partial
-  unfold stdSemPartial
-  rw [hdef]
-  simp only
-  rw [hcat, hty]
-  have hvout : stdNode "add" "float" args out = stdNode "add" "float" args "out" := by
-    simp [stdNode]
-  rw [hvout, hv]
-  rfl
+  have hpart : stdSemPartial lib nd.op args out = some value := by
+    unfold stdSemPartial
+    rw [hdef]
+    simp only
+    rw [hcat, hty]
+    have hvout : stdNode "add" "float" args out = stdNode "add" "float" args "out" := by
+      simp [stdNode]
+    rw [hvout, hv]
+    rfl
+  refine stdSem_defined lib nd.op args out ?_ (Or.inl (by rw [hpart]; simp))
+  intro ty' hty'
+  obtain ⟨_, _, hall⟩ := hlib nd.op defn hdef
+  have : ty' = .float := hall out ty' hty'
+  subst this
+  exact ⟨.num 0, rfl⟩
 
 /-- When an authored input or its inherited/default port resolves to a
 literal, parsing guarantees the literal has the port's declared type. -/

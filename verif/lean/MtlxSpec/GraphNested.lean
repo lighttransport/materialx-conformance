@@ -270,29 +270,43 @@ theorem graphCall_body_defined_of_checks
     (hdecl out ty hty)).exists
   exact ⟨v, hv⟩
 
-/-- Total completion of a semantics: undefined results become the declared
-output type's default. Defined results are unchanged. -/
+/-- Total, sound completion of a semantics: for a declared output, a result of the
+declared type is kept, and an undefined or wrongly typed result becomes the
+declared type's default. Undeclared outputs are left to `sem`. -/
 def totalizeSem (sig : GraphSignatures) (sem : Sem Val) : Sem Val :=
   fun op args out =>
-    match sem op args out with
-    | some v => some v
-    | none => (sig.outputType op out).bind Ty.defaultVal
+    match sig.outputType op out with
+    | none => sem op args out
+    | some ty =>
+      match sem op args out with
+      | some v => if v.hasType ty = true then some v else ty.defaultVal
+      | none => ty.defaultVal
 
-theorem totalizeSem_extends (sig : GraphSignatures) (sem : Sem Val) (op : Str) (args : List (Str × Val)) (out : Str) (v : Val)
-    (h : sem op args out = some v) : totalizeSem sig sem op args out = some v := by
-  simp [totalizeSem, h]
+/-- Results that are defined and correctly typed are unchanged. -/
+theorem totalizeSem_extends (sig : GraphSignatures) (sem : Sem Val) (op : Str)
+    (args : List (Str × Val)) (out : Str) (v : Val)
+    (h : sem op args out = some v)
+    (htyped : ∀ ty, sig.outputType op out = some ty → v.hasType ty = true) :
+    totalizeSem sig sem op args out = some v := by
+  unfold totalizeSem
+  cases hty : sig.outputType op out with
+  | none => simpa using h
+  | some ty => simp [h, htyped ty hty]
 
-/-- Totalization preserves output soundness. -/
-theorem totalizeSem_sound (sig : GraphSignatures) (sem : Sem Val)
-    (h : GraphSemOutputSound sig sem) : GraphSemOutputSound sig (totalizeSem sig sem) := by
+/-- Totalization is output-sound unconditionally. -/
+theorem totalizeSem_sound (sig : GraphSignatures) (sem : Sem Val) :
+    GraphSemOutputSound sig (totalizeSem sig sem) := by
   intro op args out ty value hty hval
   unfold totalizeSem at hval
+  rw [hty] at hval
+  simp only at hval
   cases hs : sem op args out with
-  | some v => rw [hs] at hval; have hv : v = value := Option.some.inj hval; subst hv; exact h op args out ty _ hty hs
-  | none =>
+  | none => rw [hs] at hval; exact Ty.defaultVal_typed ty value hval
+  | some v =>
     rw [hs] at hval
-    simp only [hty, Option.bind_some] at hval
-    exact Ty.defaultVal_typed ty value hval
+    by_cases hv : v.hasType ty = true
+    · simp [hv] at hval; subst hval; exact hv
+    · simp [hv] at hval; exact Ty.defaultVal_typed ty value hval
 
 /-- Declared output types all have defaults (no custom output types). -/
 def SigDefaultable (sig : GraphSignatures) : Prop :=
@@ -305,9 +319,14 @@ theorem totalizeSem_progress (sig : GraphSignatures) (sem : Sem Val)
   intro name nd _ args out ty _ _ hty
   obtain ⟨d, hdef⟩ := hd nd.op out ty hty
   unfold totalizeSem
+  rw [hty]
+  simp only
   cases hs : sem nd.op args out with
-  | some v => exact ⟨v, rfl⟩
-  | none => exact ⟨d, by simp [hty, hdef]⟩
+  | none => exact ⟨d, by simp [hdef]⟩
+  | some v =>
+    by_cases hv : v.hasType ty = true
+    · exact ⟨v, by simp [hv]⟩
+    · exact ⟨d, by simp [hv, hdef]⟩
 
 /-- Generic form of `floatBinaryGraph_node_total_of_checked`: a checked, ranked
 graph with a sound semantics that has typed progress evaluates declared outputs. -/
@@ -406,7 +425,7 @@ theorem graphCallSemWithInputs_progress
     (body : List (GNode Val)) (iface : Str → Option Val) (interfaceMap : List (Str × Str))
     (outputs : List (GOutput Val)) (declared : List (Str × Ty))
     (caller : List (GNode Val)) (root : Str)
-    (hd : SigDefaultable sig) (hsound : GraphSemOutputSound sig sem)
+    (hd : SigDefaultable sig)
     (hdecl : ∀ out ty, sig.outputType callOp out = some ty → declared.lookup out = some ty)
     (hchecks : ∀ args, GraphArgsTyped sig callOp args →
       checkGraphInputTypes sig body (graphCallIface iface interfaceMap args) = true ∧
@@ -422,7 +441,7 @@ theorem graphCallSemWithInputs_progress
     obtain ⟨h1, h2, h3, h4⟩ := hchecks args hargs
     exact graph_output_defined_of_checks sig (totalizeSem sig sem) body
       (graphCallIface iface interfaceMap args) declared outputs out ty h1 h2 h3 h4
-      (totalizeSem_sound sig sem hsound) (totalizeSem_progress sig sem hd body) (hdecl out ty hty)
+      (totalizeSem_sound sig sem) (totalizeSem_progress sig sem hd body) (hdecl out ty hty)
 
 /-- A denoted checked output has its declared type. -/
 theorem graph_output_typed_of_checks
@@ -457,7 +476,6 @@ theorem graphCallSemWithInputs_sound_total
     (sig : GraphSignatures) (sem : Sem Val) (callOp : Str)
     (body : List (GNode Val)) (iface : Str → Option Val) (interfaceMap : List (Str × Str))
     (outputs : List (GOutput Val)) (declared : List (Str × Ty))
-    (hsound : GraphSemOutputSound sig sem)
     (hdecl : ∀ out ty, sig.outputType callOp out = some ty → declared.lookup out = some ty)
     (hchecks : ∀ args,
       checkGraphOutputTypes sig body (graphCallIface iface interfaceMap args) declared outputs = true ∧
@@ -465,11 +483,11 @@ theorem graphCallSemWithInputs_sound_total
     GraphSemOutputSound sig
       (graphCallSemWithInputs (totalizeSem sig sem) callOp body iface interfaceMap outputs) := by
   apply graphCallSemWithInputs_sound sig (totalizeSem sig sem) callOp body iface interfaceMap outputs
-    (totalizeSem_sound sig sem hsound)
+    (totalizeSem_sound sig sem)
   intro args out ty v hty hden
   obtain ⟨h2, h3⟩ := hchecks args
   exact graph_output_typed_of_checks sig (totalizeSem sig sem) body
     (graphCallIface iface interfaceMap args) declared outputs out ty v h2 h3
-    (totalizeSem_sound sig sem hsound) (hdecl out ty hty) hden
+    (totalizeSem_sound sig sem) (hdecl out ty hty) hden
 
 end MtlxSpec

@@ -318,37 +318,65 @@ def stdOutputType (lib : List NodeDef) (op out : Str) : Option Ty := do
   let port ← lookupPort (activeOutputs lib lib.length nd) out
   pure (Ty.ofString (String.ofList port.ty))
 
-/-- The model's standard-node semantics. It is total on every declared output:
-where the partial operation has no result (division-free models of malformed
-arguments, unmodelled categories), the declared output type's default value is
-returned. Results the partial operation defines are unchanged
+/-- The model's standard-node semantics. On a declared output it is total and
+output-sound: a result of the declared type is kept, and an undefined or
+wrongly typed result becomes the declared type's default value
+(`Ty.defaultVal`). Outputs a definition does not declare are left to
+`stdSemPartial`. Results that are defined and correctly typed are unchanged
 (`stdSem_of_partial`). -/
 def stdSem (lib : List NodeDef) : Sem Val := fun op args out =>
-  match stdSemPartial lib op args out with
-  | some v => some v
-  | none => (stdOutputType lib op out).bind Ty.defaultVal
+  match stdOutputType lib op out with
+  | none => stdSemPartial lib op args out
+  | some ty =>
+    match stdSemPartial lib op args out with
+    | some v => if v.hasType ty = true then some v else ty.defaultVal
+    | none => ty.defaultVal
 
-/-- Soundness of the total semantics from soundness of the partial one plus the
-declared output type. -/
+/-- Soundness of the total semantics from the declared output type alone. -/
 theorem stdSem_sound_of (lib : List NodeDef) (op : Str) (args : List (Str × Val)) (out : Str)
-    (value : Val) (ty : Ty) (hpart : stdSemPartial lib op args out = some value → value.hasType ty = true)
-    (hty : stdOutputType lib op out = some ty) (h : stdSem lib op args out = some value) :
-    value.hasType ty = true := by
+    (value : Val) (ty : Ty) (hty : stdOutputType lib op out = some ty)
+    (h : stdSem lib op args out = some value) : value.hasType ty = true := by
   unfold stdSem at h
+  rw [hty] at h
+  simp only at h
   cases hs : stdSemPartial lib op args out with
+  | none => rw [hs] at h; exact Ty.defaultVal_typed ty value h
   | some v =>
     rw [hs] at h
-    have hv : v = value := Option.some.inj h
-    subst hv
-    exact hpart hs
-  | none =>
-    rw [hs] at h
-    simp only [hty, Option.bind_some] at h
-    exact Ty.defaultVal_typed ty value h
+    by_cases hv : v.hasType ty = true
+    · simp [hv] at h; subst h; exact hv
+    · simp [hv] at h; exact Ty.defaultVal_typed ty value h
 
+/-- A defined, correctly typed (or undeclared-output) partial result is unchanged. -/
 theorem stdSem_of_partial (lib : List NodeDef) (op : Str) (args : List (Str × Val)) (out : Str)
-    (v : Val) (h : stdSemPartial lib op args out = some v) : stdSem lib op args out = some v := by
-  simp [stdSem, h]
+    (v : Val) (h : stdSemPartial lib op args out = some v)
+    (htyped : ∀ ty, stdOutputType lib op out = some ty → v.hasType ty = true) :
+    stdSem lib op args out = some v := by
+  unfold stdSem
+  cases hty : stdOutputType lib op out with
+  | none => simpa using h
+  | some ty => simp [h, htyped ty hty]
+
+/-- The total semantics has a result whenever the partial one does, or the
+output is declared, provided declared types have defaults. -/
+theorem stdSem_defined (lib : List NodeDef) (op : Str) (args : List (Str × Val)) (out : Str)
+    (hd : ∀ ty, stdOutputType lib op out = some ty → ∃ d, ty.defaultVal = some d)
+    (hp : stdSemPartial lib op args out ≠ none ∨ stdOutputType lib op out ≠ none) :
+    ∃ v, stdSem lib op args out = some v := by
+  unfold stdSem
+  cases hty : stdOutputType lib op out with
+  | none =>
+    cases hs : stdSemPartial lib op args out with
+    | none => rcases hp with h | h <;> simp_all
+    | some v => exact ⟨v, rfl⟩
+  | some ty =>
+    obtain ⟨d, hdef⟩ := hd ty hty
+    cases hs : stdSemPartial lib op args out with
+    | none => exact ⟨d, by simp [hdef]⟩
+    | some v =>
+      by_cases hv : v.hasType ty = true
+      · exact ⟨v, by simp [hv]⟩
+      · exact ⟨d, by simp [hv, hdef]⟩
 
 /-- Evaluate output `out` of node `name` inside the nodegraph element `g` of `root`. -/
 def evalInGraph (lib : List NodeDef) (root g : Elem) (name out : Str) : Option Val :=

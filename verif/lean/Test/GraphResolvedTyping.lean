@@ -44,8 +44,17 @@ for arbitrary rational inputs, not just the fixture's concrete values. -/
 theorem addFloatStdSem (x y : ℚ) :
     stdSem lib "ND_add_float" [("in1", .num x), ("in2", .num y)] "out" =
       some (.num (x+y)) := by
-  simp [stdSem, stdSemPartial, lib, addFloat, NodeDef.outType, activeOutputs, outTypeOf,
-        stdNode, Val.chans, bzip, mkVal, List.lookup]
+  have hpart : stdSemPartial lib "ND_add_float" [("in1", .num x), ("in2", .num y)] "out" =
+      some (.num (x+y)) := by
+    simp [stdSemPartial, lib, addFloat, NodeDef.outType, activeOutputs, outTypeOf,
+          stdNode, Val.chans, bzip, mkVal, List.lookup]
+  apply stdSem_of_partial _ _ _ _ _ hpart
+  intro ty hty
+  have : ty = .float := by
+    simpa [stdOutputType, lib, addFloat, activeOutputs, lookupPort, Ty.ofString, Ty.builtins,
+      List.lookup] using hty.symm
+  subst this
+  rfl
 
 /-- `stdSem` is total: malformed arguments to a declared float output yield the
 float default, while `stdSemPartial` keeps the undefined result. -/
@@ -127,6 +136,12 @@ theorem inheritedAddTypedProgress (args : List (Str × Val))
   · exact inheritedSignatures.1
   · exact hnames
   · exact htyped
+  · intro ty hty
+    have h : stdOutputType inheritedLib "ND_derived".toList "out".toList = some .float := by
+      decide +kernel
+    rw [h] at hty
+    cases hty
+    exact ⟨.num 0, rfl⟩
 
 /-- Even malformed arguments cannot make the inherited float-add evaluator
 return a non-float value. -/

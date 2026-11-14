@@ -151,19 +151,23 @@ nested or multiple calls remain open.
 
 Multi/nested-call flattening (2026-11-14): `GraphNested.lean` iterates the checked single-call step (`tryFlattenCalls`) into a `VerifiedPortFlattenSequence`, drops the wrapper once no call remains, and shows a body flattened first (nested calls) may replace the original body in the caller's call semantics. `OpenPbrResponse.lean` composes lobe responses along the OpenPBR graph and proves the budget/nonnegativity guarantees above.
 
-Total standard semantics and premise-free call progress (2026-11-14): the model's `stdSem` is now
-total on every declared output whose type has a default: where the implemented partial operation
-(`stdSemPartial`, unchanged) has no result (malformed arguments, unmodelled categories), `stdSem`
-returns the declared output type's default (`Ty.defaultVal`); defined results are unchanged
-(`stdSem_of_partial`). `stdSem_progress` gives typed progress on every graph, and
-`graphCallSemWithInputs_progress` (`GraphNested.lean`, generic over a sound base semantics totalized by `totalizeSem`) and its instance `graphCallSemWithInputs_progress_stdSem` (`GraphTotal.lean`)
-discharges the body-definedness premise from decidable body checks plus output soundness and
-`SigDefaultable` (no custom output types); the premise-carrying form is
-`graphCallSemWithInputs_progress_of_body_defined`. The vector generator, corpus/direct-graph checkers and `evalInGraph*` observe `stdSemPartial`, so recorded vectors and corpus tallies are unchanged and undefined cases stay undefined there; tests that assert undefined results
-(`GraphRadical`, inherited add soundness) likewise use `stdSemPartial`; `stdSem_total_on_malformed`
-covers the new behaviour. Native evaluators already return the defined result wherever the model
-does, so every replayed vector is unchanged; the default is a model convention for undefined cases,
-not a renderer behaviour claim.
+Total, sound standard semantics and premise-free call progress (2026-11-14): the model's `stdSem`
+is total and output-sound on every declared output. A result of the declared type is kept; an
+undefined or wrongly typed result becomes the declared output type's default (`Ty.defaultVal`);
+the implemented partial evaluator is kept as `stdSemPartial`. `stdSem_sound` (unconditional),
+`stdSem_progress` (typed progress on every graph, given no custom output types) and
+`stdSem_of_partial` (correctly typed defined results unchanged) hold; `stdSem` equals the generic
+`totalizeSem` of `stdSemPartial` (`stdSem_eq_totalizeSem`). `graphCallSemWithInputs_progress`
+(`GraphNested.lean`, over `totalizeSem`) and its instance `graphCallSemWithInputs_progress_stdSem`
+(`GraphTotal.lean`) need only the decidable body checks (input/output typing, coverage, rank
+discovery under every typed call-argument interface) and `SigDefaultable`: no body-definedness and
+no output-soundness hypothesis remains. The premise-carrying form is
+`graphCallSemWithInputs_progress_of_body_defined`. The vector generator, corpus/direct-graph
+checkers and `evalInGraph*` observe `stdSemPartial`, so recorded vectors and corpus tallies are
+unchanged; tests asserting undefined results (`GraphRadical`, inherited add soundness) likewise use
+`stdSemPartial`; `stdSem_total_on_malformed` covers the new behaviour. Native evaluators already
+return the defined result wherever the model does, so every replayed vector is unchanged; the
+default is a model convention for undefined cases, not a renderer behaviour claim.
 
 LightUSD colorspace-aware mips: an image node with an explicit transfer override now samples a
 derived sRGB-encoded texture (`MaterialXBuildTransferOverrideTexture`, one per source and

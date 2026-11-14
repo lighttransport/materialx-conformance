@@ -118,16 +118,17 @@ theorem stdSem_float_binary_typed_progress (kind : FloatBinaryOp)
     (hcat : nd.node = kind.category) (hty : nd.outType lib = "float")
     (hin1 : sig.inputType op "in1" = some .float)
     (hin2 : sig.inputType op "in2" = some .float)
-    (hnames : args.map Prod.fst = ["in1", "in2"]) (htyped : GraphArgsTyped sig op args) :
+    (hnames : args.map Prod.fst = ["in1", "in2"]) (htyped : GraphArgsTyped sig op args)
+    (hd : ∀ ty, stdOutputType lib op out = some ty → ∃ d, ty.defaultVal = some d) :
     ∃ value, stdSem lib op args out = some value := by
   obtain ⟨value, hv⟩ := stdNode_float_binary_typed_progress kind sig op args hin1 hin2 hnames htyped out
-  refine ⟨value, ?_⟩
-  apply stdSem_of_partial
-  unfold stdSemPartial
-  rw [hfind]
-  simp only
-  rw [hcat, hty, hv]
-  rfl
+  have hpart : stdSemPartial lib op args out = some value := by
+    unfold stdSemPartial
+    rw [hfind]
+    simp only
+    rw [hcat, hty, hv]
+    rfl
+  exact stdSem_defined lib op args out hd (Or.inl (by rw [hpart]; simp))
 
 /-- A successful resolved scalar binary operation cannot return a non-float. -/
 theorem stdSem_float_binary_output_sound (kind : FloatBinaryOp)
@@ -198,7 +199,6 @@ theorem floatBinaryLibrary_output_sound (lib : List NodeDef) (hlib : FloatBinary
     have ht : ty = .float := htype out ty hty
     subst ty
     exact stdSem_sound_of lib op args out value .float
-      (fun hp => stdSem_float_binary_output_sound kind lib op nd args out value hf hcat hout hp)
       (by simpa [stdOutputType, resolvedGraphSignatures] using hty) heval
 
 /-- The selected binary operations use the same two float inputs as add. -/
@@ -213,8 +213,13 @@ theorem floatBinaryGraph_typed_progress (lib : List NodeDef) (g : List (GNode Va
   intro name nd hfind args out ty hnames htyped hout
   obtain ⟨⟨defn, hdef⟩, hshape, hin1, hin2⟩ := hgraph name nd hfind
   obtain ⟨⟨kind, hcat⟩, hty, _⟩ := hlib nd.op defn hdef
-  exact stdSem_float_binary_typed_progress kind lib nd.op defn args (resolvedGraphSignatures lib) out
-    hdef hcat hty hin1 hin2 (hnames.trans hshape) htyped
+  obtain ⟨_, _, hall⟩ := hlib nd.op defn hdef
+  refine stdSem_float_binary_typed_progress kind lib nd.op defn args (resolvedGraphSignatures lib) out
+    hdef hcat hty hin1 hin2 (hnames.trans hshape) htyped ?_
+  intro ty' hty'
+  have : ty' = .float := hall out ty' hty'
+  subst this
+  exact ⟨.num 0, rfl⟩
 
 /-- A constructed, ranked binary-float graph with compatible connections
 has successful inputs for its declared root. -/

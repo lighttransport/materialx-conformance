@@ -58,9 +58,21 @@ theorem mixedLibrary : FloatBinaryLibrary mixedLib := by
 theorem mixedSemantics (x y : ℚ) :
     stdSem mixedLib "ND_add_float" [("in1", .num x), ("in2", .num y)] "out" = some (.num (x+y)) ∧
     stdSem mixedLib "ND_multiply_float" [("in1", .num x), ("in2", .num y)] "out" = some (.num (x*y)) := by
-  constructor <;>
-    simp [stdSem, stdSemPartial, mixedLib, GraphResolvedTypingTest.addFloat, multiplyFloat,
+  have ha : stdSemPartial mixedLib "ND_add_float".toList [("in1".toList, .num x), ("in2".toList, .num y)] "out".toList =
+      some (.num (x+y)) := by
+    simp [stdSemPartial, mixedLib, GraphResolvedTypingTest.addFloat, multiplyFloat,
       NodeDef.outType, activeOutputs, outTypeOf, stdNode, Val.chans, bzip, mkVal, List.lookup, isMatrixTy]
+  have hm : stdSemPartial mixedLib "ND_multiply_float".toList [("in1".toList, .num x), ("in2".toList, .num y)] "out".toList =
+      some (.num (x*y)) := by
+    simp [stdSemPartial, mixedLib, GraphResolvedTypingTest.addFloat, multiplyFloat,
+      NodeDef.outType, activeOutputs, outTypeOf, stdNode, Val.chans, bzip, mkVal, List.lookup, isMatrixTy]
+  have ta : stdOutputType mixedLib "ND_add_float".toList "out".toList = some .float := by decide +kernel
+  have tm : stdOutputType mixedLib "ND_multiply_float".toList "out".toList = some .float := by decide +kernel
+  constructor
+  · apply stdSem_of_partial _ _ _ _ _ ha
+    intro ty hty; rw [ta] at hty; cases hty; rfl
+  · apply stdSem_of_partial _ _ _ _ _ hm
+    intro ty hty; rw [tm] at hty; cases hty; rfl
 
 
 def fromAdd : Elem := .mk "input" [("name", "in1"), ("type", "float"), ("nodename", "n")] []

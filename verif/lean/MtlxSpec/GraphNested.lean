@@ -212,4 +212,32 @@ theorem graphCallSemWithInputs_sound (sig : GraphSignatures) (sem : Sem Val) (ca
   · simp only [hop] at hval
     simpa using hbase op args out ty value hty (by simpa [hop] using hval)
 
+/-- Progress of the wrapped call semantics: base progress for non-call nodes
+plus definedness of the implementation body's declared outputs on typed
+call arguments. This replaces the opaque `GraphDemandTypedProgress` premise by
+two named obligations (library totality and body-output definedness). -/
+theorem graphCallSemWithInputs_progress (sig : GraphSignatures) (sem : Sem Val) (callOp : Str)
+    (body : List (GNode Val)) (iface : Str → Option Val) (interfaceMap : List (Str × Str))
+    (outputs : List (GOutput Val)) (caller : List (GNode Val)) (root : Str)
+    (hbase : GraphDemandTypedProgress sig sem caller root)
+    (hbody : ∀ args out ty, GraphArgsTyped sig callOp args → sig.outputType callOp out = some ty →
+      ∃ v, DenotesGraphOutput sem body (graphCallIface iface interfaceMap args) outputs out v) :
+    GraphDemandTypedProgress sig (graphCallSemWithInputs sem callOp body iface interfaceMap outputs)
+      caller root := by
+  intro name out hd nd hfind args ty hshape hargs hty
+  by_cases hop : (nd.op == callOp) = true
+  · have hc : nd.op = callOp := by simpa using hop
+    rw [hc] at hargs hty
+    obtain ⟨v, hv⟩ := hbody args out ty hargs hty
+    refine ⟨v, ?_⟩
+    unfold graphCallSemWithInputs
+    rw [hc]
+    simp only [beq_self_eq_true, ite_true]
+    exact (graphOutputValue_spec sem body _ outputs out v).mpr hv
+  · obtain ⟨v, hv⟩ := hbase name out hd nd hfind args ty hshape hargs hty
+    refine ⟨v, ?_⟩
+    unfold graphCallSemWithInputs
+    simp only [hop]
+    simpa using hv
+
 end MtlxSpec

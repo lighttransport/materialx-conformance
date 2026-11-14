@@ -1,3 +1,4 @@
+import MtlxSpec.StdSound
 import MtlxSpec.Dump
 import MtlxSpec.Eval
 import MtlxSpec.GraphRadical
@@ -190,11 +191,13 @@ def main (args : List String) : IO UInt32 := do
   let mut libs : List String := []
   let mut file : Option String := none
   let mut wantStats := false
+  let mut wantSep := false
   let mut rest := args
   while !rest.isEmpty do
     match rest with
     | "--lib" :: f :: tl => libs := libs ++ [f]; rest := tl
     | "--stats" :: tl => wantStats := true; rest := tl
+    | "--check-sep-float" :: tl => wantSep := true; rest := tl
     | "--check-nodegraphs" :: d :: n :: _ => return ← checkNodeGraphs d n
     | f :: tl => file := some f; rest := tl
     | [] => pure ()
@@ -208,6 +211,10 @@ def main (args : List String) : IO UInt32 := do
     for l in libs do
       let e ← loadExpanded l
       lib := lib ++ nodeDefsOf e
+    if wantSep then
+      let ok := checkSepFloat lib
+      IO.println s!"sep-float: nodedefs={lib.length} ok={ok}"
+      return (if ok then 0 else 1)
     if wantStats then IO.print (stats lib root)
     else IO.print (String.ofList (dumpDoc lib root root.children))
     return 0

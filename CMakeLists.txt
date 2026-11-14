@@ -214,6 +214,22 @@ if(MATERIALX_ROOT)
   set_tests_properties(dump_diff_corpus PROPERTIES TIMEOUT 1800 DEPENDS lean_build)
 endif()
 set_tests_properties(dump_diff_libraries dump_diff_fixtures PROPERTIES DEPENDS lean_build)
+# stdSemPartial_sound premise: every separate2/3/4 definition declares float ports.
+conf_test(std_sem_sep_float ${LEAN_CHECKER} --check-sep-float
+  --lib ${LIBS}/stdlib/stdlib_defs.mtlx --lib ${LIBS}/pbrlib/pbrlib_defs.mtlx
+  --lib ${LIBS}/bxdf/open_pbr_surface.mtlx --lib ${LIBS}/bxdf/standard_surface.mtlx
+  ${LIBS}/stdlib/stdlib_defs.mtlx)
+set_tests_properties(std_sem_sep_float PROPERTIES DEPENDS lean_build)
+if(MATERIALX_ROOT)
+  conf_test(std_sem_sep_float_current ${LEAN_CHECKER} --check-sep-float
+    --lib ${MXL}/stdlib/stdlib_defs.mtlx --lib ${MXL}/pbrlib/pbrlib_defs.mtlx
+    --lib ${MXL}/bxdf/open_pbr_surface.mtlx --lib ${MXL}/bxdf/standard_surface.mtlx
+    --lib ${MXL}/bxdf/gltf_pbr.mtlx --lib ${MXL}/bxdf/usd_preview_surface.mtlx
+    --lib ${MXL}/bxdf/disney_principled.mtlx --lib ${MXL}/nprlib/nprlib_defs.mtlx
+    --lib ${MXL}/lights/lights_defs.mtlx ${MXL}/stdlib/stdlib_defs.mtlx)
+  set_tests_properties(std_sem_sep_float_current PROPERTIES DEPENDS lean_build)
+endif()
+
 if(MATERIALX_ROOT)
   conf_test(upgrade_diff_legacy ${Python3_EXECUTABLE} ${SRC}/tests/run-upgrade-diff.py
     --lmtlxinfo ${LMTLXINFO}
@@ -224,6 +240,10 @@ if(MATERIALX_ROOT)
     --lib ${MXL}/bxdf/open_pbr_surface.mtlx --lib ${MXL}/bxdf/standard_surface.mtlx
     --lib ${MXL}/bxdf/gltf_pbr.mtlx --lib ${MXL}/bxdf/usd_preview_surface.mtlx
     --lib ${MXL}/bxdf/disney_principled.mtlx --lib ${MXL}/nprlib/nprlib_defs.mtlx
-    --lib ${MXL}/lights/lights_defs.mtlx)
-  set_tests_properties(upgrade_diff_legacy PROPERTIES LABELS "conformance" TIMEOUT 300)
+    --lib ${MXL}/lights/lights_defs.mtlx
+    # Every current document re-labelled as 1.22/1.25/1.36/1.37/1.38 and upgraded by both
+    # implementations (about 1,200 comparisons).
+    --corpus ${MATERIALX_ROOT}/resources/Materials --corpus ${MXL}
+    --variants 22,25,36,37,38)
+  set_tests_properties(upgrade_diff_legacy PROPERTIES LABELS "conformance" TIMEOUT 1200)
 endif()

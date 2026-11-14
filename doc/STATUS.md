@@ -175,6 +175,25 @@ correction, capped at 64 MiB, oversize/non-RGBA8/UDIM/Ptex keep the per-sample f
 shared mip generator and hardware samplers filter in the override's space on CPU, GL, Vulkan and
 CUDA/HIP. Checked on the CPU reference (`lusdview_lightrt_bridge_test`); not run on a GPU. Offline compile of the current sources (2026-11-14): glslc (vulkan1.2) accepts `mesh.frag`, `raytrace.comp`, `raytrace_swbvh.comp`; the concatenated kernel source compiles with `nvcc -arch=compute_80 --use_fast_math` (PTX) and `hipcc --offload-arch=gfx1201 -ffast-math` (code object), the same compiler frontends NVRTC/HIPRTC use. The NVRTC API (`--gpu-architecture=compute_80 --use_fast_math`) and the HIPRTC API (`--offload-arch=gfx1201 -ffast-math`) also return success on the same source (run after the last source change).
 
+Output soundness of the implemented evaluator and energy/legacy coverage (2026-11-14):
+`StdSound.lean` proves `stdNode`/`noiseNode` results are typed by the node's output type (the
+`separate2/3/4` nodes return scalar floats), and `stdSemPartial_sound` turns that into output
+soundness for any library whose `separate` definitions declare float ports (`SepFloat`); hence
+`stdSem_eq_partial`: the totalization changes no result the evaluator defines. `SepFloat` holds on
+the 1,480 nodedefs of the vendored and current MaterialX libraries (`std_sem_sep_float`,
+`std_sem_sep_float_current`). `Energy.lean` adds `lightRtGgxD_normalized`
+(`2π ∫₀¹ D(μ) μ dμ = 1` for every positive alpha, exact), alongside the Lambertian albedo.
+Microfacet-lobe albedo bounds (shadowing/Fresnel), EON and sheen energy remain numeric-only.
+Legacy documents: `upgrade_diff_legacy` now compares LightUSD with the reference upgrade on the five
+TestSuite fixtures plus every current document re-labelled as 1.22, 1.25, 1.36, 1.37 and 1.38
+(about 1,200 comparisons). It found three divergences in LightUSD, now fixed with regression
+coverage: nodes sharing a bound interface name are renamed (`mix` to `mix2`) in the 1.37 to 1.38
+step, filename-typed elements gain an empty value and `%UDIM`/`%UVTILE` are rewritten in the 1.35 to
+1.36 step, and `type="matrix"`/`"vector"` and `default` become `matrix44`/`vector3`/`value`. See
+`issues/lightusd/02-legacy-upgrade-divergences.md`. Reference rules that no corpus document
+exercises (for example `assign` to `materialassign`, the 1.26 to 1.34 shader conversions) have no
+differential evidence either way.
+
 ## Not attempted: requires hardware or tools this host lacks
 
 - GPU runtime parity on real devices: requires a Vulkan/CUDA/HIP device; not attempted. Shaders and

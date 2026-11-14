@@ -3,6 +3,7 @@
 import argparse
 import difflib
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +21,12 @@ def main():
     ap.add_argument('--materialx-root', required=True)
     ap.add_argument('--oracle-script', required=True)
     ap.add_argument('--lib', action='append', default=[])
+    ap.add_argument('--corpus', action='append', default=[],
+                    help='directory of .mtlx documents also compared as claimed-legacy variants')
+    ap.add_argument('--variants', default='22,25,36,37,38',
+                    help='claimed minor versions for the corpus variants')
+    ap.add_argument('--allowlist', default='', help='file of label lines that may differ')
+    ap.add_argument('--tmpdir', default='')
     args = ap.parse_args()
 
     if not os.access(args.lmtlxinfo, os.X_OK):
@@ -64,7 +71,49 @@ def main():
             print(f'{label}: identical')
 
     print(f'legacy upgrade diff: {len(fixtures)} documents, {failures} differences')
-    return 1 if failures else 0
+
+    # Corpus variants: each current-version document re-labelled as an older
+    # version (22/25/36/37/38), upgraded by both implementations and compared.
+    # The same upgrade rules must apply to the same content, whatever its origin.
+    allowed = set()
+    if args.allowlist and Path(args.allowlist).is_file():
+        allowed = {l.strip() for l in Path(args.allowlist).read_text().splitlines()
+                   if l.strip() and not l.startswith('#')}
+    docs = []
+    for d in args.corpus:
+        docs += sorted(p for p in Path(d).rglob('*.mtlx') if 'upgrade' not in p.parts)
+    import tempfile
+    variant_total = variant_fail = variant_allowed = 0
+    stale = set(allowed)
+    with tempfile.TemporaryDirectory(prefix='upgrade-variants-') as tmp:
+        for doc in docs:
+            text = doc.read_text(encoding='utf-8', errors='replace')
+            if 'xi:include' in text or '<xi:' in text:
+                continue  # include resolution is covered by the dump differential
+            m = re.search(r'(<materialx\b[^>]*\bversion=")1\.(\d+)(")', text)
+            if not m:
+                continue
+            for minor in args.variants.split(','):
+                variant = tmp + '/' + doc.stem + f'.v{minor}.mtlx'
+                Path(variant).write_text(text[:m.start(2)] + minor + text[m.end(2):], encoding='utf-8')
+                label = f'{doc.name}@1.{minor}'
+                lu = run([args.lmtlxinfo, '--upgrade'] + libargs + [variant])
+                orc = run([args.oracle_python, args.oracle_script, '--upgrade'] + libargs + [variant], env=env)
+                variant_total += 1
+                if lu.returncode != orc.returncode or (not lu.returncode and lu.stdout != orc.stdout):
+                    if label in allowed:
+                        variant_allowed += 1
+                        stale.discard(label)
+                    else:
+                        variant_fail += 1
+                        print(f'{label}: upgrade differs (LightUSD rc={lu.returncode}, reference rc={orc.returncode})')
+                elif label in allowed:
+                    print(f'{label}: allowlisted but now identical (remove from allowlist)')
+                    variant_fail += 1
+                    stale.discard(label)
+    print(f'corpus upgrade variants: {variant_total} compared, {variant_fail} unexpected, '
+          f'{variant_allowed} allowlisted')
+    return 1 if (failures or variant_fail) else 0
 
 
 if __name__ == '__main__':

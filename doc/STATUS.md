@@ -217,7 +217,7 @@ vector, `q = ((x + s)/(w + c), y/(w + c))` (`qmap`; derivative `fq`, Jacobian
 visible-normal identity). Both sphere facts that the earlier abstract-measure theorem
 `EnergyGeneral.ggxAlbedo_le_one` assumed are thereby established for this concrete
 parametrisation; that theorem is kept for reference. `scripts/check-ggx-albedo.py` still checks the
-bound and the two facts numerically. EON and sheen energy remain numeric only.
+bound and the two facts numerically. Sheen energy is not provable (LEAN-701); EON is proved in `EnergyEON*.lean`.
 
 Isotropy and binary32 (2026-11-14): `EnergyIsotropy.lean` proves `ggxAlbedoDiscG_le_one`: the GGX
 albedo bound for any outgoing direction `wo = (a, b, c)` (the disc is rotated by the matrix taking
@@ -2046,6 +2046,17 @@ checks that the `ShadeContext` callback returns `(0.375, 0.625)` through the gen
 node. The focused evaluator CTest passes. This verifies callback delivery, while renderer scene
 UV1 population and arbitrary custom-primvar callbacks remain open.
 
+EON energy (2026-11-14): `EnergyEON.lean` and `EnergyEONIntegral.lean` prove `eon_albedo_le_rho`: for
+`0 <= rho <= 1`, `sigma >= 0` and every view angle below grazing, the iterated hemispherical integral of the
+full EON BRDF (the PBRSpec single-scatter term `eonSingleScatter` plus the multiple-scatter term
+`eonMultiScatter`) is at most `rho`, hence at most one. The proof computes the azimuthal integral exactly
+(`integral_eon_sOverT`), the polar integral by splitting at the view angle (`eon_polar_integral`),
+shows the single-scatter albedo equals `rho * eonDirectionalAlbedo` (`eonSingleScatterAlbedo_eq`), the
+cosine average of that albedo equals `eonAverageAlbedo` (`eon_cosine_average`, via an explicit
+antiderivative of Fujii's `G`), and bounds `G <= pi/2 - 2/3` (`eonG_le`, no calculus: `sin x <= x` plus a
+polynomial inequality) so that `E <= 1`. Grazing view (`theta_o = pi/2`) is not covered by the integral
+identities (the closed form there is a limit).
+
 ### Legacy upgrade parity, sheen energy finding and rough transmission — 2026-11-14
 
 LightUSD `679c162e9` ports the reference legacy upgrade ladder (1.23 to 1.38); eight authored fixtures and
@@ -2054,5 +2065,5 @@ LEAN-701 records that the specification's sheen formula has directional albedo a
 so no energy bound can be proved; `scripts/check-lobe-energy.py` checks this and the EON closed form
 numerically. The OSL rough-transmission probe gap (RMSE 0.152) is a modelling difference: LightRT
 implements single-scatter GGX (matching an independent quadrature) while OSL is energy-compensated.
-Open: Lean proof of the EON energy bound, 3D binary32 rounding of the noise rotation, GPU hardware
+Open: 3D binary32 rounding of the noise rotation, GPU hardware
 parity.

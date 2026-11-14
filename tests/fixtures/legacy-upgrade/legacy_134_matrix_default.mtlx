@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<materialx version="1.34">
+  <nodedef name="ND_t" node="t">
+    <input name="m" type="matrix" default="1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1" />
+    <input name="v" type="vector" default="0,0,1" />
+    <input name="f" type="float" default="0.5" value="0.75" />
+    <output name="out" type="float" />
+  </nodedef>
+  <look name="l">
+    <materialassign name="ma" geom="/g" />
+  </look>
+</materialx>

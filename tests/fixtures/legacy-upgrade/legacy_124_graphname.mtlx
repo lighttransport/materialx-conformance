@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<materialx version="1.24">
+  <nodegraph name="NG1">
+    <constant name="c1" type="float">
+      <input name="value" type="float" value="0.25" />
+    </constant>
+    <output name="out" type="float" nodename="c1" />
+  </nodegraph>
+  <shader name="srf" shaderprogram="standard_surface" shadertype="surface">
+    <input name="base" type="float" graphname="NG1" graphoutput="out" />
+  </shader>
+</materialx>

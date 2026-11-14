@@ -119,7 +119,12 @@ def main():
     p.add_argument('--osl-aa', type=int, default=16, help='OSL samples per pixel is this value squared')
     p.add_argument('--background-resolution', type=int, default=512,
                    help='OSL importance table width/height (default: 512)')
+    p.add_argument('--max-rmse', type=float, default=None,
+                   help='gate: fail when any masked sRGB RMSE exceeds this value')
+    p.add_argument('--exposure-range', default=None,
+                   help='gate: fail when a fitted exposure is outside LO,HI (default no gate)')
     args = p.parse_args()
+    results = []
     if args.skip_examples and not (args.probe_pearl_film or args.probe_transmission_ior or
                                    args.probe_coated_transmission or args.probe_fuzzed_transmission):
         p.error('--skip-examples requires at least one probe')
@@ -249,6 +254,7 @@ def main():
                  '--out', candidate_exr, '--srgb', candidate])
             exposure, rmse = compare(candidate, ref)
             print(f'{name}: fitted exposure={exposure:.6f}, masked sRGB RMSE={rmse:.6f}', flush=True)
+            results.append((name, exposure, rmse))
             if args.exr_reader:
                 scenes = list(case_dir.glob('*_scene_template.xml'))
                 if len(scenes) != 1:
@@ -284,6 +290,19 @@ def main():
     else:
         with tempfile.TemporaryDirectory(prefix='mtlx-osl-comparison-') as tmp:
             execute(Path(tmp))
+    failed = 0
+    lo, hi = (map(float, args.exposure_range.split(','))
+              if args.exposure_range else (None, None))
+    for name, exposure, rmse in results:
+        if args.max_rmse is not None and rmse > args.max_rmse:
+            print(f'GATE FAIL: {name}: RMSE {rmse:.6f} > {args.max_rmse}')
+            failed += 1
+        if lo is not None and not (lo <= exposure <= hi):
+            print(f'GATE FAIL: {name}: exposure {exposure:.6f} outside [{lo}, {hi}]')
+            failed += 1
+    if args.max_rmse is not None or lo is not None:
+        print(f'OSL gate: {len(results)} cases, {failed} failures')
+    raise SystemExit(1 if failed else 0)
 
 if __name__ == '__main__':
     main()

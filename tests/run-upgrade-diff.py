@@ -27,6 +27,8 @@ def main():
                     help='claimed minor versions for the corpus variants')
     ap.add_argument('--allowlist', default='', help='file of label lines that may differ')
     ap.add_argument('--tmpdir', default='')
+    ap.add_argument('--fixtures', action='append', default=[],
+                    help='directory of synthetic legacy .mtlx fixtures compared as authored')
     args = ap.parse_args()
 
     if not os.access(args.lmtlxinfo, os.X_OK):
@@ -71,6 +73,37 @@ def main():
             print(f'{label}: identical')
 
     print(f'legacy upgrade diff: {len(fixtures)} documents, {failures} differences')
+
+    # Synthetic legacy fixtures: authored constructs for upgrade rules that no corpus
+    # document exercises. Known divergences are listed in --allowlist (a ratchet:
+    # an allowlisted fixture that becomes identical must be removed from the list).
+    allowed_fx = set()
+    if args.allowlist and Path(args.allowlist).is_file():
+        allowed_fx = {l.strip() for l in Path(args.allowlist).read_text().splitlines()
+                      if l.strip() and not l.startswith('#')}
+    fx_total = fx_fail = fx_allowed = 0
+    for d in args.fixtures:
+        for fixture in sorted(Path(d).glob('*.mtlx')):
+            lu = run([args.lmtlxinfo, '--upgrade'] + libargs + [str(fixture)])
+            orc = run([args.oracle_python, args.oracle_script, '--upgrade'] + libargs + [str(fixture)], env=env)
+            fx_total += 1
+            same = lu.returncode == orc.returncode and (lu.returncode or lu.stdout == orc.stdout)
+            if same and fixture.name in allowed_fx:
+                print(f'{fixture.name}: allowlisted but now identical (remove from allowlist)')
+                fx_fail += 1
+            elif same:
+                print(f'{fixture.name}: identical')
+            elif fixture.name in allowed_fx:
+                fx_allowed += 1
+                print(f'{fixture.name}: known divergence (allowlisted)')
+            else:
+                fx_fail += 1
+                print(f'{fixture.name}: upgraded dump differs')
+                for line in list(difflib.unified_diff(orc.stdout.splitlines(), lu.stdout.splitlines(),
+                                                      fromfile='reference', tofile='LightUSD', lineterm=''))[:40]:
+                    print('  ' + line)
+    print(f'synthetic legacy fixtures: {fx_total} compared, {fx_fail} unexpected, {fx_allowed} allowlisted')
+    failures += fx_fail
 
     # Corpus variants: each current-version document re-labelled as an older
     # version (22/25/36/37/38), upgraded by both implementations and compared.

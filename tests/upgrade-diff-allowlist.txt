@@ -1,0 +1,7 @@
+# Known LightUSD vs reference legacy-upgrade divergences on synthetic fixtures
+# (tests/fixtures/legacy-upgrade). Ratchet: a fixture that becomes identical must be removed.
+# See issues/lightusd/03-legacy-shader-upgrade-fidelity.md.
+legacy_123_assign.mtlx
+legacy_124_graphname.mtlx
+legacy_126_opgraph.mtlx
+legacy_135_geomname_override.mtlx

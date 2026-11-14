@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<materialx version="1.23">
+  <shader name="srf" shadername="standard_surface" shadertype="surface">
+    <input name="base" type="float" value="0.5" />
+  </shader>
+  <material name="m1">
+    <shaderref name="srf" shadertype="surface" />
+  </material>
+  <look name="l1">
+    <assign name="a1" material="m1" geom="/geo1" />
+  </look>
+  <assign name="a2" material="m1" geom="/geo2" />
+</materialx>

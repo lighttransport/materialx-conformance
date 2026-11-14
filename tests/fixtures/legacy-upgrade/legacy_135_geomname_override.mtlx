@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<materialx version="1.35">
+  <geominfo name="gi" geom="*">
+    <geomattr name="ga" type="geomname" value="*" />
+    <geomattr name="tex" type="filename" value="t_%UDIM_%UVTILE.png" />
+  </geominfo>
+  <nodedef name="ND_srf" node="srf" type="surfaceshader">
+    <input name="base" type="float" value="1" publicname="pb" />
+  </nodedef>
+  <material name="m1">
+    <shaderref name="r1" node="srf" />
+    <override name="pb" type="float" value="0.3" />
+  </material>
+  <material name="m2">
+    <materialinherit material="m1" />
+  </material>
+  <look name="l1"><materialassign name="a" material="m1" geom="*" /></look>
+  <look name="l2"><lookinherit look="l1" /></look>
+</materialx>

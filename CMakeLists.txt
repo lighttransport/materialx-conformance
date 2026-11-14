@@ -16,6 +16,7 @@ set(LIGHTUSD_BUILD_DIR "" CACHE PATH "LightUSD build directory")
 set(LIGHTRT_ROOT "" CACHE PATH "LightRT source checkout (examples/mtlxrender evaluator)")
 set(MATERIALX_ROOT "" CACHE PATH "MaterialX source checkout (corpus)")
 set(MATERIALX_VIEW "" CACHE FILEPATH "Optional independently built MaterialXView executable")
+set(OSL_INSTALL "" CACHE PATH "Optional OSL install from scripts/setup-osl.sh (oslc, testrender, mtlx_osl_render)")
 set(ORACLE_PYTHON "" CACHE STRING "Python used with the reference MaterialX wheel")
 set(ORACLE_PYTHONPATH "" CACHE PATH "site-packages directory holding the MaterialX wheel")
 option(MTLXSPEC_REQUIRE_FULL_SUITE "Require every external implementation" OFF)
@@ -56,6 +57,25 @@ function(conf_test name)
   add_test(NAME ${name} COMMAND ${ARGN})
   set_tests_properties(${name} PROPERTIES LABELS "conformance" SKIP_RETURN_CODE 77)
 endfunction()
+
+# Optional OSL reference: MaterialX-generated OSL rendered by OSL's testrender versus LightRT.
+# Build the tools with scripts/setup-osl.sh (MATERIALX_ROOT and LIGHTRT_ROOT set), then configure
+# with -DOSL_INSTALL=<prefix>/install. Gates: masked sRGB RMSE and fitted exposure per material.
+if(OSL_INSTALL AND LIGHTRT_ROOT AND MATERIALX_ROOT)
+  foreach(path ${OSL_INSTALL}/bin/oslc ${OSL_INSTALL}/bin/testrender ${OSL_INSTALL}/bin/mtlx_osl_render
+               ${OSL_INSTALL}/share/OSL/shaders/stdosl.h)
+    if(NOT EXISTS "${path}")
+      message(FATAL_ERROR "OSL comparison requires: ${path}")
+    endif()
+  endforeach()
+  conf_test(osl_image_comparison ${Python3_EXECUTABLE} ${SRC}/scripts/osl_image_compare.py
+    --driver ${OSL_INSTALL}/bin/mtlx_osl_render --oslc ${OSL_INSTALL}/bin/oslc
+    --testrender ${OSL_INSTALL}/bin/testrender --osl-include ${OSL_INSTALL}/share/OSL/shaders
+    --lightrt-root ${LIGHTRT_ROOT} --materialx-root ${MATERIALX_ROOT}
+    --osl-ld-library-path ${OSL_INSTALL}/lib:${OSL_INSTALL}/lib64
+    --max-rmse 0.04 --exposure-range 0.7,1.3)
+  set_tests_properties(osl_image_comparison PROPERTIES TIMEOUT 900)
+endif()
 
 # Optional independent image reference. The test runs the viewer under a private
 # display and compares decoded sRGB captures against scene-linear CPU renders.
@@ -242,8 +262,10 @@ if(MATERIALX_ROOT)
     --lib ${MXL}/bxdf/disney_principled.mtlx --lib ${MXL}/nprlib/nprlib_defs.mtlx
     --lib ${MXL}/lights/lights_defs.mtlx
     # Every current document re-labelled as 1.22/1.25/1.36/1.37/1.38 and upgraded by both
-    # implementations (about 1,200 comparisons).
+    # implementations (about 1,700 comparisons).
     --corpus ${MATERIALX_ROOT}/resources/Materials --corpus ${MXL}
-    --variants 22,25,36,37,38)
+    --variants 22,23,24,25,26,34,35,36,37,38
+    --fixtures ${SRC}/tests/fixtures/legacy-upgrade
+    --allowlist ${SRC}/tests/upgrade-diff-allowlist.txt)
   set_tests_properties(upgrade_diff_legacy PROPERTIES LABELS "conformance" TIMEOUT 1200)
 endif()

@@ -95,3 +95,5 @@ a constant white environment by default (or `--environment` for HDR) and reports
 it is a diagnostic, not a parity gate. See
 `--probe-transmission-ior` adds controlled weighted-IOR glass cases; see [the OSL validation note](doc/validation/osl-2026-11-13.md) for the reference
 versions, results, and limitations.
+
+OSL `testrender` comparison: see `doc/validation/osl-comparison.md` (`scripts/setup-osl.sh`, opt-in `osl_image_comparison`).

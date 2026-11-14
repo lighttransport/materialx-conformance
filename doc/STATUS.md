@@ -165,7 +165,7 @@ LightUSD colorspace-aware mips: an image node with an explicit transfer override
 derived sRGB-encoded texture (`MaterialXBuildTransferOverrideTexture`, one per source and
 correction, capped at 64 MiB, oversize/non-RGBA8/UDIM/Ptex keep the per-sample fallback), so the
 shared mip generator and hardware samplers filter in the override's space on CPU, GL, Vulkan and
-CUDA/HIP. Checked on the CPU reference (`lusdview_lightrt_bridge_test`); not run on a GPU. Offline compile of the current sources (2026-11-14): glslc (vulkan1.2) accepts `mesh.frag`, `raytrace.comp`, `raytrace_swbvh.comp`; the concatenated kernel source compiles with `nvcc -arch=compute_80 --use_fast_math` (PTX) and `hipcc --offload-arch=gfx1201 -ffast-math` (code object), the same compiler frontends NVRTC/HIPRTC use.
+CUDA/HIP. Checked on the CPU reference (`lusdview_lightrt_bridge_test`); not run on a GPU. Offline compile of the current sources (2026-11-14): glslc (vulkan1.2) accepts `mesh.frag`, `raytrace.comp`, `raytrace_swbvh.comp`; the concatenated kernel source compiles with `nvcc -arch=compute_80 --use_fast_math` (PTX) and `hipcc --offload-arch=gfx1201 -ffast-math` (code object), the same compiler frontends NVRTC/HIPRTC use. The NVRTC API (`--gpu-architecture=compute_80 --use_fast_math`) and the HIPRTC API (`--offload-arch=gfx1201 -ffast-math`) also return success on the same source (run after the last source change).
 
 ## Not attempted: requires hardware or tools this host lacks
 

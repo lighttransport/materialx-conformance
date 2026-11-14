@@ -135,6 +135,16 @@ noncomputable def g22Rec709ToLinear (rgb : List ℝ) : List ℝ :=
 noncomputable def rec709DisplayToLinear (rgb : List ℝ) : List ℝ :=
   gammaColorToLinear (12 / 5) rgb
 
+/-- Reference graph `cmlib_ng.mtlx`: cmlib `rec709_display` decodes `pow(max(in, 0), 2.4)`: negative
+encoded values clamp to zero rather than mirroring (as a signed gamma would). -/
+theorem rec709DisplayToLinear_nonpos (c : ℝ) (h : c ≤ 0) :
+    rec709DisplayToLinear [c] = [0] := by
+  simp [rec709DisplayToLinear, gammaColorToLinear, max_eq_left h,
+    Real.zero_rpow (by norm_num : (12 / 5 : ℝ) ≠ 0)]
+
+theorem rec709DisplayToLinear_one : rec709DisplayToLinear [1] = [1] := by
+  simp [rec709DisplayToLinear, gammaColorToLinear]
+
 noncomputable def g22Ap1ToLinRec709 (rgb : List ℝ) : List ℝ :=
   colorMatrix3Apply
     (acescgToLinRec709Matrix.map fun coefficient => (coefficient : ℝ))

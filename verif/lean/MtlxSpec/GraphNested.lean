@@ -1,0 +1,191 @@
+import MtlxSpec.GraphFlattenCheck
+import MtlxSpec.GraphSequence
+
+/-!
+# Multiple and nested graph-call flattening
+
+SPEC: MaterialX.Specification.md L110, L629-658, L1157-1224
+`tryFlattenCalls` flattens every call of one graph-implemented operation by
+iterating the checked single-call step; `FlattenedBody` lets a body that was
+itself flattened (nested calls) replace the original body inside a caller's
+call semantics.
+-/
+namespace MtlxSpec
+variable {V : Type}
+
+/-- Two graph/output descriptions denote the same named outputs under every
+interface environment. -/
+def FlattenedBody (sem : Sem V) (body : List (GNode V)) (outputs : List (GOutput V))
+    (sem' : Sem V) (body' : List (GNode V)) (outputs' : List (GOutput V)) : Prop :=
+  ∀ (iface : Str → Option V) name v,
+    DenotesGraphOutput sem body iface outputs name v ↔
+      DenotesGraphOutput sem' body' iface outputs' name v
+
+theorem graphOutputValue_congr (sem sem' : Sem V) (g g' : List (GNode V))
+    (iface : Str → Option V) (outputs outputs' : List (GOutput V)) (name : Str)
+    (h : ∀ v, DenotesGraphOutput sem g iface outputs name v ↔
+      DenotesGraphOutput sem' g' iface outputs' name v) :
+    graphOutputValue sem g iface outputs name = graphOutputValue sem' g' iface outputs' name := by
+  cases hl : graphOutputValue sem g iface outputs name with
+  | none =>
+    cases hr : graphOutputValue sem' g' iface outputs' name with
+    | none => rfl
+    | some v =>
+      have := (graphOutputValue_spec sem' g' iface outputs' name v).mp hr
+      have := (h v).mpr this
+      have := (graphOutputValue_spec sem g iface outputs name v).mpr this
+      rw [hl] at this; cases this
+  | some v =>
+    have h1 := (graphOutputValue_spec sem g iface outputs name v).mp hl
+    exact ((graphOutputValue_spec sem' g' iface outputs' name v).mpr ((h v).mp h1)).symm
+
+/-- Replacing a call body by an output-equivalent (e.g. internally flattened)
+body leaves the wrapped call semantics unchanged. -/
+theorem graphCallSemWithInputs_body_congr (sem : Sem V) (callOp : Str)
+    (body body' : List (GNode V)) (iface : Str → Option V) (interfaceMap : List (Str × Str))
+    (outputs outputs' : List (GOutput V))
+    (h : FlattenedBody sem body outputs sem body' outputs') :
+    graphCallSemWithInputs sem callOp body iface interfaceMap outputs =
+      graphCallSemWithInputs sem callOp body' iface interfaceMap outputs' := by
+  funext op args out
+  unfold graphCallSemWithInputs
+  by_cases hop : (op == callOp) = true
+  · simp only [hop, ite_true]
+    exact graphOutputValue_congr sem sem body body' _ outputs outputs' out
+      (fun v => h _ out v)
+  · simp only [hop]
+    simp
+
+/-- A nested-call body flattened by a verified sequence (for every interface
+environment) is output-equivalent to the original body. -/
+theorem FlattenedBody.of_sequence (sem : Sem V) (body : List (GNode V)) (outputs : List (GOutput V))
+    (final : GraphOutputState V)
+    (hseq : ∀ iface : Str → Option V,
+      VerifiedPortFlattenSequence iface ⟨sem, body, outputs⟩ final) :
+    FlattenedBody sem body outputs final.sem final.nodes final.outputs := by
+  intro iface name v
+  exact (hseq iface).preserves iface _ _ name v
+
+/-- Nested calls: if the implementation body was first flattened (for all
+interfaces), a caller's flattening step over the flattened body is still
+output-preserving for the *original* caller semantics over the original body. -/
+theorem flatten_nested_preserves (iface : Str → Option V) (sem : Sem V) (callOp : Str)
+    (body body' : List (GNode V)) (interfaceMap : List (Str × Str))
+    (outputs outputs' : List (GOutput V))
+    (hbody : FlattenedBody sem body outputs sem body' outputs')
+    (caller : List (GNode V)) (callerOutputs : List (GOutput V))
+    (after : GraphOutputState V)
+    (hstep : VerifiedPortFlattenStep iface
+      ⟨graphCallSemWithInputs sem callOp body' iface interfaceMap outputs', caller, callerOutputs⟩ after)
+    (name : Str) (value : V) :
+    DenotesGraphOutput (graphCallSemWithInputs sem callOp body iface interfaceMap outputs)
+      caller iface callerOutputs name value ↔
+    DenotesGraphOutput after.sem after.nodes iface after.outputs name value := by
+  rw [graphCallSemWithInputs_body_congr sem callOp body body' iface interfaceMap outputs outputs' hbody]
+  exact hstep.preserves iface _ _ name value
+
+/-- Flatten each named call of one operation in order, using the checked step. -/
+def tryFlattenCalls (sig : GraphSignatures) (iface : Str → Option Val) (callOp : Str)
+    (body : List (GNode Val)) (interfaceMap : List (Str × Str))
+    (bodyOutputs : List (GOutput Val)) (declared : List (Str × Ty)) :
+    List Str → List (GNode Val) → List (GOutput Val) →
+      Option (List (GNode Val) × List (GOutput Val))
+  | [], nodes, outs => some (nodes, outs)
+  | c :: cs, nodes, outs =>
+    match findNode nodes c with
+    | none => none
+    | some nd =>
+      if nd.op = callOp then
+        match tryFlattenCall sig iface nodes c body interfaceMap bodyOutputs outs declared with
+        | none => none
+        | some (nodes', outs') => tryFlattenCalls sig iface callOp body interfaceMap bodyOutputs declared cs nodes' outs'
+      else none
+
+/-- Iterating the checked step yields a verified sequence, given the semantic
+contracts for every graph the checked procedure can accept. -/
+theorem tryFlattenCalls_sequence (sig : GraphSignatures) (iface : Str → Option Val)
+    (sem : Sem Val) (callOp : Str) (body : List (GNode Val)) (interfaceMap : List (Str × Str))
+    (bodyOutputs : List (GOutput Val)) (declared : List (Str × Ty))
+    (hsound : GraphSemOutputSound sig (graphCallSemWithInputs sem callOp body iface interfaceMap bodyOutputs))
+    (hprogress : ∀ caller callNode, checkGraphInputTypes sig caller iface = true →
+      findNode caller callNode.name = some callNode → callNode.op = callOp →
+      GraphDemandTypedProgress sig (graphCallSemWithInputs sem callOp body iface interfaceMap bodyOutputs)
+        caller callNode.name) :
+    ∀ (calls : List Str) (nodes : List (GNode Val)) (outs : List (GOutput Val))
+      (nodes' : List (GNode Val)) (outs' : List (GOutput Val)),
+      tryFlattenCalls sig iface callOp body interfaceMap bodyOutputs declared calls nodes outs =
+        some (nodes', outs') →
+      VerifiedPortFlattenSequence iface
+        ⟨graphCallSemWithInputs sem callOp body iface interfaceMap bodyOutputs, nodes, outs⟩
+        ⟨graphCallSemWithInputs sem callOp body iface interfaceMap bodyOutputs, nodes', outs'⟩ := by
+  intro calls
+  induction calls with
+  | nil =>
+    intro nodes outs nodes' outs' h
+    simp only [tryFlattenCalls, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact VerifiedPortFlattenSequence.refl _
+  | cons c cs ih =>
+    intro nodes outs nodes' outs' h
+    unfold tryFlattenCalls at h
+    cases hf : findNode nodes c with
+    | none => simp [hf] at h
+    | some nd =>
+      simp only [hf] at h
+      split at h
+      · rename_i hop
+        cases ht : tryFlattenCall sig iface nodes c body interfaceMap bodyOutputs outs declared with
+        | none => simp [ht] at h
+        | some r =>
+          obtain ⟨n1, o1⟩ := r
+          simp only [ht] at h
+          have hchk : checkGraphInputTypes sig nodes iface = true := by
+            unfold tryFlattenCall at ht
+            rw [hf] at ht
+            simp only at ht
+            split at ht
+            · rename_i hc
+              simp only [Bool.and_eq_true] at hc
+              exact hc.1.1.2
+            · simp at ht
+          have hnd : nd.name = c := (findNode_some hf).2
+          have hfn : findNode nodes nd.name = some nd := by rw [hnd]; exact hf
+          obtain ⟨cn, hcn, hstep⟩ := tryFlattenCall_sound sig iface sem nodes c body interfaceMap
+            bodyOutputs outs declared n1 o1 ht
+            (fun cn hcn => by
+              rw [hf] at hcn; cases hcn; rw [hop]; exact hsound)
+            (fun cn hcn => by
+              rw [hf] at hcn; cases hcn; rw [hop]
+              exact hprogress nodes nd hchk hfn hop)
+          rw [hf] at hcn; cases hcn
+          rw [hop] at hstep
+          exact VerifiedPortFlattenSequence.step hstep (ih n1 o1 nodes' outs' h)
+      · simp at h
+
+/-- Multi-call flattening, with the wrapper dropped once no call remains: every
+named output of the original caller under the plain semantics `sem` is
+preserved. -/
+theorem tryFlattenCalls_preserves_drop (sig : GraphSignatures) (iface : Str → Option Val)
+    (sem : Sem Val) (callOp : Str) (body : List (GNode Val)) (interfaceMap : List (Str × Str))
+    (bodyOutputs : List (GOutput Val)) (declared : List (Str × Ty))
+    (hsound : GraphSemOutputSound sig (graphCallSemWithInputs sem callOp body iface interfaceMap bodyOutputs))
+    (hprogress : ∀ caller callNode, checkGraphInputTypes sig caller iface = true →
+      findNode caller callNode.name = some callNode → callNode.op = callOp →
+      GraphDemandTypedProgress sig (graphCallSemWithInputs sem callOp body iface interfaceMap bodyOutputs)
+        caller callNode.name)
+    (calls : List Str) (nodes : List (GNode Val)) (outs : List (GOutput Val))
+    (nodes' : List (GNode Val)) (outs' : List (GOutput Val))
+    (h : tryFlattenCalls sig iface callOp body interfaceMap bodyOutputs declared calls nodes outs =
+      some (nodes', outs'))
+    (hnocall : ∀ n nd, findNode nodes' n = some nd → nd.op ≠ callOp)
+    (name : Str) (value : Val) :
+    DenotesGraphOutput (graphCallSemWithInputs sem callOp body iface interfaceMap bodyOutputs)
+      nodes iface outs name value ↔
+    DenotesGraphOutput sem nodes' iface outs' name value := by
+  have hseq := tryFlattenCalls_sequence sig iface sem callOp body interfaceMap bodyOutputs declared
+    hsound hprogress calls nodes outs nodes' outs' h
+  exact (hseq.preserves iface _ _ name value).trans
+    (DenotesGraphOutput_drop_unused_call_semantics sem callOp body iface interfaceMap bodyOutputs
+      nodes' outs' hnocall name value)
+
+end MtlxSpec

@@ -22,6 +22,7 @@ import MtlxSpec.GraphLinkedImplementation
 import MtlxSpec.GraphOutputCheck
 import MtlxSpec.GraphSequence
 import MtlxSpec.GraphSameCall
+import MtlxSpec.GraphNested
 import MtlxSpec.Dump
 import MtlxSpec.Ops
 import MtlxSpec.Noise
@@ -29,6 +30,7 @@ import MtlxSpec.OpsReal
 import MtlxSpec.GraphRealLine
 import MtlxSpec.Bsdf
 import MtlxSpec.OpenPBR
+import MtlxSpec.OpenPBRResponse
 import MtlxSpec.Texture
 import MtlxSpec.Eval
 import MtlxSpec.GraphRadical

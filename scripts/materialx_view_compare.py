@@ -423,10 +423,13 @@ def main():
         ('official-usd-preview-plastic',
          (examples / 'UsdPreviewSurface/usd_preview_surface_plastic.mtlx', 'USD_Plastic')),
     ]
-    known_differences = [
-        ('known-openpbr-pearl', (examples / 'OpenPbr/open_pbr_pearl.mtlx', 'Pearl')),
-        ('known-standard-jade', (examples / 'StandardSurface/standard_surface_jade.mtlx', 'Jade')),
+    # Pearl and jade moved into the gate once subsurface matched the reference's
+    # plain tinted-diffuse treatment (issue lightrt/05); no known differences remain.
+    cases += [
+        ('official-openpbr-pearl', (examples / 'OpenPbr/open_pbr_pearl.mtlx', 'Pearl')),
+        ('official-standard-jade', (examples / 'StandardSurface/standard_surface_jade.mtlx', 'Jade')),
     ]
+    known_differences = []
     if args.include_known_differences:
         cases += known_differences
     if args.case:

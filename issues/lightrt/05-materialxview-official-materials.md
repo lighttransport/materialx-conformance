@@ -1,6 +1,10 @@
 # Official MaterialX examples with remaining CPU image differences
 
-Status: open. The optional `--include-known-differences` mode in
+Status: RESOLVED 2026-11-14 (kept for history).
+
+Resolution: `bsdf.c` applied a Disney/Burley normalized-diffusion shape to subsurface; MaterialX's genglsl `mx_subsurface_bsdf` renders indirect subsurface as plain tinted diffuse. The shape is now opt-in (`-DMTLX_SSS_NORMALIZED_DIFFUSION=1`). Pearl RMSE 0.032038 -> 0.010355, jade 0.009777 -> 0.006810 with channel biases < 0.002; both are in the normal gate (64 cases).
+
+Original report: The optional `--include-known-differences` mode in
 `scripts/materialx_view_compare.py` reproduces the cases below against
 MaterialX 1.39.6 `MaterialXView`. The normal 63-scene gate excludes them and
 retains the existing RMSE and channel-bias limits.

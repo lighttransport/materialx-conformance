@@ -188,4 +188,28 @@ theorem tryFlattenCalls_preserves_drop (sig : GraphSignatures) (iface : Str → 
     (DenotesGraphOutput_drop_unused_call_semantics sem callOp body iface interfaceMap bodyOutputs
       nodes' outs' hnocall name value)
 
+/-- The wrapped call semantics is output-sound exactly when the base semantics
+is and every declared call output, as denoted by the body under any
+call-argument interface environment, has its declared type. This reduces the
+`GraphSemOutputSound` premise of `tryFlattenCalls_sequence` to typing of the
+implementation body's outputs. -/
+theorem graphCallSemWithInputs_sound (sig : GraphSignatures) (sem : Sem Val) (callOp : Str)
+    (body : List (GNode Val)) (iface : Str → Option Val) (interfaceMap : List (Str × Str))
+    (outputs : List (GOutput Val))
+    (hbase : GraphSemOutputSound sig sem)
+    (hbody : ∀ args out ty v, sig.outputType callOp out = some ty →
+      DenotesGraphOutput sem body (graphCallIface iface interfaceMap args) outputs out v →
+      v.hasType ty = true) :
+    GraphSemOutputSound sig (graphCallSemWithInputs sem callOp body iface interfaceMap outputs) := by
+  intro op args out ty value hty hval
+  unfold graphCallSemWithInputs at hval
+  by_cases hop : (op == callOp) = true
+  · simp only [hop, ite_true] at hval
+    have hcall : op = callOp := by simpa using hop
+    subst hcall
+    exact hbody args out ty value hty
+      ((graphOutputValue_spec sem body _ outputs out value).mp hval)
+  · simp only [hop] at hval
+    simpa using hbase op args out ty value hty (by simpa [hop] using hval)
+
 end MtlxSpec

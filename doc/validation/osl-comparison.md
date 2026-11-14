@@ -74,3 +74,12 @@ over entry and exit. OSL's output stays near 0.88, consistent with an energy-com
 closing it needs a multiple-scatter compensation term for rough transmission in LightRT. The OpenPBR
 specification does not require one for transmission (it asks for energy conservation in the idealised
 model), so this is recorded as a known difference, not changed.
+
+LightRT `a9aee3d` adds `mtlxrender --ms-dielectric` (default off): Turquin-style compensation of rough
+dielectric transmission, scaling the transmitted lobe by 1/E with E the tabulated single-scatter interface
+albedo (so reflection plus transmission never exceeds one). Furnace sphere (roughness 0.7 / 1.0):
+0.54 / 0.31 without, 0.75 / 0.80 with, against OSL's 0.88. On the OSL probe (roughness 0.7) the fitted
+exposure moves from 1.56 to 1.13 and the masked sRGB RMSE from 0.076 to 0.060, still outside the 0.04 gate
+because the dielectric reflection lobe is not compensated. Run it through
+`scripts/osl_image_compare.py --lightrt-arg=--ms-dielectric`. The flag is off in all gates, the LightRT suite
+and the 26 golden renders are unchanged.

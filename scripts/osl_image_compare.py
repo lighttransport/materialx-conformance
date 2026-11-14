@@ -116,6 +116,8 @@ def main():
     p.add_argument('--pixel-filter', choices=('tent', 'box'), default='tent',
                    help='LightRT pixel filter; tent matches the OSL reference (default)')
     p.add_argument('--spp', type=int, default=256, help='LightRT samples per pixel')
+    p.add_argument('--lightrt-arg', action='append', default=[],
+                   help='extra mtlxrender argument (repeatable), e.g. --lightrt-arg=--ms-dielectric')
     p.add_argument('--osl-aa', type=int, default=16, help='OSL samples per pixel is this value squared')
     p.add_argument('--background-resolution', type=int, default=512,
                    help='OSL importance table width/height (default: 512)')
@@ -251,7 +253,7 @@ def main():
                  '--hide-env', '--cam-eye', '0,0,5', '--cam-target', '0,0,0',
                  '--cam-fov', '45', '--w', '128', '--h', '128', '--spp', str(args.spp),
                  '--bounces', '8', '--pixel-filter', args.pixel_filter,
-                 '--out', candidate_exr, '--srgb', candidate])
+                 '--out', candidate_exr, '--srgb', candidate] + list(args.lightrt_arg))
             exposure, rmse = compare(candidate, ref)
             print(f'{name}: fitted exposure={exposure:.6f}, masked sRGB RMSE={rmse:.6f}', flush=True)
             results.append((name, exposure, rmse))

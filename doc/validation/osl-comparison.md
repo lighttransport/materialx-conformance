@@ -56,5 +56,21 @@ Uniform white environment (the gate), tent pixel filter:
 
 The four-case numbers reproduce the 2026-11-13 study (default 0.0077 vs 0.0076, car paint 0.0123,
 pearl 0.0262 vs 0.0301 before the subsurface fix, glass 0.0059 vs 0.0122 before the transmission
-fix). The rough-transmission probe (0.152) is outside the gate and unexplained here; it is known that
+fix). The rough-transmission probe (0.152 on the HDR scene) is outside the gate and is now explained (below); it is known that
 OSL's thin-film inputs have no effect (`issues/osl/01-testrender-materialx-thinfilm.md`).
+
+## Rough transmission: single-scatter versus multiple-scatter (2026-11-14)
+
+On a white furnace (uniform white environment, sphere, `base_weight` 0, IOR 1.6, `transmission_weight` 1)
+the mean linear radiance over the sphere disc is 0.88 in OSL at roughness 0.02 and 0.7, but in LightRT
+0.996 at 0.02 and 0.54 at 0.7 (0.80 at 0.4, 0.31 at 1.0). Per-interaction furnace sampling in LightRT's
+`bsdf_sample` (reflection plus transmission, outside and inside) agrees with an independent numerical
+quadrature of the single-scatter GGX dielectric BSDF (alpha = roughness squared, height-correlated Smith G2,
+Walter transmission) to about 0.02 at every angle tried (roughness 0.7: 0.86, 0.93, 0.97 outside and
+0.70, 0.70, 0.74 inside against 0.90, 0.96, 0.96 and 0.72, 0.68, 0.74), so LightRT implements the
+single-scatter model faithfully. Single scattering loses energy as roughness grows, and a sphere compounds it
+over entry and exit. OSL's output stays near 0.88, consistent with an energy-compensated
+(multiple-scatter) dielectric. The 0.152 gap is therefore a modelling difference, not a sampling defect:
+closing it needs a multiple-scatter compensation term for rough transmission in LightRT. The OpenPBR
+specification does not require one for transmission (it asks for energy conservation in the idealised
+model), so this is recorded as a known difference, not changed.

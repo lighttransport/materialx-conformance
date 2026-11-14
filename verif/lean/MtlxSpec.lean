@@ -23,6 +23,7 @@ import MtlxSpec.GraphOutputCheck
 import MtlxSpec.GraphSequence
 import MtlxSpec.GraphSameCall
 import MtlxSpec.GraphNested
+import MtlxSpec.GraphTotal
 import MtlxSpec.Dump
 import MtlxSpec.Ops
 import MtlxSpec.Noise

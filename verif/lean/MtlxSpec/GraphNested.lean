@@ -217,7 +217,7 @@ theorem graphCallSemWithInputs_sound (sig : GraphSignatures) (sem : Sem Val) (ca
 plus definedness of the implementation body's declared outputs on typed
 call arguments. This replaces the opaque `GraphDemandTypedProgress` premise by
 two named obligations (library totality and body-output definedness). -/
-theorem graphCallSemWithInputs_progress (sig : GraphSignatures) (sem : Sem Val) (callOp : Str)
+theorem graphCallSemWithInputs_progress_of_body_defined (sig : GraphSignatures) (sem : Sem Val) (callOp : Str)
     (body : List (GNode Val)) (iface : Str → Option Val) (interfaceMap : List (Str × Str))
     (outputs : List (GOutput Val)) (caller : List (GNode Val)) (root : Str)
     (hbase : GraphDemandTypedProgress sig sem caller root)
@@ -241,7 +241,7 @@ theorem graphCallSemWithInputs_progress (sig : GraphSignatures) (sem : Sem Val) 
     simp only [hop]
     simpa using hv
 
-/-- The body-definedness obligation of `graphCallSemWithInputs_progress` is
+/-- The body-definedness obligation of `graphCallSemWithInputs_progress_of_body_defined` is
 discharged by the executable checks (input typing, output typing, coverage,
 rank discovery) on the implementation body under each typed call-argument
 interface, for bodies inside the proven float-binary subset of the standard

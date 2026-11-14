@@ -178,7 +178,7 @@ every typed call-argument interface, the wrapped call semantics over
 `totalizeSem` has typed progress on every demanded node of any caller.
 Only decidable checks and `SigDefaultable` remain; no semantic totality or
 body-definedness assumption. -/
-theorem graphCallSemWithInputs_progress_total
+theorem graphCallSemWithInputs_progress
     (sig : GraphSignatures) (sem : Sem Val) (callOp : Str)
     (body : List (GNode Val)) (iface : Str → Option Val) (interfaceMap : List (Str × Str))
     (outputs : List (GOutput Val)) (declared : List (Str × Ty))
@@ -192,7 +192,7 @@ theorem graphCallSemWithInputs_progress_total
       (discoverGraphRanking body (graphCallIface iface interfaceMap args)).isSome = true) :
     GraphDemandTypedProgress sig
       (graphCallSemWithInputs (totalizeSem sig sem) callOp body iface interfaceMap outputs) caller root := by
-  apply graphCallSemWithInputs_progress sig (totalizeSem sig sem) callOp body iface interfaceMap
+  apply graphCallSemWithInputs_progress_of_body_defined sig (totalizeSem sig sem) callOp body iface interfaceMap
     outputs caller root
   · exact (totalizeSem_progress sig sem hd caller).demand sig _ caller root
   · intro args out ty hargs hty
@@ -248,5 +248,14 @@ theorem graphCallSemWithInputs_sound_total
   exact graph_output_typed_of_checks sig (totalizeSem sig sem) body
     (graphCallIface iface interfaceMap args) declared outputs out ty v h2 h3
     (totalizeSem_sound sig sem hsound) (hdecl out ty hty) hden
+
+/-- The model's standard-node semantics: `stdSem` completed with typed defaults,
+so every declared output of every standard operation is defined. -/
+def stdSemTotal (lib : List NodeDef) : Sem Val :=
+  totalizeSem (resolvedGraphSignatures lib) (stdSem lib)
+
+theorem stdSemTotal_extends (lib : List NodeDef) (op : Str) (args : List (Str × Val)) (out : Str)
+    (v : Val) (h : stdSem lib op args out = some v) : stdSemTotal lib op args out = some v :=
+  totalizeSem_extends _ _ op args out v h
 
 end MtlxSpec

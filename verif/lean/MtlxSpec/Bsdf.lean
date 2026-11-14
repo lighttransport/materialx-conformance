@@ -579,7 +579,8 @@ theorem sheenD_nonneg (roughness cosHalf : ℝ) (hRoughness : 0 < roughness)
   unfold sheenD
   exact div_nonneg (mul_nonneg hScale hPower) (le_of_lt hDenominator)
 
-/-- SPEC: MaterialX.PBRSpec.md L788-790. -/
+/-- SPEC: MaterialX.PBRSpec.md L788-790.
+SPEC-ISSUE: LEAN-701 — no energy normalization: the directional albedo can exceed 1. -/
 noncomputable def sheenBRDF (tint roughness cosHalf cosI cosO : ℝ) : ℝ :=
   tint * sheenD roughness cosHalf /
     (4 * (cosI + cosO - cosI * cosO))

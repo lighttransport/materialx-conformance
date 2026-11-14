@@ -239,6 +239,9 @@ set(NUMPY_PYTHON python3 CACHE STRING "Python with numpy for scripts/check-ggx-a
 conf_test(ggx_albedo_facts ${NUMPY_PYTHON} ${SRC}/scripts/check-ggx-albedo.py)
 set_tests_properties(ggx_albedo_facts PROPERTIES TIMEOUT 600)
 
+conf_test(lobe_energy_numeric ${NUMPY_PYTHON} ${SRC}/scripts/check-lobe-energy.py)
+set_tests_properties(lobe_energy_numeric PROPERTIES TIMEOUT 600)
+
 # stdSemPartial_sound premise: every separate2/3/4 definition declares float ports.
 conf_test(std_sem_sep_float ${LEAN_CHECKER} --check-sep-float
   --lib ${LIBS}/stdlib/stdlib_defs.mtlx --lib ${LIBS}/pbrlib/pbrlib_defs.mtlx

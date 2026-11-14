@@ -156,7 +156,7 @@ total on every declared output whose type has a default: where the implemented p
 (`stdSemPartial`, unchanged) has no result (malformed arguments, unmodelled categories), `stdSem`
 returns the declared output type's default (`Ty.defaultVal`); defined results are unchanged
 (`stdSem_of_partial`). `stdSem_progress` gives typed progress on every graph, and
-`graphCallSemWithInputs_progress_stdSem` (generic form `graphCallSemWithInputs_progress`)
+`graphCallSemWithInputs_progress` (`GraphNested.lean`, generic over a sound base semantics totalized by `totalizeSem`) and its instance `graphCallSemWithInputs_progress_stdSem` (`GraphTotal.lean`)
 discharges the body-definedness premise from decidable body checks plus output soundness and
 `SigDefaultable` (no custom output types); the premise-carrying form is
 `graphCallSemWithInputs_progress_of_body_defined`. The vector generator, corpus/direct-graph checkers and `evalInGraph*` observe `stdSemPartial`, so recorded vectors and corpus tallies are unchanged and undefined cases stay undefined there; tests that assert undefined results

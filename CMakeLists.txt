@@ -234,6 +234,11 @@ if(MATERIALX_ROOT)
   set_tests_properties(dump_diff_corpus PROPERTIES TIMEOUT 1800 DEPENDS lean_build)
 endif()
 set_tests_properties(dump_diff_libraries dump_diff_fixtures PROPERTIES DEPENDS lean_build)
+# Numerical check of the two sphere facts assumed by EnergyGeneral.ggxAlbedo_le_one (needs numpy).
+set(NUMPY_PYTHON python3 CACHE STRING "Python with numpy for scripts/check-ggx-albedo.py (test skips if numpy is missing)")
+conf_test(ggx_albedo_facts ${NUMPY_PYTHON} ${SRC}/scripts/check-ggx-albedo.py)
+set_tests_properties(ggx_albedo_facts PROPERTIES TIMEOUT 600)
+
 # stdSemPartial_sound premise: every separate2/3/4 definition declares float ports.
 conf_test(std_sem_sep_float ${LEAN_CHECKER} --check-sep-float
   --lib ${LIBS}/stdlib/stdlib_defs.mtlx --lib ${LIBS}/pbrlib/pbrlib_defs.mtlx

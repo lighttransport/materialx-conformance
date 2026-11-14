@@ -204,10 +204,17 @@ period `1/250`, the exact special cases (jitter 1, 251/250, 501/500, 5/4) includ
 (`unifiedAngle_pipeline_error`, which shows the `90000` amplification of the jitter rounding),
 `rot2_error` and `rod3_error` in terms of angle, cosine/sine and product errors. Bit-exact binary32
 behaviour is not modeled; the bounds take the implementation's rounding errors as parameters. (1)
-`lightRtGgxSmithG2_le_G1` adds the visibility bound `G2 ≤ G1(wo)`. The general-direction albedo bound
-`E(wo) ≤ 1` still needs two analytic facts that are not proved: the reflection Jacobian
-`dω_i = 4 (wo·h) dω_h` and the Smith `Λ` visible-normal integral
-`∫ D(h)(wo·h)⁺ dω_h = (cos θo + sqrt(α² + (1-α²) cos² θo)) / 2`.
+`EnergyGeneral.lean` proves `ggxAlbedo_le_one`: for every outgoing direction above the surface, `f0, f90 ∈ [0, 1]`
+and any roughness, the directional albedo `∫ f (n·wi) dσ(wi)` of LightRT's isotropic GGX specular
+lobe is at most 1, for an abstract measure `σ` on the unit sphere, **assuming two classical facts about
+`σ`** that are stated as hypotheses and not proved: `ReflectionPushforward` (the half-vector Jacobian
+`dω_i = 4 (wo·h)⁺ dω_h`) and `VisibleNormalIntegral` (`∫ D(n·h)(wo·h)⁺ dω_h = (n·wo + sqrt(α² + (1-α²)(n·wo)²))/2`).
+Everything else is proved: `G2 ≤ G1(wo)` (`lightRtGgxSmithG2_le_G1`), the pointwise bound `lobeCos_le`, the
+reflection of a unit half vector (`reflect_half`), the substitution and the cancellation. The two
+facts and the bound itself are checked by CPU quadrature over a grid of roughness and angle
+(`scripts/check-ggx-albedo.py`, ctest `ggx_albedo_facts`: relative errors 2.3e-4 and 1.3e-6, largest albedo
+0.9974). A Lean proof of the two facts needs the spherical-coordinate Jacobian of the reflection map
+and the slope-plane integral of the GGX slope distribution.
 
 ## Not attempted: requires hardware or tools this host lacks
 

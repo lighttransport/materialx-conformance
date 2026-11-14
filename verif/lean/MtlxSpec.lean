@@ -39,3 +39,4 @@ import MtlxSpec.GraphRadical
 import MtlxSpec.StdSound
 import MtlxSpec.NoiseRotation
 import MtlxSpec.EnergyGeneral
+import MtlxSpec.EnergyDisc

@@ -204,17 +204,20 @@ period `1/250`, the exact special cases (jitter 1, 251/250, 501/500, 5/4) includ
 (`unifiedAngle_pipeline_error`, which shows the `90000` amplification of the jitter rounding),
 `rot2_error` and `rod3_error` in terms of angle, cosine/sine and product errors. Bit-exact binary32
 behaviour is not modeled; the bounds take the implementation's rounding errors as parameters. (1)
-`EnergyGeneral.lean` proves `ggxAlbedo_le_one`: for every outgoing direction above the surface, `f0, f90 ∈ [0, 1]`
-and any roughness, the directional albedo `∫ f (n·wi) dσ(wi)` of LightRT's isotropic GGX specular
-lobe is at most 1, for an abstract measure `σ` on the unit sphere, **assuming two classical facts about
-`σ`** that are stated as hypotheses and not proved: `ReflectionPushforward` (the half-vector Jacobian
-`dω_i = 4 (wo·h)⁺ dω_h`) and `VisibleNormalIntegral` (`∫ D(n·h)(wo·h)⁺ dω_h = (n·wo + sqrt(α² + (1-α²)(n·wo)²))/2`).
-Everything else is proved: `G2 ≤ G1(wo)` (`lightRtGgxSmithG2_le_G1`), the pointwise bound `lobeCos_le`, the
-reflection of a unit half vector (`reflect_half`), the substitution and the cancellation. The two
-facts and the bound itself are checked by CPU quadrature over a grid of roughness and angle
-(`scripts/check-ggx-albedo.py`, ctest `ggx_albedo_facts`: relative errors 2.3e-4 and 1.3e-6, largest albedo
-0.9974). A Lean proof of the two facts needs the spherical-coordinate Jacobian of the reflection map
-and the slope-plane integral of the GGX slope distribution.
+`EnergyDisc.lean` proves `ggxAlbedoDisc_le_one` **unconditionally**: for every outgoing direction
+`wo = (s, 0, c)` above the surface, any roughness `α > 0` and Fresnel endpoints in `[0, 1]`, the
+directional albedo `∫_{x²+y²<1} f(wi, wo) dx dy` of LightRT's isotropic GGX specular lobe is at most 1.
+The incident direction is parametrised by its projection on the unit disc, so `f cos θi dω_i` is
+`f dx dy` (isotropy makes the azimuth of `wo` immaterial). The proof bounds `f` by `D G1 / (4 c w)`
+(`lobeDisc_le`, using `G2 ≤ G1`), changes variables on the open disc to the slope plane of the half
+vector, `q = ((x + s)/(w + c), y/(w + c))` (`qmap`; derivative `fq`, Jacobian
+`(1 + s x + c w)/(w (w + c)³)` in `det_fq`, injective by `qinv_qmap`, and `weight_identity`
+`D(n·h)/w = 4 |det Dq| P22(|q|)(c + s q₁)`), and evaluates the slope-plane integral exactly
+(`lintegral_slope_plane`: `∫ P22(|q|)(c + s q₁)⁺ dq = (c + sqrt(α² + (1-α²)c²))/2`, the Smith
+visible-normal identity). Both sphere facts that the earlier abstract-measure theorem
+`EnergyGeneral.ggxAlbedo_le_one` assumed are thereby established for this concrete
+parametrisation; that theorem is kept for reference. `scripts/check-ggx-albedo.py` still checks the
+bound and the two facts numerically. EON and sheen energy remain numeric only.
 
 ## Not attempted: requires hardware or tools this host lacks
 

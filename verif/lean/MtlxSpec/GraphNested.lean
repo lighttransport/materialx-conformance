@@ -308,16 +308,24 @@ theorem totalizeSem_sound (sig : GraphSignatures) (sem : Sem Val) :
     · simp [hv] at hval; subst hval; exact hv
     · simp [hv] at hval; exact Ty.defaultVal_typed ty value hval
 
-/-- Declared output types all have defaults (no custom output types). -/
+/-- Every type has a default value (custom types default to empty opaque text). -/
+theorem Ty.defaultVal_total (ty : Ty) : ∃ d, ty.defaultVal = some d := by
+  cases ty <;> simp [Ty.defaultVal]
+
+/-- Declared output types all have defaults. Holds for every signature
+(`sigDefaultable_all`); kept as a named property for readability. -/
 def SigDefaultable (sig : GraphSignatures) : Prop :=
   ∀ op out ty, sig.outputType op out = some ty → ∃ d, ty.defaultVal = some d
 
+theorem sigDefaultable_all (sig : GraphSignatures) : SigDefaultable sig :=
+  fun _ _ ty _ => Ty.defaultVal_total ty
+
 /-- A totalized semantics makes every declared output defined, for any args. -/
 theorem totalizeSem_progress (sig : GraphSignatures) (sem : Sem Val)
-    (hd : SigDefaultable sig) (g : List (GNode Val)) :
+    (g : List (GNode Val)) :
     GraphNodeTypedProgress sig (totalizeSem sig sem) g := by
   intro name nd _ args out ty _ _ hty
-  obtain ⟨d, hdef⟩ := hd nd.op out ty hty
+  obtain ⟨d, hdef⟩ := sigDefaultable_all sig nd.op out ty hty
   unfold totalizeSem
   rw [hty]
   simp only
@@ -418,14 +426,13 @@ theorem graph_output_defined_of_checks
 for any implementation body that passes the executable structure checks under
 every typed call-argument interface, the wrapped call semantics over
 `totalizeSem` has typed progress on every demanded node of any caller.
-Only decidable checks and `SigDefaultable` remain; no semantic totality or
+Only decidable checks remain; no semantic totality or
 body-definedness assumption. -/
 theorem graphCallSemWithInputs_progress
     (sig : GraphSignatures) (sem : Sem Val) (callOp : Str)
     (body : List (GNode Val)) (iface : Str → Option Val) (interfaceMap : List (Str × Str))
     (outputs : List (GOutput Val)) (declared : List (Str × Ty))
     (caller : List (GNode Val)) (root : Str)
-    (hd : SigDefaultable sig)
     (hdecl : ∀ out ty, sig.outputType callOp out = some ty → declared.lookup out = some ty)
     (hchecks : ∀ args, GraphArgsTyped sig callOp args →
       checkGraphInputTypes sig body (graphCallIface iface interfaceMap args) = true ∧
@@ -436,12 +443,12 @@ theorem graphCallSemWithInputs_progress
       (graphCallSemWithInputs (totalizeSem sig sem) callOp body iface interfaceMap outputs) caller root := by
   apply graphCallSemWithInputs_progress_of_body_defined sig (totalizeSem sig sem) callOp body iface interfaceMap
     outputs caller root
-  · exact (totalizeSem_progress sig sem hd caller).demand sig _ caller root
+  · exact (totalizeSem_progress sig sem caller).demand sig _ caller root
   · intro args out ty hargs hty
     obtain ⟨h1, h2, h3, h4⟩ := hchecks args hargs
     exact graph_output_defined_of_checks sig (totalizeSem sig sem) body
       (graphCallIface iface interfaceMap args) declared outputs out ty h1 h2 h3 h4
-      (totalizeSem_sound sig sem) (totalizeSem_progress sig sem hd body) (hdecl out ty hty)
+      (totalizeSem_sound sig sem) (totalizeSem_progress sig sem body) (hdecl out ty hty)
 
 /-- A denoted checked output has its declared type. -/
 theorem graph_output_typed_of_checks

@@ -99,6 +99,8 @@ def Val.hasType : Val → Ty → Bool
   | .agg xs, t => t.arity == some xs.length
   | .str _, .string => true
   | .str _, .filename => true
+  -- typedef'd (custom) types carry opaque authored text; no structure is modeled for them
+  | .str _, .custom _ => true
   | .ints _, .integerarray => true
   | .nums l, t => match t.arrayStride with
       | some k => l.length % k == 0
@@ -106,7 +108,7 @@ def Val.hasType : Val → Ty → Bool
   | .strs _, .stringarray => true
   | _, _ => false
 
-/-- Default value of each built-in type; custom types have none. -/
+/-- Default value of each type; a custom (typedef'd) type defaults to empty opaque text. -/
 def Ty.defaultVal : Ty → Option Val
   | .integer => some (.int 0)
   | .boolean => some (.bool false)
@@ -128,9 +130,9 @@ def Ty.defaultVal : Ty → Option Val
   | .vector3array => some (.nums [])
   | .vector4array => some (.nums [])
   | .stringarray => some (.strs [])
-  | .custom _ => none
+  | .custom _ => some (.str [])
 
-/-- Every built-in default has its type. -/
+/-- Every default has its type. -/
 theorem Ty.defaultVal_typed (ty : Ty) (d : Val) (h : ty.defaultVal = some d) :
     d.hasType ty = true := by
   cases ty <;> simp [Ty.defaultVal] at h <;> subst h <;>

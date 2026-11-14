@@ -37,3 +37,4 @@ import MtlxSpec.Texture
 import MtlxSpec.Eval
 import MtlxSpec.GraphRadical
 import MtlxSpec.StdSound
+import MtlxSpec.NoiseRotation

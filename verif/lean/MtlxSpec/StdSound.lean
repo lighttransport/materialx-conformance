@@ -19,13 +19,23 @@ def SepCat (cat : Str) : Prop :=
 /-- Monadic result invariant for `stdNode`/`noiseNode` branches. -/
 def OutTyped (cat outTy : Str) (o : Option Val) : Prop :=
   ∀ v, o = some v →
-    v.hasType (Ty.ofString (String.ofList outTy)) = true ∨ (SepCat cat ∧ ∃ x, v = .num x)
+    (v.hasType (Ty.ofString (String.ofList outTy)) = true ∧ ∀ s, v ≠ .str s) ∨
+      (SepCat cat ∧ ∃ x, v = .num x)
+
+/-- Values built by `mkVal` are numeric/boolean/aggregate, never opaque text. -/
+theorem mkVal_notStr (ty : Str) (xs : Chans) (v : Val) (h : mkVal ty xs = some v) :
+    ∀ s, v ≠ .str s := by
+  intro s hs
+  subst hs
+  unfold mkVal at h
+  repeat' split at h
+  all_goals simp_all
 
 theorem OutTyped.none (cat outTy : Str) : OutTyped cat outTy none := by
   intro v h; cases h
 
 theorem OutTyped.mkVal (cat outTy : Str) (xs : Chans) : OutTyped cat outTy (mkVal outTy xs) := by
-  intro v h; exact Or.inl (mkVal_hasType outTy xs v h)
+  intro v h; exact Or.inl ⟨mkVal_hasType outTy xs v h, mkVal_notStr outTy xs v h⟩
 
 theorem OutTyped.num (cat outTy : Str) (hc : SepCat cat) (x : ℚ) :
     OutTyped cat outTy (some (.num x)) := by
@@ -49,7 +59,7 @@ theorem OutTyped.bool (cat outTy : Str) (hb : (outTy == ("boolean" : Str)) = tru
   intro v h
   have h' : outTy = ("boolean" : Str) := by simpa using hb
   have : v = .bool b := (Option.some.inj h).symm
-  subst this; subst h'; exact Or.inl (by rfl)
+  subst this; subst h'; exact Or.inl ⟨by rfl, fun s h => by cases h⟩
 
 set_option maxHeartbeats 4000000 in
 theorem stdNode_outTyped (cat outTy : Str) (args : List (Str × Val)) (out : Str) :
@@ -84,12 +94,13 @@ def SepFloat (lib : List NodeDef) : Prop :=
   ∀ op nd, lib.find? (·.name == op) = some nd → SepCat nd.node →
     ∀ p ∈ activeOutputs lib lib.length nd, Ty.ofString (String.ofList p.ty) = .float
 
-theorem Val.hasType_multioutput (v : Val) :
+theorem Val.hasType_multioutput (v : Val) (hs : ∀ s, v ≠ .str s) :
     v.hasType (Ty.ofString (String.ofList ("multioutput" : Str))) = false := by
   have h : Ty.ofString (String.ofList ("multioutput" : Str)) = .custom "multioutput" := by
     decide +kernel
   rw [h]
   cases v <;> simp [Val.hasType, Ty.arity, Ty.arrayStride]
+  exact hs _ rfl
 
 /-- The implemented partial evaluator is output-sound: any value it returns for a
 declared output port has that port's declared type. Hence `stdSem`'s
@@ -117,7 +128,7 @@ theorem stdSemPartial_sound (lib : List NodeDef) (hs : SepFloat lib)
       cases hs : stdNode nd.node (nd.outType lib) args out with
       | some y => rw [hs] at hx; simp at hx; subst hx; exact stdNode_outTyped _ _ _ _ y hs
       | none => rw [hs] at hx; simp at hx; exact noiseNode_outTyped _ _ _ x hx
-    rcases htyped _ h with ht | ⟨hsep, x, hx⟩
+    rcases htyped _ h with ⟨ht, hns⟩ | ⟨hsep, x, hx⟩
     · unfold NodeDef.outType at ht
       cases hout : activeOutputs lib lib.length nd with
       | nil => rw [hout] at hmem; simp at hmem
@@ -130,7 +141,7 @@ theorem stdSemPartial_sound (lib : List NodeDef) (hs : SepFloat lib)
           simpa [outTypeOf, hout] using ht
         | cons o2 rest2 =>
           simp only [outTypeOf, hout] at ht
-          rw [Val.hasType_multioutput] at ht; cases ht
+          rw [Val.hasType_multioutput _ hns] at ht; cases ht
     · subst hx
       rw [hs op nd hf hsep port hmem]; rfl
 

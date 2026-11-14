@@ -192,6 +192,23 @@ step, filename-typed elements gain an empty value and `%UDIM`/`%UVTILE` are rewr
 1.36 step, and `type="matrix"`/`"vector"` and `default` become `matrix44`/`vector3`/`value`. See
 `issues/lightusd/02-legacy-upgrade-divergences.md`. Starting versions 1.23, 1.24, 1.26, 1.34 and 1.35 were not upgraded at all before; LightUSD now runs the ladder for every legacy start (1.22 to 1.38), and `tests/fixtures/legacy-upgrade` adds six authored fixtures for rules no corpus document exercises (`assign`, constant `color`, `graphname`, `opgraph`, `matrix`/`default`, `geomname`/`override`/`materialinherit`). Two now match (constant `color` rename, matrix/default); four shader/shaderref fidelity differences remain allowlisted (`tests/upgrade-diff-allowlist.txt`, `issues/lightusd/03-legacy-shader-upgrade-fidelity.md`), one of which drops an override value.
 
+Lean items closed or narrowed (2026-11-14): (3) custom (typedef'd) types now have an opaque-text
+value model (`Val.str` has any custom type; default `Ty.defaultVal (.custom _) = .str []`), so
+`SigDefaultable` holds for every signature (`sigDefaultable_all`) and the progress theorems
+(`graphCallSemWithInputs_progress`, `_progress_stdSem`, `stdSem_progress`) no longer assume the absence of
+custom output types; `StdSound` was strengthened (`mkVal_notStr`) to keep `stdSemPartial_sound`. (2)
+`NoiseRotation.lean` models the unified-noise rotation over the reals for every jitter: 2D rotation
+and 3D Rodrigues rotation about the normalised axis `(0.1, 1, 0)`; norm preservation, composition,
+period `1/250`, the exact special cases (jitter 1, 251/250, 501/500, 5/4) including the rational
+3D half-turn matrix of `unifiedRotateExact`; and error bounds for any implementation: angle pipeline
+(`unifiedAngle_pipeline_error`, which shows the `90000` amplification of the jitter rounding),
+`rot2_error` and `rod3_error` in terms of angle, cosine/sine and product errors. Bit-exact binary32
+behaviour is not modeled; the bounds take the implementation's rounding errors as parameters. (1)
+`lightRtGgxSmithG2_le_G1` adds the visibility bound `G2 ≤ G1(wo)`. The general-direction albedo bound
+`E(wo) ≤ 1` still needs two analytic facts that are not proved: the reflection Jacobian
+`dω_i = 4 (wo·h) dω_h` and the Smith `Λ` visible-normal integral
+`∫ D(h)(wo·h)⁺ dω_h = (cos θo + sqrt(α² + (1-α²) cos² θo)) / 2`.
+
 ## Not attempted: requires hardware or tools this host lacks
 
 - GPU runtime parity on real devices: requires a Vulkan/CUDA/HIP device; not attempted. Shaders and

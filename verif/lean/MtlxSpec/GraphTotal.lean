@@ -35,24 +35,21 @@ theorem stdSem_sound (lib : List NodeDef) :
   exact totalizeSem_sound _ _
 
 /-- The model's standard-node semantics `stdSem` is total on every declared
-output whose type has a default: it never gets stuck on typed progress. -/
-theorem stdSem_progress (lib : List NodeDef)
-    (hd : SigDefaultable (resolvedGraphSignatures lib)) (g : List (GNode Val)) :
+output (every type has a default): it never gets stuck on typed progress. -/
+theorem stdSem_progress (lib : List NodeDef) (g : List (GNode Val)) :
     GraphNodeTypedProgress (resolvedGraphSignatures lib) (stdSem lib) g := by
   rw [stdSem_eq_totalizeSem]
-  exact totalizeSem_progress _ _ hd g
+  exact totalizeSem_progress _ _ g
 
 /-- Premise-free call progress for the model's standard semantics: for any
 implementation body passing the executable checks under every typed
 call-argument interface, the graph-call semantics over `stdSem lib` has typed
-progress. Only decidable checks and the absence of custom output types are
-assumed; output soundness of `stdSem` is proved (`stdSem_sound`). -/
+progress. Only decidable checks are assumed; output soundness of `stdSem` is proved (`stdSem_sound`). -/
 theorem graphCallSemWithInputs_progress_stdSem
     (lib : List NodeDef) (callOp : Str)
     (body : List (GNode Val)) (iface : Str → Option Val) (interfaceMap : List (Str × Str))
     (outputs : List (GOutput Val)) (declared : List (Str × Ty))
     (caller : List (GNode Val)) (root : Str)
-    (hd : SigDefaultable (resolvedGraphSignatures lib))
     (hdecl : ∀ out ty, (resolvedGraphSignatures lib).outputType callOp out = some ty →
       declared.lookup out = some ty)
     (hchecks : ∀ args, GraphArgsTyped (resolvedGraphSignatures lib) callOp args →
@@ -65,11 +62,11 @@ theorem graphCallSemWithInputs_progress_stdSem
       (graphCallSemWithInputs (stdSem lib) callOp body iface interfaceMap outputs) caller root := by
   apply graphCallSemWithInputs_progress_of_body_defined _ (stdSem lib) callOp body iface interfaceMap
     outputs caller root
-  · exact (stdSem_progress lib hd caller).demand _ _ caller root
+  · exact (stdSem_progress lib caller).demand _ _ caller root
   · intro args out ty hargs hty
     obtain ⟨h1, h2, h3, h4⟩ := hchecks args hargs
     exact graph_output_defined_of_checks _ (stdSem lib) body
       (graphCallIface iface interfaceMap args) declared outputs out ty h1 h2 h3 h4
-      (stdSem_sound lib) (stdSem_progress lib hd body) (hdecl out ty hty)
+      (stdSem_sound lib) (stdSem_progress lib body) (hdecl out ty hty)
 
 end MtlxSpec

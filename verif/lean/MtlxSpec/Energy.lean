@@ -340,4 +340,34 @@ theorem lightRtGgxSpecular_albedo_normal_le_one (alpha f0 f90 : ℝ) (hα : 0 < 
     · exact absurd (ggxNormalBound_integrable alpha hα) hint2
   · rw [intervalIntegral.integral_undef hint]; simp
 
+/-- Smith `G1` of the outgoing direction in LightRT's form: `2 n·v / (n·v + sqrt(α² + (1-α²)(n·v)²))`. -/
+noncomputable def lightRtGgxSmithG1 (alpha nDotV : ℝ) : ℝ :=
+  if nDotV ≤ 0 then 0 else
+    2 * nDotV / (nDotV + Real.sqrt (alpha ^ 2 + (1 - alpha ^ 2) * nDotV ^ 2))
+
+/-- The height-correlated visibility never exceeds the separable one-sided `G1` of either
+direction. With `G2 ≤ G1(wo)` the general-direction albedo reduces to the visible-normal
+normalisation `∫ D(h) G1(wo) (wo·h)⁺ dω_h = cos θo`, whose proof additionally needs the reflection
+Jacobian `dω_i = 4 (wo·h) dω_h` and the Smith `Λ` integral; neither is proved here. -/
+theorem lightRtGgxSmithG2_le_G1 (alpha nDotV nDotL : ℝ) (hV : 0 < nDotV) (hV1 : nDotV ≤ 1)
+    (hL : 0 < nDotL) (hL1 : nDotL ≤ 1) :
+    lightRtGgxSmithG2 alpha nDotV nDotL ≤ lightRtGgxSmithG1 alpha nDotV := by
+  have hα2 : 0 ≤ alpha ^ 2 := sq_nonneg _
+  have hnl : ¬ (nDotV ≤ 0 ∨ nDotL ≤ 0) := by push_neg; exact ⟨hV, hL⟩
+  have hnv : ¬ nDotV ≤ 0 := not_le.mpr hV
+  unfold lightRtGgxSmithG2 lightRtGgxSmithG1
+  rw [if_neg hnl, if_neg hnv]
+  set lv := Real.sqrt (alpha ^ 2 + (1 - alpha ^ 2) * nDotV ^ 2) with hlv
+  set ll := Real.sqrt (alpha ^ 2 + (1 - alpha ^ 2) * nDotL ^ 2) with hll
+  have hlv' : nDotV ≤ lv := by
+    apply Real.le_sqrt_of_sq_le
+    nlinarith [mul_nonneg hα2 (sub_nonneg.mpr (show nDotV ^ 2 ≤ 1 by nlinarith))]
+  have hll' : nDotL ≤ ll := by
+    apply Real.le_sqrt_of_sq_le
+    nlinarith [mul_nonneg hα2 (sub_nonneg.mpr (show nDotL ^ 2 ≤ 1 by nlinarith))]
+  have hd1 : 0 < nDotV * ll + nDotL * lv := by nlinarith [mul_pos hV hL]
+  have hd2 : 0 < nDotV + lv := by linarith
+  rw [div_le_div_iff₀ hd1 hd2]
+  nlinarith [mul_le_mul_of_nonneg_left hll' hV.le, mul_pos hV hV]
+
 end MtlxSpec

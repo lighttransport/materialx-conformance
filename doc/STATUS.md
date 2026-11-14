@@ -2045,4 +2045,3 @@ LightUSD `bfa25108d` adds a vendor-side CTest that parses the UV0 alias/index-1 
 checks that the `ShadeContext` callback returns `(0.375, 0.625)` through the generated geometry
 node. The focused evaluator CTest passes. This verifies callback delivery, while renderer scene
 UV1 population and arbitrary custom-primvar callbacks remain open.
-

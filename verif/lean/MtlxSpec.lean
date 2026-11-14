@@ -31,6 +31,7 @@ import MtlxSpec.GraphRealLine
 import MtlxSpec.Bsdf
 import MtlxSpec.OpenPBR
 import MtlxSpec.OpenPBRResponse
+import MtlxSpec.Energy
 import MtlxSpec.Texture
 import MtlxSpec.Eval
 import MtlxSpec.GraphRadical

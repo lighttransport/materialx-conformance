@@ -2045,3 +2045,14 @@ LightUSD `bfa25108d` adds a vendor-side CTest that parses the UV0 alias/index-1 
 checks that the `ShadeContext` callback returns `(0.375, 0.625)` through the generated geometry
 node. The focused evaluator CTest passes. This verifies callback delivery, while renderer scene
 UV1 population and arbitrary custom-primvar callbacks remain open.
+
+### Legacy upgrade parity, sheen energy finding and rough transmission — 2026-11-14
+
+LightUSD `679c162e9` ports the reference legacy upgrade ladder (1.23 to 1.38); eight authored fixtures and
+the five syntax fixtures are identical to the reference and `tests/upgrade-diff-allowlist.txt` is empty.
+LEAN-701 records that the specification's sheen formula has directional albedo above 1 (up to 1.495),
+so no energy bound can be proved; `scripts/check-lobe-energy.py` checks this and the EON closed form
+numerically. The OSL rough-transmission probe gap (RMSE 0.152) is a modelling difference: LightRT
+implements single-scatter GGX (matching an independent quadrature) while OSL is energy-compensated.
+Open: Lean proof of the EON energy bound, 3D binary32 rounding of the noise rotation, GPU hardware
+parity.

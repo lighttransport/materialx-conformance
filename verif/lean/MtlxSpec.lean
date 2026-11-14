@@ -40,3 +40,5 @@ import MtlxSpec.StdSound
 import MtlxSpec.NoiseRotation
 import MtlxSpec.EnergyGeneral
 import MtlxSpec.EnergyDisc
+import MtlxSpec.EnergyIsotropy
+import MtlxSpec.Binary32Rounding

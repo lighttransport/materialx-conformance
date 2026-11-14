@@ -219,6 +219,19 @@ visible-normal identity). Both sphere facts that the earlier abstract-measure th
 parametrisation; that theorem is kept for reference. `scripts/check-ggx-albedo.py` still checks the
 bound and the two facts numerically. EON and sheen energy remain numeric only.
 
+Isotropy and binary32 (2026-11-14): `EnergyIsotropy.lean` proves `ggxAlbedoDiscG_le_one`: the GGX
+albedo bound for any outgoing direction `wo = (a, b, c)` (the disc is rotated by the matrix taking
+`(a, b)` to `(s, 0)`, which preserves the disc, the height and Lebesgue measure; `lintegral_lobeDiscG`),
+so the azimuth of `wo` is no longer assumed. `Binary32Rounding.lean` defines a real-valued binary32
+rounding `fl32` (24-bit significand, unbounded exponent range) with `fl32_error`
+(`|fl32 x - x| ≤ 2⁻²⁴|x|`) and models the 2D `unifiedRotate2dBinary32` pipeline step by step:
+`unifiedAngle_binary32_error` bounds the computed angle by `angleErrBound J` (below `1/400` rad for
+`|j| ≤ 2`) and `rot2_binary32_error` bounds each rotated coordinate by
+`(|x| + |y|)(angleErrBound J + εf) + 5u(1 + εf)(|x| + |y|)` for every jitter and point, with `εf` the
+accuracy of `cosf`/`sinf` (not correctly rounded, so a parameter). The 3D pipeline reuses the same
+angle bound with `rod3_error`; its product/sum roundings are not instantiated. Overflow and
+subnormals are outside the model.
+
 ## Not attempted: requires hardware or tools this host lacks
 
 - GPU runtime parity on real devices: requires a Vulkan/CUDA/HIP device; not attempted. Shaders and

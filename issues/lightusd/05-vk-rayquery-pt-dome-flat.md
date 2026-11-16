@@ -19,3 +19,14 @@ a constant ambient or preview shade instead of the path-traced dome. This also h
 
 Also note: with a cold ray-query pipeline cache, lusdview silently falls back to the compute-BVH
 path tracer. Hardware tests of `raytrace.comp` therefore need `LUSDVIEW_RT_ALLOW_COLD_COMPILE=1`.
+
+## Cause and fix (2026-11-17, LightUSD 568a33a15, local)
+
+Not a dome problem. With the interactive-only ray-query shader embedded, `createRtResources()`
+always installed it, and nothing switched when `--path-trace` started. That variant is built with
+`LUSDVIEW_RT_INTERACTIVE_ONLY` and has no production path tracer, so the "path trace" was the
+interactive preview shade. The fix: when path tracing starts on hardware ray query, live-reload the
+fast or full variant. `LUSDVIEW_RT_ALLOW_COLD_COMPILE=1` now also allows that reload's cold
+compile, and `LUSDVIEW_RT_FULL_SHADER=1` forces the full variant. The embedded
+`raytrace_fast_comp.spv.h` was regenerated: it predated the `15a0dc71e` BSDF fix. RX 9070 XT
+furnace: the background is now exactly 1.0000. Remaining: the sphere is ~19% dark (`issues/lightusd/06`).

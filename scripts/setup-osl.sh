@@ -78,6 +78,19 @@ if [ ! -d "$PREFIX/osl-src/.git" ]; then
   git clone -q https://github.com/AcademySoftwareFoundation/OpenShadingLanguage.git "$PREFIX/osl-src"
 fi
 git -C "$PREFIX/osl-src" checkout -q "$OSL_COMMIT"
+# Local OSL fixes for the comparison (patches/osl/*.patch; upstream drafts in issues/osl/).
+# Set OSL_NO_PATCHES=1 to build the pristine revision instead.
+if [ "${OSL_NO_PATCHES:-0}" != 1 ]; then
+  for p in "$(cd "$(dirname "$0")/.." && pwd)"/patches/osl/*.patch; do
+    if git -C "$PREFIX/osl-src" apply --check "$p" 2>/dev/null; then
+      git -C "$PREFIX/osl-src" apply "$p"; echo "applied $(basename "$p")"
+    elif git -C "$PREFIX/osl-src" apply --reverse --check "$p" 2>/dev/null; then
+      echo "already applied $(basename "$p")"
+    else
+      echo "cannot apply $p" >&2; exit 1
+    fi
+  done
+fi
 cmake -S "$PREFIX/osl-src" -B "$PREFIX/osl-build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$INSTALL" -DCMAKE_PREFIX_PATH="$INSTALL" -DLLVM_ROOT="$SHIM" \
   -DLLVM_DIRECTORY="$SHIM" -DUSE_PYTHON=OFF -DUSE_QT=OFF -DOSL_BUILD_TESTS=ON -DBUILD_TESTING=ON \

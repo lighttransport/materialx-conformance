@@ -60,6 +60,8 @@ import MtlxSpec.ThinFilmPassivity
 import MtlxSpec.DielectricEnergy
 import MtlxSpec.VerifiedSinCosCorrect
 import MtlxSpec.Binary32Error
+import MtlxSpec.Binary32Special
+import MtlxSpec.AlbedoTableCert
 import MtlxSpec.ThinFilmSubstrate
 import MtlxSpec.EnergyAnisotropic
 import MtlxSpec.Binary32Sqrt

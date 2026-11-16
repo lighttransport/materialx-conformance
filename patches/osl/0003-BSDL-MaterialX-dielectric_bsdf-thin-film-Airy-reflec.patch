@@ -1,0 +1,226 @@
+From f94ca984af9fe0d5c824e0bd27fd8b46f3b91025 Mon Sep 17 00:00:00 2001
+From: Syoyo Fujita <syoyo@lighttransport.com>
+Date: Mon, 16 Nov 2026 12:26:11 +0900
+Subject: [PATCH 3/3] BSDL: MaterialX dielectric_bsdf thin film (Airy
+ reflectance)
+
+dielectric_bsdf accepted thinfilm_thickness/thinfilm_ior but ignored them.
+Port mx_fresnel_airy (MaterialX genglsl, Belcour & Barla 2017) for the
+dielectric Fresnel model and use it on front-side RGB shading; transmission
+uses 1 - F. Backside and spectral shading keep the plain Fresnel.
+---
+ src/libbsdl/include/BSDL/MTX/bsdf_airy.h      | 143 ++++++++++++++++++
+ .../include/BSDL/MTX/bsdf_dielectric_decl.h   |  11 ++
+ .../include/BSDL/MTX/bsdf_dielectric_impl.h   |  10 ++
+ 3 files changed, 164 insertions(+)
+ create mode 100644 src/libbsdl/include/BSDL/MTX/bsdf_airy.h
+
+diff --git a/src/libbsdl/include/BSDL/MTX/bsdf_airy.h b/src/libbsdl/include/BSDL/MTX/bsdf_airy.h
+new file mode 100644
+index 00000000..2e33c708
+--- /dev/null
++++ b/src/libbsdl/include/BSDL/MTX/bsdf_airy.h
+@@ -0,0 +1,143 @@
++// Copyright Contributors to the Open Shading Language project.
++// SPDX-License-Identifier: BSD-3-Clause
++// https://github.com/AcademySoftwareFoundation/OpenShadingLanguage
++
++// Airy thin-film reflectance for the MaterialX dielectric closure: a direct port of
++// mx_fresnel_airy (MaterialX pbrlib/genglsl/lib/mx_microfacet_specular.glsl,
++// Belcour & Barla 2017) for the dielectric Fresnel model, with the same assumptions
++// (vacuum outside the film, AIRY_FRESNEL_ITERATIONS = 2 as in MaterialX's default
++// GenOptions::hwAiryFresnelIterations).
++
++#pragma once
++
++#include <cmath>
++
++BSDL_ENTER_NAMESPACE
++
++namespace mtx {
++
++struct Airy {
++    static constexpr int ITERATIONS = 2;
++
++    static BSDL_INLINE_METHOD void dielectric_polarized(float cosTheta, float ior,
++                                                        float& Rp, float& Rs)
++    {
++        const float c   = CLAMP(cosTheta, 0.0f, 1.0f);
++        const float c2  = c * c;
++        const float s2  = 1.0f - c2;
++        const float t0  = std::max(ior * ior - s2, 0.0f);
++        const float t1  = t0 + c2;
++        const float t2  = 2.0f * std::sqrt(t0) * c;
++        Rs              = (t1 - t2) / (t1 + t2);
++        const float t3  = c2 * t0 + s2 * s2;
++        const float t4  = t2 * s2;
++        Rp              = Rs * (t3 - t4) / (t3 + t4);
++    }
++
++    // mx_fresnel_conductor_polarized with k = 0
++    static BSDL_INLINE_METHOD void conductor_polarized(float cosTheta, float n,
++                                                       float& Rp, float& Rs)
++    {
++        const float c   = CLAMP(cosTheta, 0.0f, 1.0f);
++        const float c2  = c * c;
++        const float s2  = 1.0f - c2;
++        const float n2  = n * n;
++        const float t0  = n2 - s2;
++        const float ab  = std::fabs(t0);  // sqrt(t0^2 + 4 n^2 k^2), k = 0
++        const float t1  = ab + c2;
++        const float a   = std::sqrt(std::max(0.5f * (ab + t0), 0.0f));
++        const float t2  = 2.0f * a * c;
++        Rs              = (t1 - t2) / (t1 + t2);
++        const float t3  = c2 * ab + s2 * s2;
++        const float t4  = t2 * s2;
++        Rp              = Rs * (t3 - t4) / (t3 + t4);
++    }
++
++    // mx_fresnel_conductor_phase_polarized with kappa2 = 0
++    static BSDL_INLINE_METHOD void phase_polarized(float cosTheta, float eta1,
++                                                   float eta2, float& phiP,
++                                                   float& phiS)
++    {
++        const float s2 = 1.0f - cosTheta * cosTheta;
++        const float A  = eta2 * eta2 - eta1 * eta1 * s2;
++        const float B  = std::fabs(A);
++        const float U  = std::sqrt((A + B) * 0.5f);
++        const float V  = std::max(0.0f, std::sqrt((B - A) * 0.5f));
++        phiS = std::atan2(2.0f * eta1 * V * cosTheta,
++                          U * U + V * V - SQR(eta1 * cosTheta));
++        phiP = std::atan2(2.0f * eta1 * eta2 * eta2 * cosTheta * (-V),
++                          SQR(eta2 * eta2 * cosTheta) - eta1 * eta1 * (U * U + V * V));
++    }
++
++    static BSDL_INLINE_METHOD Imath::V3f sensitivity(float opd, Imath::V3f shift)
++    {
++        const float phase = 2.0f * float(M_PI) * opd;
++        const Imath::V3f val(5.4856e-13f, 4.4201e-13f, 5.2481e-13f);
++        const Imath::V3f pos(1.6810e+06f, 1.7953e+06f, 2.2084e+06f);
++        const Imath::V3f var(4.3278e+09f, 9.3046e+09f, 6.6121e+09f);
++        Imath::V3f xyz;
++        for (int i = 0; i < 3; ++i)
++            xyz[i] = val[i] * std::sqrt(2.0f * float(M_PI) * var[i])
++                     * std::cos(pos[i] * phase + shift[i])
++                     * std::exp(-var[i] * phase * phase);
++        xyz.x += 9.7470e-14f * std::sqrt(2.0f * float(M_PI) * 4.5282e+09f)
++                 * std::cos(2.2399e+06f * phase + shift[0])
++                 * std::exp(-4.5282e+09f * phase * phase);
++        return xyz / 1.0685e-7f;
++    }
++
++    // RGB reflectance of a film (thickness in nm, index tf_ior) on a dielectric of
++    // index ior, for incidence cosine cosTheta from vacuum.
++    static BSDL_INLINE_METHOD Imath::C3f reflectance(float cosTheta, float ior,
++                                                     float thickness, float tf_ior)
++    {
++        const float eta1      = 1.0f;
++        const float eta2      = std::max(tf_ior, eta1);
++        const float eta3      = ior;
++        const float cosThetaT = std::sqrt(
++            std::max(0.0f, 1.0f - (1.0f - SQR(cosTheta)) * SQR(eta1 / eta2)));
++        float R12p, R12s;
++        dielectric_polarized(cosTheta, eta2 / eta1, R12p, R12s);
++        if (cosThetaT <= 0.0f)
++            R12p = R12s = 1.0f;
++        const float T121p = 1.0f - R12p, T121s = 1.0f - R12s;
++        float R23p, R23s;
++        conductor_polarized(cosThetaT, eta3 / eta2, R23p, R23s);
++        const float cosB  = std::cos(std::atan(eta2 / eta1));
++        const float phi21p = cosTheta < cosB ? 0.0f : float(M_PI);
++        const float phi21s = float(M_PI);
++        float phi23p, phi23s;
++        phase_polarized(cosThetaT, eta2, eta3, phi23p, phi23s);
++        const float r123p = std::max(std::sqrt(R12p * R23p), 0.0f);
++        const float r123s = std::max(std::sqrt(R12s * R23s), 0.0f);
++        const float opd   = 2.0f * eta2 * cosThetaT * (thickness * 1.0e-9f);
++
++        Imath::V3f I(0.0f);
++        const float Rs = SQR(T121p) * R23p / (1.0f - R12p * R23p);
++        I += Imath::V3f(R12p + Rs);
++        float Cm = Rs - T121p;
++        for (int m = 1; m <= ITERATIONS; ++m) {
++            Cm *= r123p;
++            I += Cm * 2.0f
++                 * sensitivity(float(m) * opd, Imath::V3f(float(m) * (phi23p + phi21p)));
++        }
++        const float Rp = SQR(T121s) * R23s / (1.0f - R12s * R23s);
++        I += Imath::V3f(R12s + Rp);
++        Cm = Rp - T121s;
++        for (int m = 1; m <= ITERATIONS; ++m) {
++            Cm *= r123s;
++            I += Cm * 2.0f
++                 * sensitivity(float(m) * opd, Imath::V3f(float(m) * (phi23s + phi21s)));
++        }
++        I *= 0.5f;
++        // XYZ -> CIE 1931 RGB (illuminant E), same matrix as MaterialX (column-major mat3)
++        const float r = 2.3706743f * I.x - 0.9000405f * I.y - 0.4706338f * I.z;
++        const float g = -0.5138850f * I.x + 1.4253036f * I.y + 0.0885814f * I.z;
++        const float b = 0.0052982f * I.x - 0.0146949f * I.y + 1.0093968f * I.z;
++        return Imath::C3f(CLAMP(r, 0.0f, 1.0f), CLAMP(g, 0.0f, 1.0f), CLAMP(b, 0.0f, 1.0f));
++    }
++};
++
++}  // namespace mtx
++
++BSDL_LEAVE_NAMESPACE
+diff --git a/src/libbsdl/include/BSDL/MTX/bsdf_dielectric_decl.h b/src/libbsdl/include/BSDL/MTX/bsdf_dielectric_decl.h
+index 01f65d12..09c56d1f 100644
+--- a/src/libbsdl/include/BSDL/MTX/bsdf_dielectric_decl.h
++++ b/src/libbsdl/include/BSDL/MTX/bsdf_dielectric_decl.h
+@@ -22,6 +22,17 @@ struct DielectricFresnel {
+     BSDL_INLINE_METHOD float refraction_eta() const { return eta; }
+ 
+     float eta;
++    // Optional MaterialX thin film (front side, RGB rendering): when tf_thickness > 0,
++    // eval() returns the Airy film reflectance over a substrate of index tf_base_ior.
++    float tf_thickness = 0.0f;
++    float tf_ior       = 1.0f;
++    float tf_base_ior  = 1.0f;
++    BSDL_INLINE_METHOD void set_thinfilm(float thickness, float ior, float base_ior)
++    {
++        tf_thickness = thickness;
++        tf_ior       = ior;
++        tf_base_ior  = base_ior;
++    }
+ 
+     static constexpr float IOR_MIN = 1.001f;
+     static constexpr float IOR_MAX = 5.0f;
+diff --git a/src/libbsdl/include/BSDL/MTX/bsdf_dielectric_impl.h b/src/libbsdl/include/BSDL/MTX/bsdf_dielectric_impl.h
+index 766435a3..ab438319 100644
+--- a/src/libbsdl/include/BSDL/MTX/bsdf_dielectric_impl.h
++++ b/src/libbsdl/include/BSDL/MTX/bsdf_dielectric_impl.h
+@@ -6,6 +6,7 @@
+ #pragma once
+ 
+ #include <BSDL/MTX/bsdf_dielectric_decl.h>
++#include <BSDL/MTX/bsdf_airy.h>
+ #include <BSDL/SPI/bsdf_dielectric_impl.h>
+ 
+ #ifndef BAKE_BSDL_TABLES
+@@ -31,6 +32,11 @@ BSDL_INLINE_METHOD Power
+ DielectricFresnel::eval(const float c) const
+ {
+     assert(c >= 0);  // slightly above 1.0 is ok
++    if (tf_thickness > 0.0f) {
++        const Imath::C3f f = Airy::reflectance(std::min(c, 1.0f), tf_base_ior,
++                                               tf_thickness, tf_ior);
++        return Power([&](int i) { return f[i]; }, 0.0f);
++    }
+     float g = (eta - 1.0f) * (eta + 1.0f) + c * c;
+     if (g > 0) {
+         g       = sqrtf(g);
+@@ -255,6 +261,10 @@ DielectricLobe<BSDF_ROOT>::DielectricLobe(T* lobe, const BsdfGlobals& globals,
+     assert(cosNO >= 0);
+ 
+     DielectricFresnel fresnel(globals.relative_eta(IOR), globals.backfacing);
++    // MaterialX thin film: Airy reflectance with vacuum outside (as in
++    // mx_fresnel_airy). Applied to front-side RGB shading; transmission uses 1 - F.
++    if (data.thinfilm_thickness > 0 && !globals.backfacing && globals.lambda_0 == 0)
++        fresnel.set_thinfilm(data.thinfilm_thickness, data.thinfilm_ior, IOR);
+     E_ms = 0;
+     spec = DielectricBSDF<DielectricFresnel>(GGXDist(roughness, aniso, rx < ry),
+                                              fresnel, cosNO, roughness, dorefr,
+-- 
+2.53.0
+

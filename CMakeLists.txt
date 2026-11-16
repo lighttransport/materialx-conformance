@@ -77,6 +77,9 @@ if(OSL_INSTALL AND LIGHTRT_ROOT AND MATERIALX_ROOT)
     --osl-ld-library-path ${OSL_INSTALL}/lib:${OSL_INSTALL}/lib64
     --max-rmse 0.04 --exposure-range 0.7,1.3)
   set_tests_properties(osl_image_comparison PROPERTIES TIMEOUT 900)
+  # The reference testrender must carry patches/osl (setup-osl.sh applies them).
+  conf_test(osl_patches_applied sh -c
+    "LD_LIBRARY_PATH=${OSL_INSTALL}/lib:${OSL_INSTALL}/lib64 ${OSL_INSTALL}/bin/testrender --help 2>&1 | grep -q -- --bsdl-single-scatter && LD_LIBRARY_PATH=${OSL_INSTALL}/lib:${OSL_INSTALL}/lib64 ${OSL_INSTALL}/bin/testrender --help 2>&1 | grep -q -- --no-path-regularization")
 endif()
 
 # Optional independent image reference. The test runs the viewer under a private
@@ -261,6 +264,10 @@ conf_test(ggx_albedo_facts ${NUMPY_PYTHON} ${SRC}/scripts/check-ggx-albedo.py)
 set_tests_properties(ggx_albedo_facts PROPERTIES TIMEOUT 600)
 
 conf_test(lobe_energy_numeric ${NUMPY_PYTHON} ${SRC}/scripts/check-lobe-energy.py)
+# Certified dielectric albedo bounds (interval + centred form) must contain an independent
+# fine midpoint quadrature. The full table run is offline; see doc/validation/certified-albedo.md.
+conf_test(certified_albedo_selftest ${NUMPY_PYTHON} ${SRC}/scripts/certify-albedo.py --self-test)
+set_tests_properties(certified_albedo_selftest PROPERTIES TIMEOUT 900)
 set_tests_properties(lobe_energy_numeric PROPERTIES TIMEOUT 600)
 
 if(LIGHTUSD_ROOT AND LIGHTRT_ROOT)

@@ -3,6 +3,54 @@
 Current summary: 2026-11-15. This section supersedes the older detailed snapshots
 below, including their completed-work checklists and proof limitations.
 
+## Certified-numerics continuation (2026-11-16)
+
+This section supersedes the in-Lean albedo-enclosure track below. That track is frozen at
+width 0.2786 against a target of 0.0002, so it is not finished. The approach is now (1)
+certified numerics outside Lean for a verified reference renderer mode, (2) a patched OSL
+reference, and (3) comparison. See [certified albedo](validation/certified-albedo.md).
+
+- `scripts/certify-albedo.py`: interval plus centred-form (Clarke-gradient) bounds of the
+  single-scatter dielectric albedo R+T over (mu, alpha, eta) cells, emitted as JSON and a
+  binary32 C table. **TCB:** binary64 IEEE ops, libm sin/cos (+4 ulp), numpy/Python. Gate
+  `certified_albedo_selftest`: 6/6 bounds contain an independent quadrature.
+- LightRT and LightUSD `--energy-mode conservative`: on pure OpenPBR glass, reflection and
+  transmission share `s = 1/(E_up + 1e-3)`. `cert_energy`: max albedo 0.9971, gain up to +0.178.
+  Reference mode is bit-identical. The bounds are loose: median cell width 0.75.
+- LightRT fixes, vendored into LightUSD: `issues/lightrt/07` (a thin film created up to 7.8%
+  energy on glass; new `film_energy` test) and `issues/lightrt/08` (firefly tail inside glass;
+  interior lobe-selection rebalance, unbiased).
+- OSL patches (`patches/osl/0001-0004`, applied by `scripts/setup-osl.sh`): HDR zero-pdf, a
+  `--bsdl-single-scatter` switch, MaterialX Airy thin film for `dielectric_bsdf`, and
+  `--no-path-regularization`. The pearl white gate is now at exposure 0.994 / RMSE 0.013.
+- Findings: `issues/osl/03` (biased rough refraction hidden by compensation) and
+  `issues/materialx/02` (the OpenPBR graph applies the glass Fresnel twice).
+- More LightRT energy fixes (also vendored into LightUSD): `issues/lightrt/09`. Seen from inside
+  partially transmissive OpenPBR, the diffuse base ignored TIR, so the albedo reached 1.403; the
+  new `interior_energy` test now gives at most 0.9935. The `issues/lightrt/08` rebalance is
+  restricted to rough glass after a MaterialXView regression (smooth glass variance: RMSE 0.032
+  against the 0.02 gate).
+- A full-sphere energy sweep of 12 materials at roughness 0.3 and 0.7 is clean, apart from the
+  known overshoot of MaterialX's fitted compensation (white metal 1.0071, white base with film
+  1.0074) and unconverged peaked coats. Roughness 0.05 needs adaptive quadrature.
+- Lean: `Binary32Special.lean` (special values, replayed natively by `vf_special`) and
+  `AlbedoTableCert.lean` (conservative-mode soundness with the table as an oracle, plus
+  `interface_albedo_le_one`). `lean_build`, `lean_test`, `lean_axioms` and `spec_citations` pass.
+- Whole-material conservative mode: it never applies MaterialX's fitted GGX compensation, which
+  creates up to 8.9% energy at grazing low roughness (`issues/materialx/03`), and it attenuates layers
+  by at least the sampled specular albedo. `conservative_sweep` (sampler estimate, 16 materials
+  at roughness 0.02, 0.1 and 0.4) is <= 1.003 + 3 sigma, against up to 1.088 in reference mode.
+  This is tested for layers, not certified. New Lean lemma `layered_le_one`.
+- The binary32 lobe-evaluation error is measured, not proved: at most 2.56e-4 relative
+  (`f32_lobe_error`, gate 5e-4), against the 1e-3 reserve.
+- `issues/materialx/02` is confirmed quantitatively: emulating the graph's double Fresnel brings
+  LightRT to 0.1287, against OSL's 0.1258 (residual 2.3%).
+- Gates (latest): conformance 135/138 in the parallel run. The two Lean failures were a
+  concurrent-`lake` build race on the shared Batteries package and pass when run one at a time.
+  `materialxview_image_comparison` was fixed by the rough-only restriction and passes
+  65/65. New gates `certified_albedo_selftest` and `osl_patches_applied` pass. LightRT ctest
+  17/17, goldens 26/26. LightUSD 457/457 on the final code.
+
 ## Active finite/native and material-energy continuation
 
 Strict local normalized NDF directions now have universal finite/norm/cosine

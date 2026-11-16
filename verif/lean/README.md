@@ -20,6 +20,18 @@ all-finite sine/cosine absolute-error theorem. `VerifiedSinCosCorrect.sincos_fin
 proves both errors <= `2^-20`; the root build and axiom audit include its dependencies.
 Renderer opt-in wiring and finite noise/rotation pipeline integration remain open.
 
+`Binary32Special.lean` (2026-11-16) adds the special-value behaviour that the error
+theorems exclude: NaN propagation for add, sub, mul and div; invalid operations (inf x 0,
+0/0, inf/inf, inf - inf); division by zero (xor-signed infinity, only `divideByZero` set);
+and signed zeros under round-to-nearest (`roundRat_zero`, (+0)+(-0) = +0, 1 - 1 = +0).
+LightRT `vf_special` and LightUSD `tool-lusdrender-mtlx-vf-special` replay 22 of these
+cases against the native `mtlx_vf_*` ops bit for bit, flags included. The native ops
+canonicalise NaN results as the model does.
+
+`AlbedoTableCert.lean` (2026-11-16) states the soundness of `--energy-mode conservative`,
+with the certified albedo table as an explicit oracle hypothesis
+([certified albedo](../../doc/validation/certified-albedo.md)).
+
 ## Modules
 
 | Module | Specification | Contents |

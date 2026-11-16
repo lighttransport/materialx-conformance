@@ -27,3 +27,13 @@ film-on/off float EXRs under white and HDR illumination. LightRT toggle maxima
 are 0.318293 (white) and 3.796642 (HDR). Generated shaders still pass the film
 parameters; the BSDL dielectric implementation still does not read them. No OSL
 patch was made. See [fresh comparison evidence](../../doc/validation/osl-2026-11-15.md).
+
+## Patched 2026-11-16
+
+`patches/osl/0003` ports `mx_fresnel_airy` (dielectric model) into BSDL's `DielectricFresnel`.
+It applies on front-side RGB shading; transmission uses `1 - F`. The port agrees with LightRT's
+independent `fresnel_airy` to 2e-7 over 66 (angle, thickness, film IOR) points. With the
+patch, the white-environment pearl gate is at exposure 0.9937 and RMSE 0.0128 (previously
+0.7988 and 0.0262). The pearl film-on case is at 0.0128 and 0.0235 linear (previously 0.0421
+linear), and film on/off OSL renders now differ. Still open: backside and spectral film,
+which keep the plain Fresnel.

@@ -118,6 +118,9 @@ def main():
     p.add_argument('--spp', type=int, default=256, help='LightRT samples per pixel')
     p.add_argument('--lightrt-arg', action='append', default=[],
                    help='extra mtlxrender argument (repeatable), e.g. --lightrt-arg=--ms-dielectric')
+    p.add_argument('--testrender-arg', action='append', default=[],
+                   help='extra testrender argument (repeatable), e.g. '
+                        '--testrender-arg=--bsdl-single-scatter (needs patches/osl)')
     p.add_argument('--osl-aa', type=int, default=16, help='OSL samples per pixel is this value squared')
     p.add_argument('--background-resolution', type=int, default=512,
                    help='OSL importance table width/height (default: 512)')
@@ -147,6 +150,17 @@ def main():
              'OpenPbr/open_pbr_pearl', 'StandardSurface/standard_surface_glass')
     def execute(out):
         out.mkdir(parents=True, exist_ok=True)
+        testrender = args.testrender.resolve()
+        if args.testrender_arg:
+            # MaterialX's OslRenderer (inside the driver) runs testrender itself, so pass
+            # the extra flags through a wrapper executable.
+            import shlex
+            wrapper = out / 'testrender-wrapper.sh'
+            wrapper.write_text('#!/bin/sh\nexec ' + shlex.quote(str(testrender)) + ' '
+                               + ' '.join(shlex.quote(a) for a in args.testrender_arg)
+                               + ' "$@"\n')
+            wrapper.chmod(0o755)
+            testrender = wrapper
         utils = out / 'utils'
         shutil.copytree(root / 'source/MaterialXTest/MaterialXRenderOsl/Utilities', utils,
                         dirs_exist_ok=True)
@@ -246,7 +260,7 @@ def main():
             ref, candidate = case_dir / 'osl.png', case_dir / 'lightrt.png'
             candidate_exr = case_dir / 'lightrt.exr'
             run([args.driver.resolve(), material, ref, envmap, '128', '128', root,
-                 args.oslc.resolve(), args.testrender.resolve(), args.osl_include.resolve(),
+                 args.oslc.resolve(), testrender, args.osl_include.resolve(),
                  utils, scene], osl_env)
             run([light / 'mtlxrender', '--obj', sphere, '--mtlx', material,
                  '--env', envmap, '--env-intensity', '1', '--env-rotation', '180',
@@ -262,7 +276,7 @@ def main():
                 if len(scenes) != 1:
                     raise ValueError(f'expected one generated OSL scene in {case_dir}')
                 ref_exr = case_dir / 'osl.exr'
-                run([args.testrender.resolve(), scenes[0], ref_exr, '-r', '128', '128',
+                run([testrender, scenes[0], ref_exr, '-r', '128', '128',
                      '--path', str(utils)+os.pathsep+str(case_dir), '-aa', str(args.osl_aa)], osl_env)
                 scale, linear_rmse, means = compare_linear(args.exr_reader.resolve(), candidate_exr, ref_exr)
                 print(f'  linear EXR: fitted exposure={scale:.6f}, masked RMSE={linear_rmse:.6f}, '

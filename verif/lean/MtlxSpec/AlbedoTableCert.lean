@@ -1,0 +1,117 @@
+import Mathlib
+
+/-!
+SPEC: OpenPBR energy conservation of the dielectric interface; LightRT
+`--energy-mode conservative` (doc/validation/certified-albedo.md).
+
+Soundness of the shared reflection/transmission scale used by conservative mode.
+
+* The table entry `up` is a *trusted oracle*: `scripts/certify-albedo.py` asserts
+  `R + T ≤ up ≤ 1` for every exact (mu, alpha, eta) in the cell (interval arithmetic;
+  see the TCB in the validation note). That assertion is the hypothesis `hE`/`hu`
+  below; nothing in Lean checks the integral itself.
+* The native scale is `s = 1 / min 1 (up + δ)`. Both lobes are multiplied by `s`, so
+  the scaled interface albedo is `s R + s T`.
+* `cell_lookup_sound`: the maximum over all covering cells is still an upper bound
+  when the exact input lies in at least one of them.
+* `scaled_rounded_le_one`: one relative rounding of the scaled result by at most `u`
+  (binary32: `u = 2⁻²⁴`) keeps it at most one provided `u * up ≤ δ` and `up + δ ≤ 1`.
+-/
+
+namespace MtlxSpec.AlbedoTableCert
+
+/-- The conservative-mode scale. -/
+noncomputable def scale (up δ : ℝ) : ℝ := 1 / min 1 (up + δ)
+
+theorem scale_ge_one (up δ : ℝ) (hp : 0 < up + δ) : 1 ≤ scale up δ := by
+  unfold scale
+  have hm : 0 < min 1 (up + δ) := lt_min one_pos hp
+  rw [le_div_iff₀ hm, one_mul]
+  exact min_le_left _ _
+
+/-- Shared scaling never creates energy. -/
+theorem scaled_le_one (R T up δ : ℝ) (hE : R + T ≤ up) (hu : up ≤ 1)
+    (hδ : 0 ≤ δ) (hp : 0 < up + δ) :
+    scale up δ * R + scale up δ * T ≤ 1 := by
+  unfold scale
+  have hm : 0 < min 1 (up + δ) := lt_min one_pos hp
+  rw [← mul_add, div_mul_eq_mul_div, one_mul, div_le_one hm]
+  rcases le_total 1 (up + δ) with h | h
+  · rw [min_eq_left h]; linarith
+  · rw [min_eq_right h]; linarith
+
+/-- Lookup over the covering cells: if the exact input is in cell `i` (whose entry
+bounds `E`), the maximum over any finite set of cells containing `i` bounds `E`. -/
+theorem cell_lookup_sound {ι : Type*} (cells : Finset ι) (entry : ι → ℝ) (E : ℝ)
+    (i : ι) (hi : i ∈ cells) (hE : E ≤ entry i) :
+    E ≤ cells.sup' ⟨i, hi⟩ entry :=
+  hE.trans (Finset.le_sup' entry hi)
+
+/-- The reserve covers one final relative rounding of the scaled albedo: if the
+computed value is within relative error `u` of `s (R + T)`, it stays at most one when
+`u * up ≤ δ` (binary32 RNE: `u = 2⁻²⁴`, `δ = 10⁻³`). Uncapped case `up + δ ≤ 1`. -/
+theorem scaled_rounded_le_one (R T up δ u v : ℝ) (hR : 0 ≤ R) (hT : 0 ≤ T)
+    (hE : R + T ≤ up) (hp : 0 < up + δ) (hcap : up + δ ≤ 1)
+    (hu0 : 0 ≤ u) (hres : u * up ≤ δ)
+    (hv : |v - scale up δ * (R + T)| ≤ u * (scale up δ * (R + T))) :
+    v ≤ 1 := by
+  have hs : scale up δ = 1 / (up + δ) := by
+    unfold scale; rw [min_eq_right hcap]
+  have hsum : 0 ≤ R + T := add_nonneg hR hT
+  have hx : scale up δ * (R + T) ≤ up / (up + δ) := by
+    rw [hs, one_div, ← div_eq_inv_mul]
+    exact div_le_div_of_nonneg_right hE hp.le
+  have hv' : v ≤ (1 + u) * (scale up δ * (R + T)) := by
+    have := (abs_le.mp hv).2; linarith
+  have hfinal : (1 + u) * (up / (up + δ)) ≤ 1 := by
+    rw [mul_div_assoc', div_le_one hp]; nlinarith
+  calc v ≤ (1 + u) * (scale up δ * (R + T)) := hv'
+    _ ≤ (1 + u) * (up / (up + δ)) := by
+        apply mul_le_mul_of_nonneg_left hx; linarith
+    _ ≤ 1 := hfinal
+
+/-- The concrete native constants satisfy the reserve condition for every table entry
+`up ≤ 1`: `2⁻²⁴ * up ≤ 10⁻³`. -/
+theorem native_reserve_ok (up : ℝ) (hu : up ≤ 1) :
+    (2:ℝ)⁻¹ ^ 24 * up ≤ 1 / 1000 := by
+  have : (2:ℝ)⁻¹ ^ 24 * up ≤ (2:ℝ)⁻¹ ^ 24 * 1 :=
+    mul_le_mul_of_nonneg_left hu (by positivity)
+  linarith [show (2:ℝ)⁻¹ ^ 24 * 1 ≤ 1 / 1000 by norm_num]
+
+open MeasureTheory in
+/-- The exact single-scatter interface albedo is at most one: against any probability
+measure of microfacet normals (the visible-normal density), a Fresnel split `F` in
+[0,1] of masking ratios `a, b` in [0,1] (reflection / refraction `G2/G1`) integrates
+to at most one. This justifies clamping the table at 1 and the uncertified fallback
+`s = 1` (plain single scatter). -/
+theorem interface_albedo_le_one {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsProbabilityMeasure μ] (F a b : Ω → ℝ)
+    (hF0 : ∀ x, 0 ≤ F x) (hF1 : ∀ x, F x ≤ 1) (ha0 : ∀ x, 0 ≤ a x) (ha1 : ∀ x, a x ≤ 1)
+    (hb0 : ∀ x, 0 ≤ b x) (hb1 : ∀ x, b x ≤ 1) :
+    ∫ x, (F x * a x + (1 - F x) * b x) ∂μ ≤ 1 := by
+  have hpt : ∀ x, F x * a x + (1 - F x) * b x ≤ 1 := by
+    intro x
+    have h1 : F x * a x ≤ F x := by nlinarith [hF0 x, ha1 x]
+    have h2 : (1 - F x) * b x ≤ 1 - F x := by nlinarith [hF1 x, hb1 x]
+    linarith
+  calc ∫ x, (F x * a x + (1 - F x) * b x) ∂μ ≤ ∫ _x, (1:ℝ) ∂μ :=
+        integral_mono_of_nonneg (Filter.Eventually.of_forall fun x => by
+            show (0:ℝ) ≤ F x * a x + (1 - F x) * b x
+            exact add_nonneg (mul_nonneg (hF0 x) (ha0 x))
+              (mul_nonneg (by linarith [hF1 x]) (hb0 x)))
+          (integrable_const 1) (Filter.Eventually.of_forall hpt)
+    _ = 1 := by simp
+
+/-- Albedo-scaled layering is conservative when the attenuation uses an upper bound of
+the top lobe's albedo: if the top reflects `R ≤ A ≤ 1` and the base (any passive
+response) has albedo `B ≤ 1`, the layer `R + (1 - A) B` stays at most one. This is the
+argument behind conservative mode's attenuation by at least the (sampled) specular
+albedo; the sampled value itself is not certified. -/
+theorem layered_le_one (R A B : ℝ) (hR : R ≤ A) (hA : A ≤ 1) (hB : B ≤ 1) :
+    R + (1 - A) * B ≤ 1 := by
+  have h1 : (1 - A) * B ≤ 1 - A := by
+    have : 0 ≤ 1 - A := by linarith
+    nlinarith
+  linarith
+
+end MtlxSpec.AlbedoTableCert

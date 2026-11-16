@@ -14,3 +14,12 @@ were finite. Lowering the table resolution changes the approximation and does
 not guarantee safety for other environments.
 
 See [OSL validation](../../doc/validation/osl-2026-11-13.md).
+
+## Patched 2026-11-16
+
+`patches/osl/0001` accumulates the background CDFs in double precision and gives texels
+whose pdf still rounds to zero a zero weight. The CUDA table only gets the guard, and that
+path is untested here. At `--background-resolution 2048` with `table_mountain.hdr`, all
+four transmission probes are now finite (previously 335 non-finite pixels). The remaining
+large linear RMSEs (up to 0.82) come from sun fireflies in both renderers: maxima of 53 to
+168, against a 99.9th percentile of about 0.5. These are not invalid values.

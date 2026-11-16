@@ -1,0 +1,67 @@
+From 3423a289183fd8c0830a419ff26dc112b329678d Mon Sep 17 00:00:00 2001
+From: Syoyo Fujita <syoyo@lighttransport.com>
+Date: Mon, 16 Nov 2026 13:09:30 +0900
+Subject: [PATCH] testrender: --no-path-regularization keeps authored roughness
+ on later bounces
+
+testrender carries the sampled lobe roughness along the path and BSDL widens
+later lobes with it (BsdfGlobals::regularize_roughness). That is biased: a
+rough sphere's exit interface is rendered rougher than authored. The
+multiple-scattering compensation hides most of the resulting energy loss; with
+--bsdl-single-scatter it dominates comparisons with unbiased renderers.
+---
+ src/testrender/bsdl_config.h       | 3 +++
+ src/testrender/simpleraytracer.cpp | 6 ++++++
+ src/testrender/testrender.cpp      | 4 +++-
+ 3 files changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/src/testrender/bsdl_config.h b/src/testrender/bsdl_config.h
+index 8b51376d..005094bc 100644
+--- a/src/testrender/bsdl_config.h
++++ b/src/testrender/bsdl_config.h
+@@ -13,6 +13,9 @@
+ #ifndef __CUDACC__
+ // Set by testrender --bsdl-single-scatter (CPU only).
+ inline bool testrender_bsdl_single_scatter = false;
++// Set by testrender --no-path-regularization (CPU only): do not carry the sampled
++// lobe roughness to later bounces (BsdfGlobals::regularize_roughness).
++inline bool testrender_no_path_regularization = false;
+ #endif
+ 
+ struct BSDLConfig : public bsdl::BSDLDefaultConfig {
+diff --git a/src/testrender/simpleraytracer.cpp b/src/testrender/simpleraytracer.cpp
+index 9ef7e299..2b50543d 100644
+--- a/src/testrender/simpleraytracer.cpp
++++ b/src/testrender/simpleraytracer.cpp
+@@ -1169,7 +1169,13 @@ SimpleRaytracer::subpixel_radiance(float x, float y, Sampler& sampler,
+         r.radius    = radius;
+         // Just simply use roughness as spread slope
+         r.spread    = std::max(r.spread, p.roughness);
++        // Path regularization widens later lobes by the sampled roughness. It is
++        // biased; --no-path-regularization keeps the authored roughness (CPU).
++#ifndef __CUDACC__
++        r.roughness = testrender_no_path_regularization ? 0.0f : p.roughness;
++#else
+         r.roughness = p.roughness;
++#endif
+ 
+         // has the sammpled sampled dir crossed surface?
+         bool transmitted = sg.Ng.dot(p.wi) < 0;
+diff --git a/src/testrender/testrender.cpp b/src/testrender/testrender.cpp
+index bd771260..f9948bfc 100644
+--- a/src/testrender/testrender.cpp
++++ b/src/testrender/testrender.cpp
+@@ -222,7 +222,9 @@ getargs(int argc, const char* argv[])
+       .help("Don't inline functions larger than the threshold when compiling for OptiX");
+     ap.arg("--optix_force_inline_thresh %d:THRESH", &optix_force_inline_thresh)
+       .help("Force inline functions smaller than the threshold when compiling for OptiX");
+-    ap.arg("--bsdl-single-scatter", &testrender_bsdl_single_scatter)
++    ap.arg("--no-path-regularization", &testrender_no_path_regularization)
++        .help("Keep authored lobe roughness on later bounces (CPU; unbiased)");
++        ap.arg("--bsdl-single-scatter", &testrender_bsdl_single_scatter)
+         .help("Disable dielectric multiple-scattering energy compensation (CPU)");
+         ap.arg("--debugnan", &debugnan)
+       .help("Turn on 'debugnan' mode");
+-- 
+2.53.0
+

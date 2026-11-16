@@ -93,3 +93,13 @@ with the pre-patch kernel source).
 
 Note: lusdview takes the HIP path only with `--screenshot`. Without it, `--hip` silently falls
 back to Vulkan.
+
+## Hardware validation: Vulkan on the RX 9070 XT (2026-11-17)
+
+- Compute-BVH path tracer (`raytrace_swbvh.comp`, the default when the ray-query pipeline cache
+  is cold), patched: same furnace, 64x64, 56 spp. Rim mean 0.9852, interior 1.0004, background
+  1.0000. This matches HIP (0.9842 / 1.0009) and llvmpipe.
+- Ray-query path tracer (`raytrace.comp`, `LUSDVIEW_RT_ALLOW_COLD_COMPILE=1`): cannot be checked.
+  It renders this scene as a flat image (sphere 0.1200, background 0.0153 instead of 1),
+  identically with the old and the patched shader. That is a separate pre-existing defect
+  (`issues/lightusd/05`).

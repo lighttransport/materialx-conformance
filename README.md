@@ -53,6 +53,13 @@ others report a skip when a dependency is missing. `-DMTLXSPEC_REQUIRE_FULL_SUIT
 rejects missing required paths, and `scripts/verify-local.sh` rejects conformance-test skips.
 The LightUSD selection can still report platform-dependent skips; review them in the log.
 
+The finite trigonometric replay uses MPFR/GMP development headers and libraries
+(test-only; product rendering still uses the C standard library). Passive-film
+validation uses `mpmath` in `MPMATH_PYTHON`, independently configurable from the
+reference MaterialX Python. For example, select an interpreter containing both
+`numpy` and `mpmath` with `-DNUMPY_PYTHON=python3 -DMPMATH_PYTHON=python3`.
+Full-suite mode requires the film oracle; missing it fails instead of skipping.
+
 An optional independent image gate uses a separately built MaterialXView and the
 configured MaterialX checkout, together with LightUSD's CPU path tracer:
 

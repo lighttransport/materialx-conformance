@@ -12,6 +12,14 @@ lake env lean Audit/Axioms.lean                                 # axiom audit
 lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump / statistics
 ```
 
+## Finite arithmetic continuation
+
+[`doc/validation/verified-binary32.md`](../../doc/validation/verified-binary32.md)
+describes the executable finite binary32 core, native replay boundary and the
+all-finite sine/cosine absolute-error theorem. `VerifiedSinCosCorrect.sincos_finite_error`
+proves both errors <= `2^-20`; the root build and axiom audit include its dependencies.
+Renderer opt-in wiring and finite noise/rotation pipeline integration remain open.
+
 ## Modules
 
 | Module | Specification | Contents |
@@ -29,6 +37,26 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 | `MtlxSpec/OpenPBR.lean` | PBRSpec L1972-2150; `libraries/bxdf/open_pbr_surface.mtlx` | OpenPBR 1.1.2 nested mix-expression evaluator, thin-walled subsurface and base-lobe coefficients; graph-derived coat F0, Kcoat, per-channel Emetal/Edielectric/Ebase, base darkening and coat attenuation with unit-range proofs; ten exact example-material vectors |
 | `MtlxSpec/Texture.lean` | Specification L346, L351-368; StandardNodes L81, L105-124, L195-207 | sRGB ↔ linear Rec.709 channel transfer, with decode range proofs and encode clamp/endpoints; cmlib gamma-decoding curves for Rec.709, AP1 and AdobeRGB, exact rational ACEScg/AdobeRGB matrices to linear Rec.709, and color4 alpha preservation; exact-rational address maps, closest/linear/Catmull–Rom axis kernels, rectangular 2D image sampling with lower-left UV origin and constant-default behavior, tiledimage coordinate transform, round-up/down box-filtered mip pyramids, and trilinear LOD sampling |
 | `MtlxSpec/Eval.lean` | Specification L611-625, L1019 | Documents to evaluable graphs: definition resolution and default binding per node |
+
+## Integrated energy additions
+
+`IntegratedEnergy.lean` proves directional-energy mix/layer and finite-stack
+closure with explicit integrability and nonnegativity. `IntegratedLobes.lean`
+connects the existing GGX bound and Lambert normalization to that interface.
+`HemisphereCoordinates.lean` proves the projection Jacobian, and
+`IntegratedAngular.lean` puts GGX and EON in a common azimuth-integrated
+representation. `OpenPBRIntegrated.lean` proves the contract for the existing
+OpenPBR graph and its opaque specialization. The concrete
+`opaqueGgxEonSurface_energy_bounds` discharges all individual-lobe budgets; it
+uses exact remaining-energy throughput, with sheen and transmission disabled.
+The other OpenPBR theorem explicitly requires contracts for unsupported lobes.
+
+The existing real and binary32 rotation modules cover 2D and 3D pipelines;
+finite exponent range and actual sinf/cosf accuracy are not proved. EON energy
+is proved below exact grazing; it is no longer numerical-only. Existing
+pointwise BSDF fraction budgets are separate from hemispherical energy bounds.
+See [integrated energy](../../doc/validation/integrated-energy.md) for exact
+premises, native diagnostics, limiting cases and numerical findings.
 
 ## What is proven
 
@@ -169,10 +197,28 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
   specified behavior.
 - No bound on the range of Perlin noise is proven (the reference's normalization constants are
   described as experimentally calculated).
-- Binary32 rounding of literals is outside the model; vectors carry exact rationals and the
+- General finite-range IEEE binary32 evaluation is outside the model; the rotation modules
+  separately prove unbounded-exponent rounding error bounds. Vectors carry exact rationals and the
   consumers compare with a stated tolerance.
 
 ## Conventions
 
 See `AGENTS.md` at the repository root: `SPEC:` / `CLAIM:` / `SPEC-ISSUE:` docstring tags,
 `Str = List Char`, exact rationals, no `sorry` and no `native_decide`.
+
+## Active anisotropic and film energy continuation
+
+[`anisotropic-energy.md`](../../doc/validation/anisotropic-energy.md) records the
+proved anisotropic visible-normal measure, Smith normalization, and the remaining
+angular/refraction adapters. [`passive-film.md`](../../doc/validation/passive-film.md)
+records polarized passive substrates and the standalone 620/550/460-nm native
+channel backend. Native conservative BSDF selection and certified compensation
+remain incomplete; these results do not certify the existing reference renderer.
+
+## Outward finite scalar operations
+
+[`finite-enclosures.md`](../../doc/validation/finite-enclosures.md) records the
+complete finite square-root rounding proof and accepted real-result enclosures
+for add/subtract/multiply/divide/sqrt, with native model replay and directed MPFR
+checks. These primitives are groundwork for certified integrals, not completed
+albedo/compensation certificates.

@@ -41,6 +41,8 @@ if(MTLXSPEC_REQUIRE_FULL_SUITE)
                ${MATERIALX_ROOT}/resources/Materials/TestSuite ${LIGHTUSD_ROOT}/src/core/mtlx-resolve.cc
                ${LIGHTRT_ROOT}/examples/mtlxrender/tests/lean_vectors.c
                ${LIGHTUSD_BUILD_DIR}/src/test_schemas
+               ${LIGHTRT_ROOT}/examples/mtlxrender/mtlxrender
+               ${LIGHTUSD_BUILD_DIR}/lusdview_lightrt_c_build/lusdrender
                ${LIGHTUSD_BUILD_DIR}/mtlx_mip_evaluator_test
                ${LIGHTUSD_BUILD_DIR}/examples/lusdview/lusdview_lightrt_bridge_test
                ${LIGHTUSD_BUILD_DIR}/lusdview_lightrt_c_build/lusdrender-mtlx-conductor-mixture
@@ -98,9 +100,23 @@ endif()
 # ---- Lean proofs and generated artifacts (need only elan/lake) ----
 if(LAKE)
   add_test(NAME lean_build
-    COMMAND ${LAKE} build MtlxSpec mtlxspec-test mtlxspec-gen mtlxspec-check-corpus mtlxspec-check-direct-graphs
+    COMMAND ${LAKE} build MtlxSpec mtlxspec-test mtlxspec-gen mtlxspec-check-corpus mtlxspec-check-direct-graphs mtlxspec-binary32 mtlxspec-sincos mtlxspec-bounds mtlxspec-ranges mtlxspec-normal-program mtlxspec-normal-certificate mtlxspec-fixed mtlxspec-fixed-normal mtlxspec-joint-factor mtlxspec-float-program mtlxspec-power-scale mtlxspec-real-input mtlxspec-expanded-normal mtlxspec-ndf-sampling mtlxspec-uniform24 mtlxspec-ndf24 mtlxspec-ndf-direction mtlxspec-geometry-albedo mtlxspec-shared-allocation mtlxspec-branch-power mtlxspec-branch-event mtlxspec-world-half mtlxspec-outgoing mtlxspec-transmission mtlxspec-surface mtlxspec-index-matched mtlxspec-ndf-collapsed mtlxspec-atomic-surface mtlxspec-scaled-transmission mtlxspec-anisotropic-single mtlxspec-anisotropic-local mtlxspec-anisotropic-tir mtlxspec-anisotropic-horizon mtlxspec-anisotropic-null mtlxspec-anisotropic-matched mtlxspec-transmission-horizon mtlxspec-vndf-native mtlxspec-material-integral mtlxspec-memo-jet-compiler mtlxspec-global-material-integral mtlxspec-shared-fresnel-response
     WORKING_DIRECTORY ${LEAN_DIR})
   add_test(NAME lean_test COMMAND ${LAKE} exe mtlxspec-test WORKING_DIRECTORY ${LEAN_DIR})
+  add_test(NAME lean_vndf_stretched_view COMMAND ${LAKE} env lean --run Check/VndfStretchedView.lean WORKING_DIRECTORY ${LEAN_DIR})
+  set_tests_properties(lean_vndf_stretched_view PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+  add_test(NAME lean_vndf_grid_regions COMMAND ${LAKE} env lean --run Check/VndfGridRegions.lean WORKING_DIRECTORY ${LEAN_DIR})
+  set_tests_properties(lean_vndf_grid_regions PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+  add_test(NAME lean_vndf_cell_certificate COMMAND ${LAKE} env lean --run Check/VndfCellCertificate.lean WORKING_DIRECTORY ${LEAN_DIR})
+  set_tests_properties(lean_vndf_cell_certificate PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+  add_test(NAME lean_vndf_azimuth_cell COMMAND ${LAKE} env lean --run Check/VndfAzimuthCell.lean WORKING_DIRECTORY ${LEAN_DIR})
+  set_tests_properties(lean_vndf_azimuth_cell PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+  add_test(NAME lean_reflection_roundoff COMMAND ${LAKE} env lean --run Check/ReflectionRoundoff.lean WORKING_DIRECTORY ${LEAN_DIR})
+  set_tests_properties(lean_reflection_roundoff PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+  add_test(NAME lean_snell_roundoff COMMAND ${LAKE} env lean --run Check/SnellRoundoff.lean WORKING_DIRECTORY ${LEAN_DIR})
+  set_tests_properties(lean_snell_roundoff PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+  add_test(NAME lean_half_cell_reflection COMMAND ${LAKE} env lean --run Check/HalfCellReflection.lean WORKING_DIRECTORY ${LEAN_DIR})
+  set_tests_properties(lean_half_cell_reflection PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
   add_test(NAME lean_vectors_check
     COMMAND ${LAKE} exe mtlxspec-gen --check --out ${SRC}/tests/generated/lean
     WORKING_DIRECTORY ${LEAN_DIR})
@@ -236,11 +252,381 @@ endif()
 set_tests_properties(dump_diff_libraries dump_diff_fixtures PROPERTIES DEPENDS lean_build)
 # Numerical check of the two sphere facts assumed by EnergyGeneral.ggxAlbedo_le_one (needs numpy).
 set(NUMPY_PYTHON python3 CACHE STRING "Python with numpy for scripts/check-ggx-albedo.py (test skips if numpy is missing)")
+set(MPMATH_PYTHON "${NUMPY_PYTHON}" CACHE STRING "Python with mpmath for passive-film high-precision checks")
+set(PASSIVE_FILM_REQUIRE_ORACLE)
+if(MTLXSPEC_REQUIRE_FULL_SUITE)
+  set(PASSIVE_FILM_REQUIRE_ORACLE --require-oracle)
+endif()
 conf_test(ggx_albedo_facts ${NUMPY_PYTHON} ${SRC}/scripts/check-ggx-albedo.py)
 set_tests_properties(ggx_albedo_facts PROPERTIES TIMEOUT 600)
 
 conf_test(lobe_energy_numeric ${NUMPY_PYTHON} ${SRC}/scripts/check-lobe-energy.py)
 set_tests_properties(lobe_energy_numeric PROPERTIES TIMEOUT 600)
+
+if(LIGHTUSD_ROOT AND LIGHTRT_ROOT)
+  conf_test(integrated_energy_native ${NUMPY_PYTHON} ${SRC}/tests/integrated_energy_native.py
+    --source lightrt=${LIGHTRT_ROOT}/examples/mtlxrender
+    --source lightusd=${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender
+    --report ${CMAKE_BINARY_DIR}/integrated-energy-report.json)
+  set_tests_properties(integrated_energy_native PROPERTIES TIMEOUT 600)
+  conf_test(eon_grazing_native ${NUMPY_PYTHON} ${SRC}/tests/eon_grazing_native.py
+    --source ${LIGHTRT_ROOT}/examples/mtlxrender
+    --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+  set_tests_properties(eon_grazing_native PROPERTIES TIMEOUT 120)
+  conf_test(ggx_transmission_support_native ${MPMATH_PYTHON} ${SRC}/tests/ggx_transmission_support_native.py
+    --source ${LIGHTRT_ROOT}/examples/mtlxrender
+    --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+  conf_test(ggx_joint_angular_native ${MPMATH_PYTHON} ${SRC}/tests/ggx_joint_angular_native.py
+    --source ${LIGHTRT_ROOT}/examples/mtlxrender
+    --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+  set_tests_properties(ggx_transmission_support_native ggx_joint_angular_native PROPERTIES TIMEOUT 180)
+  conf_test(ggx_half_measure_native ${MPMATH_PYTHON} ${SRC}/tests/ggx_half_measure_native.py
+    --source ${LIGHTRT_ROOT}/examples/mtlxrender
+    --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+  set_tests_properties(ggx_half_measure_native PROPERTIES TIMEOUT 180)
+  conf_test(microfacet_transport_native ${MPMATH_PYTHON} ${SRC}/tests/microfacet_transport_native.py
+    --source ${LIGHTRT_ROOT}/examples/mtlxrender
+    --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+  set_tests_properties(microfacet_transport_native PROPERTIES TIMEOUT 180)
+  conf_test(passive_film_native ${MPMATH_PYTHON} ${SRC}/tests/passive_film_native.py ${PASSIVE_FILM_REQUIRE_ORACLE}
+    --source ${LIGHTRT_ROOT}/examples/mtlxrender
+    --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+  set_tests_properties(passive_film_native PROPERTIES TIMEOUT 180)
+
+  conf_test(verified_math_cli ${Python3_EXECUTABLE} ${SRC}/tests/verified_math_cli.py
+    --lightrt ${LIGHTRT_ROOT}/examples/mtlxrender/mtlxrender
+    --lightusd ${LIGHTUSD_BUILD_DIR}/lusdview_lightrt_c_build/lusdrender)
+  set_tests_properties(verified_math_cli PROPERTIES TIMEOUT 180)
+
+  if(LAKE)
+    conf_test(binary32_native ${Python3_EXECUTABLE} ${SRC}/tests/binary32_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-binary32
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    conf_test(verified_fixed_native ${Python3_EXECUTABLE} ${SRC}/tests/verified_fixed_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-fixed
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    conf_test(fixed_normal_native ${MPMATH_PYTHON} ${SRC}/tests/fixed_normal_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-fixed-normal --check-full
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(fixed_normal_native PROPERTIES
+      DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 1800)
+    conf_test(joint_factor_native ${Python3_EXECUTABLE} ${SRC}/tests/joint_factor_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-joint-factor
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(joint_factor_native PROPERTIES
+      DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(float_program_native ${MPMATH_PYTHON} ${SRC}/tests/float_program_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-float-program
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(float_program_native PROPERTIES
+      DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(power_scale_native ${Python3_EXECUTABLE} ${SRC}/tests/power_scale_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-power-scale
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(power_scale_native PROPERTIES
+      DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(real_input_native ${Python3_EXECUTABLE} ${SRC}/tests/real_input_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-real-input
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(real_input_native PROPERTIES
+      DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(expanded_normal_native ${Python3_EXECUTABLE} ${SRC}/tests/expanded_normal_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-expanded-normal
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(expanded_normal_native PROPERTIES
+      DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(ndf_sampling_native ${Python3_EXECUTABLE} ${SRC}/tests/ndf_sampling_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-ndf-sampling
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    conf_test(ndf_sample_certificate ${Python3_EXECUTABLE} ${SRC}/tests/ndf_sample_certificate.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-ndf-sampling
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(ndf_sampling_native PROPERTIES
+      DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    set_tests_properties(ndf_sample_certificate PROPERTIES
+      DEPENDS lean_build LABELS "lean;conformance;proofs;slow" TIMEOUT 1800)
+    conf_test(uniform24_native ${Python3_EXECUTABLE} ${SRC}/tests/uniform24_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-uniform24
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    conf_test(ndf24_sampling_native ${Python3_EXECUTABLE} ${SRC}/tests/ndf24_sampling_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-ndf24
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    conf_test(ndf24_sample_certificate ${Python3_EXECUTABLE} ${SRC}/tests/ndf24_sample_certificate.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-ndf24
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(uniform24_native ndf24_sampling_native PROPERTIES
+      DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    set_tests_properties(ndf24_sample_certificate PROPERTIES
+      DEPENDS lean_build LABELS "lean;conformance;proofs;slow" TIMEOUT 1800)
+    conf_test(ndf_direction_native ${Python3_EXECUTABLE} ${SRC}/tests/ndf_direction_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-ndf-direction
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(ndf_direction_native PROPERTIES
+      DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(vndf_native ${MPMATH_PYTHON} ${SRC}/tests/vndf_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-vndf-native
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(vndf_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(transmission_roundoff ${MPMATH_PYTHON} ${SRC}/tests/transmission_roundoff.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(transmission_roundoff PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(anisotropic_response_cell ${MPMATH_PYTHON} ${SRC}/tests/anisotropic_response_cell.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(anisotropic_response_cell PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(vndf_cell_variation ${MPMATH_PYTHON} ${SRC}/tests/vndf_cell_variation.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(vndf_cell_variation PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(half_cell_transmission ${MPMATH_PYTHON} ${SRC}/tests/half_cell_transmission.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(half_cell_transmission PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(half_cell_response ${MPMATH_PYTHON} ${SRC}/tests/half_cell_response.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(half_cell_response PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(vndf_half_box ${MPMATH_PYTHON} ${SRC}/tests/vndf_half_box.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(vndf_half_box PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(ideal_small_trig ${MPMATH_PYTHON} ${SRC}/tests/ideal_small_trig.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(ideal_small_trig PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(ideal_azimuth_trig ${MPMATH_PYTHON} ${SRC}/tests/ideal_azimuth_trig.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(ideal_azimuth_trig PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(ideal_cap_cell ${MPMATH_PYTHON} ${SRC}/tests/ideal_cap_cell.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(ideal_cap_cell PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(ideal_half_cell ${MPMATH_PYTHON} ${SRC}/tests/ideal_half_cell.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(ideal_half_cell PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(vndf_rectangle_integral ${MPMATH_PYTHON} ${SRC}/tests/vndf_rectangle_integral.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(vndf_rectangle_integral PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(vndf_partition ${MPMATH_PYTHON} ${SRC}/tests/vndf_partition.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(vndf_partition PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(vndf_unit_fallback ${MPMATH_PYTHON} ${SRC}/tests/vndf_unit_fallback.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(vndf_unit_fallback PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(vndf_adaptive ${MPMATH_PYTHON} ${SRC}/tests/vndf_adaptive.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(vndf_adaptive PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(ideal_normalize_upper ${MPMATH_PYTHON} ${SRC}/tests/ideal_normalize_upper.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(ideal_normalize_upper PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(ideal_square_expr ${MPMATH_PYTHON} ${SRC}/tests/ideal_square_expr.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(ideal_square_expr PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(ideal_half_response ${MPMATH_PYTHON} ${SRC}/tests/ideal_half_response.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(ideal_half_response PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(ideal_sqrt_boundary ${MPMATH_PYTHON} ${SRC}/tests/ideal_sqrt_boundary.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(ideal_sqrt_boundary PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(vndf_midpoint ${MPMATH_PYTHON} ${SRC}/tests/vndf_midpoint.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(vndf_midpoint PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(vndf_cap_curvature ${MPMATH_PYTHON} ${SRC}/tests/vndf_cap_curvature.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(vndf_cap_curvature PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(second_jet_bounds ${MPMATH_PYTHON} ${SRC}/tests/second_jet_bounds.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(second_jet_bounds PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(cap_radius_jet_bounds ${MPMATH_PYTHON} ${SRC}/tests/cap_radius_jet_bounds.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(cap_radius_jet_bounds PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(cap_coordinate_jet_bounds ${MPMATH_PYTHON} ${SRC}/tests/cap_coordinate_jet_bounds.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(cap_coordinate_jet_bounds PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(half_geometry_jet_bounds ${MPMATH_PYTHON} ${SRC}/tests/half_geometry_jet_bounds.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(half_geometry_jet_bounds PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(jet_expression_compiler ${MPMATH_PYTHON} ${SRC}/tests/jet_expression_compiler.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(jet_expression_compiler PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(half_expression_jet_bounds ${MPMATH_PYTHON} ${SRC}/tests/half_expression_jet_bounds.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(half_expression_jet_bounds PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(inline_half_transmission ${MPMATH_PYTHON} ${SRC}/tests/inline_half_transmission.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(inline_half_transmission PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(inline_half_response ${MPMATH_PYTHON} ${SRC}/tests/inline_half_response.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(inline_half_response PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(material_midpoint_cell ${MPMATH_PYTHON} ${SRC}/tests/material_midpoint_cell.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(material_midpoint_cell PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(material_integral_partition ${Python3_EXECUTABLE} ${SRC}/tests/material_integral_partition.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-material-integral)
+    set_tests_properties(material_integral_partition PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(memo_jet_compiler ${LEAN_DIR}/.lake/build/bin/mtlxspec-memo-jet-compiler)
+    set_tests_properties(memo_jet_compiler PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(analytic_cap_radius_jet ${MPMATH_PYTHON} ${SRC}/tests/analytic_cap_radius_jet.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(analytic_cap_radius_jet PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(positive_normalized_jet ${MPMATH_PYTHON} ${SRC}/tests/positive_normalized_jet.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(positive_normalized_jet PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(global_material_integral ${LEAN_DIR}/.lake/build/bin/mtlxspec-global-material-integral)
+    set_tests_properties(global_material_integral PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(positive_mask_range ${MPMATH_PYTHON} ${SRC}/tests/positive_mask_range.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(positive_mask_range PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(ideal_raw_half_response ${MPMATH_PYTHON} ${SRC}/tests/ideal_raw_half_response.py
+      --lake ${LAKE} --lean-dir ${LEAN_DIR})
+    set_tests_properties(ideal_raw_half_response PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(global_material_inspection ${Python3_EXECUTABLE} ${SRC}/tests/global_material_inspection.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-global-material-integral)
+    set_tests_properties(global_material_inspection PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 30)
+    conf_test(shared_fresnel_response ${MPMATH_PYTHON} ${SRC}/tests/shared_fresnel_response.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-shared-fresnel-response)
+    set_tests_properties(shared_fresnel_response PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(vndf_real_source_drift ${Python3_EXECUTABLE} ${SRC}/tests/vndf_real_source_drift.py
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(vndf_real_source_drift PROPERTIES LABELS "lean;conformance;drift" TIMEOUT 30)
+    conf_test(transmission_horizon_native ${MPMATH_PYTHON} ${SRC}/tests/transmission_horizon_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-transmission-horizon
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(transmission_horizon_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 900)
+    conf_test(anisotropic_matched_native ${Python3_EXECUTABLE} ${SRC}/tests/anisotropic_matched_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-anisotropic-matched
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(anisotropic_matched_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 900)
+    conf_test(anisotropic_null_native ${Python3_EXECUTABLE} ${SRC}/tests/anisotropic_null_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-anisotropic-null
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(anisotropic_null_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 900)
+    conf_test(anisotropic_horizon_native ${Python3_EXECUTABLE} ${SRC}/tests/anisotropic_horizon_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-anisotropic-horizon
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(anisotropic_horizon_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 900)
+    conf_test(anisotropic_tir_native ${Python3_EXECUTABLE} ${SRC}/tests/anisotropic_tir_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-anisotropic-tir
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(anisotropic_tir_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 900)
+    conf_test(anisotropic_local_native ${Python3_EXECUTABLE} ${SRC}/tests/anisotropic_local_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-anisotropic-local
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(anisotropic_local_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 900)
+    conf_test(anisotropic_single_native ${MPMATH_PYTHON} ${SRC}/tests/anisotropic_single_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-anisotropic-single
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(anisotropic_single_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 900)
+    conf_test(scaled_transmission_native ${MPMATH_PYTHON} ${SRC}/tests/scaled_transmission_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-scaled-transmission
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(scaled_transmission_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 900)
+    conf_test(atomic_surface_native ${Python3_EXECUTABLE} ${SRC}/tests/atomic_surface_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-atomic-surface
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(atomic_surface_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 900)
+    conf_test(ndf_collapsed_native ${Python3_EXECUTABLE} ${SRC}/tests/ndf_collapsed_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-ndf-collapsed
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(ndf_collapsed_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 300)
+    conf_test(index_matched_native ${Python3_EXECUTABLE} ${SRC}/tests/index_matched_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-index-matched
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(index_matched_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 300)
+    conf_test(surface_native ${MPMATH_PYTHON} ${SRC}/tests/surface_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-surface
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(surface_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 900)
+    conf_test(transmission_native ${MPMATH_PYTHON} ${SRC}/tests/transmission_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-transmission
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(transmission_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 900)
+    conf_test(outgoing_native ${Python3_EXECUTABLE} ${SRC}/tests/outgoing_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-outgoing
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(outgoing_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(world_half_native ${Python3_EXECUTABLE} ${SRC}/tests/world_half_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-world-half
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(world_half_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(branch_event_native ${Python3_EXECUTABLE} ${SRC}/tests/branch_event_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-branch-event
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(branch_event_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(branch_power_native ${Python3_EXECUTABLE} ${SRC}/tests/branch_power_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-branch-power
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(branch_power_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(shared_allocation_native ${Python3_EXECUTABLE} ${SRC}/tests/shared_allocation_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-shared-allocation
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(shared_allocation_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(geometry_albedo_native ${Python3_EXECUTABLE} ${SRC}/tests/geometry_albedo_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-geometry-albedo
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    conf_test(geometry_albedo_certificate ${Python3_EXECUTABLE} ${SRC}/tests/geometry_albedo_certificate.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-geometry-albedo
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(geometry_albedo_native PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+    set_tests_properties(geometry_albedo_certificate PROPERTIES DEPENDS lean_build LABELS "lean;conformance;proofs;slow" TIMEOUT 2400)
+    conf_test(verified_ranges_native ${Python3_EXECUTABLE} ${SRC}/tests/verified_ranges_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-ranges
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    conf_test(verified_normal_native ${MPMATH_PYTHON} ${SRC}/tests/verified_normal_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-normal-program
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    conf_test(normal_albedo_certificate ${MPMATH_PYTHON} ${SRC}/tests/normal_albedo_certificate.py
+      --checker ${LEAN_DIR}/.lake/build/bin/mtlxspec-normal-certificate
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender)
+    set_tests_properties(normal_albedo_certificate PROPERTIES
+      DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 1800)
+    conf_test(verified_bounds_native ${Python3_EXECUTABLE} ${SRC}/tests/verified_bounds_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-bounds
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    conf_test(verified_sincos_native ${Python3_EXECUTABLE} ${SRC}/tests/verified_sincos_native.py
+      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-sincos
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    conf_test(verified_pi_drift ${Python3_EXECUTABLE} ${SRC}/scripts/generate-verified-pi.py --check)
+    set_tests_properties(binary32_native verified_bounds_native verified_fixed_native verified_ranges_native verified_normal_native verified_sincos_native PROPERTIES
+      DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
+  endif()
+
+
+endif()
+
 
 # stdSemPartial_sound premise: every separate2/3/4 definition declares float ports.
 conf_test(std_sem_sep_float ${LEAN_CHECKER} --check-sep-float

@@ -1,0 +1,313 @@
+{
+  "purpose": "Diagnostic evidence; not an albedo or numerical-reserve certificate",
+  "target_joint_width": "1/5000",
+  "rows": [
+    {
+      "case": 0,
+      "grid_span": 16,
+      "finite_direction_error": {
+        "exact": "95813567/824629460992",
+        "approximate": 0.00011618984226532444
+      },
+      "ideal_variation": {
+        "exact": "90/786431",
+        "approximate": 0.00011444106348808732
+      },
+      "half_tube_radius": {
+        "exact": "112459085054017/324257085818699776",
+        "approximate": 0.0003468207480187362
+      },
+      "joint_width": {
+        "exact": "76227/16777216",
+        "approximate": 0.004543483257293701
+      },
+      "prepared_singleton_width": {
+        "exact": "19/8388608",
+        "approximate": 2.2649765014648438e-06
+      },
+      "joint_width_meets_2e_4": false
+    },
+    {
+      "case": 0,
+      "grid_span": 4,
+      "finite_direction_error": {
+        "exact": "95813579/824630247424",
+        "approximate": 0.00011618974600956584
+      },
+      "ideal_variation": {
+        "exact": "90/3145727",
+        "approximate": 2.8610238587137408e-05
+      },
+      "half_tube_radius": {
+        "exact": "338511723561013/1297030817169178624",
+        "approximate": 0.0002609897306062691
+      },
+      "joint_width": {
+        "exact": "57395/16777216",
+        "approximate": 0.003421008586883545
+      },
+      "prepared_singleton_width": {
+        "exact": "19/8388608",
+        "approximate": 2.2649765014648438e-06
+      },
+      "joint_width_meets_2e_4": false
+    },
+    {
+      "case": 0,
+      "grid_span": 0,
+      "finite_direction_error": {
+        "exact": "95813583/824630509568",
+        "approximate": 0.00011618971392435378
+      },
+      "ideal_variation": {
+        "exact": "0",
+        "approximate": 0.0
+      },
+      "half_tube_radius": {
+        "exact": "95813583/412315254784",
+        "approximate": 0.00023237942784870756
+      },
+      "joint_width": {
+        "exact": "51123/16777216",
+        "approximate": 0.003047168254852295
+      },
+      "prepared_singleton_width": {
+        "exact": "19/8388608",
+        "approximate": 2.2649765014648438e-06
+      },
+      "joint_width_meets_2e_4": false
+    },
+    {
+      "case": 1,
+      "grid_span": 16,
+      "finite_direction_error": {
+        "exact": "95813567/824629460992",
+        "approximate": 0.00011618984226532444
+      },
+      "ideal_variation": {
+        "exact": "90/786431",
+        "approximate": 0.00011444106348808732
+      },
+      "half_tube_radius": {
+        "exact": "112459085054017/324257085818699776",
+        "approximate": 0.0003468207480187362
+      },
+      "joint_width": {
+        "exact": "270163/16777216",
+        "approximate": 0.016102969646453857
+      },
+      "prepared_singleton_width": {
+        "exact": "9/4194304",
+        "approximate": 2.1457672119140625e-06
+      },
+      "joint_width_meets_2e_4": false
+    },
+    {
+      "case": 1,
+      "grid_span": 4,
+      "finite_direction_error": {
+        "exact": "95813579/824630247424",
+        "approximate": 0.00011618974600956584
+      },
+      "ideal_variation": {
+        "exact": "90/3145727",
+        "approximate": 2.8610238587137408e-05
+      },
+      "half_tube_radius": {
+        "exact": "338511723561013/1297030817169178624",
+        "approximate": 0.0002609897306062691
+      },
+      "joint_width": {
+        "exact": "25421/2097152",
+        "approximate": 0.01212167739868164
+      },
+      "prepared_singleton_width": {
+        "exact": "9/4194304",
+        "approximate": 2.1457672119140625e-06
+      },
+      "joint_width_meets_2e_4": false
+    },
+    {
+      "case": 1,
+      "grid_span": 0,
+      "finite_direction_error": {
+        "exact": "95813583/824630509568",
+        "approximate": 0.00011618971392435378
+      },
+      "ideal_variation": {
+        "exact": "0",
+        "approximate": 0.0
+      },
+      "half_tube_radius": {
+        "exact": "95813583/412315254784",
+        "approximate": 0.00023237942784870756
+      },
+      "joint_width": {
+        "exact": "181101/16777216",
+        "approximate": 0.010794460773468018
+      },
+      "prepared_singleton_width": {
+        "exact": "9/4194304",
+        "approximate": 2.1457672119140625e-06
+      },
+      "joint_width_meets_2e_4": false
+    },
+    {
+      "case": 2,
+      "grid_span": 16,
+      "finite_direction_error": {
+        "exact": "58589119/824629460992",
+        "approximate": 7.104902476988801e-05
+      },
+      "ideal_variation": {
+        "exact": "90/786431",
+        "approximate": 0.00011444106348808732
+      },
+      "half_tube_radius": {
+        "exact": "83184625188929/324257085818699776",
+        "approximate": 0.00025653911302786335
+      },
+      "joint_width": {
+        "exact": "81905/8388608",
+        "approximate": 0.009763836860656738
+      },
+      "prepared_singleton_width": {
+        "exact": "19/8388608",
+        "approximate": 2.2649765014648438e-06
+      },
+      "joint_width_meets_2e_4": false
+    },
+    {
+      "case": 2,
+      "grid_span": 4,
+      "finite_direction_error": {
+        "exact": "58589131/824630247424",
+        "approximate": 7.104897156394899e-05
+      },
+      "ideal_variation": {
+        "exact": "90/3145727",
+        "approximate": 2.8610238587137408e-05
+      },
+      "half_tube_radius": {
+        "exact": "221413772427317/1297030817169178624",
+        "approximate": 0.0001707081817150354
+      },
+      "joint_width": {
+        "exact": "54543/8388608",
+        "approximate": 0.006502032279968262
+      },
+      "prepared_singleton_width": {
+        "exact": "19/8388608",
+        "approximate": 2.2649765014648438e-06
+      },
+      "joint_width_meets_2e_4": false
+    },
+    {
+      "case": 2,
+      "grid_span": 0,
+      "finite_direction_error": {
+        "exact": "58589135/824630509568",
+        "approximate": 7.104895382865854e-05
+      },
+      "ideal_variation": {
+        "exact": "0",
+        "approximate": 0.0
+      },
+      "half_tube_radius": {
+        "exact": "58589135/412315254784",
+        "approximate": 0.00014209790765731708
+      },
+      "joint_width": {
+        "exact": "22711/4194304",
+        "approximate": 0.005414724349975586
+      },
+      "prepared_singleton_width": {
+        "exact": "19/8388608",
+        "approximate": 2.2649765014648438e-06
+      },
+      "joint_width_meets_2e_4": false
+    },
+    {
+      "case": 3,
+      "grid_span": 16,
+      "finite_direction_error": {
+        "exact": "58589119/824629460992",
+        "approximate": 7.104902476988801e-05
+      },
+      "ideal_variation": {
+        "exact": "90/786431",
+        "approximate": 0.00011444106348808732
+      },
+      "half_tube_radius": {
+        "exact": "83184625188929/324257085818699776",
+        "approximate": 0.00025653911302786335
+      },
+      "joint_width": {
+        "exact": "318413/16777216",
+        "approximate": 0.018978893756866455
+      },
+      "prepared_singleton_width": {
+        "exact": "45/16777216",
+        "approximate": 2.682209014892578e-06
+      },
+      "joint_width_meets_2e_4": false
+    },
+    {
+      "case": 3,
+      "grid_span": 4,
+      "finite_direction_error": {
+        "exact": "58589131/824630247424",
+        "approximate": 7.104897156394899e-05
+      },
+      "ideal_variation": {
+        "exact": "90/3145727",
+        "approximate": 2.8610238587137408e-05
+      },
+      "half_tube_radius": {
+        "exact": "221413772427317/1297030817169178624",
+        "approximate": 0.0001707081817150354
+      },
+      "joint_width": {
+        "exact": "13249/1048576",
+        "approximate": 0.012635231018066406
+      },
+      "prepared_singleton_width": {
+        "exact": "45/16777216",
+        "approximate": 2.682209014892578e-06
+      },
+      "joint_width_meets_2e_4": false
+    },
+    {
+      "case": 3,
+      "grid_span": 0,
+      "finite_direction_error": {
+        "exact": "58589135/824630509568",
+        "approximate": 7.104895382865854e-05
+      },
+      "ideal_variation": {
+        "exact": "0",
+        "approximate": 0.0
+      },
+      "half_tube_radius": {
+        "exact": "58589135/412315254784",
+        "approximate": 0.00014209790765731708
+      },
+      "joint_width": {
+        "exact": "176511/16777216",
+        "approximate": 0.010520875453948975
+      },
+      "prepared_singleton_width": {
+        "exact": "45/16777216",
+        "approximate": 2.682209014892578e-06
+      },
+      "joint_width_meets_2e_4": false
+    }
+  ],
+  "source_sha256": {
+    "verif/lean/Check/VndfRefinement.lean": "476073b96cb3490154d36f95b76727ca297f94dea06a5a7ad23a1777a5e00799",
+    "verif/lean/MtlxSpec/VndfHalfBox.lean": "57c48b827961daa3825336eb81623dad5146173665ca3937f479c1cf3ad1c94b",
+    "verif/lean/MtlxSpec/VndfDirectionCell2D.lean": "b3be7d48593bb501aa001acff17e6d1572952feac605ab989fcbce9ebe54bd37",
+    "verif/lean/MtlxSpec/VndfCellRationalBound.lean": "5a48abd83590213d800b370477a31c1c0e9f07af5292a1cba467f592b19371cd",
+    "verif/lean/MtlxSpec/HalfCellResponse.lean": "08970e8bb8063f99ecb298174b6090e057fe60861529c0aedb39d3f9dcfbb132"
+  }
+}

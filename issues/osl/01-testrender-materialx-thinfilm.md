@@ -20,3 +20,10 @@ separate evidence for selected positive-film cases.
 
 See [OSL validation](../../doc/validation/osl-2026-11-13.md) for setup and
 comparison limitations.
+
+Reproduced on 2026-11-15 with a fresh isolated build of the same pinned OSL and
+MaterialX revisions. Both subsurface settings again have exactly identical OSL
+film-on/off float EXRs under white and HDR illumination. LightRT toggle maxima
+are 0.318293 (white) and 3.796642 (HDR). Generated shaders still pass the film
+parameters; the BSDL dielectric implementation still does not read them. No OSL
+patch was made. See [fresh comparison evidence](../../doc/validation/osl-2026-11-15.md).

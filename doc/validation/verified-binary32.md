@@ -1,0 +1,60 @@
+# Finite binary32 and trigonometric certificates
+
+The working-tree model `MtlxSpec/Binary32Finite.lean` defines IEEE binary32 encodings,
+nearest/ties-to-even rational rounding, gradual underflow, signed zeros, canonical
+NaNs, infinities, and per-operation exception flags for add/subtract/multiply/divide
+and square root. It proves adjacent rounding selection, ties-to-even selection,
+finite small-operation bounds and the encoding properties used below.
+`Binary32Error` additionally proves normal-binade relative bounds and universal
+finite add/subtract/multiply/nonzero-divide bounds `2^-24 * |exact result| + 2^-150`, with explicit
+exclusion of the overflow threshold. The square-root proof is now completed in `Binary32Sqrt`, including nearest/even,
+normal outputs for nonzero finite inputs and exact inexact-flag semantics; see
+[finite scalar enclosures](finite-enclosures.md). A bridge from the older,
+upward-tie `Binary32Rounding` abstraction remains open. The older abstraction must not be
+identified with ties-to-even at midpoint inputs.
+
+`VerifiedSinCosCorrect.sincos_finite_error` proves, for every encoding with exponent
+less than 255, absolute sine and cosine errors at most `2^-20`. Its implementation
+is `VerifiedSinCos.sincos`, with 256-bit Payne–Hanek reduction, a 64-bit fractional
+phase, binary32 rounding and degree-13/14 Horner polynomials. The proof covers:
+
+- kernel-checked rational pi witnesses and the fixed-point coefficient enclosure;
+- phase selection, fractional truncation, rounded pi/2 and the final reduction product;
+- every rounded square, coefficient, Horner operation and final sine multiplication;
+- real Taylor remainders, quadrant reconstruction, signed inputs and the small-input branch.
+
+The finite-arithmetic checkpoint root build passed; its axiom audit checked 2,628
+theorems in 66 modules with only Classical.choice, Quot.sound and propext. The full configured
+conformance run passes 46/46 without skips, including MaterialXView and legacy
+upgrades; the subsequent four-operation rounding extension also passes its final
+root build and expanded axiom audit.
+
+The result is an absolute-error theorem, not a correctly-rounded sine/cosine theorem.
+Exceptional inputs have separate executable canonical-NaN/invalid semantics.
+
+The corresponding strict C backend is present in both LightRT and the
+LightUSD vendor directory. LightRT `--verified-math` and LightUSD
+`lusdrender --mtlx ... --verified-math` now select it for graph sine/cosine.
+The default remains libm. LightUSD rejects unsupported non-`--mtlx` paths. Tests compare
+57,438 operation/flag rows per source against the executable Lean model, and 8,730
+trigonometric rows per source against exact model bits. Independent MPFR-256 checks
+cover 73,999 trigonometric cases per source; observed maximum absolute error is
+about `1.014e-7`. These finite tests do not establish the universal error bound;
+the Lean theorem does. Generated pi witnesses and C coefficient headers have drift checks.
+
+The native boundary requires binary32, round-to-nearest/even, gradual underflow,
+no excess precision, strict compilation and no contraction. Environment probes reject
+alternate rounding modes and, on SSE, FTZ/DAZ modes. Operations preserve the caller's
+floating-point environment. C compiler correctness and hardware execution are outside
+the Lean model; native replay is evidence for that boundary rather than a proof of it.
+
+The native Makefile and LightUSD's separate strict CMake library disable fast-math
+and contraction for the backend. Graph dispatch tests distinguish the strict and
+libm paths, verify restoration, and reject unsupported rounding modes. CLI tests
+render both modes through both CPU integrators. The native regression suite, all
+26 default golden renders, and seven rebuilt LightUSD graph/texture/lobe tests pass.
+
+Remaining work includes finite noise/rotation pipeline bounds, certified integral
+enclosures/compensation, and the older abstraction's midpoint bridge. The flag selects
+graph sine/cosine, not inverse trig or BSDF math, and does not certify the whole
+renderer. Default renderer math has not changed.

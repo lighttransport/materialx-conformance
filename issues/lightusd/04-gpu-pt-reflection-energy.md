@@ -1,8 +1,8 @@
 # The GPU path tracer's reflection BSDF is not energy-conserving
 
-Status: fixed locally in LightUSD `15a0dc71e` (patches 0001 + 0002, not pushed). The Vulkan path is
-validated on llvmpipe (no regressions). The HIP/CUDA kernel is CPU-verified, but has NOT yet run on
-GPU hardware. Found 2026-11-16 by a CPU
+Status: fixed locally in LightUSD `15a0dc71e` and `cb37a8554` (not pushed). The HIP kernel is
+validated on the RX 9070 XT (furnace below); the Vulkan compute-BVH path is validated on
+llvmpipe. The Vulkan ray-query path has not yet been rendered on hardware. Found 2026-11-16 by a CPU
 build of the HIP/CUDA path-tracer kernel. Not sent upstream.
 
 LightUSD `examples/lusdview/raytracer_kernel_src.txt` (`ptEvaluateReflection`, used for light
@@ -76,3 +76,20 @@ roughness 0.3, uniform dome of radiance 1, 128², 56 spp, no denoise or clamp): 
 (44 <= r < 50 px) mean 1.069 -> 0.985, interior 1.0028 -> 1.0007, background 1.0000 (dome
 seen directly). The Vulkan/RT test set on llvmpipe fails only in the known llvmpipe
 baseline set. Still unrun on hardware: the HIP/CUDA kernel and `raytrace.comp` (the ray-query path).
+
+## Hardware validation: HIP on the RX 9070 XT (2026-11-17)
+
+Same white-furnace scene (sphere, UsdPreviewSurface white diffuse, roughness 0.3, uniform dome
+of radiance 1), `lusdview --headless --hip --path-trace --screenshot ... --linear-output`,
+64x64, converged at 56 spp, no denoise or firefly clamp. Lusdview's Vulkan side was pinned to
+llvmpipe, so only the HIP kernel used the GPU. The old kernel is LightUSD `15a0dc71e^` (rebuilt
+with the pre-patch kernel source).
+
+| Region | Old kernel | Patched kernel |
+| --- | ---: | ---: |
+| rim (grazing views), mean | 1.0752 | 0.9842 |
+| interior, mean | 1.0030 | 1.0009 |
+| background (dome seen directly) | 1.0000 | 1.0000 |
+
+Note: lusdview takes the HIP path only with `--screenshot`. Without it, `--hip` silently falls
+back to Vulkan.

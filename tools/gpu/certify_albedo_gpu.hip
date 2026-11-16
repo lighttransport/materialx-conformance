@@ -19,6 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <vector>
+#include <unistd.h>
 #include <algorithm>
 
 #define NV 5
@@ -214,7 +215,8 @@ __device__ void enclose_box(double x0, double wx, double y0, double wy, const I 
 
 // One block per (cell, sub-cell). Threads stride over the N x N u-boxes.
 __global__ void cert_kernel(const Cell *cells, int Pm, int Pa, int Pe, int N, int K,
-                            double refine_tol, double *out_lo, double *out_hi) {
+                            double refine_tol, int box_begin, int box_end,
+                            double *out_lo, double *out_hi) {
   const int sub = blockIdx.x, nsub = Pm * Pa * Pe;
   const int ci = blockIdx.y;
   const Cell C = cells[ci];
@@ -229,7 +231,7 @@ __global__ void cert_kernel(const Cell *cells, int Pm, int Pa, int Pe, int N, in
   for (int k = 0; k < 3; ++k) { pc[k] = 0.5 * (P[k].lo + P[k].hi); pr[k] = up(fmax(pc[k] - P[k].lo, P[k].hi - pc[k])); }
   const double h = 1.0 / N, area = h * h;  // exact for power-of-two N
   double slo = 0.0, shi = 0.0;
-  for (int b = threadIdx.x; b < N * N; b += blockDim.x) {
+  for (int b = box_begin + threadIdx.x; b < box_end; b += blockDim.x) {
     const int bi = b % N, bj = b / N;
     double blo, bhi;
     enclose_box(bi * h, h, bj * h, h, P, pc, pr, &blo, &bhi);
@@ -266,13 +268,15 @@ __global__ void cert_kernel(const Cell *cells, int Pm, int Pa, int Pe, int N, in
     if (threadIdx.x < s) { rl[threadIdx.x] = dn(rl[threadIdx.x] + rl[threadIdx.x + s]); rh[threadIdx.x] = up(rh[threadIdx.x] + rh[threadIdx.x + s]); }
     __syncthreads();
   }
-  if (threadIdx.x == 0) { out_lo[ci * nsub + sub] = fmax(rl[0], 0.0); out_hi[ci * nsub + sub] = fmin(rh[0], 1.0); }
+  if (threadIdx.x == 0) { out_lo[ci * nsub + sub] = rl[0]; out_hi[ci * nsub + sub] = rh[0]; }
 }
 
 #define CK(x) do { hipError_t e_ = (x); if (e_ != hipSuccess) { fprintf(stderr, "HIP: %s (%s:%d)\n", hipGetErrorString(e_), __FILE__, __LINE__); exit(1); } } while (0)
 
 int main(int argc, char **argv) {
   int MU = 64, AL = 64, Pm = 8, Pa = 8, Pe = 2, N = 256, K = 4, batch = 4;
+  int chunk = 8192, pause_us = 20000;
+  const char *part_json = nullptr;
   double rtol = 0.05;
   double halfw = 0.01, mu_min = 1.0 / 64, al_min = 1.0 / 64;
   std::vector<double> etas = {0.6666666666666666, 1.5, 0.625, 1.6};
@@ -285,6 +289,9 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "--sub")) { Pm = atoi(argv[++i]); Pa = atoi(argv[++i]); Pe = atoi(argv[++i]); }
     else if (!strcmp(argv[i], "--grid")) N = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--batch")) batch = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--chunk")) chunk = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--pause-us")) pause_us = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--checkpoint")) part_json = argv[++i];
     else if (!strcmp(argv[i], "--refine")) { K = atoi(argv[++i]); rtol = atof(argv[++i]); }
     else if (!strcmp(argv[i], "--eta-halfwidth")) halfw = atof(argv[++i]);
     else if (!strcmp(argv[i], "--eta")) { etas.clear(); while (i + 1 < argc && argv[i + 1][0] != '-') etas.push_back(atof(argv[++i])); }
@@ -317,19 +324,36 @@ int main(int argc, char **argv) {
   CK(hipMalloc(&dlo, sizeof(double) * batch * nsub)); CK(hipMalloc(&dhi, sizeof(double) * batch * nsub));
   std::vector<double> blo(batch * nsub), bhi(batch * nsub);
   hipEvent_t t0, t1; hipEventCreate(&t0); hipEventCreate(&t1); hipEventRecord(t0);
-  for (int c0 = 0; c0 < nc; c0 += batch) {
-    int nb = std::min(batch, nc - c0);
-    CK(hipMemcpy(dcells, &cells[c0], sizeof(Cell) * nb, hipMemcpyHostToDevice));
-    hipLaunchKernelGGL(cert_kernel, dim3(nsub, nb), dim3(256), 0, 0, dcells, Pm, Pa, Pe, N, K, rtol, dlo, dhi);
-    CK(hipGetLastError());
-    CK(hipMemcpy(blo.data(), dlo, sizeof(double) * nb * nsub, hipMemcpyDeviceToHost));
-    CK(hipMemcpy(bhi.data(), dhi, sizeof(double) * nb * nsub, hipMemcpyDeviceToHost));
-    for (int c = 0; c < nb; ++c) {
-      double l = 1.0, u = 0.0;
-      for (int s = 0; s < nsub; ++s) { l = fmin(l, blo[c * nsub + s]); u = fmax(u, bhi[c * nsub + s]); }
-      lo[c0 + c] = l; hi[c0 + c] = u;
+  // One cell per launch, and only `chunk` u-boxes per launch: each launch stays well
+  // under ~0.1 s so the desktop compositor sharing the GPU is never starved (long
+  // compute launches caused GPU resets). Partial sums are combined on the host with
+  // outward rounding (lower sums down, upper sums up), so the bound stays rigorous.
+  (void)batch;
+  std::vector<double> plo(nsub), phi(nsub), slo(nsub), shi(nsub);
+  for (int c = 0; c < nc; ++c) {
+    CK(hipMemcpy(dcells, &cells[c], sizeof(Cell), hipMemcpyHostToDevice));
+    std::fill(slo.begin(), slo.end(), 0.0); std::fill(shi.begin(), shi.end(), 0.0);
+    for (int b0 = 0; b0 < N * N; b0 += chunk) {
+      int b1 = std::min(N * N, b0 + chunk);
+      hipLaunchKernelGGL(cert_kernel, dim3(nsub, 1), dim3(256), 0, 0, dcells, Pm, Pa, Pe, N, K, rtol, b0, b1, dlo, dhi);
+      CK(hipGetLastError());
+      CK(hipMemcpy(plo.data(), dlo, sizeof(double) * nsub, hipMemcpyDeviceToHost));
+      CK(hipMemcpy(phi.data(), dhi, sizeof(double) * nsub, hipMemcpyDeviceToHost));
+      for (int q = 0; q < nsub; ++q) {
+        slo[q] = nextafter(slo[q] + plo[q], -INFINITY);
+        shi[q] = nextafter(shi[q] + phi[q], INFINITY);
+      }
+      if (pause_us > 0) usleep(pause_us);
     }
-    if ((c0 / batch) % 16 == 0 || c0 + nb == nc) fprintf(stderr, "%d/%d cells\n", c0 + nb, nc);
+    double l = 1.0, u = 0.0;
+    for (int q = 0; q < nsub; ++q) { l = fmin(l, fmax(slo[q], 0.0)); u = fmax(u, fmin(shi[q], 1.0)); }
+    lo[c] = l; hi[c] = u;
+    if (c % 64 == 0 || c + 1 == nc) { fprintf(stderr, "%d/%d cells\n", c + 1, nc); fflush(stderr); }
+    if (part_json && (c % 64 == 63)) {  // checkpoint
+      FILE *f = fopen(part_json, "w");
+      for (int k = 0; k <= c; ++k) fprintf(f, "%d %a %a\n", idx[k], lo[k], hi[k]);
+      fclose(f);
+    }
   }
   hipEventRecord(t1); hipEventSynchronize(t1); float ms; hipEventElapsedTime(&ms, t0, t1);
   fprintf(stderr, "done: %d cells, %d sub-cells x %dx%d boxes each, %.1f s\n", nc, nsub, N, N, ms / 1000);

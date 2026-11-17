@@ -882,7 +882,19 @@ int main(int argc, char **argv) {
       o += snprintf(cfg + o, sizeof cfg - o, " u %d %d %d %a %a %d", uo.base, uo.min_level, uo.max_level, uo.tol,
                     uo.saturate, uo.budget);
 #endif
-    o += snprintf(cfg + o, sizeof cfg - o, " from %s minw %a eta", cells_from ? cells_from : "-", min_width);
+    // the earlier table by content (FNV-1a 64), not path, so checkpoints move between hosts
+    unsigned long long fh = 0;
+    if (cells_from) {
+      FILE *hf = fopen(cells_from, "rb");
+      if (hf) {
+        fh = 1469598103934665603ULL;
+        for (int ch; (ch = fgetc(hf)) != EOF;) { fh ^= (unsigned char)ch; fh *= 1099511628211ULL; }
+        fclose(hf);
+      }
+    }
+    if (cells_from) o += snprintf(cfg + o, sizeof cfg - o, " from fnv1a:%016llx", fh);
+    else o += snprintf(cfg + o, sizeof cfg - o, " from -");
+    o += snprintf(cfg + o, sizeof cfg - o, " minw %a eta", min_width);
     for (size_t e = 0; e < etas.size() && o < (int)sizeof cfg - 32; ++e) o += snprintf(cfg + o, sizeof cfg - o, " %a", etas[e]);
   }
   if (ckpt_every <= 0) ckpt_every = adaptive ? 1 : 64;

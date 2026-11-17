@@ -61,3 +61,21 @@ probe (IOR 1.6, roughness 0.7, white furnace sphere), the frame mean drops from 
 about 10% to 2.3%. The double application of Fresnel therefore accounts for most of the remaining
 LightRT/OSL difference. After the experiment, the restored LightRT binary reproduces the baseline
 render byte for byte.
+
+## Graph-faithful LightRT mode (2026-11-17)
+
+LightRT `ae1d0e2` adds `mtlxrender --layering graph`. It multiplies refracted throughput, in
+evaluation and sampling, by the graph's `layer` throughput `1 - specular_weight E_R(view)`, with
+`E_R = (a F0 + b) comp` MaterialX's fitted directional albedo. The default `physical` mode is
+unchanged. Same probes, patched testrender with `--bsdl-single-scatter --no-path-regularization`:
+
+| Probe (IOR 1.6) | Fitted exposure, physical | Fitted exposure, graph |
+| --- | ---: | ---: |
+| smooth, specular weight 0 | 1.0068 | 1.0068 |
+| smooth, specular weight 0.25 | 0.9624 | 0.9691 |
+| smooth, specular weight 1 | 0.8864 | **0.9892** |
+| rough 0.7, specular weight 1 | 0.7999 | 0.8627 |
+
+With the graph's second Fresnel factor reproduced, smooth glass at full specular weight goes from
+11% dark to 1%. This confirms the double application of Fresnel directly. The rough residual is mostly OSL's biased
+refraction (`issues/osl/03`), which only the experimental OSL build removes.

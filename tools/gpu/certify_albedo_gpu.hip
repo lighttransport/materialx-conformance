@@ -39,11 +39,19 @@
 // 4x4x2, 512^2): batch 1 / chunk 8192 / 20 ms pause 187 s; batch 16 / chunk 65536 / 5 ms 63 s.
 // Results differ only by summation order (all partial sums rounded outward; <= 5e-14 here).
 //
+// CUDA build (NVIDIA; hip_cuda_compat.h maps the HIP calls):
+//   nvcc -O3 --fmad=false -arch=sm_86 -x cu certify_albedo_gpu.hip -x none [-DCERT_WITH_TSD -I$TSD/.. $TSD/tsd-*.cc] \
+//     -o certify_albedo_gpu
+//
 // Build: hipcc -O3 -ffp-contract=off -fno-fast-math --offload-arch=gfx1201 -o certify_albedo_gpu certify_albedo_gpu.hip
 // Adaptive build (TSD = LightUSD src/tsd):
 //   hipcc -O3 -ffp-contract=off -fno-fast-math --offload-arch=gfx1201 -DCERT_WITH_TSD -I$TSD/.. \
 //     -o certify_albedo_gpu certify_albedo_gpu.hip $TSD/tsd-*.cc
+#if defined(__CUDACC__)
+#include "hip_cuda_compat.h"  // NVIDIA: nvcc --fmad=false -x cu
+#else
 #include <hip/hip_runtime.h>
+#endif
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

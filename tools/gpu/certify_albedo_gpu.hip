@@ -29,6 +29,8 @@
 // quadtree likewise splits only while its parameter part dominates); the leaves must tile
 // [0,1]^2 exactly. On the 2026-11-17 test cells it was faster but looser than the fixed
 // 512 grid (cell alpha 8, mu 8 upper: 0.987 vs 0.951), so the fixed grid stays the default.
+// --checkpoint F writes finished cells atomically (every cell in adaptive mode, else every
+// 64; --checkpoint-every); --resume reloads them if F was written with identical settings.
 // --cells-from T.json --min-width W re-certifies only cells of an earlier table wider than W
 // and intersects with that table's interval; other cells are copied through.
 //
@@ -44,6 +46,7 @@
 #include <vector>
 #include <unistd.h>
 #include <algorithm>
+#include <string>
 #ifdef CERT_WITH_TSD
 #include "tsd/tinysubdiv.hh"
 #endif
@@ -749,6 +752,8 @@ int main(int argc, char **argv) {
   int MU = 64, AL = 64, Pm = 8, Pa = 8, Pe = 2, N = 256, K = 4, batch = 4;
   int chunk = 8192, pause_us = 20000;
   const char *part_json = nullptr;
+  bool resume = false;
+  int ckpt_every = 0;  // 0: 64 cells (uniform), every cell (adaptive)
   double rtol = 0.05;
   double halfw = 0.01, mu_min = 1.0 / 64, al_min = 1.0 / 64;
   std::vector<double> etas = {0.6666666666666666, 1.5, 0.625, 1.6};
@@ -771,6 +776,8 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "--chunk")) chunk = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--pause-us")) pause_us = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--checkpoint")) part_json = argv[++i];
+    else if (!strcmp(argv[i], "--resume")) resume = true;
+    else if (!strcmp(argv[i], "--checkpoint-every")) ckpt_every = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--refine")) { K = atoi(argv[++i]); rtol = atof(argv[++i]); }
     else if (!strcmp(argv[i], "--eta-halfwidth")) halfw = atof(argv[++i]);
     else if (!strcmp(argv[i], "--eta")) { etas.clear(); while (i + 1 < argc && argv[i + 1][0] != '-') etas.push_back(atof(argv[++i])); }
@@ -844,9 +851,54 @@ int main(int argc, char **argv) {
     }
     fprintf(stderr, "%s: re-certifying %d of %d cells (width > %g)\n", cells_from, todo, nc, min_width);
   }
+  std::vector<double> lo(nc), hi(nc);
   std::vector<int> leaves_of(nc, 0), depth_of(nc, 0);
   long long total_eval = 0;
-  std::vector<double> lo(nc), hi(nc);
+  // Checkpoint: "#cfg ..." line naming every setting that changes results, then one
+  // "k lo hi [leaves depth]" line per finished cell (hex floats, exact round trip).
+  // --resume reloads the finished cells of a checkpoint written with the same settings.
+  char cfg[1024];
+  {
+    int o = snprintf(cfg, sizeof cfg, "#cfg mu %d alpha %d halfw %a sub %d %d %d grid %d refine %d %a adaptive %d",
+                     MU, AL, halfw, Pm, Pa, Pe, N, K, rtol, (int)adaptive);
+    if (adaptive)
+      o += snprintf(cfg + o, sizeof cfg - o, " tol %a sat %a levels %d %d budget %d upper %d", adapt_tol, saturate,
+                    min_level, max_level, leaf_budget, (int)upper_only);
+#ifdef CERT_WITH_TSD
+    if (adaptive && uo.on)
+      o += snprintf(cfg + o, sizeof cfg - o, " u %d %d %d %a %a %d", uo.base, uo.min_level, uo.max_level, uo.tol,
+                    uo.saturate, uo.budget);
+#endif
+    o += snprintf(cfg + o, sizeof cfg - o, " from %s minw %a eta", cells_from ? cells_from : "-", min_width);
+    for (size_t e = 0; e < etas.size() && o < (int)sizeof cfg - 32; ++e) o += snprintf(cfg + o, sizeof cfg - o, " %a", etas[e]);
+  }
+  if (ckpt_every <= 0) ckpt_every = adaptive ? 1 : 64;
+  std::vector<char> done(nc, 0);
+  if (resume) {
+    if (!part_json) { fprintf(stderr, "--resume needs --checkpoint FILE\n"); return 2; }
+    FILE *pf = fopen(part_json, "r");
+    if (pf) {
+      static char line[2048];
+      if (!fgets(line, sizeof line, pf) || strncmp(line, cfg, strlen(cfg)) != 0 || (line[strlen(cfg)] != '\n' && line[strlen(cfg)] != 0)) {
+        fprintf(stderr, "%s: settings differ from this run (or old format); refusing to resume\n", part_json);
+        return 2;
+      }
+      std::vector<int> pos(etas.size() * AL * MU, -1);
+      for (int c = 0; c < nc; ++c) pos[idx[c]] = c;
+      int n = 0;
+      while (fgets(line, sizeof line, pf)) {
+        int k, lv = 0, dp = 0; char a[64], b[64];
+        int got = sscanf(line, "%d %63s %63s %d %d", &k, a, b, &lv, &dp);
+        if (got < 3 || k < 0 || k >= (int)pos.size() || pos[k] < 0) continue;
+        const int c = pos[k];
+        lo[c] = strtod(a, nullptr); hi[c] = strtod(b, nullptr);
+        if (got == 5) { leaves_of[c] = lv; depth_of[c] = dp; }
+        done[c] = 1; ++n;
+      }
+      fclose(pf);
+      fprintf(stderr, "%s: resumed %d finished cells\n", part_json, n);
+    }
+  }
   Cell *dcells; double *dlo, *dhi;
   // Keep each launch short (a few seconds): long kernels trip the GPU hang watchdog and
   // reset the device (observed: a ~230 s single launch ended in a bus error / GPU reset).
@@ -861,7 +913,9 @@ int main(int argc, char **argv) {
   (void)batch;
   std::vector<double> plo(nsub), phi(nsub), slo(nsub), shi(nsub);
   for (int c = 0; c < nc; ++c) {
-   if (skip[c]) {
+   if (done[c]) {
+    continue;  // from the checkpoint
+   } else if (skip[c]) {
     lo[c] = prior_lo[c]; hi[c] = prior_hi[c];
    } else if (adaptive) {
 #ifdef CERT_WITH_TSD
@@ -895,10 +949,20 @@ int main(int argc, char **argv) {
     lo[c] = fmax(l, prior_lo[c]); hi[c] = fmin(u, prior_hi[c]);
    }
     if (c % 64 == 0 || c + 1 == nc) { fprintf(stderr, "%d/%d cells\n", c + 1, nc); fflush(stderr); }
-    if (part_json && (c % 64 == 63)) {  // checkpoint
-      FILE *f = fopen(part_json, "w");
-      for (int k = 0; k <= c; ++k) fprintf(f, "%d %a %a\n", idx[k], lo[k], hi[k]);
-      fclose(f);
+    done[c] = 1;
+    if (part_json && ((c + 1) % ckpt_every == 0 || c + 1 == nc)) {  // checkpoint, atomic
+      std::string tmp = std::string(part_json) + ".tmp";
+      FILE *f = fopen(tmp.c_str(), "w");
+      if (f) {
+        fprintf(f, "%s\n", cfg);
+        for (int k = 0; k < nc; ++k)
+          if (done[k]) {
+            fprintf(f, "%d %a %a", idx[k], lo[k], hi[k]);
+            if (adaptive) fprintf(f, " %d %d", leaves_of[k], depth_of[k]);
+            fprintf(f, "\n");
+          }
+        if (fclose(f) == 0) rename(tmp.c_str(), part_json);
+      }
     }
   }
   hipEventRecord(t1); hipEventSynchronize(t1); float ms; hipEventElapsedTime(&ms, t0, t1);
@@ -908,17 +972,20 @@ int main(int argc, char **argv) {
   if (only_cell >= 0 && nc == 1 && adaptive) printf("  leaves %d, depth %d\n", leaves_of[0], depth_of[0]);
   if (json) {
     FILE *f = fopen(json, "w");
+    char method[512];
+    int mo;
     if (adaptive)
-      fprintf(f, "{\"kind\":\"dielectric-interface-albedo\",\"method\":\"gpu interval+centred form, tsd adaptive quadtree (tol %g, saturate %g, levels %d..%d, budget %d%s) x %d eta, grid %d%s\",\n",
-              adapt_tol, saturate, min_level, max_level, leaf_budget, upper_only ? ", upper only" : "", Pe, N, cells_from ? ", intersected with earlier table" : "");
-#ifdef CERT_WITH_TSD
-    if (adaptive && uo.on) {  // amend: describe the u-grid (overwrites the trailing ",\n")
-      fseek(f, -3, SEEK_CUR);
-      fprintf(f, "; u-grid tsd adaptive (base %d, levels %d..%d, local tol %g, saturate %g, budget %d)\",\n", uo.base, uo.min_level, uo.max_level, uo.tol, uo.saturate, uo.budget);
-    }
-#endif
+      mo = snprintf(method, sizeof method, "gpu interval+centred form, tsd adaptive quadtree (tol %g, saturate %g, levels %d..%d, budget %d%s) x %d eta, grid %d",
+                    adapt_tol, saturate, min_level, max_level, leaf_budget, upper_only ? ", upper only" : "", Pe, N);
     else
-      fprintf(f, "{\"kind\":\"dielectric-interface-albedo\",\"method\":\"gpu interval+centred form, sub-cells %dx%dx%d, grid %d%s\",\n", Pm, Pa, Pe, N, cells_from ? ", intersected with earlier table" : "");
+      mo = snprintf(method, sizeof method, "gpu interval+centred form, sub-cells %dx%dx%d, grid %d", Pm, Pa, Pe, N);
+#ifdef CERT_WITH_TSD
+    if (adaptive && uo.on)
+      mo += snprintf(method + mo, sizeof method - mo, "; u-grid tsd adaptive (base %d, levels %d..%d, local tol %g, saturate %g, budget %d)",
+                     uo.base, uo.min_level, uo.max_level, uo.tol, uo.saturate, uo.budget);
+#endif
+    if (cells_from) snprintf(method + mo, sizeof method - mo, ", intersected with earlier table");
+    fprintf(f, "{\"kind\":\"dielectric-interface-albedo\",\"method\":\"%s\",\n", method);
     fprintf(f, "\"mu_cells\":%d,\"alpha_cells\":%d,\"eta_halfwidth\":%.17g,\"eta\":[", MU, AL, halfw);
     for (size_t e = 0; e < etas.size(); ++e) fprintf(f, "%s%.17g", e ? "," : "", etas[e]);
     fprintf(f, "],\"cells\":[\n");

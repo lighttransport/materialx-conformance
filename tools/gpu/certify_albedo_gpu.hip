@@ -34,6 +34,11 @@
 // --cells-from T.json --min-width W re-certifies only cells of an earlier table wider than W
 // and intersects with that table's interval; other cells are copied through.
 //
+// Throughput: --batch B encloses B cells per launch (grid sub-cells x B) for occupancy; with
+// --chunk C each launch covers C/B u-boxes per sub-cell. On the shared RX 9070 XT (21 cells,
+// 4x4x2, 512^2): batch 1 / chunk 8192 / 20 ms pause 187 s; batch 16 / chunk 65536 / 5 ms 63 s.
+// Results differ only by summation order (all partial sums rounded outward; <= 5e-14 here).
+//
 // Build: hipcc -O3 -ffp-contract=off -fno-fast-math --offload-arch=gfx1201 -o certify_albedo_gpu certify_albedo_gpu.hip
 // Adaptive build (TSD = LightUSD src/tsd):
 //   hipcc -O3 -ffp-contract=off -fno-fast-math --offload-arch=gfx1201 -DCERT_WITH_TSD -I$TSD/.. \
@@ -749,7 +754,7 @@ static bool certify_cell_adaptive(const Cell &c, AdaptState proto, int max_level
 #endif
 
 int main(int argc, char **argv) {
-  int MU = 64, AL = 64, Pm = 8, Pa = 8, Pe = 2, N = 256, K = 4, batch = 4;
+  int MU = 64, AL = 64, Pm = 8, Pa = 8, Pe = 2, N = 256, K = 4, batch = 1;
   int chunk = 8192, pause_us = 20000;
   const char *part_json = nullptr;
   bool resume = false;
@@ -910,8 +915,12 @@ int main(int argc, char **argv) {
   // under ~0.1 s so the desktop compositor sharing the GPU is never starved (long
   // compute launches caused GPU resets). Partial sums are combined on the host with
   // outward rounding (lower sums down, upper sums up), so the bound stays rigorous.
-  (void)batch;
-  std::vector<double> plo(nsub), phi(nsub), slo(nsub), shi(nsub);
+  // --batch B: B cells per launch (grid nsub x B) for occupancy; each launch covers chunk/B
+  // u-boxes so its duration stays about that of a single-cell launch.
+  if (batch < 1) batch = 1;
+  std::vector<double> plo(nsub * batch), phi(nsub * batch), slo(nsub * batch), shi(nsub * batch);
+  std::vector<char> pre(nc, 0);
+  std::vector<double> pre_lo(nc), pre_hi(nc);
   for (int c = 0; c < nc; ++c) {
    if (done[c]) {
     continue;  // from the checkpoint
@@ -930,23 +939,35 @@ int main(int argc, char **argv) {
     lo[c] = fmax(lo[c], prior_lo[c]); hi[c] = fmin(hi[c], prior_hi[c]);
 #endif
    } else {
-    CK(hipMemcpy(dcells, &cells[c], sizeof(Cell), hipMemcpyHostToDevice));
-    std::fill(slo.begin(), slo.end(), 0.0); std::fill(shi.begin(), shi.end(), 0.0);
-    for (int b0 = 0; b0 < N * N; b0 += chunk) {
-      int b1 = std::min(N * N, b0 + chunk);
-      hipLaunchKernelGGL(cert_kernel, dim3(nsub, 1), dim3(256), 0, 0, dcells, Pm, Pa, Pe, N, K, rtol, b0, b1, dlo, dhi);
-      CK(hipGetLastError());
-      CK(hipMemcpy(plo.data(), dlo, sizeof(double) * nsub, hipMemcpyDeviceToHost));
-      CK(hipMemcpy(phi.data(), dhi, sizeof(double) * nsub, hipMemcpyDeviceToHost));
-      for (int q = 0; q < nsub; ++q) {
-        slo[q] = nextafter(slo[q] + plo[q], -INFINITY);
-        shi[q] = nextafter(shi[q] + phi[q], INFINITY);
+    if (!pre[c]) {  // enclose the next group of up to `batch` pending cells together
+      std::vector<int> grp;
+      for (int k = c; k < nc && (int)grp.size() < batch; ++k)
+        if (!done[k] && !skip[k]) grp.push_back(k);
+      const int ng = (int)grp.size();
+      std::vector<Cell> gc(ng);
+      for (int g = 0; g < ng; ++g) gc[g] = cells[grp[g]];
+      CK(hipMemcpy(dcells, gc.data(), sizeof(Cell) * ng, hipMemcpyHostToDevice));
+      std::fill(slo.begin(), slo.end(), 0.0); std::fill(shi.begin(), shi.end(), 0.0);
+      const int gchunk = std::max(256, chunk / ng);
+      for (int b0 = 0; b0 < N * N; b0 += gchunk) {
+        int b1 = std::min(N * N, b0 + gchunk);
+        hipLaunchKernelGGL(cert_kernel, dim3(nsub, ng), dim3(256), 0, 0, dcells, Pm, Pa, Pe, N, K, rtol, b0, b1, dlo, dhi);
+        CK(hipGetLastError());
+        CK(hipMemcpy(plo.data(), dlo, sizeof(double) * nsub * ng, hipMemcpyDeviceToHost));
+        CK(hipMemcpy(phi.data(), dhi, sizeof(double) * nsub * ng, hipMemcpyDeviceToHost));
+        for (int q = 0; q < nsub * ng; ++q) {
+          slo[q] = nextafter(slo[q] + plo[q], -INFINITY);
+          shi[q] = nextafter(shi[q] + phi[q], INFINITY);
+        }
+        if (pause_us > 0) usleep(pause_us);
       }
-      if (pause_us > 0) usleep(pause_us);
+      for (int g = 0; g < ng; ++g) {
+        double l = 1.0, u = 0.0;
+        for (int q = 0; q < nsub; ++q) { l = fmin(l, fmax(slo[g * nsub + q], 0.0)); u = fmax(u, fmin(shi[g * nsub + q], 1.0)); }
+        pre_lo[grp[g]] = l; pre_hi[grp[g]] = u; pre[grp[g]] = 1;
+      }
     }
-    double l = 1.0, u = 0.0;
-    for (int q = 0; q < nsub; ++q) { l = fmin(l, fmax(slo[q], 0.0)); u = fmax(u, fmin(shi[q], 1.0)); }
-    lo[c] = fmax(l, prior_lo[c]); hi[c] = fmin(u, prior_hi[c]);
+    lo[c] = fmax(pre_lo[c], prior_lo[c]); hi[c] = fmin(pre_hi[c], prior_hi[c]);
    }
     if (c % 64 == 0 || c + 1 == nc) { fprintf(stderr, "%d/%d cells\n", c + 1, nc); fflush(stderr); }
     done[c] = 1;

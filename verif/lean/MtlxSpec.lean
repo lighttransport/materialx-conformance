@@ -62,6 +62,9 @@ import MtlxSpec.VerifiedSinCosCorrect
 import MtlxSpec.Binary32Error
 import MtlxSpec.Binary32Special
 import MtlxSpec.AlbedoTableCert
+import MtlxSpec.AlbedoTableData
+import MtlxSpec.AlbedoTableLookup
+import MtlxSpec.AlbedoTableConcrete
 import MtlxSpec.ThinFilmSubstrate
 import MtlxSpec.EnergyAnisotropic
 import MtlxSpec.Binary32Sqrt

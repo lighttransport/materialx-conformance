@@ -196,6 +196,13 @@ endif()
 if(LIGHTRT_ROOT)
   conf_test(lightrt_vector_copy ${Python3_EXECUTABLE} ${SRC}/scripts/check-native-vector-copy.py
     --lightrt ${LIGHTRT_ROOT})
+  # The Lean data module must be the exact image of every installed copy of the table.
+  set(CERT_TABLE_HEADERS ${LIGHTRT_ROOT}/examples/mtlxrender/cert_albedo_table.h)
+  if(LIGHTUSD_ROOT AND EXISTS ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender/cert_albedo_table.h)
+    list(APPEND CERT_TABLE_HEADERS ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender/cert_albedo_table.h)
+  endif()
+  conf_test(lean_albedo_table_data ${Python3_EXECUTABLE} ${SRC}/scripts/gen-albedo-table-lean.py
+    --check ${SRC}/verif/lean/MtlxSpec/AlbedoTableData.lean ${CERT_TABLE_HEADERS})
   conf_test(lightrt_lean_vectors make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-lean)
   conf_test(lightrt_bsdf_response make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-bsdf-response)
   conf_test(lightrt_texture make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-texture)

@@ -8,6 +8,9 @@ written as the integer n with value n / 2^149 (every binary32 is an integer mult
 dyadic rationals num / 2^k.
 
 Usage: gen-albedo-table-lean.py cert_albedo_table.h out.lean
+       gen-albedo-table-lean.py --check out.lean header.h [header.h ...]
+         (ctest lean_albedo_table_data: every header must regenerate out.lean byte for byte,
+          so a reinstalled table cannot drift from the Lean check unnoticed)
 """
 import re, struct, sys
 from fractions import Fraction
@@ -27,8 +30,7 @@ def nearest_f32(dec):
         assert bits % 2 == 0, dec
     return F
 
-def main():
-    src, out = sys.argv[1], sys.argv[2]
+def render(src):
     t = open(src).read()
     MU = int(re.search(r'#define CERT_ALBEDO_MU (\d+)', t).group(1))
     AL = int(re.search(r'#define CERT_ALBEDO_ALPHA (\d+)', t).group(1))
@@ -72,8 +74,22 @@ def main():
     o.append('/-- Rows in (eta, alpha) order; each row is the MU entries of one (eta, alpha). -/')
     o.append('def tabRows : List (List Nat) := [' + ', '.join(rows) + ']')
     o.append('\nend MtlxSpec.AlbedoTableData')
-    open(out, 'w').write('\n'.join(o) + '\n')
     nfb = sum(v == S for v in vals)
-    print(f'{out}: {len(vals)} entries ({nfb} fallback 1.0), eta {len(etas)}, halfwidth {hw}')
+    return '\n'.join(o) + '\n', f'{len(vals)} entries ({nfb} fallback 1.0), eta {len(etas)}, halfwidth {hw}'
+
+def main():
+    if sys.argv[1] == '--check':
+        lean = open(sys.argv[2]).read()
+        bad = 0
+        for h in sys.argv[3:]:
+            text, info = render(h)
+            ok = text == lean
+            bad += not ok
+            print(f'{h}: {info}: {"matches" if ok else "DIFFERS from"} {sys.argv[2]}')
+        sys.exit(1 if bad or len(sys.argv) < 4 else 0)
+    src, out = sys.argv[1], sys.argv[2]
+    text, info = render(src)
+    open(out, 'w').write(text)
+    print(f'{out}: {info}')
 
 main()

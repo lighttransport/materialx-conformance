@@ -22,7 +22,10 @@ below, including their completed-work checklists and proof limitations.
   1e-3 reserve together with binary32 rounding) and `layered_conservative_le_one`
   (top reflectance under an albedo bound over a scaled passive base stays <= 1). The
   uniformity of rho and the sampled top-albedo bound remain empirical oracle hypotheses.
-- Native renderer code and the reference/default mode were not changed; nothing was pushed.
+- Native renderer code changed only behind opt-in `--energy-mode conservative`: the proved
+  passive 620/550/460-nm film model is now injected into the BSDF by both renderers,
+  with the fitted film attenuation clamped to [0,1] in that mode. Reference/default mode
+  is unchanged (26/26 goldens pass). Nothing was pushed.
 - LightUSD full CTest (separate worktree, unrelated in-progress schema changes present):
   **466/468 passed**, 34 skipped, 2 failed (`lusdview-vk-render`,
   `lusdview-vk-stacked-glass`). Both failures are the same pre-existing

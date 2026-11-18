@@ -116,6 +116,9 @@ oracle hypothesis (`R + T <= up <= 1`):
 - `layered_le_one`: if the top lobe reflects `R <= A <= 1` and the base albedo is `<= 1`,
   then `R + (1 - A) B <= 1`. This is the argument for attenuating layers by an upper bound of the
   top albedo. The sampled bound itself is not certified.
+  `layered_conservative_le_one` composes this with `scaled_le_one`: a top reflectance under
+  an albedo upper bound, over a scaled passive interface base, stays at most 1. The
+  hypothesis bounding the top reflectance by the native sampled albedo remains an oracle.
 - `scaled_rounded_le_one` and `native_reserve_ok`: one relative rounding of the scaled result
   by up to `2^-24` stays `<= 1` under the native `δ = 10^-3`.
 - `scaled_relative_lobe_error_le_one`: if the *binary32 evaluation of the lobes* is within

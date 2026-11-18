@@ -157,4 +157,18 @@ theorem layered_le_one (R A B : ℝ) (hR : R ≤ A) (hA : A ≤ 1) (hB : B ≤ 1
     nlinarith
   linarith
 
+/-- The actual conservative layer path: a top reflectance bounded by an albedo upper
+bound `A`, over a base that is itself a scaled passive interface.  The base budget is
+`scaled_le_one`; the layer composition is `layered_le_one`.  `A` is the sampled
+directional albedo in the native code, so `hRA` is an oracle hypothesis, not a certified
+claim about that sampler. -/
+theorem layered_conservative_le_one (Rt A Rb Tb up δ : ℝ)
+    (hRA : Rt ≤ A) (hA : A ≤ 1)
+    (hE : Rb + Tb ≤ up) (hu : up ≤ 1)
+    (hδ : 0 ≤ δ) (hp : 0 < up + δ) :
+    Rt + (1 - A) * (scale up δ * Rb + scale up δ * Tb) ≤ 1 := by
+  have hB : scale up δ * Rb + scale up δ * Tb ≤ 1 :=
+    scaled_le_one Rb Tb up δ hE hu hδ hp
+  exact layered_le_one Rt A (scale up δ * Rb + scale up δ * Tb) hRA hA hB
+
 end MtlxSpec.AlbedoTableCert

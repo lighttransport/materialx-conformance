@@ -23,6 +23,12 @@ below, including their completed-work checklists and proof limitations.
   (top reflectance under an albedo bound over a scaled passive base stays <= 1). The
   uniformity of rho and the sampled top-albedo bound remain empirical oracle hypotheses.
 - Native renderer code and the reference/default mode were not changed; nothing was pushed.
+- LightUSD full CTest (separate worktree, unrelated in-progress schema changes present):
+  **466/468 passed**, 34 skipped, 2 failed (`lusdview-vk-render`,
+  `lusdview-vk-stacked-glass`). Both failures are the same pre-existing
+  `curves-ribbons produced no renderable triangles` assertion under a real RADV device;
+  all MaterialX/energy gates passed. No gate or tolerance was weakened. No further GPU
+  runs were attempted without clearance.
 
 ## Certified-numerics continuation (2026-11-16)
 

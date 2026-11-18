@@ -41,6 +41,16 @@ below, including their completed-work checklists and proof limitations.
   all MaterialX/energy gates passed. No gate or tolerance was weakened. No further GPU
   runs were attempted without clearance.
 
+- OSL toolchain rebuilt in the non-volatile `/mnt/nvme01/tmp/mtlx-osl-verif` prefix (pinned
+  OSL/OIIO/OCIO, all four patches applied, `mtlx_osl_render` and `read_exr_float` built).
+  Direct comparison with the unchanged gates: white baseline 4/4, HDR baseline 4/4 (sRGB),
+  13 probes with 3 retained failures (coated/fuzzed transmission). The patched OSL film
+  toggle now changes the pearl render, closing the original film-no-effect finding for
+  front-side RGB. Conservative-mode transmission probe is documented as a diagnostic. See
+  [OSL 2026-11-18](validation/osl-2026-11-18.md). CMake full-suite reconfigure with
+  `OSL_INSTALL` is currently blocked by the unrelated removal of
+  `src/core/mtlx-resolve.cc` in LightUSD's C11 rewrite; gates were run directly instead.
+
 ## Certified-numerics continuation (2026-11-16)
 
 This section supersedes the in-Lean albedo-enclosure track below. That track is frozen at

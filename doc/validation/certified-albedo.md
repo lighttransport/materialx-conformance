@@ -118,6 +118,11 @@ oracle hypothesis (`R + T <= up <= 1`):
   top albedo. The sampled bound itself is not certified.
 - `scaled_rounded_le_one` and `native_reserve_ok`: one relative rounding of the scaled result
   by up to `2^-24` stays `<= 1` under the native `δ = 10^-3`.
+- `scaled_relative_lobe_error_le_one`: if the *binary32 evaluation of the lobes* is within
+  relative `ρ` of the exact lobes, the scaled sum is within relative `ρ + 2^-24`; it stays
+  `<= 1` when `(ρ + 2^-24) * up <= δ`. `native_lobe_budget_ok` checks that the measured
+  `ρ <= 2.56e-4`, unit roundoff and `δ = 10^-3` satisfy this for every table entry. The
+  measurement of `ρ` is still empirical; the propagation theorem is proved.
 
 `MtlxSpec/AlbedoTableLookup.lean` proves the native lookup (`cert_albedo_upper` in LightRT `bsdf.c`)
 sound for any table with entries in [0, 1]. `MtlxSpec/AlbedoTableConcrete.lean` instantiates it with the
@@ -147,8 +152,35 @@ Empirical size of the lobe-evaluation error (`f32_lobe_error`, LightRT): the nat
 rough-transmission lobe against a binary64 recomputation of the same formula on identical
 inputs, 127,032 random direction pairs at roughness 0.3, 0.6 and 1. The maximum relative error
 is 2.56e-4, and the test fails above 5e-4. Because the albedo is at most 1, this is about a quarter of the
-1e-3 reserve. It is measured, not proved. The reserve therefore provably covers the final binary32 scaling. It does not cover the
-binary32 evaluation of the lobes themselves, which stays an estimate.
+1e-3 reserve. The native test is still a measurement, not a proof; the new Lean theorem above
+shows exactly what a proved uniform `ρ` would imply: with `ρ = 2.56e-4` and `up <= 1`,
+`(ρ + 2^-24) * up <= 2.57e-4 < 1e-3`, so the reserve covers both the lobe error and the final
+scaling with room to spare. Uniformity of `ρ` over all inputs remains unproved.
+
+## CPU parameter sub-cells (2026-11-18)
+
+`scripts/certify-albedo.py` now supports `--sub MU ALPHA ETA` (parameter sub-boxes),
+`--intersect TABLE` (cell-by-cell intersection with an existing certificate) and
+`--only E,A,M` (recompute selected cells, carrying the rest over). All default to the old
+behaviour (`1 1 1`, no intersection, all cells).
+
+Diagnosis of the loose CPU table: every one of the 15,876 certified cells exhausts its full
+65,536-box u-grid budget without reaching the 2e-3 tolerance. On 96–100% of boxes for
+`eta > 1` (and 12–19% for `eta < 1`) the Clarke gradient of `sqrt(max(0, x))` is unbounded at
+the TIR / half-vector kink, so the centred form degenerates and the cell falls back to the
+plain interval enclosure, whose integrand bound clamps to `[0,1]`. Sub-dividing **u** therefore
+cannot help; sub-dividing the **parameter** cell can, because it shrinks the radius term.
+`--sub 2 2 1` with the same per-sub-cell budget improved 15/16 sampled upper bounds (up to
+0.064) and all lower bounds. On the shipped 64x64 table, a 12-cell probe at budget 65,536
+improved 12/12 upper bounds, median 0.00274 and maximum 0.05547. However, re-certifying the
+200 widest cells of the shipped table at `2 2 1` (454 s) improved only 9 upper bounds
+(marginally) and 186 lower bounds (median 0.0187, max 0.0467), with no bound ever widening.
+A `4 4 1` split (16x cost per cell) gives larger upper gains on some cells (one worst cell
+0.9846 -> 0.9262) but negligible gains on others. Since conservative mode consumes only
+the **upper** bound, the shipped table was not replaced: the improvement would be tiny for a
+large regeneration and Lean-table re-elaboration cost. Monotonicity proofs in the parameters,
+or Taylor models that keep the correlation the centred form loses at a kink, remain the real
+lever for useful compensation.
 
 Tightening cost: 1/256 sub-cells (η width 0.02) still exceed the true value by 0.035 at budget
 2^16 (4.7 s each), so a tight whole-domain table with this method needs hundreds of CPU-hours.

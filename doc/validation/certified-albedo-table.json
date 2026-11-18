@@ -19,7 +19,14 @@
 "alpha_min": 0.015625,
 "tol": 0.002,
 "budget": 65536,
-"seconds": 4275.4,
+"sub": [
+1,
+1,
+1
+],
+"param": "half",
+"intersect": "doc/validation/certified-albedo-table.json",
+"seconds": 257.5,
 "cells": [
 {
 "eta": 0,
@@ -38547,7 +38554,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 2,
-"lo": "0x1.66e6c15cfa147p-6",
+"lo": "0x1.47db5d50b237dp-2",
 "hi": "0x1.0000000000000p+0",
 "evaluated": 65536
 },
@@ -38555,7 +38562,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 3,
-"lo": "0x1.1ecded3faafb0p-6",
+"lo": "0x1.4e147166b1ff2p-2",
 "hi": "0x1.0000000000000p+0",
 "evaluated": 65536
 },
@@ -38563,7 +38570,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 4,
-"lo": "0x1.cf78a223efe85p-7",
+"lo": "0x1.54bf67f3332aap-2",
 "hi": "0x1.ffffe0496cd14p-1",
 "evaluated": 65536
 },
@@ -38571,7 +38578,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 5,
-"lo": "0x1.795fc3a9847fep-7",
+"lo": "0x1.5bd17544b298cp-2",
 "hi": "0x1.ffffddc5bad8bp-1",
 "evaluated": 65536
 },
@@ -38579,7 +38586,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 6,
-"lo": "0x1.6ef00848650e5p-7",
+"lo": "0x1.6318efc50a50fp-2",
 "hi": "0x1.ffffc1daed6a5p-1",
 "evaluated": 65536
 },
@@ -38587,7 +38594,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 7,
-"lo": "0x1.6df217bbe1717p-7",
+"lo": "0x1.6a6d37e13e51dp-2",
 "hi": "0x1.ffffd32eedf93p-1",
 "evaluated": 65536
 },
@@ -38595,7 +38602,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 8,
-"lo": "0x1.74aa823628121p-7",
+"lo": "0x1.71db90e77512dp-2",
 "hi": "0x1.ffff3ea3fae8ep-1",
 "evaluated": 65536
 },
@@ -38603,7 +38610,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 9,
-"lo": "0x1.83bdafc6c2130p-7",
+"lo": "0x1.798c8e45e7077p-2",
 "hi": "0x1.ffff2bb410433p-1",
 "evaluated": 65536
 },
@@ -38611,7 +38618,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 10,
-"lo": "0x1.9ae424f8a5190p-7",
+"lo": "0x1.816f66f9a14c7p-2",
 "hi": "0x1.ffff20895f80cp-1",
 "evaluated": 65536
 },
@@ -38619,7 +38626,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 11,
-"lo": "0x1.ba3442b7fcf67p-7",
+"lo": "0x1.897b871d7df5dp-2",
 "hi": "0x1.fffefd02e0837p-1",
 "evaluated": 65536
 },
@@ -38627,7 +38634,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 12,
-"lo": "0x1.e1a8b0e29d3a8p-7",
+"lo": "0x1.915e13cf96469p-2",
 "hi": "0x1.fffec6ec9907dp-1",
 "evaluated": 65536
 },
@@ -38635,7 +38642,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 13,
-"lo": "0x1.08dea77a80d32p-6",
+"lo": "0x1.99577d6db2d4dp-2",
 "hi": "0x1.fffeb792591b7p-1",
 "evaluated": 65536
 },
@@ -38643,7 +38650,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 14,
-"lo": "0x1.2517c194372b7p-6",
+"lo": "0x1.a106cd67653acp-2",
 "hi": "0x1.fffeae5c6d13ep-1",
 "evaluated": 65536
 },
@@ -38651,7 +38658,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 15,
-"lo": "0x1.456191da30ea4p-6",
+"lo": "0x1.a8a5543aa1730p-2",
 "hi": "0x1.fffe0d38e4e1ep-1",
 "evaluated": 65536
 },
@@ -38899,7 +38906,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 46,
-"lo": "0x1.07dc4d795135ap-6",
+"lo": "0x1.cf88e3b33350dp-2",
 "hi": "0x1.ffec2b0704edcp-1",
 "evaluated": 65536
 },
@@ -38907,7 +38914,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 47,
-"lo": "0x1.99cafa8491a3ap-7",
+"lo": "0x1.db0010ae86954p-2",
 "hi": "0x1.ffeaf914c8ef8p-1",
 "evaluated": 65536
 },
@@ -38915,7 +38922,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 48,
-"lo": "0x1.5b5cc02bf2700p-7",
+"lo": "0x1.ed3f762ce2e64p-2",
 "hi": "0x1.ffe98657efa1ap-1",
 "evaluated": 65536
 },
@@ -38923,7 +38930,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 49,
-"lo": "0x1.301ebfdcabb26p-7",
+"lo": "0x1.01c7a2aeab0eep-1",
 "hi": "0x1.ffe836cedade6p-1",
 "evaluated": 65536
 },
@@ -38931,7 +38938,7 @@
 "eta": 1,
 "alpha": 12,
 "mu": 50,
-"lo": "0x1.8f958a70690fcp-7",
+"lo": "0x1.100df71325c64p-1",
 "hi": "0x1.ffe6d5ff01e62p-1",
 "evaluated": 65536
 },
@@ -39073,7 +39080,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 4,
-"lo": "0x1.3729acecb7c7cp-6",
+"lo": "0x1.5f5e2b88b6ffcp-2",
 "hi": "0x1.ffff7c0775075p-1",
 "evaluated": 65536
 },
@@ -39081,7 +39088,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 5,
-"lo": "0x1.013d4c4693bddp-6",
+"lo": "0x1.656971cc27f95p-2",
 "hi": "0x1.ffff6a03cfc4ap-1",
 "evaluated": 65536
 },
@@ -39089,7 +39096,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 6,
-"lo": "0x1.e237044918d9cp-7",
+"lo": "0x1.6bb58e679583bp-2",
 "hi": "0x1.fffede961597ep-1",
 "evaluated": 65536
 },
@@ -39097,7 +39104,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 7,
-"lo": "0x1.db5a2e2387976p-7",
+"lo": "0x1.720af2a2fe2d4p-2",
 "hi": "0x1.fffe70f0b9391p-1",
 "evaluated": 65536
 },
@@ -39105,7 +39112,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 8,
-"lo": "0x1.dd1890914f14bp-7",
+"lo": "0x1.7872b8cba6571p-2",
 "hi": "0x1.fffe04617c78cp-1",
 "evaluated": 65536
 },
@@ -39113,7 +39120,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 9,
-"lo": "0x1.e6d653de5e371p-7",
+"lo": "0x1.7f1006209a65bp-2",
 "hi": "0x1.fffe134280197p-1",
 "evaluated": 65536
 },
@@ -39121,7 +39128,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 10,
-"lo": "0x1.f8caaeadaf51fp-7",
+"lo": "0x1.85de5015a1cb9p-2",
 "hi": "0x1.fffdf888b3370p-1",
 "evaluated": 65536
 },
@@ -39129,7 +39136,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 11,
-"lo": "0x1.098d433666f00p-6",
+"lo": "0x1.8cd2607e2e2b4p-2",
 "hi": "0x1.fffd3a047c82dp-1",
 "evaluated": 65536
 },
@@ -39137,7 +39144,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 12,
-"lo": "0x1.1aabbc1ce88fcp-6",
+"lo": "0x1.93cfc3ddfb8dfp-2",
 "hi": "0x1.fffcd6b1d006fp-1",
 "evaluated": 65536
 },
@@ -39145,7 +39152,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 13,
-"lo": "0x1.2fae405f36205p-6",
+"lo": "0x1.9a97b1da04a14p-2",
 "hi": "0x1.fffcc8a13a0fbp-1",
 "evaluated": 65536
 },
@@ -39153,7 +39160,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 14,
-"lo": "0x1.48d964c22c478p-6",
+"lo": "0x1.a15ffda296e51p-2",
 "hi": "0x1.fffbed9457705p-1",
 "evaluated": 65536
 },
@@ -39161,7 +39168,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 15,
-"lo": "0x1.65ce5ff00dae6p-6",
+"lo": "0x1.a7f4546b88b84p-2",
 "hi": "0x1.fffbaae8f1b8ap-1",
 "evaluated": 65536
 },
@@ -39401,7 +39408,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 45,
-"lo": "0x1.2a92e7e030100p-6",
+"lo": "0x1.cff4c54429cacp-2",
 "hi": "0x1.ffe7e3c2c025fp-1",
 "evaluated": 65536
 },
@@ -39409,7 +39416,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 46,
-"lo": "0x1.b1da90b88f9c6p-7",
+"lo": "0x1.d78c3afdc735bp-2",
 "hi": "0x1.ffe6675529947p-1",
 "evaluated": 65536
 },
@@ -39417,7 +39424,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 47,
-"lo": "0x1.5cc6e052f34bdp-7",
+"lo": "0x1.e5a65d015b519p-2",
 "hi": "0x1.ffe4a54d666e5p-1",
 "evaluated": 65536
 },
@@ -39425,7 +39432,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 48,
-"lo": "0x1.2d28fe7b03dd8p-7",
+"lo": "0x1.f88718b71922dp-2",
 "hi": "0x1.ffe2cc232bbd6p-1",
 "evaluated": 65536
 },
@@ -39433,7 +39440,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 49,
-"lo": "0x1.0c6fa5fc3dc86p-7",
+"lo": "0x1.068dbdca75932p-1",
 "hi": "0x1.ffe130f5e047bp-1",
 "evaluated": 65536
 },
@@ -39441,7 +39448,7 @@
 "eta": 1,
 "alpha": 13,
 "mu": 50,
-"lo": "0x1.5996b9a1e0f8fp-7",
+"lo": "0x1.13af13c5e6cd6p-1",
 "hi": "0x1.ffdf763c9b66ep-1",
 "evaluated": 65536
 },
@@ -39591,7 +39598,7 @@
 "eta": 1,
 "alpha": 14,
 "mu": 5,
-"lo": "0x1.4cf0256dca8abp-6",
+"lo": "0x1.6db596c219351p-2",
 "hi": "0x1.fffd91798366bp-1",
 "evaluated": 65536
 },
@@ -39599,7 +39606,7 @@
 "eta": 1,
 "alpha": 14,
 "mu": 6,
-"lo": "0x1.2fad9c390b48dp-6",
+"lo": "0x1.731d9f30a5ed9p-2",
 "hi": "0x1.fffd069aa86c2p-1",
 "evaluated": 65536
 },
@@ -39607,7 +39614,7 @@
 "eta": 1,
 "alpha": 14,
 "mu": 7,
-"lo": "0x1.29b33f5b90a16p-6",
+"lo": "0x1.78a4031890849p-2",
 "hi": "0x1.fffcbc12345e2p-1",
 "evaluated": 65536
 },
@@ -39615,7 +39622,7 @@
 "eta": 1,
 "alpha": 14,
 "mu": 8,
-"lo": "0x1.27af7b52fa2e7p-6",
+"lo": "0x1.7e45f378b06d4p-2",
 "hi": "0x1.fffc373df1146p-1",
 "evaluated": 65536
 },
@@ -39623,7 +39630,7 @@
 "eta": 1,
 "alpha": 14,
 "mu": 9,
-"lo": "0x1.298e995a77dcep-6",
+"lo": "0x1.83ffa0bc4ccddp-2",
 "hi": "0x1.fffb22d17a6d2p-1",
 "evaluated": 65536
 },
@@ -39631,7 +39638,7 @@
 "eta": 1,
 "alpha": 14,
 "mu": 10,
-"lo": "0x1.2f8fe0070671fp-6",
+"lo": "0x1.89cd01a99e873p-2",
 "hi": "0x1.fffa908ab5af4p-1",
 "evaluated": 65536
 },
@@ -39639,7 +39646,7 @@
 "eta": 1,
 "alpha": 14,
 "mu": 11,
-"lo": "0x1.397509c5bf51ep-6",
+"lo": "0x1.8fe9d9a1a83ecp-2",
 "hi": "0x1.fffa817539e50p-1",
 "evaluated": 65536
 },
@@ -39647,7 +39654,7 @@
 "eta": 1,
 "alpha": 14,
 "mu": 12,
-"lo": "0x1.47770e2509e99p-6",
+"lo": "0x1.95fddffdcb886p-2",
 "hi": "0x1.fffa0b10fe3cfp-1",
 "evaluated": 65536
 },
@@ -39655,7 +39662,7 @@
 "eta": 1,
 "alpha": 14,
 "mu": 13,
-"lo": "0x1.59a2207874f53p-6",
+"lo": "0x1.9be83a7d7bf5dp-2",
 "hi": "0x1.fff91eb17822fp-1",
 "evaluated": 65536
 },
@@ -39911,7 +39918,7 @@
 "eta": 1,
 "alpha": 14,
 "mu": 45,
-"lo": "0x1.e8a1ce8598cf1p-7",
+"lo": "0x1.d55bd44309c7cp-2",
 "hi": "0x1.ffd8899aab64bp-1",
 "evaluated": 65536
 },
@@ -39919,7 +39926,7 @@
 "eta": 1,
 "alpha": 14,
 "mu": 46,
-"lo": "0x1.5f76e6b4bace1p-7",
+"lo": "0x1.df32e7b3a4a59p-2",
 "hi": "0x1.ffd6c1d71c3b4p-1",
 "evaluated": 65536
 },
@@ -39927,7 +39934,7 @@
 "eta": 1,
 "alpha": 14,
 "mu": 47,
-"lo": "0x1.25cae9c082441p-7",
+"lo": "0x1.eee16f48f1a38p-2",
 "hi": "0x1.ffd474a6a69a0p-1",
 "evaluated": 65536
 },
@@ -39935,7 +39942,7 @@
 "eta": 1,
 "alpha": 14,
 "mu": 48,
-"lo": "0x1.03455ebfeec1ap-7",
+"lo": "0x1.00c44af70aab9p-1",
 "hi": "0x1.ffd8855ab2270p-1",
 "evaluated": 65536
 },
@@ -39943,7 +39950,7 @@
 "eta": 1,
 "alpha": 14,
 "mu": 49,
-"lo": "0x1.d5a84c8c83566p-8",
+"lo": "0x1.0a6ab39904fc9p-1",
 "hi": "0x1.ffd493c2f89e0p-1",
 "evaluated": 65536
 },
@@ -39951,7 +39958,7 @@
 "eta": 1,
 "alpha": 14,
 "mu": 50,
-"lo": "0x1.25fb1bf5226aep-7",
+"lo": "0x1.169e6f353ba9fp-1",
 "hi": "0x1.ffd12cde265f0p-1",
 "evaluated": 65536
 },
@@ -39959,7 +39966,7 @@
 "eta": 1,
 "alpha": 14,
 "mu": 51,
-"lo": "0x1.5356711b16007p-6",
+"lo": "0x1.230211a54dfaap-1",
 "hi": "0x1.ffd40df6b5241p-1",
 "evaluated": 65536
 },
@@ -40125,7 +40132,7 @@
 "eta": 1,
 "alpha": 15,
 "mu": 8,
-"lo": "0x1.63d7cdd6ba108p-6",
+"lo": "0x1.83466149333eep-2",
 "hi": "0x1.fff7e91a6d84cp-1",
 "evaluated": 65536
 },
@@ -40133,7 +40140,7 @@
 "eta": 1,
 "alpha": 15,
 "mu": 9,
-"lo": "0x1.628a828cbfb97p-6",
+"lo": "0x1.8847f643d9ad2p-2",
 "hi": "0x1.fff786be1bdf9p-1",
 "evaluated": 65536
 },
@@ -40141,7 +40148,7 @@
 "eta": 1,
 "alpha": 15,
 "mu": 10,
-"lo": "0x1.6593627daf466p-6",
+"lo": "0x1.8d446b054d526p-2",
 "hi": "0x1.fff66ade24acap-1",
 "evaluated": 65536
 },
@@ -40413,7 +40420,7 @@
 "eta": 1,
 "alpha": 15,
 "mu": 44,
-"lo": "0x1.60883ac51e6d1p-6",
+"lo": "0x1.d3c8bd7b1868cp-2",
 "hi": "0x1.ffcb9d8a2c7b4p-1",
 "evaluated": 65536
 },
@@ -40421,7 +40428,7 @@
 "eta": 1,
 "alpha": 15,
 "mu": 45,
-"lo": "0x1.d4408367eac11p-7",
+"lo": "0x1.db1d300d61156p-2",
 "hi": "0x1.ffc98ff8aef44p-1",
 "evaluated": 65536
 },
@@ -40429,7 +40436,7 @@
 "eta": 1,
 "alpha": 15,
 "mu": 46,
-"lo": "0x1.44cb2faf9fe3bp-7",
+"lo": "0x1.e6a87c5725ca5p-2",
 "hi": "0x1.ffc760769486fp-1",
 "evaluated": 65536
 },
@@ -40437,7 +40444,7 @@
 "eta": 1,
 "alpha": 15,
 "mu": 47,
-"lo": "0x1.fb437f6ff5189p-8",
+"lo": "0x1.f71b35ec5b8b0p-2",
 "hi": "0x1.ffc525f01b54ep-1",
 "evaluated": 65536
 },
@@ -40445,7 +40452,7 @@
 "eta": 1,
 "alpha": 15,
 "mu": 48,
-"lo": "0x1.b92ba3c2d1de0p-8",
+"lo": "0x1.04507340f056fp-1",
 "hi": "0x1.ffc2533745085p-1",
 "evaluated": 65536
 },
@@ -40453,7 +40460,7 @@
 "eta": 1,
 "alpha": 15,
 "mu": 49,
-"lo": "0x1.971baaa9a383dp-8",
+"lo": "0x1.0da0791cd6e99p-1",
 "hi": "0x1.ffbf22600f6cdp-1",
 "evaluated": 65536
 },
@@ -40461,7 +40468,7 @@
 "eta": 1,
 "alpha": 15,
 "mu": 50,
-"lo": "0x1.ea5dad0b82f7dp-8",
+"lo": "0x1.18f0e197a0d1ap-1",
 "hi": "0x1.ffbc0e1536c35p-1",
 "evaluated": 65536
 },
@@ -40469,7 +40476,7 @@
 "eta": 1,
 "alpha": 15,
 "mu": 51,
-"lo": "0x1.29dcf312b6470p-6",
+"lo": "0x1.244513355a8c0p-1",
 "hi": "0x1.ffb942b8f952ep-1",
 "evaluated": 65536
 },
@@ -40923,7 +40930,7 @@
 "eta": 1,
 "alpha": 16,
 "mu": 44,
-"lo": "0x1.40c972f5e7c57p-6",
+"lo": "0x1.d7e18e0145be7p-2",
 "hi": "0x1.ffb690a3c76d2p-1",
 "evaluated": 65536
 },
@@ -40931,7 +40938,7 @@
 "eta": 1,
 "alpha": 16,
 "mu": 45,
-"lo": "0x1.bf94692b0bf53p-7",
+"lo": "0x1.e0cce8691fb7cp-2",
 "hi": "0x1.ffb34102f1e3cp-1",
 "evaluated": 65536
 },
@@ -40939,7 +40946,7 @@
 "eta": 1,
 "alpha": 16,
 "mu": 46,
-"lo": "0x1.374d64d6e4c6cp-7",
+"lo": "0x1.ed470c3fd3021p-2",
 "hi": "0x1.ffb01d9ca68c2p-1",
 "evaluated": 65536
 },
@@ -40947,7 +40954,7 @@
 "eta": 1,
 "alpha": 16,
 "mu": 47,
-"lo": "0x1.e42d0fa9e07c6p-8",
+"lo": "0x1.fe1467713510ep-2",
 "hi": "0x1.ffb3c948a3d87p-1",
 "evaluated": 65536
 },
@@ -40955,7 +40962,7 @@
 "eta": 1,
 "alpha": 16,
 "mu": 48,
-"lo": "0x1.964d2fbc038ddp-8",
+"lo": "0x1.0747cf4d51689p-1",
 "hi": "0x1.ffb038f0142fdp-1",
 "evaluated": 65536
 },
@@ -40963,7 +40970,7 @@
 "eta": 1,
 "alpha": 16,
 "mu": 49,
-"lo": "0x1.5fad470ad3ab6p-8",
+"lo": "0x1.103e12fe28f00p-1",
 "hi": "0x1.fface0e97c3b3p-1",
 "evaluated": 65536
 },
@@ -40971,7 +40978,7 @@
 "eta": 1,
 "alpha": 16,
 "mu": 50,
-"lo": "0x1.923140284616cp-8",
+"lo": "0x1.1ab34d049a753p-1",
 "hi": "0x1.ffa6b37dd30b3p-1",
 "evaluated": 65536
 },
@@ -40979,7 +40986,7 @@
 "eta": 1,
 "alpha": 16,
 "mu": 51,
-"lo": "0x1.03d4577a42de7p-6",
+"lo": "0x1.25148cbb7baddp-1",
 "hi": "0x1.ffa52e8cc7d47p-1",
 "evaluated": 65536
 },
@@ -41433,7 +41440,7 @@
 "eta": 1,
 "alpha": 17,
 "mu": 44,
-"lo": "0x1.2336c0484ab55p-6",
+"lo": "0x1.dc059728ff4e6p-2",
 "hi": "0x1.ff9980db9dcc0p-1",
 "evaluated": 65536
 },
@@ -41441,7 +41448,7 @@
 "eta": 1,
 "alpha": 17,
 "mu": 45,
-"lo": "0x1.a78b31fc893b2p-7",
+"lo": "0x1.e612158628ab8p-2",
 "hi": "0x1.ff967472dc609p-1",
 "evaluated": 65536
 },
@@ -41449,7 +41456,7 @@
 "eta": 1,
 "alpha": 17,
 "mu": 46,
-"lo": "0x1.2a6e80638399bp-7",
+"lo": "0x1.f34a8dbfb49acp-2",
 "hi": "0x1.ff933913073bap-1",
 "evaluated": 65536
 },
@@ -41457,7 +41464,7 @@
 "eta": 1,
 "alpha": 17,
 "mu": 47,
-"lo": "0x1.cd465dfdd02efp-8",
+"lo": "0x1.01f3e976b4978p-1",
 "hi": "0x1.ff97bca78b0e5p-1",
 "evaluated": 65536
 },
@@ -41465,7 +41472,7 @@
 "eta": 1,
 "alpha": 17,
 "mu": 48,
-"lo": "0x1.82315c073d1b2p-8",
+"lo": "0x1.09b43152a5b5ep-1",
 "hi": "0x1.ff94e3397dc9bp-1",
 "evaluated": 65536
 },
@@ -41473,7 +41480,7 @@
 "eta": 1,
 "alpha": 17,
 "mu": 49,
-"lo": "0x1.4fba145c32aecp-8",
+"lo": "0x1.124155af3d33dp-1",
 "hi": "0x1.ff9130afcd9e4p-1",
 "evaluated": 65536
 },
@@ -41481,7 +41488,7 @@
 "eta": 1,
 "alpha": 17,
 "mu": 50,
-"lo": "0x1.69db8d1206de9p-8",
+"lo": "0x1.1bf2c6a1e6c64p-1",
 "hi": "0x1.ff94d90e489bdp-1",
 "evaluated": 65536
 },
@@ -41489,7 +41496,7 @@
 "eta": 1,
 "alpha": 17,
 "mu": 51,
-"lo": "0x1.befa6d02eb357p-7",
+"lo": "0x1.257aff1a6ce78p-1",
 "hi": "0x1.ff908ce7b6adap-1",
 "evaluated": 65536
 },
@@ -41935,7 +41942,7 @@
 "eta": 1,
 "alpha": 18,
 "mu": 43,
-"lo": "0x1.4518cb74d5c17p-6",
+"lo": "0x1.d7be729c2fdc5p-2",
 "hi": "0x1.ff8a19d6826edp-1",
 "evaluated": 65536
 },
@@ -41943,7 +41950,7 @@
 "eta": 1,
 "alpha": 18,
 "mu": 44,
-"lo": "0x1.07ddbe295f623p-6",
+"lo": "0x1.e01632de803a2p-2",
 "hi": "0x1.ff84ae24608efp-1",
 "evaluated": 65536
 },
@@ -41951,7 +41958,7 @@
 "eta": 1,
 "alpha": 18,
 "mu": 45,
-"lo": "0x1.8deafabdb9939p-7",
+"lo": "0x1.eadad2d841999p-2",
 "hi": "0x1.ff7f6e29025c3p-1",
 "evaluated": 65536
 },
@@ -41959,7 +41966,7 @@
 "eta": 1,
 "alpha": 18,
 "mu": 46,
-"lo": "0x1.1c96052130420p-7",
+"lo": "0x1.f82e27075bd33p-2",
 "hi": "0x1.ff7b311964ae7p-1",
 "evaluated": 65536
 },
@@ -41967,7 +41974,7 @@
 "eta": 1,
 "alpha": 18,
 "mu": 47,
-"lo": "0x1.b7c13b62f4de8p-8",
+"lo": "0x1.044ef925af431p-1",
 "hi": "0x1.ff76144714598p-1",
 "evaluated": 65536
 },
@@ -41975,7 +41982,7 @@
 "eta": 1,
 "alpha": 18,
 "mu": 48,
-"lo": "0x1.6f1bdc117c307p-8",
+"lo": "0x1.0b98eabd93ee4p-1",
 "hi": "0x1.ff716fad7c2d8p-1",
 "evaluated": 65536
 },
@@ -41983,7 +41990,7 @@
 "eta": 1,
 "alpha": 18,
 "mu": 49,
-"lo": "0x1.406d795480389p-8",
+"lo": "0x1.13b4c8ff84bdep-1",
 "hi": "0x1.ff75fc87ee903p-1",
 "evaluated": 65536
 },
@@ -41991,7 +41998,7 @@
 "eta": 1,
 "alpha": 18,
 "mu": 50,
-"lo": "0x1.920691efab881p-8",
+"lo": "0x1.1ca4e69bd66c9p-1",
 "hi": "0x1.ff715d94ae4b2p-1",
 "evaluated": 65536
 },
@@ -41999,7 +42006,7 @@
 "eta": 1,
 "alpha": 18,
 "mu": 51,
-"lo": "0x1.b913b06830419p-7",
+"lo": "0x1.257f31015cd36p-1",
 "hi": "0x1.ff6b73b227798p-1",
 "evaluated": 65536
 },
@@ -42445,7 +42452,7 @@
 "eta": 1,
 "alpha": 19,
 "mu": 43,
-"lo": "0x1.2283f86414095p-6",
+"lo": "0x1.daf83b3088adep-2",
 "hi": "0x1.ff5f769c192c9p-1",
 "evaluated": 65536
 },
@@ -42453,7 +42460,7 @@
 "eta": 1,
 "alpha": 19,
 "mu": 44,
-"lo": "0x1.dd24d2336ea8bp-7",
+"lo": "0x1.e3df3ed2f7195p-2",
 "hi": "0x1.ff6200a6f2135p-1",
 "evaluated": 65536
 },
@@ -42461,7 +42468,7 @@
 "eta": 1,
 "alpha": 19,
 "mu": 45,
-"lo": "0x1.731b1d4c88a9ep-7",
+"lo": "0x1.ef0975769140ep-2",
 "hi": "0x1.ff6182869d76ap-1",
 "evaluated": 65536
 },
@@ -42469,7 +42476,7 @@
 "eta": 1,
 "alpha": 19,
 "mu": 46,
-"lo": "0x1.0e76e20ce431dp-7",
+"lo": "0x1.fc4f6f775d38fp-2",
 "hi": "0x1.ff5fad7a33dc4p-1",
 "evaluated": 65536
 },
@@ -42477,7 +42484,7 @@
 "eta": 1,
 "alpha": 19,
 "mu": 47,
-"lo": "0x1.a2bfd9f44480cp-8",
+"lo": "0x1.06013dedf21acp-1",
 "hi": "0x1.ff57c33e7fbd5p-1",
 "evaluated": 65536
 },
@@ -42485,7 +42492,7 @@
 "eta": 1,
 "alpha": 19,
 "mu": 48,
-"lo": "0x1.5cc65deecef89p-8",
+"lo": "0x1.0cef407559c4fp-1",
 "hi": "0x1.ff508be04f0d2p-1",
 "evaluated": 65536
 },
@@ -42493,7 +42500,7 @@
 "eta": 1,
 "alpha": 19,
 "mu": 49,
-"lo": "0x1.36c938eb5f1b4p-8",
+"lo": "0x1.149eb99f0a89fp-1",
 "hi": "0x1.ff4a141a25d28p-1",
 "evaluated": 65536
 },
@@ -42501,7 +42508,7 @@
 "eta": 1,
 "alpha": 19,
 "mu": 50,
-"lo": "0x1.c98f4c4eef0f1p-8",
+"lo": "0x1.1cf8670de2376p-1",
 "hi": "0x1.ff439e3115614p-1",
 "evaluated": 65536
 },
@@ -42509,7 +42516,7 @@
 "eta": 1,
 "alpha": 19,
 "mu": 51,
-"lo": "0x1.e122abcc51156p-7",
+"lo": "0x1.253bd904ae241p-1",
 "hi": "0x1.ff44a91c75578p-1",
 "evaluated": 65536
 },
@@ -42955,7 +42962,7 @@
 "eta": 1,
 "alpha": 20,
 "mu": 43,
-"lo": "0x1.042ac6c573b61p-6",
+"lo": "0x1.de398428b19d4p-2",
 "hi": "0x1.ff3b395dedc5bp-1",
 "evaluated": 65536
 },
@@ -42963,7 +42970,7 @@
 "eta": 1,
 "alpha": 20,
 "mu": 44,
-"lo": "0x1.afb4aa1cec009p-7",
+"lo": "0x1.e77e4574390fap-2",
 "hi": "0x1.ff34c21b0ced1p-1",
 "evaluated": 65536
 },
@@ -42971,7 +42978,7 @@
 "eta": 1,
 "alpha": 20,
 "mu": 45,
-"lo": "0x1.589a8ef766c18p-7",
+"lo": "0x1.f271fbe6a30c8p-2",
 "hi": "0x1.ff2e75d8337fep-1",
 "evaluated": 65536
 },
@@ -42979,7 +42986,7 @@
 "eta": 1,
 "alpha": 20,
 "mu": 46,
-"lo": "0x1.00007b9512a91p-7",
+"lo": "0x1.ff7e978c1c5c0p-2",
 "hi": "0x1.ff2fbf3715345p-1",
 "evaluated": 65536
 },
@@ -42987,7 +42994,7 @@
 "eta": 1,
 "alpha": 20,
 "mu": 47,
-"lo": "0x1.8de15952592cfp-8",
+"lo": "0x1.07272f6499380p-1",
 "hi": "0x1.ff2e168c8681dp-1",
 "evaluated": 65536
 },
@@ -42995,7 +43002,7 @@
 "eta": 1,
 "alpha": 20,
 "mu": 48,
-"lo": "0x1.4b8265d07c79ep-8",
+"lo": "0x1.0dd6f2546ba01p-1",
 "hi": "0x1.ff2c3141a1ebap-1",
 "evaluated": 65536
 },
@@ -43003,7 +43010,7 @@
 "eta": 1,
 "alpha": 20,
 "mu": 49,
-"lo": "0x1.3d526cceb27fcp-8",
+"lo": "0x1.1524d0fe0bdb9p-1",
 "hi": "0x1.ff2546f4c338cp-1",
 "evaluated": 65536
 },
@@ -43011,7 +43018,7 @@
 "eta": 1,
 "alpha": 20,
 "mu": 50,
-"lo": "0x1.073b67f3b3eabp-7",
+"lo": "0x1.1cf854284a4eep-1",
 "hi": "0x1.ff19766981401p-1",
 "evaluated": 65536
 },
@@ -43019,7 +43026,7 @@
 "eta": 1,
 "alpha": 20,
 "mu": 51,
-"lo": "0x1.068868f40fe62p-6",
+"lo": "0x1.24bafbe3e2cf6p-1",
 "hi": "0x1.ff1c9c0dcfbecp-1",
 "evaluated": 65536
 },
@@ -43457,7 +43464,7 @@
 "eta": 1,
 "alpha": 21,
 "mu": 42,
-"lo": "0x1.2e468123bd1e1p-6",
+"lo": "0x1.d8bda2f47aa59p-2",
 "hi": "0x1.ff190298ad14ep-1",
 "evaluated": 65536
 },
@@ -43465,7 +43472,7 @@
 "eta": 1,
 "alpha": 21,
 "mu": 43,
-"lo": "0x1.d2d5f56dc413cp-7",
+"lo": "0x1.e127ea5dd4abfp-2",
 "hi": "0x1.ff10191c0561fp-1",
 "evaluated": 65536
 },
@@ -43473,7 +43480,7 @@
 "eta": 1,
 "alpha": 21,
 "mu": 44,
-"lo": "0x1.8739fa01bcb36p-7",
+"lo": "0x1.ea91e14820e89p-2",
 "hi": "0x1.ff0ebff0caa5dp-1",
 "evaluated": 65536
 },
@@ -43481,7 +43488,7 @@
 "eta": 1,
 "alpha": 21,
 "mu": 45,
-"lo": "0x1.3f13077f40deap-7",
+"lo": "0x1.f55c1e77be05ap-2",
 "hi": "0x1.ff06709051807p-1",
 "evaluated": 65536
 },
@@ -43489,7 +43496,7 @@
 "eta": 1,
 "alpha": 21,
 "mu": 46,
-"lo": "0x1.e3271bcf88fa0p-8",
+"lo": "0x1.010723025147dp-1",
 "hi": "0x1.fefddd2803ad5p-1",
 "evaluated": 65536
 },
@@ -43497,7 +43504,7 @@
 "eta": 1,
 "alpha": 21,
 "mu": 47,
-"lo": "0x1.78db676dab10ep-8",
+"lo": "0x1.07ead64ecbf3fp-1",
 "hi": "0x1.fefcf5586382bp-1",
 "evaluated": 65536
 },
@@ -43505,7 +43512,7 @@
 "eta": 1,
 "alpha": 21,
 "mu": 48,
-"lo": "0x1.3d972e4bbe70dp-8",
+"lo": "0x1.0e64dfd18a3efp-1",
 "hi": "0x1.fefcdb715b67dp-1",
 "evaluated": 65536
 },
@@ -43513,7 +43520,7 @@
 "eta": 1,
 "alpha": 21,
 "mu": 49,
-"lo": "0x1.58db0a8b32cf1p-8",
+"lo": "0x1.154db3c25f57dp-1",
 "hi": "0x1.fefbe4abb83c4p-1",
 "evaluated": 65536
 },
@@ -43521,7 +43528,7 @@
 "eta": 1,
 "alpha": 21,
 "mu": 50,
-"lo": "0x1.2dabb704ce4d3p-7",
+"lo": "0x1.1cab3eead3722p-1",
 "hi": "0x1.feee5fe382859p-1",
 "evaluated": 65536
 },
@@ -43529,7 +43536,7 @@
 "eta": 1,
 "alpha": 21,
 "mu": 51,
-"lo": "0x1.1d54a5590b19ep-6",
+"lo": "0x1.23ede8895369dp-1",
 "hi": "0x1.fee3b89e8c75bp-1",
 "evaluated": 65536
 },
@@ -43967,7 +43974,7 @@
 "eta": 1,
 "alpha": 22,
 "mu": 42,
-"lo": "0x1.0de34b734b143p-6",
+"lo": "0x1.db4d4010e8ddep-2",
 "hi": "0x1.fef06bffae027p-1",
 "evaluated": 65536
 },
@@ -43975,7 +43982,7 @@
 "eta": 1,
 "alpha": 22,
 "mu": 43,
-"lo": "0x1.a28dfa2a73369p-7",
+"lo": "0x1.e3f89ec5f2f3ep-2",
 "hi": "0x1.fee4f2e285c88p-1",
 "evaluated": 65536
 },
@@ -43983,7 +43990,7 @@
 "eta": 1,
 "alpha": 22,
 "mu": 44,
-"lo": "0x1.622572d93051fp-7",
+"lo": "0x1.ed4ad892a6b96p-2",
 "hi": "0x1.fee160e9f2148p-1",
 "evaluated": 65536
 },
@@ -43991,7 +43998,7 @@
 "eta": 1,
 "alpha": 22,
 "mu": 45,
-"lo": "0x1.26ad56efcf1c9p-7",
+"lo": "0x1.f7cb302b3f4f4p-2",
 "hi": "0x1.fed56c5dbc976p-1",
 "evaluated": 65536
 },
@@ -43999,7 +44006,7 @@
 "eta": 1,
 "alpha": 22,
 "mu": 46,
-"lo": "0x1.c6a0474a750bep-8",
+"lo": "0x1.020618d6675dap-1",
 "hi": "0x1.fecd03c311404p-1",
 "evaluated": 65536
 },
@@ -44007,7 +44014,7 @@
 "eta": 1,
 "alpha": 22,
 "mu": 47,
-"lo": "0x1.64982b071741bp-8",
+"lo": "0x1.0872c22652836p-1",
 "hi": "0x1.feccc9b8111d1p-1",
 "evaluated": 65536
 },
@@ -44015,7 +44022,7 @@
 "eta": 1,
 "alpha": 22,
 "mu": 48,
-"lo": "0x1.3aa15b67c44b1p-8",
+"lo": "0x1.0ea800534e94dp-1",
 "hi": "0x1.fec87232945d1p-1",
 "evaluated": 65536
 },
@@ -44023,7 +44030,7 @@
 "eta": 1,
 "alpha": 22,
 "mu": 49,
-"lo": "0x1.857e551bde21dp-8",
+"lo": "0x1.1531894ca18f5p-1",
 "hi": "0x1.fec5bd04e3205p-1",
 "evaluated": 65536
 },
@@ -44031,7 +44038,7 @@
 "eta": 1,
 "alpha": 22,
 "mu": 50,
-"lo": "0x1.596b42fa5806fp-7",
+"lo": "0x1.1c1205104e0dfp-1",
 "hi": "0x1.feb7dc1a0f43ep-1",
 "evaluated": 65536
 },
@@ -44039,7 +44046,7 @@
 "eta": 1,
 "alpha": 22,
 "mu": 51,
-"lo": "0x1.35047fee8d5c1p-6",
+"lo": "0x1.22d2c4f990cdcp-1",
 "hi": "0x1.feaa00ee305c6p-1",
 "evaluated": 65536
 },
@@ -44469,7 +44476,7 @@
 "eta": 1,
 "alpha": 23,
 "mu": 41,
-"lo": "0x1.24e49c36f8f72p-6",
+"lo": "0x1.d62892702cf5ep-2",
 "hi": "0x1.feb8b5b0413e4p-1",
 "evaluated": 65536
 },
@@ -44477,7 +44484,7 @@
 "eta": 1,
 "alpha": 23,
 "mu": 42,
-"lo": "0x1.e1195399020c0p-7",
+"lo": "0x1.dde73fc2136ebp-2",
 "hi": "0x1.feb5849204881p-1",
 "evaluated": 65536
 },
@@ -44485,7 +44492,7 @@
 "eta": 1,
 "alpha": 23,
 "mu": 43,
-"lo": "0x1.7928a819d81fdp-7",
+"lo": "0x1.e642790832fbbp-2",
 "hi": "0x1.feb9771c3fe6cp-1",
 "evaluated": 65536
 },
@@ -44493,7 +44500,7 @@
 "eta": 1,
 "alpha": 23,
 "mu": 44,
-"lo": "0x1.427ecc1212efdp-7",
+"lo": "0x1.ef78a0e29ff10p-2",
 "hi": "0x1.feabda5fc9ac1p-1",
 "evaluated": 65536
 },
@@ -44501,7 +44508,7 @@
 "eta": 1,
 "alpha": 23,
 "mu": 45,
-"lo": "0x1.0f90e86ba49c0p-7",
+"lo": "0x1.f9b7835cef6d8p-2",
 "hi": "0x1.fea9483ec74eep-1",
 "evaluated": 65536
 },
@@ -44509,7 +44516,7 @@
 "eta": 1,
 "alpha": 23,
 "mu": 46,
-"lo": "0x1.aa47667d3a747p-8",
+"lo": "0x1.02b0d3c309c4ep-1",
 "hi": "0x1.fea1535adf7adp-1",
 "evaluated": 65536
 },
@@ -44517,7 +44524,7 @@
 "eta": 1,
 "alpha": 23,
 "mu": 47,
-"lo": "0x1.536d7765484d0p-8",
+"lo": "0x1.08a74feb85ba7p-1",
 "hi": "0x1.fe9add9ac04bep-1",
 "evaluated": 65536
 },
@@ -44525,7 +44532,7 @@
 "eta": 1,
 "alpha": 23,
 "mu": 48,
-"lo": "0x1.443b36f371775p-8",
+"lo": "0x1.0e95c7414ca13p-1",
 "hi": "0x1.fe9241bc199bap-1",
 "evaluated": 65536
 },
@@ -44533,7 +44540,7 @@
 "eta": 1,
 "alpha": 23,
 "mu": 49,
-"lo": "0x1.c185c1922c396p-8",
+"lo": "0x1.14cdab173ca89p-1",
 "hi": "0x1.fe87f4bb1a0f7p-1",
 "evaluated": 65536
 },
@@ -44541,7 +44548,7 @@
 "eta": 1,
 "alpha": 23,
 "mu": 50,
-"lo": "0x1.8770c4438e099p-7",
+"lo": "0x1.1b243f4368085p-1",
 "hi": "0x1.fe73f66e8b8c2p-1",
 "evaluated": 65536
 },
@@ -44971,7 +44978,7 @@
 "eta": 1,
 "alpha": 24,
 "mu": 40,
-"lo": "0x1.3326448f9887cp-6",
+"lo": "0x1.d1e03847ea588p-2",
 "hi": "0x1.fe88ef0894486p-1",
 "evaluated": 65536
 },
@@ -44979,7 +44986,7 @@
 "eta": 1,
 "alpha": 24,
 "mu": 41,
-"lo": "0x1.05fb3f7794e25p-6",
+"lo": "0x1.d84bf7c625206p-2",
 "hi": "0x1.fe87d555b0cf0p-1",
 "evaluated": 65536
 },
@@ -44987,7 +44994,7 @@
 "eta": 1,
 "alpha": 24,
 "mu": 42,
-"lo": "0x1.ae730188042dap-7",
+"lo": "0x1.dff34d316a877p-2",
 "hi": "0x1.fe77639d68be3p-1",
 "evaluated": 65536
 },
@@ -44995,7 +45002,7 @@
 "eta": 1,
 "alpha": 24,
 "mu": 43,
-"lo": "0x1.54b748160d594p-7",
+"lo": "0x1.e80d52546d95cp-2",
 "hi": "0x1.fe7685fcb7a09p-1",
 "evaluated": 65536
 },
@@ -45003,7 +45010,7 @@
 "eta": 1,
 "alpha": 24,
 "mu": 44,
-"lo": "0x1.256ba70821c6bp-7",
+"lo": "0x1.f12a28ed15b44p-2",
 "hi": "0x1.fe6d5495c2ed7p-1",
 "evaluated": 65536
 },
@@ -45011,7 +45018,7 @@
 "eta": 1,
 "alpha": 24,
 "mu": 45,
-"lo": "0x1.f428310838ae9p-8",
+"lo": "0x1.fae502530fe9ep-2",
 "hi": "0x1.fe6b2789feb71p-1",
 "evaluated": 65536
 },
@@ -45019,7 +45026,7 @@
 "eta": 1,
 "alpha": 24,
 "mu": 46,
-"lo": "0x1.8e5bf75186c79p-8",
+"lo": "0x1.02f67ef15cd80p-1",
 "hi": "0x1.fe60716faa612p-1",
 "evaluated": 65536
 },
@@ -45027,7 +45034,7 @@
 "eta": 1,
 "alpha": 24,
 "mu": 47,
-"lo": "0x1.4cde4371520f2p-8",
+"lo": "0x1.088c041870211p-1",
 "hi": "0x1.fe5815d47c4b4p-1",
 "evaluated": 65536
 },
@@ -45035,7 +45042,7 @@
 "eta": 1,
 "alpha": 24,
 "mu": 48,
-"lo": "0x1.5d6335d3f29b9p-8",
+"lo": "0x1.0e2c6b007967cp-1",
 "hi": "0x1.fe4c721005180p-1",
 "evaluated": 65536
 },
@@ -45043,7 +45050,7 @@
 "eta": 1,
 "alpha": 24,
 "mu": 49,
-"lo": "0x1.0712ce2589ed2p-7",
+"lo": "0x1.14103eb7ddbd6p-1",
 "hi": "0x1.fe417a5782b8bp-1",
 "evaluated": 65536
 },
@@ -45051,7 +45058,7 @@
 "eta": 1,
 "alpha": 24,
 "mu": 50,
-"lo": "0x1.b7c39d9a3f911p-7",
+"lo": "0x1.19f687646a3e2p-1",
 "hi": "0x1.fe2bb0679bc34p-1",
 "evaluated": 65536
 },
@@ -45481,7 +45488,7 @@
 "eta": 1,
 "alpha": 25,
 "mu": 40,
-"lo": "0x1.12f428e4158f6p-6",
+"lo": "0x1.d3f7e21df49e9p-2",
 "hi": "0x1.fe550f3889255p-1",
 "evaluated": 65536
 },
@@ -45489,7 +45496,7 @@
 "eta": 1,
 "alpha": 25,
 "mu": 41,
-"lo": "0x1.d5275be5a465ep-7",
+"lo": "0x1.da4388bfcfd86p-2",
 "hi": "0x1.fe4b73057176fp-1",
 "evaluated": 65536
 },
@@ -45497,7 +45504,7 @@
 "eta": 1,
 "alpha": 25,
 "mu": 42,
-"lo": "0x1.82393300d5c2cp-7",
+"lo": "0x1.e1be798f3f076p-2",
 "hi": "0x1.fe3e2be74b5f9p-1",
 "evaluated": 65536
 },
@@ -45505,7 +45512,7 @@
 "eta": 1,
 "alpha": 25,
 "mu": 43,
-"lo": "0x1.32fa3e248a2eep-7",
+"lo": "0x1.e966b6fa7a07ep-2",
 "hi": "0x1.fe388620f3ec0p-1",
 "evaluated": 65536
 },
@@ -45513,7 +45520,7 @@
 "eta": 1,
 "alpha": 25,
 "mu": 44,
-"lo": "0x1.0addbe7fb2d53p-7",
+"lo": "0x1.f20f49289564bp-2",
 "hi": "0x1.fe2d857b93bb9p-1",
 "evaluated": 65536
 },
@@ -45521,7 +45528,7 @@
 "eta": 1,
 "alpha": 25,
 "mu": 45,
-"lo": "0x1.cc742f139f282p-8",
+"lo": "0x1.fb82f04798dd9p-2",
 "hi": "0x1.fe287ba63f84cp-1",
 "evaluated": 65536
 },
@@ -45529,7 +45536,7 @@
 "eta": 1,
 "alpha": 25,
 "mu": 46,
-"lo": "0x1.78733ecdb6761p-8",
+"lo": "0x1.02c9a0cd4dfa1p-1",
 "hi": "0x1.fe1adfa23f551p-1",
 "evaluated": 65536
 },
@@ -45537,7 +45544,7 @@
 "eta": 1,
 "alpha": 25,
 "mu": 47,
-"lo": "0x1.5504299867c88p-8",
+"lo": "0x1.082b305f5ce1bp-1",
 "hi": "0x1.fe113343fa2b7p-1",
 "evaluated": 65536
 },
@@ -45545,7 +45552,7 @@
 "eta": 1,
 "alpha": 25,
 "mu": 48,
-"lo": "0x1.86c5b555627b8p-8",
+"lo": "0x1.0d8f483fa87c3p-1",
 "hi": "0x1.fe0cca1994913p-1",
 "evaluated": 65536
 },
@@ -45553,7 +45560,7 @@
 "eta": 1,
 "alpha": 25,
 "mu": 49,
-"lo": "0x1.2d16b6dae65a2p-7",
+"lo": "0x1.131194381e58cp-1",
 "hi": "0x1.fdf7e2bd05005p-1",
 "evaluated": 65536
 },
@@ -45561,7 +45568,7 @@
 "eta": 1,
 "alpha": 25,
 "mu": 50,
-"lo": "0x1.eb1d1a52a252ap-7",
+"lo": "0x1.18a3468b5b89bp-1",
 "hi": "0x1.fde582a9416fep-1",
 "evaluated": 65536
 },
@@ -45983,7 +45990,7 @@
 "eta": 1,
 "alpha": 26,
 "mu": 39,
-"lo": "0x1.1a4d3d57613a7p-6",
+"lo": "0x1.d0c0f0dffb022p-2",
 "hi": "0x1.fe22085df371fp-1",
 "evaluated": 65536
 },
@@ -45991,7 +45998,7 @@
 "eta": 1,
 "alpha": 26,
 "mu": 40,
-"lo": "0x1.ed322fcc4fb04p-7",
+"lo": "0x1.d5e491954029cp-2",
 "hi": "0x1.fe15bfaf8ef08p-1",
 "evaluated": 65536
 },
@@ -45999,7 +46006,7 @@
 "eta": 1,
 "alpha": 26,
 "mu": 41,
-"lo": "0x1.a549e6107c24cp-7",
+"lo": "0x1.dbe8e66910dc4p-2",
 "hi": "0x1.fe0998d26efa0p-1",
 "evaluated": 65536
 },
@@ -46007,7 +46014,7 @@
 "eta": 1,
 "alpha": 26,
 "mu": 42,
-"lo": "0x1.5b51d1f2a620fp-7",
+"lo": "0x1.e2f193cf206d5p-2",
 "hi": "0x1.fdfae4304887bp-1",
 "evaluated": 65536
 },
@@ -46015,7 +46022,7 @@
 "eta": 1,
 "alpha": 26,
 "mu": 43,
-"lo": "0x1.14c81951f2bd5p-7",
+"lo": "0x1.ea781a665fcfap-2",
 "hi": "0x1.fdf2060a7a31bp-1",
 "evaluated": 65536
 },
@@ -46023,7 +46030,7 @@
 "eta": 1,
 "alpha": 26,
 "mu": 44,
-"lo": "0x1.e72bce6985c3ap-8",
+"lo": "0x1.f28165462d264p-2",
 "hi": "0x1.fdea4468c37ffp-1",
 "evaluated": 65536
 },
@@ -46031,7 +46038,7 @@
 "eta": 1,
 "alpha": 26,
 "mu": 45,
-"lo": "0x1.a9d972840d2b4p-8",
+"lo": "0x1.fb5815310252fp-2",
 "hi": "0x1.fddd7dd5ba1ecp-1",
 "evaluated": 65536
 },
@@ -46039,7 +46046,7 @@
 "eta": 1,
 "alpha": 26,
 "mu": 46,
-"lo": "0x1.72433320c22c2p-8",
+"lo": "0x1.026e26c53b36bp-1",
 "hi": "0x1.fdcf12aa72c5ep-1",
 "evaluated": 65536
 },
@@ -46047,7 +46054,7 @@
 "eta": 1,
 "alpha": 26,
 "mu": 47,
-"lo": "0x1.6ad0aff377168p-8",
+"lo": "0x1.0782c07f3d56dp-1",
 "hi": "0x1.fdcbbbee7db08p-1",
 "evaluated": 65536
 },
@@ -46055,7 +46062,7 @@
 "eta": 1,
 "alpha": 26,
 "mu": 48,
-"lo": "0x1.bf971a05b5502p-8",
+"lo": "0x1.0caec0e051278p-1",
 "hi": "0x1.fdc08843d0cdcp-1",
 "evaluated": 65536
 },
@@ -46063,7 +46070,7 @@
 "eta": 1,
 "alpha": 26,
 "mu": 49,
-"lo": "0x1.5713098c23d08p-7",
+"lo": "0x1.11d69daaf46b4p-1",
 "hi": "0x1.fdaf48eae97a0p-1",
 "evaluated": 65536
 },
@@ -46071,7 +46078,7 @@
 "eta": 1,
 "alpha": 26,
 "mu": 50,
-"lo": "0x1.0ed5653a35278p-6",
+"lo": "0x1.170df3bb0bbdep-1",
 "hi": "0x1.fda08f85548eep-1",
 "evaluated": 65536
 },
@@ -46485,7 +46492,7 @@
 "eta": 1,
 "alpha": 27,
 "mu": 38,
-"lo": "0x1.1ddea26efc7fep-6",
+"lo": "0x1.cd0d5990c2596p-2",
 "hi": "0x1.fdd3635b48560p-1",
 "evaluated": 65536
 },
@@ -46493,7 +46500,7 @@
 "eta": 1,
 "alpha": 27,
 "mu": 39,
-"lo": "0x1.fc6fc5e0bc58ap-7",
+"lo": "0x1.d1e7c934c241cp-2",
 "hi": "0x1.fdd5c405a2545p-1",
 "evaluated": 65536
 },
@@ -46501,7 +46508,7 @@
 "eta": 1,
 "alpha": 27,
 "mu": 40,
-"lo": "0x1.bb6a5de22ff6dp-7",
+"lo": "0x1.d72417ced7051p-2",
 "hi": "0x1.fdd09c5e3332cp-1",
 "evaluated": 65536
 },
@@ -46509,7 +46516,7 @@
 "eta": 1,
 "alpha": 27,
 "mu": 41,
-"lo": "0x1.7b2d2d0648655p-7",
+"lo": "0x1.dce217d32f4fbp-2",
 "hi": "0x1.fdc414900607fp-1",
 "evaluated": 65536
 },
@@ -46517,7 +46524,7 @@
 "eta": 1,
 "alpha": 27,
 "mu": 42,
-"lo": "0x1.3910d9c724febp-7",
+"lo": "0x1.e3c6d63c76ca1p-2",
 "hi": "0x1.fdb70027d381ep-1",
 "evaluated": 65536
 },
@@ -46525,7 +46532,7 @@
 "eta": 1,
 "alpha": 27,
 "mu": 43,
-"lo": "0x1.f5c041884e05dp-8",
+"lo": "0x1.eada33ee1e46ep-2",
 "hi": "0x1.fda9d61faaac5p-1",
 "evaluated": 65536
 },
@@ -46533,7 +46540,7 @@
 "eta": 1,
 "alpha": 27,
 "mu": 44,
-"lo": "0x1.bdc645bed2644p-8",
+"lo": "0x1.f2868096b6412p-2",
 "hi": "0x1.fda84401b8809p-1",
 "evaluated": 65536
 },
@@ -46541,7 +46548,7 @@
 "eta": 1,
 "alpha": 27,
 "mu": 45,
-"lo": "0x1.95f1b8bd12f03p-8",
+"lo": "0x1.fab81fe8ae1b4p-2",
 "hi": "0x1.fd8f450313eebp-1",
 "evaluated": 65536
 },
@@ -46549,7 +46556,7 @@
 "eta": 1,
 "alpha": 27,
 "mu": 46,
-"lo": "0x1.79a299f0e4d4cp-8",
+"lo": "0x1.01c9141f2a6b7p-1",
 "hi": "0x1.fd8722f3076f5p-1",
 "evaluated": 65536
 },
@@ -46557,7 +46564,7 @@
 "eta": 1,
 "alpha": 27,
 "mu": 47,
-"lo": "0x1.8ff36002bfbd3p-8",
+"lo": "0x1.06b772a5aae57p-1",
 "hi": "0x1.fd750cf549c85p-1",
 "evaluated": 65536
 },
@@ -46565,7 +46572,7 @@
 "eta": 1,
 "alpha": 27,
 "mu": 48,
-"lo": "0x1.0641504b12271p-7",
+"lo": "0x1.0ba0edae401c3p-1",
 "hi": "0x1.fd619f1cfa4dap-1",
 "evaluated": 65536
 },
@@ -46573,7 +46580,7 @@
 "eta": 1,
 "alpha": 27,
 "mu": 49,
-"lo": "0x1.8726aa36f5a84p-7",
+"lo": "0x1.106cde3a08cf9p-1",
 "hi": "0x1.fd4a2f03d69edp-1",
 "evaluated": 65536
 },
@@ -46995,7 +47002,7 @@
 "eta": 1,
 "alpha": 28,
 "mu": 38,
-"lo": "0x1.02442f8074c6fp-6",
+"lo": "0x1.cdce17872a6cep-2",
 "hi": "0x1.fd8b0a0a8f3dbp-1",
 "evaluated": 65536
 },
@@ -47003,7 +47010,7 @@
 "eta": 1,
 "alpha": 28,
 "mu": 39,
-"lo": "0x1.ca31407fdfdb2p-7",
+"lo": "0x1.d2786a79f53c4p-2",
 "hi": "0x1.fd81de07560adp-1",
 "evaluated": 65536
 },
@@ -47011,7 +47018,7 @@
 "eta": 1,
 "alpha": 28,
 "mu": 40,
-"lo": "0x1.8f44e1de5aeb9p-7",
+"lo": "0x1.d7873ccc5a2a1p-2",
 "hi": "0x1.fd7db7ab591b5p-1",
 "evaluated": 65536
 },
@@ -47019,7 +47026,7 @@
 "eta": 1,
 "alpha": 28,
 "mu": 41,
-"lo": "0x1.5582829a3f448p-7",
+"lo": "0x1.dd2128084ef37p-2",
 "hi": "0x1.fd6c1318f20f7p-1",
 "evaluated": 65536
 },
@@ -47027,7 +47034,7 @@
 "eta": 1,
 "alpha": 28,
 "mu": 42,
-"lo": "0x1.19fe324e3f6f3p-7",
+"lo": "0x1.e3c33f6dc416dp-2",
 "hi": "0x1.fd625d377763fp-1",
 "evaluated": 65536
 },
@@ -47035,7 +47042,7 @@
 "eta": 1,
 "alpha": 28,
 "mu": 43,
-"lo": "0x1.c80c4fe37499dp-8",
+"lo": "0x1.eaa2cc79e3bf5p-2",
 "hi": "0x1.fd5e50a200a2fp-1",
 "evaluated": 65536
 },
@@ -47043,7 +47050,7 @@
 "eta": 1,
 "alpha": 28,
 "mu": 44,
-"lo": "0x1.a22a0335557b9p-8",
+"lo": "0x1.f1f00492d8d26p-2",
 "hi": "0x1.fd524fb303d9dp-1",
 "evaluated": 65536
 },
@@ -47051,7 +47058,7 @@
 "eta": 1,
 "alpha": 28,
 "mu": 45,
-"lo": "0x1.938f4d6e40eb8p-8",
+"lo": "0x1.f9aa45644e8b9p-2",
 "hi": "0x1.fd34ab3ecd6b7p-1",
 "evaluated": 65536
 },
@@ -47059,7 +47066,7 @@
 "eta": 1,
 "alpha": 28,
 "mu": 46,
-"lo": "0x1.91cd310bd610bp-8",
+"lo": "0x1.010b94be999ffp-1",
 "hi": "0x1.fd2a382a21c2ep-1",
 "evaluated": 65536
 },
@@ -47067,7 +47074,7 @@
 "eta": 1,
 "alpha": 28,
 "mu": 47,
-"lo": "0x1.c37aa21716703p-8",
+"lo": "0x1.05bcb27e39350p-1",
 "hi": "0x1.fd186dcef124fp-1",
 "evaluated": 65536
 },
@@ -47075,7 +47082,7 @@
 "eta": 1,
 "alpha": 28,
 "mu": 48,
-"lo": "0x1.320774bc2db18p-7",
+"lo": "0x1.0a532ca525b40p-1",
 "hi": "0x1.fd05c9cb7b7b6p-1",
 "evaluated": 65536
 },
@@ -47083,7 +47090,7 @@
 "eta": 1,
 "alpha": 28,
 "mu": 49,
-"lo": "0x1.b87384db3c2dep-7",
+"lo": "0x1.0ed736bebf0d5p-1",
 "hi": "0x1.fcfaa9a34e7acp-1",
 "evaluated": 65536
 },
@@ -47497,7 +47504,7 @@
 "eta": 1,
 "alpha": 29,
 "mu": 37,
-"lo": "0x1.0435c7bf04571p-6",
+"lo": "0x1.ca158dba46246p-2",
 "hi": "0x1.fd5638a0b1798p-1",
 "evaluated": 65536
 },
@@ -47505,7 +47512,7 @@
 "eta": 1,
 "alpha": 29,
 "mu": 38,
-"lo": "0x1.d31d954f7d299p-7",
+"lo": "0x1.ce22f6e191fc9p-2",
 "hi": "0x1.fd3ac759c3eb8p-1",
 "evaluated": 65536
 },
@@ -47513,7 +47520,7 @@
 "eta": 1,
 "alpha": 29,
 "mu": 39,
-"lo": "0x1.9de7bad95658cp-7",
+"lo": "0x1.d28cc2b3e8fd8p-2",
 "hi": "0x1.fd3c90c3b04aep-1",
 "evaluated": 65536
 },
@@ -47521,7 +47528,7 @@
 "eta": 1,
 "alpha": 29,
 "mu": 40,
-"lo": "0x1.689dc2a82ce9dp-7",
+"lo": "0x1.d795357a88ff7p-2",
 "hi": "0x1.fd2db48f2a77dp-1",
 "evaluated": 65536
 },
@@ -47529,7 +47536,7 @@
 "eta": 1,
 "alpha": 29,
 "mu": 41,
-"lo": "0x1.34a1d875ebc38p-7",
+"lo": "0x1.dcf96b28e0796p-2",
 "hi": "0x1.fd2426271a9d8p-1",
 "evaluated": 65536
 },
@@ -47537,7 +47544,7 @@
 "eta": 1,
 "alpha": 29,
 "mu": 42,
-"lo": "0x1.00238e5b5ba32p-7",
+"lo": "0x1.e375acfcdbaf6p-2",
 "hi": "0x1.fd2072de9c87bp-1",
 "evaluated": 65536
 },
@@ -47545,7 +47552,7 @@
 "eta": 1,
 "alpha": 29,
 "mu": 43,
-"lo": "0x1.a7b652d4bf59ap-8",
+"lo": "0x1.e9f1fa65b8f49p-2",
 "hi": "0x1.fd0be57c879c5p-1",
 "evaluated": 65536
 },
@@ -47553,7 +47560,7 @@
 "eta": 1,
 "alpha": 29,
 "mu": 44,
-"lo": "0x1.a02f0c44aa0cfp-8",
+"lo": "0x1.f0e60652cfacfp-2",
 "hi": "0x1.fcf4b5ce5774dp-1",
 "evaluated": 65536
 },
@@ -47561,7 +47568,7 @@
 "eta": 1,
 "alpha": 29,
 "mu": 45,
-"lo": "0x1.a320bcb0202dbp-8",
+"lo": "0x1.f8442be0472cfp-2",
 "hi": "0x1.fce1e32301037p-1",
 "evaluated": 65536
 },
@@ -47569,7 +47576,7 @@
 "eta": 1,
 "alpha": 29,
 "mu": 46,
-"lo": "0x1.b55dd774aefc2p-8",
+"lo": "0x1.00185a7511400p-1",
 "hi": "0x1.fcc83723b19f6p-1",
 "evaluated": 65536
 },
@@ -47577,7 +47584,7 @@
 "eta": 1,
 "alpha": 29,
 "mu": 47,
-"lo": "0x1.fe70d0297b361p-8",
+"lo": "0x1.0482c79779eddp-1",
 "hi": "0x1.fcc66138b4f96p-1",
 "evaluated": 65536
 },
@@ -47585,7 +47592,7 @@
 "eta": 1,
 "alpha": 29,
 "mu": 48,
-"lo": "0x1.611bab1b9962ep-7",
+"lo": "0x1.08d795eadaf3ep-1",
 "hi": "0x1.fca3941e15a3bp-1",
 "evaluated": 65536
 },
@@ -47593,7 +47600,7 @@
 "eta": 1,
 "alpha": 29,
 "mu": 49,
-"lo": "0x1.eaa5afdc3b4f1p-7",
+"lo": "0x1.0d1ea4db26e37p-1",
 "hi": "0x1.fc8d589337d9cp-1",
 "evaluated": 65536
 },
@@ -47999,7 +48006,7 @@
 "eta": 1,
 "alpha": 30,
 "mu": 36,
-"lo": "0x1.03bca641ef2edp-6",
+"lo": "0x1.c62a45b36cdedp-2",
 "hi": "0x1.fd20b5c224807p-1",
 "evaluated": 65536
 },
@@ -48007,7 +48014,7 @@
 "eta": 1,
 "alpha": 30,
 "mu": 37,
-"lo": "0x1.d95607cbb4e44p-7",
+"lo": "0x1.ca05435bb7aa5p-2",
 "hi": "0x1.fd061b065e4f5p-1",
 "evaluated": 65536
 },
@@ -48015,7 +48022,7 @@
 "eta": 1,
 "alpha": 30,
 "mu": 38,
-"lo": "0x1.a820b687a59d9p-7",
+"lo": "0x1.ce07afdb49487p-2",
 "hi": "0x1.fced172fcf1fbp-1",
 "evaluated": 65536
 },
@@ -48023,7 +48030,7 @@
 "eta": 1,
 "alpha": 30,
 "mu": 39,
-"lo": "0x1.76d72c405035fp-7",
+"lo": "0x1.d24dfe6f5372fp-2",
 "hi": "0x1.fce55323a2770p-1",
 "evaluated": 65536
 },
@@ -48031,7 +48038,7 @@
 "eta": 1,
 "alpha": 30,
 "mu": 40,
-"lo": "0x1.468194df0e2c2p-7",
+"lo": "0x1.d725ee4d2be1ap-2",
 "hi": "0x1.fcea21dfb670fp-1",
 "evaluated": 65536
 },
@@ -48039,7 +48046,7 @@
 "eta": 1,
 "alpha": 30,
 "mu": 41,
-"lo": "0x1.189e39a0fc900p-7",
+"lo": "0x1.dc5db7ee9d03ep-2",
 "hi": "0x1.fcd7f4682e993p-1",
 "evaluated": 65536
 },
@@ -48047,7 +48054,7 @@
 "eta": 1,
 "alpha": 30,
 "mu": 42,
-"lo": "0x1.d8a658e2e255dp-8",
+"lo": "0x1.e2884e6537971p-2",
 "hi": "0x1.fcc36c6237a14p-1",
 "evaluated": 65536
 },
@@ -48055,7 +48062,7 @@
 "eta": 1,
 "alpha": 30,
 "mu": 43,
-"lo": "0x1.94b84da551e5ap-8",
+"lo": "0x1.e8b548350e773p-2",
 "hi": "0x1.fcae7f42407a3p-1",
 "evaluated": 65536
 },
@@ -48063,7 +48070,7 @@
 "eta": 1,
 "alpha": 30,
 "mu": 44,
-"lo": "0x1.a6b9492c0ccb0p-8",
+"lo": "0x1.ef85b9cb18c13p-2",
 "hi": "0x1.fc9ec3ccede04p-1",
 "evaluated": 65536
 },
@@ -48071,7 +48078,7 @@
 "eta": 1,
 "alpha": 30,
 "mu": 45,
-"lo": "0x1.bac79bc3a131fp-8",
+"lo": "0x1.f6790667b3fddp-2",
 "hi": "0x1.fc864b59d0d64p-1",
 "evaluated": 65536
 },
@@ -48079,7 +48086,7 @@
 "eta": 1,
 "alpha": 30,
 "mu": 46,
-"lo": "0x1.e53781f8cd1b3p-8",
+"lo": "0x1.fe005137dce24p-2",
 "hi": "0x1.fc73106bee704p-1",
 "evaluated": 65536
 },
@@ -48087,7 +48094,7 @@
 "eta": 1,
 "alpha": 30,
 "mu": 47,
-"lo": "0x1.223f1626f9638p-7",
+"lo": "0x1.032a4ef18ce24p-1",
 "hi": "0x1.fc5acd2df4a3cp-1",
 "evaluated": 65536
 },
@@ -48095,7 +48102,7 @@
 "eta": 1,
 "alpha": 30,
 "mu": 48,
-"lo": "0x1.9017a72e6cfc1p-7",
+"lo": "0x1.073874e368cc5p-1",
 "hi": "0x1.fc4c30e54d84dp-1",
 "evaluated": 65536
 },
@@ -48509,7 +48516,7 @@
 "eta": 1,
 "alpha": 31,
 "mu": 36,
-"lo": "0x1.da62d2e6b2584p-7",
+"lo": "0x1.c58e781aebcf2p-2",
 "hi": "0x1.fcbf267724231p-1",
 "evaluated": 65536
 },
@@ -48517,7 +48524,7 @@
 "eta": 1,
 "alpha": 31,
 "mu": 37,
-"lo": "0x1.aecbbf0109c04p-7",
+"lo": "0x1.c975883a98cbbp-2",
 "hi": "0x1.fcac5a1c17483p-1",
 "evaluated": 65536
 },
@@ -48525,7 +48532,7 @@
 "eta": 1,
 "alpha": 31,
 "mu": 38,
-"lo": "0x1.8224af49b832ap-7",
+"lo": "0x1.cdac0d749a1a7p-2",
 "hi": "0x1.fca2fbe90b8e4p-1",
 "evaluated": 65536
 },
@@ -48533,7 +48540,7 @@
 "eta": 1,
 "alpha": 31,
 "mu": 39,
-"lo": "0x1.5516eedba16dap-7",
+"lo": "0x1.d1e68d21bef88p-2",
 "hi": "0x1.fca25dce62e0ep-1",
 "evaluated": 65536
 },
@@ -48541,7 +48548,7 @@
 "eta": 1,
 "alpha": 31,
 "mu": 40,
-"lo": "0x1.2b27b8997d5d9p-7",
+"lo": "0x1.d672cd494d9b9p-2",
 "hi": "0x1.fc8d26049f681p-1",
 "evaluated": 65536
 },
@@ -48549,7 +48556,7 @@
 "eta": 1,
 "alpha": 31,
 "mu": 41,
-"lo": "0x1.0443d07218c7fp-7",
+"lo": "0x1.db89c9f77d573p-2",
 "hi": "0x1.fc736e444eb13p-1",
 "evaluated": 65536
 },
@@ -48557,7 +48564,7 @@
 "eta": 1,
 "alpha": 31,
 "mu": 42,
-"lo": "0x1.c0f2e1b5b5a60p-8",
+"lo": "0x1.e1642fd767fd4p-2",
 "hi": "0x1.fc62f2f699e61p-1",
 "evaluated": 65536
 },
@@ -48565,7 +48572,7 @@
 "eta": 1,
 "alpha": 31,
 "mu": 43,
-"lo": "0x1.93027c2b0293cp-8",
+"lo": "0x1.e7553329b5e6fp-2",
 "hi": "0x1.fc4bbb04b4df8p-1",
 "evaluated": 65536
 },
@@ -48573,7 +48580,7 @@
 "eta": 1,
 "alpha": 31,
 "mu": 44,
-"lo": "0x1.c088ec9bab07ap-8",
+"lo": "0x1.edad206ab082dp-2",
 "hi": "0x1.fc3398d3e50e2p-1",
 "evaluated": 65536
 },
@@ -48581,7 +48588,7 @@
 "eta": 1,
 "alpha": 31,
 "mu": 45,
-"lo": "0x1.e42af6cd30945p-8",
+"lo": "0x1.f458fb527fb86p-2",
 "hi": "0x1.fc1fd5df4339ep-1",
 "evaluated": 65536
 },
@@ -48589,7 +48596,7 @@
 "eta": 1,
 "alpha": 31,
 "mu": 46,
-"lo": "0x1.102f23436fac1p-7",
+"lo": "0x1.fb789e417a374p-2",
 "hi": "0x1.fc06f57c7ec8ap-1",
 "evaluated": 65536
 },
@@ -48597,7 +48604,7 @@
 "eta": 1,
 "alpha": 31,
 "mu": 47,
-"lo": "0x1.4cdffd303ea54p-7",
+"lo": "0x1.01af1c1e0d07bp-1",
 "hi": "0x1.fbf5010edcf8fp-1",
 "evaluated": 65536
 },
@@ -48605,7 +48612,7 @@
 "eta": 1,
 "alpha": 31,
 "mu": 48,
-"lo": "0x1.bb631a8f7ff91p-7",
+"lo": "0x1.05803276cda47p-1",
 "hi": "0x1.fbdd0b3682fcfp-1",
 "evaluated": 65536
 },
@@ -49011,23 +49018,23 @@
 "eta": 1,
 "alpha": 32,
 "mu": 35,
-"lo": "0x1.de0f63b6565c7p-7",
-"hi": "0x1.fc7268901037bp-1",
+"lo": "0x1.c12cca7b87e88p-2",
+"hi": "0x1.f95a4e0fe0eeap-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 32,
 "mu": 36,
-"lo": "0x1.b3da0fea23753p-7",
-"hi": "0x1.fc602112b7e57p-1",
+"lo": "0x1.c4cf77eb359b1p-2",
+"hi": "0x1.fb1f6de04aac0p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 32,
 "mu": 37,
-"lo": "0x1.8b718e993005ep-7",
+"lo": "0x1.c8b83a6c2c563p-2",
 "hi": "0x1.fc5d618225af3p-1",
 "evaluated": 65536
 },
@@ -49035,7 +49042,7 @@
 "eta": 1,
 "alpha": 32,
 "mu": 38,
-"lo": "0x1.62a1fdb0c095ep-7",
+"lo": "0x1.ccb6504990790p-2",
 "hi": "0x1.fc563313b6c4cp-1",
 "evaluated": 65536
 },
@@ -49043,7 +49050,7 @@
 "eta": 1,
 "alpha": 32,
 "mu": 39,
-"lo": "0x1.3b64cbe982ebdp-7",
+"lo": "0x1.d0f055ffea32ap-2",
 "hi": "0x1.fc4c26b320f6ap-1",
 "evaluated": 65536
 },
@@ -49051,7 +49058,7 @@
 "eta": 1,
 "alpha": 32,
 "mu": 40,
-"lo": "0x1.1649d084655b3p-7",
+"lo": "0x1.d585a694f3efap-2",
 "hi": "0x1.fc1e849d9f998p-1",
 "evaluated": 65536
 },
@@ -49059,7 +49066,7 @@
 "eta": 1,
 "alpha": 32,
 "mu": 41,
-"lo": "0x1.eebc9d2137f7bp-8",
+"lo": "0x1.da4cde2bbb04ep-2",
 "hi": "0x1.fc1316a101224p-1",
 "evaluated": 65536
 },
@@ -49067,7 +49074,7 @@
 "eta": 1,
 "alpha": 32,
 "mu": 42,
-"lo": "0x1.b79911b2562a8p-8",
+"lo": "0x1.e01259173fae7p-2",
 "hi": "0x1.fc0442a81e890p-1",
 "evaluated": 65536
 },
@@ -49075,7 +49082,7 @@
 "eta": 1,
 "alpha": 32,
 "mu": 43,
-"lo": "0x1.a0a45f20d9a83p-8",
+"lo": "0x1.e5a75d0404abfp-2",
 "hi": "0x1.fbe9350db480bp-1",
 "evaluated": 65536
 },
@@ -49083,7 +49090,7 @@
 "eta": 1,
 "alpha": 32,
 "mu": 44,
-"lo": "0x1.dee81214d18e1p-8",
+"lo": "0x1.eba8a55906021p-2",
 "hi": "0x1.fbd27286620bdp-1",
 "evaluated": 65536
 },
@@ -49091,7 +49098,7 @@
 "eta": 1,
 "alpha": 32,
 "mu": 45,
-"lo": "0x1.0a31b8c678f26p-7",
+"lo": "0x1.f2052285fc224p-2",
 "hi": "0x1.fbcc542b3ce1ap-1",
 "evaluated": 65536
 },
@@ -49099,7 +49106,7 @@
 "eta": 1,
 "alpha": 32,
 "mu": 46,
-"lo": "0x1.3112bbdaae03cp-7",
+"lo": "0x1.f8b37f88a2072p-2",
 "hi": "0x1.fbb00397b66bap-1",
 "evaluated": 65536
 },
@@ -49107,7 +49114,7 @@
 "eta": 1,
 "alpha": 32,
 "mu": 47,
-"lo": "0x1.7c10661436ebbp-7",
+"lo": "0x1.000238e1d2518p-1",
 "hi": "0x1.fb8825378e1d2p-1",
 "evaluated": 65536
 },
@@ -49521,96 +49528,96 @@
 "eta": 1,
 "alpha": 33,
 "mu": 35,
-"lo": "0x1.bbdc6978f8970p-7",
-"hi": "0x1.fc1704ac6cf77p-1",
+"lo": "0x1.c06328033b3a2p-2",
+"hi": "0x1.f267b094c8182p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 33,
 "mu": 36,
-"lo": "0x1.9487b024e15dfp-7",
-"hi": "0x1.fc0f1b0af0e65p-1",
+"lo": "0x1.c3e412b2adb7fp-2",
+"hi": "0x1.f42f49d896ac3p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 33,
 "mu": 37,
-"lo": "0x1.6f8a11e4749b8p-7",
-"hi": "0x1.fc091a237106ap-1",
+"lo": "0x1.c7d1f7d326d69p-2",
+"hi": "0x1.f5e01300a9252p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 33,
 "mu": 38,
-"lo": "0x1.4ab05b79f94e3p-7",
-"hi": "0x1.fbf2b8e1c926bp-1",
+"lo": "0x1.cbc88a98a2e07p-2",
+"hi": "0x1.f7602ed62e88bp-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 33,
 "mu": 39,
-"lo": "0x1.2954bf8eecd19p-7",
-"hi": "0x1.fbe885f3b9c9fp-1",
+"lo": "0x1.cfd2ee6239e64p-2",
+"hi": "0x1.f8ab4f703e65ap-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 33,
 "mu": 40,
-"lo": "0x1.0a159f1a37376p-7",
-"hi": "0x1.fbc3765d5fb74p-1",
+"lo": "0x1.d42b6f3acd6acp-2",
+"hi": "0x1.f9897d4a3e41dp-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 33,
 "mu": 41,
-"lo": "0x1.e59578845bc62p-8",
-"hi": "0x1.fba9980fbb96bp-1",
+"lo": "0x1.d8c55bb582020p-2",
+"hi": "0x1.fa184f1403a4ep-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 33,
 "mu": 42,
-"lo": "0x1.bf95357f9f294p-8",
-"hi": "0x1.fba15f5a9b06ap-1",
+"lo": "0x1.de329090c8d6bp-2",
+"hi": "0x1.fa31ff1d75ce8p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 33,
 "mu": 43,
-"lo": "0x1.b818a2cd8eac0p-8",
-"hi": "0x1.fb8a1b3f630cdp-1",
+"lo": "0x1.e39c0d0955e47p-2",
+"hi": "0x1.fa14e41fee62cp-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 33,
 "mu": 44,
-"lo": "0x1.03510efc01369p-7",
-"hi": "0x1.fb678bd26d67bp-1",
+"lo": "0x1.e9740b27664d6p-2",
+"hi": "0x1.f993785f0e260p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 33,
 "mu": 45,
-"lo": "0x1.24fdca4c631d8p-7",
-"hi": "0x1.fb5a8c436ad6fp-1",
+"lo": "0x1.ef4028af53731p-2",
+"hi": "0x1.f8c95fc119512p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 33,
 "mu": 46,
-"lo": "0x1.55d0df5c7c840p-7",
-"hi": "0x1.fb398cd92c316p-1",
+"lo": "0x1.f5760f65e85e7p-2",
+"hi": "0x1.f7ce145e76ecap-1",
 "evaluated": 65536
 },
 {
@@ -50031,96 +50038,96 @@
 "eta": 1,
 "alpha": 34,
 "mu": 35,
-"lo": "0x1.a1edc6c8e7e45p-7",
-"hi": "0x1.fbbbf65023ffcp-1",
+"lo": "0x1.bf8611f7612bbp-2",
+"hi": "0x1.ebad1b8ec3b0dp-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 34,
 "mu": 36,
-"lo": "0x1.7da1e9a86e051p-7",
-"hi": "0x1.fba33bbf23130p-1",
+"lo": "0x1.c2fbf5c1340eap-2",
+"hi": "0x1.ed5daf71d8fc1p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 34,
 "mu": 37,
-"lo": "0x1.5bb78295c2426p-7",
-"hi": "0x1.fb972651c4441p-1",
+"lo": "0x1.c6dcabeec349cp-2",
+"hi": "0x1.ef11a0006aab0p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 34,
 "mu": 38,
-"lo": "0x1.3bbca9719054fp-7",
-"hi": "0x1.fb86d40b2bc64p-1",
+"lo": "0x1.cab147e752392p-2",
+"hi": "0x1.f07ba1007d67bp-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 34,
 "mu": 39,
-"lo": "0x1.1f8c0c256cdf2p-7",
-"hi": "0x1.fb79697a69f7bp-1",
+"lo": "0x1.cea704f314242p-2",
+"hi": "0x1.f1aed6f013cf2p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 34,
 "mu": 40,
-"lo": "0x1.057bad8505819p-7",
-"hi": "0x1.fb6ddf7a03218p-1",
+"lo": "0x1.d2c65a278f3d1p-2",
+"hi": "0x1.f2a0c09393271p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 34,
 "mu": 41,
-"lo": "0x1.e7eb128238632p-8",
-"hi": "0x1.fb5931e934155p-1",
+"lo": "0x1.d723f428190f2p-2",
+"hi": "0x1.f32ec75431612p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 34,
 "mu": 42,
-"lo": "0x1.d18500d07c342p-8",
-"hi": "0x1.fb42fc235470fp-1",
+"lo": "0x1.dc262d1307b39p-2",
+"hi": "0x1.f3607b5aa2c4fp-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 34,
 "mu": 43,
-"lo": "0x1.df040e3497261p-8",
-"hi": "0x1.fb2304b6acd48p-1",
+"lo": "0x1.e141d6f2d0834p-2",
+"hi": "0x1.f3463c22d85a2p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 34,
 "mu": 44,
-"lo": "0x1.1ad183efd73a9p-7",
-"hi": "0x1.fb0c87c82c5e6p-1",
+"lo": "0x1.e69fc47c5b34dp-2",
+"hi": "0x1.f2e144d8e1c51p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 34,
 "mu": 45,
-"lo": "0x1.45a284fcfe7edp-7",
-"hi": "0x1.fae868cc0386ap-1",
+"lo": "0x1.ec36cf9b20fafp-2",
+"hi": "0x1.f209edbb6cc34p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 34,
 "mu": 46,
-"lo": "0x1.7dd58275c8428p-7",
-"hi": "0x1.fac6a8f2b6c02p-1",
+"lo": "0x1.f20b748611e05p-2",
+"hi": "0x1.f0fb0fea2aa15p-1",
 "evaluated": 65536
 },
 {
@@ -50541,88 +50548,88 @@
 "eta": 1,
 "alpha": 35,
 "mu": 35,
-"lo": "0x1.91d12031640c8p-7",
-"hi": "0x1.fb505d64ec6ffp-1",
+"lo": "0x1.be9b13739fc8ep-2",
+"hi": "0x1.e529f78b35d0ap-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 35,
 "mu": 36,
-"lo": "0x1.6f2720c6b406cp-7",
-"hi": "0x1.fb2da0c45d97ep-1",
+"lo": "0x1.c20e4f3393802p-2",
+"hi": "0x1.e6d25c83a8de2p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 35,
 "mu": 37,
-"lo": "0x1.50538cfac9e7ap-7",
-"hi": "0x1.fb1e3cc0ad964p-1",
+"lo": "0x1.c5cdaabaedc3ap-2",
+"hi": "0x1.e8748da737f05p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 35,
 "mu": 38,
-"lo": "0x1.350ce1b824919p-7",
-"hi": "0x1.fb0d4cb3a8827p-1",
+"lo": "0x1.c98b5cb396687p-2",
+"hi": "0x1.e9c9513b1e6a3p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 35,
 "mu": 39,
-"lo": "0x1.1c9bca7bbb6b5p-7",
-"hi": "0x1.fb1eb8028f07bp-1",
+"lo": "0x1.cd5a0d9952fcdp-2",
+"hi": "0x1.eaed3cf05242ep-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 35,
 "mu": 40,
-"lo": "0x1.09a87c9e1a2a7p-7",
-"hi": "0x1.fafc5e57cd62cp-1",
+"lo": "0x1.d13f3ea75e259p-2",
+"hi": "0x1.ebd7e78b9d024p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 35,
 "mu": 41,
-"lo": "0x1.fd35ba147e23bp-8",
-"hi": "0x1.fadeda8bbcc25p-1",
+"lo": "0x1.d56b0eed1472cp-2",
+"hi": "0x1.ec72184aa8400p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 35,
 "mu": 42,
-"lo": "0x1.f72bce1a79e3bp-8",
-"hi": "0x1.fac563024400ep-1",
+"lo": "0x1.da14f0a06e0ccp-2",
+"hi": "0x1.ecaae15c81620p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 35,
 "mu": 43,
-"lo": "0x1.0a049aa286ea0p-7",
-"hi": "0x1.faa3a7cf2a710p-1",
+"lo": "0x1.dedc9e68625f9p-2",
+"hi": "0x1.ec9e3f6ac2b3cp-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 35,
 "mu": 44,
-"lo": "0x1.3b17b1b7eac31p-7",
-"hi": "0x1.fa99bdb17725cp-1",
+"lo": "0x1.e3daacc934020p-2",
+"hi": "0x1.ec3763645110ap-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 35,
 "mu": 45,
-"lo": "0x1.6b26a90474ff5p-7",
-"hi": "0x1.fa77e71f665bep-1",
+"lo": "0x1.e8fc17cf4d518p-2",
+"hi": "0x1.eb6859f85d816p-1",
 "evaluated": 65536
 },
 {
@@ -51059,64 +51066,64 @@
 "eta": 1,
 "alpha": 36,
 "mu": 36,
-"lo": "0x1.6a841877e40fbp-7",
-"hi": "0x1.fab83157a2904p-1",
+"lo": "0x1.c12089b24cbbcp-2",
+"hi": "0x1.e06cc766da8a0p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 36,
 "mu": 37,
-"lo": "0x1.4eaf29515cd2ap-7",
-"hi": "0x1.fab3788fb77cep-1",
+"lo": "0x1.c4b97c6d9148bp-2",
+"hi": "0x1.e1f388dad679fp-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 36,
 "mu": 38,
-"lo": "0x1.37d080384cb73p-7",
-"hi": "0x1.faa174dbaac75p-1",
+"lo": "0x1.c86453d741789p-2",
+"hi": "0x1.e352a8e5d4181p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 36,
 "mu": 39,
-"lo": "0x1.23297a2ecbb36p-7",
-"hi": "0x1.fa8e8b8cf25edp-1",
+"lo": "0x1.cbff7fd938e4dp-2",
+"hi": "0x1.e45e004ec37fep-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 36,
 "mu": 40,
-"lo": "0x1.175c0595d4c7fp-7",
-"hi": "0x1.fa7b53066a4bcp-1",
+"lo": "0x1.cfae40fe5a76fp-2",
+"hi": "0x1.e53f16ae9be9dp-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 36,
 "mu": 41,
-"lo": "0x1.1260d5974ac20p-7",
-"hi": "0x1.fa61d7d52fc00p-1",
+"lo": "0x1.d395ad99d0887p-2",
+"hi": "0x1.e5e65420e2c0fp-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 36,
 "mu": 42,
-"lo": "0x1.14a06ccfd2912p-7",
-"hi": "0x1.fa4b12b2f735fp-1",
+"lo": "0x1.d7fc1d949be08p-2",
+"hi": "0x1.e62096494d1adp-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 36,
 "mu": 43,
-"lo": "0x1.2c91b7327f29bp-7",
-"hi": "0x1.fa3cf985b018ep-1",
+"lo": "0x1.dc6656f77b541p-2",
+"hi": "0x1.e611d3de22e23p-1",
 "evaluated": 65536
 },
 {
@@ -51577,48 +51584,48 @@
 "eta": 1,
 "alpha": 37,
 "mu": 37,
-"lo": "0x1.56d9459d83432p-7",
-"hi": "0x1.fa362ffa17166p-1",
+"lo": "0x1.c3941061e0b62p-2",
+"hi": "0x1.dbb6e6254df6cp-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 37,
 "mu": 38,
-"lo": "0x1.43752ec77b66dp-7",
-"hi": "0x1.fa222e9bb0d02p-1",
+"lo": "0x1.c72587a8ad5ecp-2",
+"hi": "0x1.dcf59d1e8de49p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 37,
 "mu": 39,
-"lo": "0x1.322e2fc481c8ap-7",
-"hi": "0x1.fa0c2bef2b572p-1",
+"lo": "0x1.caa51d76da316p-2",
+"hi": "0x1.de0268684e4e5p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 37,
 "mu": 40,
-"lo": "0x1.2b1419cb80912p-7",
-"hi": "0x1.fa01a84106548p-1",
+"lo": "0x1.ce27f8de752f9p-2",
+"hi": "0x1.ded056a28a135p-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 37,
 "mu": 41,
-"lo": "0x1.2b6adc6554eb2p-7",
-"hi": "0x1.f9f548fe67d7ep-1",
+"lo": "0x1.d1b28bc1fda49p-2",
+"hi": "0x1.df6ac453eb0ecp-1",
 "evaluated": 65536
 },
 {
 "eta": 1,
 "alpha": 37,
 "mu": 42,
-"lo": "0x1.349c57f8da577p-7",
-"hi": "0x1.f9d1ae68f9b8dp-1",
+"lo": "0x1.d5c61e5063ee1p-2",
+"hi": "0x1.dfbeb0939143fp-1",
 "evaluated": 65536
 },
 {
@@ -103583,7 +103590,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 3,
-"lo": "0x1.2a2c8b7fa4b16p-6",
+"lo": "0x1.54e8b8c7d6528p-2",
 "hi": "0x1.0000000000000p+0",
 "evaluated": 65536
 },
@@ -103591,7 +103598,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 4,
-"lo": "0x1.e042a59afe603p-7",
+"lo": "0x1.5b574738e6120p-2",
 "hi": "0x1.ffffe042be5efp-1",
 "evaluated": 65536
 },
@@ -103599,7 +103606,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 5,
-"lo": "0x1.86d2e7de3ee25p-7",
+"lo": "0x1.6221c55e41278p-2",
 "hi": "0x1.ffffddb457daep-1",
 "evaluated": 65536
 },
@@ -103607,7 +103614,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 6,
-"lo": "0x1.7b3c47aea76d4p-7",
+"lo": "0x1.691bc0fa58003p-2",
 "hi": "0x1.ffffc1cdd5b80p-1",
 "evaluated": 65536
 },
@@ -103615,7 +103622,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 7,
-"lo": "0x1.7939c6c83ecf6p-7",
+"lo": "0x1.704570400d819p-2",
 "hi": "0x1.ffffd3257cd2fp-1",
 "evaluated": 65536
 },
@@ -103623,7 +103630,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 8,
-"lo": "0x1.7f516f561353ap-7",
+"lo": "0x1.7790dec7bf095p-2",
 "hi": "0x1.ffff3e770328dp-1",
 "evaluated": 65536
 },
@@ -103631,7 +103638,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 9,
-"lo": "0x1.8e4eefe7168e1p-7",
+"lo": "0x1.7f171ae0f3982p-2",
 "hi": "0x1.ffff2b7fe463ep-1",
 "evaluated": 65536
 },
@@ -103639,7 +103646,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 10,
-"lo": "0x1.a58ae358307dcp-7",
+"lo": "0x1.86dbce142acdcp-2",
 "hi": "0x1.ffff205a4b838p-1",
 "evaluated": 65536
 },
@@ -103647,7 +103654,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 11,
-"lo": "0x1.c53da6e226166p-7",
+"lo": "0x1.8ed4484de5f9ap-2",
 "hi": "0x1.fffefcca24bf1p-1",
 "evaluated": 65536
 },
@@ -103655,7 +103662,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 12,
-"lo": "0x1.ed8ef1c17a578p-7",
+"lo": "0x1.96c4e80935414p-2",
 "hi": "0x1.fffec6a51fa85p-1",
 "evaluated": 65536
 },
@@ -103663,7 +103670,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 13,
-"lo": "0x1.0f591c29dc16bp-6",
+"lo": "0x1.9ebf2df8c4e1cp-2",
 "hi": "0x1.fffeb74d281c2p-1",
 "evaluated": 65536
 },
@@ -103671,7 +103678,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 14,
-"lo": "0x1.2c17a235b4827p-6",
+"lo": "0x1.a694801d5f738p-2",
 "hi": "0x1.fffeadfb3a18cp-1",
 "evaluated": 65536
 },
@@ -103679,7 +103686,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 15,
-"lo": "0x1.4d3c2a6aa5e3ep-6",
+"lo": "0x1.ae3b6099b3130p-2",
 "hi": "0x1.fffe0cca96462p-1",
 "evaluated": 65536
 },
@@ -103951,7 +103958,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 49,
-"lo": "0x1.2de0d891cc4d9p-6",
+"lo": "0x1.d9cf38100a992p-2",
 "hi": "0x1.ffe83121abd26p-1",
 "evaluated": 65536
 },
@@ -103959,7 +103966,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 50,
-"lo": "0x1.eb45b2c1d1424p-7",
+"lo": "0x1.e87de92f4ddd4p-2",
 "hi": "0x1.ffe6d03d6e514p-1",
 "evaluated": 65536
 },
@@ -103967,7 +103974,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 51,
-"lo": "0x1.ab47260713219p-7",
+"lo": "0x1.fd246cf6c5a3cp-2",
 "hi": "0x1.ffe5730555addp-1",
 "evaluated": 65536
 },
@@ -103975,7 +103982,7 @@
 "eta": 3,
 "alpha": 12,
 "mu": 52,
-"lo": "0x1.dee58300b0c6dp-7",
+"lo": "0x1.0c6e37965c8e6p-1",
 "hi": "0x1.ffe433546861ap-1",
 "evaluated": 65536
 },
@@ -104101,7 +104108,7 @@
 "eta": 3,
 "alpha": 13,
 "mu": 4,
-"lo": "0x1.457771bcdc9ebp-6",
+"lo": "0x1.66db5af212996p-2",
 "hi": "0x1.ffff7beba7728p-1",
 "evaluated": 65536
 },
@@ -104109,7 +104116,7 @@
 "eta": 3,
 "alpha": 13,
 "mu": 5,
-"lo": "0x1.0c27a47af01e1p-6",
+"lo": "0x1.6ca508263695bp-2",
 "hi": "0x1.ffff69d661200p-1",
 "evaluated": 65536
 },
@@ -104117,7 +104124,7 @@
 "eta": 3,
 "alpha": 13,
 "mu": 6,
-"lo": "0x1.f5841daa67cc5p-7",
+"lo": "0x1.72a6c73e70dc7p-2",
 "hi": "0x1.fffede4b8d0e5p-1",
 "evaluated": 65536
 },
@@ -104125,7 +104132,7 @@
 "eta": 3,
 "alpha": 13,
 "mu": 7,
-"lo": "0x1.ed3617d97d770p-7",
+"lo": "0x1.78b80d86a4b5ap-2",
 "hi": "0x1.fffe708a9a034p-1",
 "evaluated": 65536
 },
@@ -104133,7 +104140,7 @@
 "eta": 3,
 "alpha": 13,
 "mu": 8,
-"lo": "0x1.ed9c518200c38p-7",
+"lo": "0x1.7eee935a47ac2p-2",
 "hi": "0x1.fffe03f512e52p-1",
 "evaluated": 65536
 },
@@ -104141,7 +104148,7 @@
 "eta": 3,
 "alpha": 13,
 "mu": 9,
-"lo": "0x1.f716fef0561e1p-7",
+"lo": "0x1.855874fea66a1p-2",
 "hi": "0x1.fffe12dab15f3p-1",
 "evaluated": 65536
 },
@@ -104149,7 +104156,7 @@
 "eta": 3,
 "alpha": 13,
 "mu": 10,
-"lo": "0x1.048121cbaa9b4p-6",
+"lo": "0x1.8c0f1f3ed6d39p-2",
 "hi": "0x1.fffdf8013d8edp-1",
 "evaluated": 65536
 },
@@ -104157,7 +104164,7 @@
 "eta": 3,
 "alpha": 13,
 "mu": 11,
-"lo": "0x1.11be838c0688dp-6",
+"lo": "0x1.92d8362c1afd9p-2",
 "hi": "0x1.fffd3952c05bbp-1",
 "evaluated": 65536
 },
@@ -104165,7 +104172,7 @@
 "eta": 3,
 "alpha": 13,
 "mu": 12,
-"lo": "0x1.2348af9a5a332p-6",
+"lo": "0x1.99ddcda1df2a8p-2",
 "hi": "0x1.fffcd60750306p-1",
 "evaluated": 65536
 },
@@ -104173,7 +104180,7 @@
 "eta": 3,
 "alpha": 13,
 "mu": 13,
-"lo": "0x1.38e1d39a3ba28p-6",
+"lo": "0x1.a0b912d7000c0p-2",
 "hi": "0x1.fffcc7d887abdp-1",
 "evaluated": 65536
 },
@@ -104181,7 +104188,7 @@
 "eta": 3,
 "alpha": 13,
 "mu": 14,
-"lo": "0x1.52b334416ab84p-6",
+"lo": "0x1.a78a42217c825p-2",
 "hi": "0x1.fffbeca6e5c1dp-1",
 "evaluated": 65536
 },
@@ -104461,7 +104468,7 @@
 "eta": 3,
 "alpha": 13,
 "mu": 49,
-"lo": "0x1.0a633fa7ae66dp-6",
+"lo": "0x1.e29f8c432ba07p-2",
 "hi": "0x1.ffe12a2250defp-1",
 "evaluated": 65536
 },
@@ -104469,7 +104476,7 @@
 "eta": 3,
 "alpha": 13,
 "mu": 50,
-"lo": "0x1.b992d14922d82p-7",
+"lo": "0x1.f310d3c05b489p-2",
 "hi": "0x1.ffdf6ef294ebap-1",
 "evaluated": 65536
 },
@@ -104477,7 +104484,7 @@
 "eta": 3,
 "alpha": 13,
 "mu": 51,
-"lo": "0x1.8402b3a81ec5fp-7",
+"lo": "0x1.032f6d199ba7ep-1",
 "hi": "0x1.ffddcf9646582p-1",
 "evaluated": 65536
 },
@@ -104485,7 +104492,7 @@
 "eta": 3,
 "alpha": 13,
 "mu": 52,
-"lo": "0x1.b4d9832083d0fp-7",
+"lo": "0x1.0fefdfae5b6f4p-1",
 "hi": "0x1.ffdcb4cc5ae47p-1",
 "evaluated": 65536
 },
@@ -104619,7 +104626,7 @@
 "eta": 3,
 "alpha": 14,
 "mu": 5,
-"lo": "0x1.5e1998fb968a8p-6",
+"lo": "0x1.75cf19b10c2e5p-2",
 "hi": "0x1.fffd90c12b690p-1",
 "evaluated": 65536
 },
@@ -104627,7 +104634,7 @@
 "eta": 3,
 "alpha": 14,
 "mu": 6,
-"lo": "0x1.3e34670b066d5p-6",
+"lo": "0x1.7aebdba002db7p-2",
 "hi": "0x1.fffd05fa4075bp-1",
 "evaluated": 65536
 },
@@ -104635,7 +104642,7 @@
 "eta": 3,
 "alpha": 14,
 "mu": 7,
-"lo": "0x1.36a3921b95ce7p-6",
+"lo": "0x1.802b8b2952c63p-2",
 "hi": "0x1.fffcbb46afc78p-1",
 "evaluated": 65536
 },
@@ -104643,7 +104650,7 @@
 "eta": 3,
 "alpha": 14,
 "mu": 8,
-"lo": "0x1.33d49395e9efcp-6",
+"lo": "0x1.8588a53753dccp-2",
 "hi": "0x1.fffc3646d4a66p-1",
 "evaluated": 65536
 },
@@ -104651,7 +104658,7 @@
 "eta": 3,
 "alpha": 14,
 "mu": 9,
-"lo": "0x1.3557cb7b60802p-6",
+"lo": "0x1.8b14900eb01e9p-2",
 "hi": "0x1.fffb2197f4237p-1",
 "evaluated": 65536
 },
@@ -104659,7 +104666,7 @@
 "eta": 3,
 "alpha": 14,
 "mu": 10,
-"lo": "0x1.3b2aaae6e6b95p-6",
+"lo": "0x1.90b5500cbf2d0p-2",
 "hi": "0x1.fffa8f4ff93a4p-1",
 "evaluated": 65536
 },
@@ -104667,7 +104674,7 @@
 "eta": 3,
 "alpha": 14,
 "mu": 11,
-"lo": "0x1.4558a72492966p-6",
+"lo": "0x1.96963d505378ep-2",
 "hi": "0x1.fffa803328e27p-1",
 "evaluated": 65536
 },
@@ -104675,7 +104682,7 @@
 "eta": 3,
 "alpha": 14,
 "mu": 12,
-"lo": "0x1.539070686871ep-6",
+"lo": "0x1.9ca999751ad91p-2",
 "hi": "0x1.fffa09996be6ep-1",
 "evaluated": 65536
 },
@@ -104683,7 +104690,7 @@
 "eta": 3,
 "alpha": 14,
 "mu": 13,
-"lo": "0x1.6608caba48c7dp-6",
+"lo": "0x1.a2b50bf877854p-2",
 "hi": "0x1.fff91cfdac2c5p-1",
 "evaluated": 65536
 },
@@ -104963,7 +104970,7 @@
 "eta": 3,
 "alpha": 14,
 "mu": 48,
-"lo": "0x1.2c3f89438ca00p-6",
+"lo": "0x1.ddd1da90d9a12p-2",
 "hi": "0x1.ffd208f695af0p-1",
 "evaluated": 65536
 },
@@ -104971,7 +104978,7 @@
 "eta": 3,
 "alpha": 14,
 "mu": 49,
-"lo": "0x1.d2fbf5cc63501p-7",
+"lo": "0x1.ea9de31192cbbp-2",
 "hi": "0x1.ffd488e5710e9p-1",
 "evaluated": 65536
 },
@@ -104979,7 +104986,7 @@
 "eta": 3,
 "alpha": 14,
 "mu": 50,
-"lo": "0x1.8a131812c37d2p-7",
+"lo": "0x1.fbd97a62b397ep-2",
 "hi": "0x1.ffd1216014f4dp-1",
 "evaluated": 65536
 },
@@ -104987,7 +104994,7 @@
 "eta": 3,
 "alpha": 14,
 "mu": 51,
-"lo": "0x1.5e5340b54f907p-7",
+"lo": "0x1.06eb3a9a9a760p-1",
 "hi": "0x1.ffd4027bc3305p-1",
 "evaluated": 65536
 },
@@ -104995,7 +105002,7 @@
 "eta": 3,
 "alpha": 14,
 "mu": 52,
-"lo": "0x1.8890c9a71f9dbp-7",
+"lo": "0x1.12b2d80639c86p-1",
 "hi": "0x1.ffd0695f127d1p-1",
 "evaluated": 65536
 },
@@ -105473,7 +105480,7 @@
 "eta": 3,
 "alpha": 15,
 "mu": 48,
-"lo": "0x1.f56df1e1fb0d7p-7",
+"lo": "0x1.e368d58632ad4p-2",
 "hi": "0x1.ffc1d77aa4672p-1",
 "evaluated": 65536
 },
@@ -105481,7 +105488,7 @@
 "eta": 3,
 "alpha": 15,
 "mu": 49,
-"lo": "0x1.9256a2ba2e318p-7",
+"lo": "0x1.f17e5e40cb499p-2",
 "hi": "0x1.ffbead28c051bp-1",
 "evaluated": 65536
 },
@@ -105489,7 +105496,7 @@
 "eta": 3,
 "alpha": 15,
 "mu": 50,
-"lo": "0x1.5d46756d66799p-7",
+"lo": "0x1.0144766dbcb7dp-1",
 "hi": "0x1.ffbbc54086243p-1",
 "evaluated": 65536
 },
@@ -105497,7 +105504,7 @@
 "eta": 3,
 "alpha": 15,
 "mu": 51,
-"lo": "0x1.3ac5f001b1059p-7",
+"lo": "0x1.09d81f1a8a965p-1",
 "hi": "0x1.ffb8fdbb45617p-1",
 "evaluated": 65536
 },
@@ -105505,7 +105512,7 @@
 "eta": 3,
 "alpha": 15,
 "mu": 52,
-"lo": "0x1.5e57aa3373d86p-7",
+"lo": "0x1.14da2be41cfe9p-1",
 "hi": "0x1.ffb5abbdacec2p-1",
 "evaluated": 65536
 },
@@ -105975,7 +105982,7 @@
 "eta": 3,
 "alpha": 16,
 "mu": 47,
-"lo": "0x1.58835d054117fp-6",
+"lo": "0x1.de9836e74168dp-2",
 "hi": "0x1.ffb2973d12a23p-1",
 "evaluated": 65536
 },
@@ -105983,7 +105990,7 @@
 "eta": 3,
 "alpha": 16,
 "mu": 48,
-"lo": "0x1.d281b134f52e2p-7",
+"lo": "0x1.e89b2ed9b275fp-2",
 "hi": "0x1.ffaf4cb3cadd8p-1",
 "evaluated": 65536
 },
@@ -105991,7 +105998,7 @@
 "eta": 3,
 "alpha": 16,
 "mu": 49,
-"lo": "0x1.5a8417d4e49bdp-7",
+"lo": "0x1.f766a99c9f1d7p-2",
 "hi": "0x1.ffabf62eb205ep-1",
 "evaluated": 65536
 },
@@ -105999,7 +106006,7 @@
 "eta": 3,
 "alpha": 16,
 "mu": 50,
-"lo": "0x1.31881c80536d9p-7",
+"lo": "0x1.03cbdbeef5059p-1",
 "hi": "0x1.ffa5c24be2b10p-1",
 "evaluated": 65536
 },
@@ -106007,7 +106014,7 @@
 "eta": 3,
 "alpha": 16,
 "mu": 51,
-"lo": "0x1.18b530c98732dp-7",
+"lo": "0x1.0c26fdb265eccp-1",
 "hi": "0x1.ffa44913f9172p-1",
 "evaluated": 65536
 },
@@ -106015,7 +106022,7 @@
 "eta": 3,
 "alpha": 16,
 "mu": 52,
-"lo": "0x1.36df3b4cf2eb5p-7",
+"lo": "0x1.1662c3d89c6c5p-1",
 "hi": "0x1.ff9e07e9f5b5cp-1",
 "evaluated": 65536
 },
@@ -106023,7 +106030,7 @@
 "eta": 3,
 "alpha": 16,
 "mu": 53,
-"lo": "0x1.47c400fac5ed8p-6",
+"lo": "0x1.20b4a48f92730p-1",
 "hi": "0x1.ff983b6d8ff55p-1",
 "evaluated": 65536
 },
@@ -106485,7 +106492,7 @@
 "eta": 3,
 "alpha": 17,
 "mu": 47,
-"lo": "0x1.45e41b51e03eap-6",
+"lo": "0x1.e23e78b011ef5p-2",
 "hi": "0x1.ff94fd1161e97p-1",
 "evaluated": 65536
 },
@@ -106493,7 +106500,7 @@
 "eta": 3,
 "alpha": 17,
 "mu": 48,
-"lo": "0x1.c5d094a55b5d8p-7",
+"lo": "0x1.ed47bbe609e44p-2",
 "hi": "0x1.ff9140e2338e8p-1",
 "evaluated": 65536
 },
@@ -106501,7 +106508,7 @@
 "eta": 3,
 "alpha": 17,
 "mu": 49,
-"lo": "0x1.51d7c822df0acp-7",
+"lo": "0x1.fc4db5fe1c691p-2",
 "hi": "0x1.ff8dfc1f28089p-1",
 "evaluated": 65536
 },
@@ -106509,7 +106516,7 @@
 "eta": 3,
 "alpha": 17,
 "mu": 50,
-"lo": "0x1.1466e7d487db6p-7",
+"lo": "0x1.05cde787d313dp-1",
 "hi": "0x1.ff91ae8217ff2p-1",
 "evaluated": 65536
 },
@@ -106517,7 +106524,7 @@
 "eta": 3,
 "alpha": 17,
 "mu": 51,
-"lo": "0x1.f0acecfde1b3cp-8",
+"lo": "0x1.0dd4b8e4cd553p-1",
 "hi": "0x1.ff8e98397579dp-1",
 "evaluated": 65536
 },
@@ -106525,7 +106532,7 @@
 "eta": 3,
 "alpha": 17,
 "mu": 52,
-"lo": "0x1.12306b1698306p-7",
+"lo": "0x1.175660cff28aap-1",
 "hi": "0x1.ff84905343d2ep-1",
 "evaluated": 65536
 },
@@ -106533,7 +106540,7 @@
 "eta": 3,
 "alpha": 17,
 "mu": 53,
-"lo": "0x1.273f600899390p-6",
+"lo": "0x1.20cfa13c62a0cp-1",
 "hi": "0x1.ff7b0f793eb54p-1",
 "evaluated": 65536
 },
@@ -106995,7 +107002,7 @@
 "eta": 3,
 "alpha": 18,
 "mu": 47,
-"lo": "0x1.30b69a2886765p-6",
+"lo": "0x1.e59ad71bbbb3cp-2",
 "hi": "0x1.ff710211591fdp-1",
 "evaluated": 65536
 },
@@ -107003,7 +107010,7 @@
 "eta": 3,
 "alpha": 18,
 "mu": 48,
-"lo": "0x1.ba305c14526f0p-7",
+"lo": "0x1.f124a460f753fp-2",
 "hi": "0x1.ff6cd9a33bd27p-1",
 "evaluated": 65536
 },
@@ -107011,7 +107018,7 @@
 "eta": 3,
 "alpha": 18,
 "mu": 49,
-"lo": "0x1.47c0e17b1b9c9p-7",
+"lo": "0x1.000ea52a90c98p-1",
 "hi": "0x1.ff71440327a38p-1",
 "evaluated": 65536
 },
@@ -107019,7 +107026,7 @@
 "eta": 3,
 "alpha": 18,
 "mu": 50,
-"lo": "0x1.0ae56d2ba6b2ep-7",
+"lo": "0x1.0747fa29da597p-1",
 "hi": "0x1.ff6cc4a60cc17p-1",
 "evaluated": 65536
 },
@@ -107027,7 +107034,7 @@
 "eta": 3,
 "alpha": 18,
 "mu": 51,
-"lo": "0x1.cd42219120d1cp-8",
+"lo": "0x1.0efc4811bcf52p-1",
 "hi": "0x1.ff683b3e29566p-1",
 "evaluated": 65536
 },
@@ -107035,7 +107042,7 @@
 "eta": 3,
 "alpha": 18,
 "mu": 52,
-"lo": "0x1.e4706c63bc97bp-8",
+"lo": "0x1.17c77af5fd8c1p-1",
 "hi": "0x1.ff6a0adada64cp-1",
 "evaluated": 65536
 },
@@ -107043,7 +107050,7 @@
 "eta": 3,
 "alpha": 18,
 "mu": 53,
-"lo": "0x1.0787178fa302dp-6",
+"lo": "0x1.208ae3d200751p-1",
 "hi": "0x1.ff6286dc2be7fp-1",
 "evaluated": 65536
 },
@@ -107505,7 +107512,7 @@
 "eta": 3,
 "alpha": 19,
 "mu": 47,
-"lo": "0x1.1ce05913aa331p-6",
+"lo": "0x1.e87b94135c1f0p-2",
 "hi": "0x1.ff4f4dcff4d34p-1",
 "evaluated": 65536
 },
@@ -107513,7 +107520,7 @@
 "eta": 3,
 "alpha": 19,
 "mu": 48,
-"lo": "0x1.ab30da988f2ddp-7",
+"lo": "0x1.f449b9a9fb132p-2",
 "hi": "0x1.ff4a657b8d2fbp-1",
 "evaluated": 65536
 },
@@ -107521,7 +107528,7 @@
 "eta": 3,
 "alpha": 19,
 "mu": 49,
-"lo": "0x1.3d603ebe09d87p-7",
+"lo": "0x1.018577a048814p-1",
 "hi": "0x1.ff43e54351788p-1",
 "evaluated": 65536
 },
@@ -107529,7 +107536,7 @@
 "eta": 3,
 "alpha": 19,
 "mu": 50,
-"lo": "0x1.0203e0c2ef57bp-7",
+"lo": "0x1.08416c6e70b11p-1",
 "hi": "0x1.ff3d7f56cd529p-1",
 "evaluated": 65536
 },
@@ -107537,7 +107544,7 @@
 "eta": 3,
 "alpha": 19,
 "mu": 51,
-"lo": "0x1.bd294cd0bf17fp-8",
+"lo": "0x1.0f969533be683p-1",
 "hi": "0x1.ff3fab12a190cp-1",
 "evaluated": 65536
 },
@@ -107545,7 +107552,7 @@
 "eta": 3,
 "alpha": 19,
 "mu": 52,
-"lo": "0x1.e6d7858209c4dp-8",
+"lo": "0x1.17bb7a8b6dbc6p-1",
 "hi": "0x1.ff392836026e4p-1",
 "evaluated": 65536
 },
@@ -107553,7 +107560,7 @@
 "eta": 3,
 "alpha": 19,
 "mu": 53,
-"lo": "0x1.d27502fad89afp-7",
+"lo": "0x1.1fdaa78974b04p-1",
 "hi": "0x1.ff3c33a6b2603p-1",
 "evaluated": 65536
 },
@@ -108007,7 +108014,7 @@
 "eta": 3,
 "alpha": 20,
 "mu": 46,
-"lo": "0x1.3a505f816de91p-6",
+"lo": "0x1.e12af6904fb0bp-2",
 "hi": "0x1.ff271e6e08bdcp-1",
 "evaluated": 65536
 },
@@ -108015,7 +108022,7 @@
 "eta": 3,
 "alpha": 20,
 "mu": 47,
-"lo": "0x1.0802f8ef282e8p-6",
+"lo": "0x1.eae0ebfe61f6fp-2",
 "hi": "0x1.ff2757e92320cp-1",
 "evaluated": 65536
 },
@@ -108023,7 +108030,7 @@
 "eta": 3,
 "alpha": 20,
 "mu": 48,
-"lo": "0x1.98d20ff924e99p-7",
+"lo": "0x1.f6a4ddb8a2608p-2",
 "hi": "0x1.ff252e84a8798p-1",
 "evaluated": 65536
 },
@@ -108031,7 +108038,7 @@
 "eta": 3,
 "alpha": 20,
 "mu": 49,
-"lo": "0x1.32d767e8190bbp-7",
+"lo": "0x1.028659d83834cp-1",
 "hi": "0x1.ff1b82580de53p-1",
 "evaluated": 65536
 },
@@ -108039,7 +108046,7 @@
 "eta": 3,
 "alpha": 20,
 "mu": 50,
-"lo": "0x1.f1a5288ae30d2p-8",
+"lo": "0x1.08d2333a21af5p-1",
 "hi": "0x1.ff129147188e3p-1",
 "evaluated": 65536
 },
@@ -108047,7 +108054,7 @@
 "eta": 3,
 "alpha": 20,
 "mu": 51,
-"lo": "0x1.b63d1b7b4c755p-8",
+"lo": "0x1.0fc4a60990a9ap-1",
 "hi": "0x1.ff17517e5fc15p-1",
 "evaluated": 65536
 },
@@ -108055,7 +108062,7 @@
 "eta": 3,
 "alpha": 20,
 "mu": 52,
-"lo": "0x1.069591df1b135p-7",
+"lo": "0x1.1769cadf84431p-1",
 "hi": "0x1.ff0c593b0ea48p-1",
 "evaluated": 65536
 },
@@ -108063,7 +108070,7 @@
 "eta": 3,
 "alpha": 20,
 "mu": 53,
-"lo": "0x1.dc2ba9cbfd8cep-7",
+"lo": "0x1.1f04488176d7bp-1",
 "hi": "0x1.ff0c53a290785p-1",
 "evaluated": 65536
 },
@@ -108517,7 +108524,7 @@
 "eta": 3,
 "alpha": 21,
 "mu": 46,
-"lo": "0x1.1ec045e791ae7p-6",
+"lo": "0x1.e324a3305bbb0p-2",
 "hi": "0x1.fef35defa451dp-1",
 "evaluated": 65536
 },
@@ -108525,7 +108532,7 @@
 "eta": 3,
 "alpha": 21,
 "mu": 47,
-"lo": "0x1.ead87177bb61ep-7",
+"lo": "0x1.ecdc0cc2d68fdp-2",
 "hi": "0x1.fef2d7ffee1b8p-1",
 "evaluated": 65536
 },
@@ -108533,7 +108540,7 @@
 "eta": 3,
 "alpha": 21,
 "mu": 48,
-"lo": "0x1.83d3a2ff922fbp-7",
+"lo": "0x1.f8535b9f8b465p-2",
 "hi": "0x1.feef6f190464ep-1",
 "evaluated": 65536
 },
@@ -108541,7 +108548,7 @@
 "eta": 3,
 "alpha": 21,
 "mu": 49,
-"lo": "0x1.286273dee6bcfp-7",
+"lo": "0x1.02f3b67998597p-1",
 "hi": "0x1.feedab18cea03p-1",
 "evaluated": 65536
 },
@@ -108549,7 +108556,7 @@
 "eta": 3,
 "alpha": 21,
 "mu": 50,
-"lo": "0x1.df4d575332ab8p-8",
+"lo": "0x1.09066b90d612fp-1",
 "hi": "0x1.fee30be243f77p-1",
 "evaluated": 65536
 },
@@ -108557,7 +108564,7 @@
 "eta": 3,
 "alpha": 21,
 "mu": 51,
-"lo": "0x1.b8f186cbdec66p-8",
+"lo": "0x1.0fabc97d65579p-1",
 "hi": "0x1.fedae36f36fa5p-1",
 "evaluated": 65536
 },
@@ -108565,7 +108572,7 @@
 "eta": 3,
 "alpha": 21,
 "mu": 52,
-"lo": "0x1.1fc86e257db85p-7",
+"lo": "0x1.16d63f3f48310p-1",
 "hi": "0x1.fedaa21e5a5f1p-1",
 "evaluated": 65536
 },
@@ -108573,7 +108580,7 @@
 "eta": 3,
 "alpha": 21,
 "mu": 53,
-"lo": "0x1.00664d3424e9ap-6",
+"lo": "0x1.1de4b46517a5bp-1",
 "hi": "0x1.fed83cf75547fp-1",
 "evaluated": 65536
 },
@@ -109027,7 +109034,7 @@
 "eta": 3,
 "alpha": 22,
 "mu": 46,
-"lo": "0x1.05fd076f29973p-6",
+"lo": "0x1.e4a7262a16d29p-2",
 "hi": "0x1.febee8803ac29p-1",
 "evaluated": 65536
 },
@@ -109035,7 +109042,7 @@
 "eta": 3,
 "alpha": 22,
 "mu": 47,
-"lo": "0x1.c675cb070068bp-7",
+"lo": "0x1.ee4ed2ea81b6ap-2",
 "hi": "0x1.febac4319873ap-1",
 "evaluated": 65536
 },
@@ -109043,7 +109050,7 @@
 "eta": 3,
 "alpha": 22,
 "mu": 48,
-"lo": "0x1.6fdb1e8277179p-7",
+"lo": "0x1.f973a7ab686e7p-2",
 "hi": "0x1.feb7cf5b51934p-1",
 "evaluated": 65536
 },
@@ -109051,7 +109058,7 @@
 "eta": 3,
 "alpha": 22,
 "mu": 49,
-"lo": "0x1.1c99f9c0221c2p-7",
+"lo": "0x1.0314a0ec1188ep-1",
 "hi": "0x1.feb441e28a839p-1",
 "evaluated": 65536
 },
@@ -109059,7 +109066,7 @@
 "eta": 3,
 "alpha": 22,
 "mu": 50,
-"lo": "0x1.cf2bf822fd7ecp-8",
+"lo": "0x1.08ed2f049c947p-1",
 "hi": "0x1.fea8a955c921ep-1",
 "evaluated": 65536
 },
@@ -109067,7 +109074,7 @@
 "eta": 3,
 "alpha": 22,
 "mu": 51,
-"lo": "0x1.c83a941b8585cp-8",
+"lo": "0x1.0f3f15f19e7edp-1",
 "hi": "0x1.fea01092e4af1p-1",
 "evaluated": 65536
 },
@@ -109075,7 +109082,7 @@
 "eta": 3,
 "alpha": 22,
 "mu": 52,
-"lo": "0x1.3d4c30d5cef95p-7",
+"lo": "0x1.15f5d73d6da8ap-1",
 "hi": "0x1.fe9e3788cb350p-1",
 "evaluated": 65536
 },
@@ -109083,7 +109090,7 @@
 "eta": 3,
 "alpha": 22,
 "mu": 53,
-"lo": "0x1.12b293d522974p-6",
+"lo": "0x1.1c985fcd77bccp-1",
 "hi": "0x1.fe970a4da9025p-1",
 "evaluated": 65536
 },
@@ -109529,7 +109536,7 @@
 "eta": 3,
 "alpha": 23,
 "mu": 45,
-"lo": "0x1.2d5fcba0c3cf9p-6",
+"lo": "0x1.ddbff853ee3c3p-2",
 "hi": "0x1.fe94ecbfb9d66p-1",
 "evaluated": 65536
 },
@@ -109537,7 +109544,7 @@
 "eta": 3,
 "alpha": 23,
 "mu": 46,
-"lo": "0x1.dd380ddb7e6b2p-7",
+"lo": "0x1.e5de03d8ae87cp-2",
 "hi": "0x1.fe8a6bf944068p-1",
 "evaluated": 65536
 },
@@ -109545,7 +109552,7 @@
 "eta": 3,
 "alpha": 23,
 "mu": 47,
-"lo": "0x1.a25f49f99a6bep-7",
+"lo": "0x1.ef42affd4d787p-2",
 "hi": "0x1.fe84edc18fd1cp-1",
 "evaluated": 65536
 },
@@ -109553,7 +109560,7 @@
 "eta": 3,
 "alpha": 23,
 "mu": 48,
-"lo": "0x1.58cd24aa10df2p-7",
+"lo": "0x1.fa04eaa192890p-2",
 "hi": "0x1.fe78c68aa35bdp-1",
 "evaluated": 65536
 },
@@ -109561,7 +109568,7 @@
 "eta": 3,
 "alpha": 23,
 "mu": 49,
-"lo": "0x1.100b572c761edp-7",
+"lo": "0x1.02ea306904468p-1",
 "hi": "0x1.fe78276983988p-1",
 "evaluated": 65536
 },
@@ -109569,7 +109576,7 @@
 "eta": 3,
 "alpha": 23,
 "mu": 50,
-"lo": "0x1.c7d564e2e5280p-8",
+"lo": "0x1.088a0fe6f88dbp-1",
 "hi": "0x1.fe6884a598d3fp-1",
 "evaluated": 65536
 },
@@ -109577,7 +109584,7 @@
 "eta": 3,
 "alpha": 23,
 "mu": 51,
-"lo": "0x1.e26146ecd563bp-8",
+"lo": "0x1.0e92749f912d4p-1",
 "hi": "0x1.fe61fc498c398p-1",
 "evaluated": 65536
 },
@@ -109585,7 +109592,7 @@
 "eta": 3,
 "alpha": 23,
 "mu": 52,
-"lo": "0x1.5eb4794d1c6a0p-7",
+"lo": "0x1.14d3bc05f848bp-1",
 "hi": "0x1.fe57494caedc1p-1",
 "evaluated": 65536
 },
@@ -109593,7 +109600,7 @@
 "eta": 3,
 "alpha": 23,
 "mu": 53,
-"lo": "0x1.25e9d4dcdfcfdp-6",
+"lo": "0x1.1af337bda0ee7p-1",
 "hi": "0x1.fe4ec49c435dfp-1",
 "evaluated": 65536
 },
@@ -110039,7 +110046,7 @@
 "eta": 3,
 "alpha": 24,
 "mu": 45,
-"lo": "0x1.12878a159e729p-6",
+"lo": "0x1.de9d435370465p-2",
 "hi": "0x1.fe4d2db23a57cp-1",
 "evaluated": 65536
 },
@@ -110047,7 +110054,7 @@
 "eta": 3,
 "alpha": 24,
 "mu": 46,
-"lo": "0x1.b53fe676ade47p-7",
+"lo": "0x1.e68fe2df3aa2ep-2",
 "hi": "0x1.fe47865e915c9p-1",
 "evaluated": 65536
 },
@@ -110055,7 +110062,7 @@
 "eta": 3,
 "alpha": 24,
 "mu": 47,
-"lo": "0x1.82d275151ca1dp-7",
+"lo": "0x1.efa48594f20e9p-2",
 "hi": "0x1.fe363b4affc5ep-1",
 "evaluated": 65536
 },
@@ -110063,7 +110070,7 @@
 "eta": 3,
 "alpha": 24,
 "mu": 48,
-"lo": "0x1.43d509bb6ca08p-7",
+"lo": "0x1.fa16f24e8a369p-2",
 "hi": "0x1.fe2c052b28846p-1",
 "evaluated": 65536
 },
@@ -110071,7 +110078,7 @@
 "eta": 3,
 "alpha": 24,
 "mu": 49,
-"lo": "0x1.03573f912263ep-7",
+"lo": "0x1.0282ff07645ffp-1",
 "hi": "0x1.fe292f69f4a9dp-1",
 "evaluated": 65536
 },
@@ -110079,7 +110086,7 @@
 "eta": 3,
 "alpha": 24,
 "mu": 50,
-"lo": "0x1.ca921e1d58f3dp-8",
+"lo": "0x1.07e3d332d2f29p-1",
 "hi": "0x1.fe16f38af75e2p-1",
 "evaluated": 65536
 },
@@ -110087,7 +110094,7 @@
 "eta": 3,
 "alpha": 24,
 "mu": 51,
-"lo": "0x1.0441c7d10e60ap-7",
+"lo": "0x1.0d9174f2bc095p-1",
 "hi": "0x1.fe153b834d688p-1",
 "evaluated": 65536
 },
@@ -110095,7 +110102,7 @@
 "eta": 3,
 "alpha": 24,
 "mu": 52,
-"lo": "0x1.7fb24bb13fbadp-7",
+"lo": "0x1.136682c96d603p-1",
 "hi": "0x1.fe0a5757fe8b5p-1",
 "evaluated": 65536
 },
@@ -110549,7 +110556,7 @@
 "eta": 3,
 "alpha": 25,
 "mu": 45,
-"lo": "0x1.f4b971cd3ac93p-7",
+"lo": "0x1.df13e09261f86p-2",
 "hi": "0x1.fe06ad26c5c48p-1",
 "evaluated": 65536
 },
@@ -110557,7 +110564,7 @@
 "eta": 3,
 "alpha": 25,
 "mu": 46,
-"lo": "0x1.90f5b38e8fa6bp-7",
+"lo": "0x1.e6e4b4cc5b87dp-2",
 "hi": "0x1.fdfddb31dbee3p-1",
 "evaluated": 65536
 },
@@ -110565,7 +110572,7 @@
 "eta": 3,
 "alpha": 25,
 "mu": 47,
-"lo": "0x1.65035542523b4p-7",
+"lo": "0x1.efa087634b51dp-2",
 "hi": "0x1.fde9d998c31bap-1",
 "evaluated": 65536
 },
@@ -110573,7 +110580,7 @@
 "eta": 3,
 "alpha": 25,
 "mu": 48,
-"lo": "0x1.2f2e21bec2a87p-7",
+"lo": "0x1.f976326d4f711p-2",
 "hi": "0x1.fdec933698ff4p-1",
 "evaluated": 65536
 },
@@ -110581,7 +110588,7 @@
 "eta": 3,
 "alpha": 25,
 "mu": 49,
-"lo": "0x1.f4d980a2e8fe3p-8",
+"lo": "0x1.01d72fa4384eep-1",
 "hi": "0x1.fdd97ad0fe12fp-1",
 "evaluated": 65536
 },
@@ -110589,7 +110596,7 @@
 "eta": 3,
 "alpha": 25,
 "mu": 50,
-"lo": "0x1.d534c6107d6adp-8",
+"lo": "0x1.06fd1a297a6aap-1",
 "hi": "0x1.fdc98844ba985p-1",
 "evaluated": 65536
 },
@@ -110597,7 +110604,7 @@
 "eta": 3,
 "alpha": 25,
 "mu": 51,
-"lo": "0x1.1b9ba7fff352cp-7",
+"lo": "0x1.0c57dbc0eef9ep-1",
 "hi": "0x1.fdbc9698787dap-1",
 "evaluated": 65536
 },
@@ -110605,7 +110612,7 @@
 "eta": 3,
 "alpha": 25,
 "mu": 52,
-"lo": "0x1.a32f0496e661fp-7",
+"lo": "0x1.11c62f994e1f5p-1",
 "hi": "0x1.fdadc0cdd2b96p-1",
 "evaluated": 65536
 },
@@ -111051,7 +111058,7 @@
 "eta": 3,
 "alpha": 26,
 "mu": 44,
-"lo": "0x1.19f44721dd49ap-6",
+"lo": "0x1.d831d019c5379p-2",
 "hi": "0x1.fdc3487616dd5p-1",
 "evaluated": 65536
 },
@@ -111059,7 +111066,7 @@
 "eta": 3,
 "alpha": 26,
 "mu": 45,
-"lo": "0x1.c9a8e4326c5d1p-7",
+"lo": "0x1.df4dae1b37b3bp-2",
 "hi": "0x1.fdb9891d60b17p-1",
 "evaluated": 65536
 },
@@ -111067,7 +111074,7 @@
 "eta": 3,
 "alpha": 26,
 "mu": 46,
-"lo": "0x1.6f776e1981865p-7",
+"lo": "0x1.e6eaa31c131eep-2",
 "hi": "0x1.fdac1994b9044p-1",
 "evaluated": 65536
 },
@@ -111075,7 +111082,7 @@
 "eta": 3,
 "alpha": 26,
 "mu": 47,
-"lo": "0x1.4a9759ea79741p-7",
+"lo": "0x1.ef21760774d4dp-2",
 "hi": "0x1.fdaaec9e15c08p-1",
 "evaluated": 65536
 },
@@ -111083,7 +111090,7 @@
 "eta": 3,
 "alpha": 26,
 "mu": 48,
-"lo": "0x1.1cb38c0eba43dp-7",
+"lo": "0x1.f834be7dbfe69p-2",
 "hi": "0x1.fd9a530c06ad0p-1",
 "evaluated": 65536
 },
@@ -111091,7 +111098,7 @@
 "eta": 3,
 "alpha": 26,
 "mu": 49,
-"lo": "0x1.eb76a451061f2p-8",
+"lo": "0x1.00f0bc06186f6p-1",
 "hi": "0x1.fd8c88108f37bp-1",
 "evaluated": 65536
 },
@@ -111099,7 +111106,7 @@
 "eta": 3,
 "alpha": 26,
 "mu": 50,
-"lo": "0x1.eb06d84803bf4p-8",
+"lo": "0x1.05e35046a6e0dp-1",
 "hi": "0x1.fd7897a0ca843p-1",
 "evaluated": 65536
 },
@@ -111107,7 +111114,7 @@
 "eta": 3,
 "alpha": 26,
 "mu": 51,
-"lo": "0x1.36d850e4855bap-7",
+"lo": "0x1.0adb2a5f15478p-1",
 "hi": "0x1.fd6957b602282p-1",
 "evaluated": 65536
 },
@@ -111115,7 +111122,7 @@
 "eta": 3,
 "alpha": 26,
 "mu": 52,
-"lo": "0x1.c7b1070685cf8p-7",
+"lo": "0x1.0fe2a4a1ee618p-1",
 "hi": "0x1.fd555f7711336p-1",
 "evaluated": 65536
 },
@@ -111561,7 +111568,7 @@
 "eta": 3,
 "alpha": 27,
 "mu": 44,
-"lo": "0x1.00ce4d9645013p-6",
+"lo": "0x1.d889b88f29e29p-2",
 "hi": "0x1.fd7f4e8306f37p-1",
 "evaluated": 65536
 },
@@ -111569,7 +111576,7 @@
 "eta": 3,
 "alpha": 27,
 "mu": 45,
-"lo": "0x1.a1fa85c19bf9ep-7",
+"lo": "0x1.df37531d20985p-2",
 "hi": "0x1.fd64f3ce94c0cp-1",
 "evaluated": 65536
 },
@@ -111577,7 +111584,7 @@
 "eta": 3,
 "alpha": 27,
 "mu": 46,
-"lo": "0x1.51a5ac7d21aaap-7",
+"lo": "0x1.e645070801081p-2",
 "hi": "0x1.fd57f45feffb3p-1",
 "evaluated": 65536
 },
@@ -111585,7 +111592,7 @@
 "eta": 3,
 "alpha": 27,
 "mu": 47,
-"lo": "0x1.320599532024ap-7",
+"lo": "0x1.ede99844bd58fp-2",
 "hi": "0x1.fd4a4614c638cp-1",
 "evaluated": 65536
 },
@@ -111593,7 +111600,7 @@
 "eta": 3,
 "alpha": 27,
 "mu": 48,
-"lo": "0x1.0e07d8ca9a3f1p-7",
+"lo": "0x1.f655216722292p-2",
 "hi": "0x1.fd3fc4d89df44p-1",
 "evaluated": 65536
 },
@@ -111601,7 +111608,7 @@
 "eta": 3,
 "alpha": 27,
 "mu": 49,
-"lo": "0x1.edab77df38011p-8",
+"lo": "0x1.ff92e5c7c7610p-2",
 "hi": "0x1.fd2771fac6a78p-1",
 "evaluated": 65536
 },
@@ -111609,7 +111616,7 @@
 "eta": 3,
 "alpha": 27,
 "mu": 50,
-"lo": "0x1.0412a89fe04fdp-7",
+"lo": "0x1.047cba1bb0aa3p-1",
 "hi": "0x1.fd19742809d5bp-1",
 "evaluated": 65536
 },
@@ -111617,7 +111624,7 @@
 "eta": 3,
 "alpha": 27,
 "mu": 51,
-"lo": "0x1.546c5792685fdp-7",
+"lo": "0x1.0935704542800p-1",
 "hi": "0x1.fcff605169766p-1",
 "evaluated": 65536
 },
@@ -111625,7 +111632,7 @@
 "eta": 3,
 "alpha": 27,
 "mu": 52,
-"lo": "0x1.ed1282fb1dd52p-7",
+"lo": "0x1.0de0267708ac6p-1",
 "hi": "0x1.fceeb769651e7p-1",
 "evaluated": 65536
 },
@@ -112071,7 +112078,7 @@
 "eta": 3,
 "alpha": 28,
 "mu": 44,
-"lo": "0x1.d3e104633e97ap-7",
+"lo": "0x1.d817c84884076p-2",
 "hi": "0x1.fd1fbc7776556p-1",
 "evaluated": 65536
 },
@@ -112079,7 +112086,7 @@
 "eta": 3,
 "alpha": 28,
 "mu": 45,
-"lo": "0x1.7e48038d8836ep-7",
+"lo": "0x1.dea1ef07e6e85p-2",
 "hi": "0x1.fd06991d3d8ecp-1",
 "evaluated": 65536
 },
@@ -112087,7 +112094,7 @@
 "eta": 3,
 "alpha": 28,
 "mu": 46,
-"lo": "0x1.36cc433b8a142p-7",
+"lo": "0x1.e5580e2a4ef5ap-2",
 "hi": "0x1.fcfdb779e4db6p-1",
 "evaluated": 65536
 },
@@ -112095,7 +112102,7 @@
 "eta": 3,
 "alpha": 28,
 "mu": 47,
-"lo": "0x1.1c0ed7460650cp-7",
+"lo": "0x1.ec672429b7135p-2",
 "hi": "0x1.fce7586fb1154p-1",
 "evaluated": 65536
 },
@@ -112103,7 +112110,7 @@
 "eta": 3,
 "alpha": 28,
 "mu": 48,
-"lo": "0x1.055f7a0d22451p-7",
+"lo": "0x1.f41ced81a7fcfp-2",
 "hi": "0x1.fcd86e6c8bbb2p-1",
 "evaluated": 65536
 },
@@ -112111,7 +112118,7 @@
 "eta": 3,
 "alpha": 28,
 "mu": 49,
-"lo": "0x1.fa1f54b811fdep-8",
+"lo": "0x1.fd07880ee5651p-2",
 "hi": "0x1.fcd3bffc86f3fp-1",
 "evaluated": 65536
 },
@@ -112119,7 +112126,7 @@
 "eta": 3,
 "alpha": 28,
 "mu": 50,
-"lo": "0x1.16a26aa484e52p-7",
+"lo": "0x1.02f279508170cp-1",
 "hi": "0x1.fcb14295862c5p-1",
 "evaluated": 65536
 },
@@ -112127,7 +112134,7 @@
 "eta": 3,
 "alpha": 28,
 "mu": 51,
-"lo": "0x1.74f03470d9444p-7",
+"lo": "0x1.0756703e292f2p-1",
 "hi": "0x1.fc9ddc1bab80ap-1",
 "evaluated": 65536
 },
@@ -112573,7 +112580,7 @@
 "eta": 3,
 "alpha": 29,
 "mu": 43,
-"lo": "0x1.f08d5157c5ab8p-7",
+"lo": "0x1.d1b3c5dee0a34p-2",
 "hi": "0x1.fcd50658d47d3p-1",
 "evaluated": 65536
 },
@@ -112581,7 +112588,7 @@
 "eta": 3,
 "alpha": 29,
 "mu": 44,
-"lo": "0x1.aa1ebbb748529p-7",
+"lo": "0x1.d73c2f35acec7p-2",
 "hi": "0x1.fcbc400486d44p-1",
 "evaluated": 65536
 },
@@ -112589,7 +112596,7 @@
 "eta": 3,
 "alpha": 29,
 "mu": 45,
-"lo": "0x1.5dd72d6710147p-7",
+"lo": "0x1.dd53cb2ffefa8p-2",
 "hi": "0x1.fca68133fa287p-1",
 "evaluated": 65536
 },
@@ -112597,7 +112604,7 @@
 "eta": 3,
 "alpha": 29,
 "mu": 46,
-"lo": "0x1.1d4f86f49375ep-7",
+"lo": "0x1.e3cca173824bbp-2",
 "hi": "0x1.fc9017ac6eca1p-1",
 "evaluated": 65536
 },
@@ -112605,7 +112612,7 @@
 "eta": 3,
 "alpha": 29,
 "mu": 47,
-"lo": "0x1.0c7929b82918bp-7",
+"lo": "0x1.ea7ac08a8ea33p-2",
 "hi": "0x1.fc8e80a1ae1adp-1",
 "evaluated": 65536
 },
@@ -112613,7 +112620,7 @@
 "eta": 3,
 "alpha": 29,
 "mu": 48,
-"lo": "0x1.02c0c641c8b5fp-7",
+"lo": "0x1.f1bdd2d87e6abp-2",
 "hi": "0x1.fc6a9b4c7f42ap-1",
 "evaluated": 65536
 },
@@ -112621,7 +112628,7 @@
 "eta": 3,
 "alpha": 29,
 "mu": 49,
-"lo": "0x1.07135c2b8b468p-7",
+"lo": "0x1.fa22f2fa14dafp-2",
 "hi": "0x1.fc5636f11f837p-1",
 "evaluated": 65536
 },
@@ -112629,7 +112636,7 @@
 "eta": 3,
 "alpha": 29,
 "mu": 50,
-"lo": "0x1.2c80e41912654p-7",
+"lo": "0x1.012e708851450p-1",
 "hi": "0x1.fc4bea9fbd502p-1",
 "evaluated": 65536
 },
@@ -112637,7 +112644,7 @@
 "eta": 3,
 "alpha": 29,
 "mu": 51,
-"lo": "0x1.92a56e4dd4e1fp-7",
+"lo": "0x1.0542dbb2de9a2p-1",
 "hi": "0x1.fc2d45c02d4a0p-1",
 "evaluated": 65536
 },
@@ -113083,7 +113090,7 @@
 "eta": 3,
 "alpha": 30,
 "mu": 43,
-"lo": "0x1.c545abfcd1487p-7",
+"lo": "0x1.d071a22e7ec80p-2",
 "hi": "0x1.fc6e799a481fcp-1",
 "evaluated": 65536
 },
@@ -113091,7 +113098,7 @@
 "eta": 3,
 "alpha": 30,
 "mu": 44,
-"lo": "0x1.85c1befc4ebb5p-7",
+"lo": "0x1.d5e0d58aed987p-2",
 "hi": "0x1.fc59cd97d6972p-1",
 "evaluated": 65536
 },
@@ -113099,7 +113106,7 @@
 "eta": 3,
 "alpha": 30,
 "mu": 45,
-"lo": "0x1.407077d7418e0p-7",
+"lo": "0x1.dbad4e02f71fdp-2",
 "hi": "0x1.fc3c61e50fa4bp-1",
 "evaluated": 65536
 },
@@ -113107,7 +113114,7 @@
 "eta": 3,
 "alpha": 30,
 "mu": 46,
-"lo": "0x1.090444f61be48p-7",
+"lo": "0x1.e1d58def45a75p-2",
 "hi": "0x1.fc2d28539562cp-1",
 "evaluated": 65536
 },
@@ -113115,7 +113122,7 @@
 "eta": 3,
 "alpha": 30,
 "mu": 47,
-"lo": "0x1.0681ff187c101p-7",
+"lo": "0x1.e80d7dca1f4b5p-2",
 "hi": "0x1.fc1ebb0b37fa9p-1",
 "evaluated": 65536
 },
@@ -113123,7 +113130,7 @@
 "eta": 3,
 "alpha": 30,
 "mu": 48,
-"lo": "0x1.07c19e23ffac5p-7",
+"lo": "0x1.eed7276e6f5bap-2",
 "hi": "0x1.fc01a0bb12e53p-1",
 "evaluated": 65536
 },
@@ -113131,7 +113138,7 @@
 "eta": 3,
 "alpha": 30,
 "mu": 49,
-"lo": "0x1.15af7b63baa7cp-7",
+"lo": "0x1.f6b4b8ba8c524p-2",
 "hi": "0x1.fbe9ef9b5fa32p-1",
 "evaluated": 65536
 },
@@ -113139,7 +113146,7 @@
 "eta": 3,
 "alpha": 30,
 "mu": 50,
-"lo": "0x1.45bbf847ca6d6p-7",
+"lo": "0x1.fe8506689587dp-2",
 "hi": "0x1.fbd3d06be5919p-1",
 "evaluated": 65536
 },
@@ -113147,7 +113154,7 @@
 "eta": 3,
 "alpha": 30,
 "mu": 51,
-"lo": "0x1.b059c2dfd7cfcp-7",
+"lo": "0x1.030ff4d86ef35p-1",
 "hi": "0x1.fbb06e951c572p-1",
 "evaluated": 65536
 },
@@ -113593,7 +113600,7 @@
 "eta": 3,
 "alpha": 31,
 "mu": 43,
-"lo": "0x1.9e597bcf04ea1p-7",
+"lo": "0x1.cee0659e3f701p-2",
 "hi": "0x1.fc0465df39cbep-1",
 "evaluated": 65536
 },
@@ -113601,7 +113608,7 @@
 "eta": 3,
 "alpha": 31,
 "mu": 44,
-"lo": "0x1.6441aeba4a536p-7",
+"lo": "0x1.d40e8b1b98f40p-2",
 "hi": "0x1.fbe6bdf4b784bp-1",
 "evaluated": 65536
 },
@@ -113609,7 +113616,7 @@
 "eta": 3,
 "alpha": 31,
 "mu": 45,
-"lo": "0x1.278a5cc1cc7dap-7",
+"lo": "0x1.d9965b7142bedp-2",
 "hi": "0x1.fbdbf6ae022b2p-1",
 "evaluated": 65536
 },
@@ -113617,7 +113624,7 @@
 "eta": 3,
 "alpha": 31,
 "mu": 46,
-"lo": "0x1.f70ed4194a8bcp-8",
+"lo": "0x1.df6573d9478a2p-2",
 "hi": "0x1.fbc1ea005b4a0p-1",
 "evaluated": 65536
 },
@@ -113625,7 +113632,7 @@
 "eta": 3,
 "alpha": 31,
 "mu": 47,
-"lo": "0x1.04557e2282e99p-7",
+"lo": "0x1.e54f7fe8e03acp-2",
 "hi": "0x1.fba77e7df2374p-1",
 "evaluated": 65536
 },
@@ -113633,7 +113640,7 @@
 "eta": 3,
 "alpha": 31,
 "mu": 48,
-"lo": "0x1.0e9fc8afdd6acp-7",
+"lo": "0x1.ebb6d8528df2cp-2",
 "hi": "0x1.fb931b1e38b0fp-1",
 "evaluated": 65536
 },
@@ -113641,7 +113648,7 @@
 "eta": 3,
 "alpha": 31,
 "mu": 49,
-"lo": "0x1.267f07ac7a0e2p-7",
+"lo": "0x1.f31bfd1453c1dp-2",
 "hi": "0x1.fb706cdfc6af1p-1",
 "evaluated": 65536
 },
@@ -113649,7 +113656,7 @@
 "eta": 3,
 "alpha": 31,
 "mu": 50,
-"lo": "0x1.61fedf7c1d150p-7",
+"lo": "0x1.fa6bfa646ef27p-2",
 "hi": "0x1.fb5b813663700p-1",
 "evaluated": 65536
 },
@@ -114095,7 +114102,7 @@
 "eta": 3,
 "alpha": 32,
 "mu": 42,
-"lo": "0x1.aec683f4674dap-7",
+"lo": "0x1.c899c6093c0e6p-2",
 "hi": "0x1.fbb94c242c5acp-1",
 "evaluated": 65536
 },
@@ -114103,7 +114110,7 @@
 "eta": 3,
 "alpha": 32,
 "mu": 43,
-"lo": "0x1.7aaef42b87965p-7",
+"lo": "0x1.cd001ef256e01p-2",
 "hi": "0x1.fba18a1d43852p-1",
 "evaluated": 65536
 },
@@ -114111,7 +114118,7 @@
 "eta": 3,
 "alpha": 32,
 "mu": 44,
-"lo": "0x1.46706d009a882p-7",
+"lo": "0x1.d1f049de271b7p-2",
 "hi": "0x1.fb78688498e8cp-1",
 "evaluated": 65536
 },
@@ -114119,7 +114126,7 @@
 "eta": 3,
 "alpha": 32,
 "mu": 45,
-"lo": "0x1.139643dac67e7p-7",
+"lo": "0x1.d71f170a9ac77p-2",
 "hi": "0x1.fb6eb193663adp-1",
 "evaluated": 65536
 },
@@ -114127,7 +114134,7 @@
 "eta": 3,
 "alpha": 32,
 "mu": 46,
-"lo": "0x1.e6b3d8cbc1c8fp-8",
+"lo": "0x1.dcae5d13e8071p-2",
 "hi": "0x1.fb5e756b8ec59p-1",
 "evaluated": 65536
 },
@@ -114135,7 +114142,7 @@
 "eta": 3,
 "alpha": 32,
 "mu": 47,
-"lo": "0x1.07e702f6bb38fp-7",
+"lo": "0x1.e2442b86b071bp-2",
 "hi": "0x1.fb34a77942b3cp-1",
 "evaluated": 65536
 },
@@ -114143,7 +114150,7 @@
 "eta": 3,
 "alpha": 32,
 "mu": 48,
-"lo": "0x1.199a535946ca7p-7",
+"lo": "0x1.e846dc355985ep-2",
 "hi": "0x1.fb20d5bd525cbp-1",
 "evaluated": 65536
 },
@@ -114151,7 +114158,7 @@
 "eta": 3,
 "alpha": 32,
 "mu": 49,
-"lo": "0x1.396729778e448p-7",
+"lo": "0x1.ef453279ca4c2p-2",
 "hi": "0x1.faf7988bb4086p-1",
 "evaluated": 65536
 },
@@ -114159,7 +114166,7 @@
 "eta": 3,
 "alpha": 32,
 "mu": 50,
-"lo": "0x1.8018f3a44e185p-7",
+"lo": "0x1.f5e43c2483ebcp-2",
 "hi": "0x1.fad66db663691p-1",
 "evaluated": 65536
 },
@@ -114605,7 +114612,7 @@
 "eta": 3,
 "alpha": 33,
 "mu": 42,
-"lo": "0x1.8a5bd24415ed7p-7",
+"lo": "0x1.c65e2e86987d6p-2",
 "hi": "0x1.fb4adb067584bp-1",
 "evaluated": 65536
 },
@@ -114613,7 +114620,7 @@
 "eta": 3,
 "alpha": 33,
 "mu": 43,
-"lo": "0x1.5be4e029fc01fp-7",
+"lo": "0x1.caa000dc5e1e9p-2",
 "hi": "0x1.fb3acb7e206c3p-1",
 "evaluated": 65536
 },
@@ -114621,7 +114628,7 @@
 "eta": 3,
 "alpha": 33,
 "mu": 44,
-"lo": "0x1.2f3e23fc875b5p-7",
+"lo": "0x1.cf6a4162b5f8fp-2",
 "hi": "0x1.fb13905c4510dp-1",
 "evaluated": 65536
 },
@@ -114629,7 +114636,7 @@
 "eta": 3,
 "alpha": 33,
 "mu": 45,
-"lo": "0x1.0589697f3dfeap-7",
+"lo": "0x1.d450fe4f355a2p-2",
 "hi": "0x1.fb00e9aa6bb45p-1",
 "evaluated": 65536
 },
@@ -114637,7 +114644,7 @@
 "eta": 3,
 "alpha": 33,
 "mu": 46,
-"lo": "0x1.e200f52f9e71ap-8",
+"lo": "0x1.d9a941d39099dp-2",
 "hi": "0x1.fad624b0453c9p-1",
 "evaluated": 65536
 },
@@ -114645,24 +114652,24 @@
 "eta": 3,
 "alpha": 33,
 "mu": 47,
-"lo": "0x1.0e7e574aca89cp-7",
-"hi": "0x1.fab3b20462fc5p-1",
+"lo": "0x1.deec8c98bd9cbp-2",
+"hi": "0x1.fa15d0315bca0p-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 33,
 "mu": 48,
-"lo": "0x1.2713298d9c20ep-7",
-"hi": "0x1.fa9257345ee9cp-1",
+"lo": "0x1.e4946bf51cfbdp-2",
+"hi": "0x1.f93d572413556p-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 33,
 "mu": 49,
-"lo": "0x1.4f8e17a79aee2p-7",
-"hi": "0x1.fa74d6b2cead4p-1",
+"lo": "0x1.eaddb7896baebp-2",
+"hi": "0x1.f7f876f2a3f03p-1",
 "evaluated": 65536
 },
 {
@@ -115115,56 +115122,56 @@
 "eta": 3,
 "alpha": 34,
 "mu": 42,
-"lo": "0x1.6bec008407897p-7",
-"hi": "0x1.fad62e31aaf36p-1",
+"lo": "0x1.c41a8e03126f8p-2",
+"hi": "0x1.f57dc669b8ed1p-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 34,
 "mu": 43,
-"lo": "0x1.4349e894930d4p-7",
-"hi": "0x1.fab696954b59fp-1",
+"lo": "0x1.c81c96bae75ecp-2",
+"hi": "0x1.f5556c219d6c0p-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 34,
 "mu": 44,
-"lo": "0x1.1dded8b9fa6a2p-7",
-"hi": "0x1.faa3fc7d814c6p-1",
+"lo": "0x1.cca5dee3c0d88p-2",
+"hi": "0x1.f4f8aec093febp-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 34,
 "mu": 45,
-"lo": "0x1.fa38c4393a588p-8",
-"hi": "0x1.fa7dec9c59d97p-1",
+"lo": "0x1.d13ed0821cf32p-2",
+"hi": "0x1.f4787cb1ac44dp-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 34,
 "mu": 46,
-"lo": "0x1.e2e6aa422d4b9p-8",
-"hi": "0x1.fa5776e23f22dp-1",
+"lo": "0x1.d64e6639b6820p-2",
+"hi": "0x1.f3b79ae6cdb22p-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 34,
 "mu": 47,
-"lo": "0x1.175572c2a3c8fp-7",
-"hi": "0x1.fa41ac762961ep-1",
+"lo": "0x1.db19a1324d974p-2",
+"hi": "0x1.f2fe344cad3c0p-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 34,
 "mu": 48,
-"lo": "0x1.36a0f80cc4feap-7",
-"hi": "0x1.fa15dc87c4ec8p-1",
+"lo": "0x1.e0475f25fb346p-2",
+"hi": "0x1.f21b83ae198bbp-1",
 "evaluated": 65536
 },
 {
@@ -115625,48 +115632,48 @@
 "eta": 3,
 "alpha": 35,
 "mu": 42,
-"lo": "0x1.536bbe020c889p-7",
-"hi": "0x1.fa4f81e6d5707p-1",
+"lo": "0x1.c1bd76a8bdc1ap-2",
+"hi": "0x1.ee79305b3c1b2p-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 35,
 "mu": 43,
-"lo": "0x1.30f9c334d5be3p-7",
-"hi": "0x1.fa2e5b0aaf64dp-1",
+"lo": "0x1.c577886d445c6p-2",
+"hi": "0x1.ee5e48ad0c61cp-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 35,
 "mu": 44,
-"lo": "0x1.126bb58bda6e5p-7",
-"hi": "0x1.fa1d666bca415p-1",
+"lo": "0x1.c9a4a2eb0719ep-2",
+"hi": "0x1.edebb99e97451p-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 35,
 "mu": 45,
-"lo": "0x1.f587ca1dac065p-8",
-"hi": "0x1.fa013888b1448p-1",
+"lo": "0x1.ce10c33e8c77fp-2",
+"hi": "0x1.ed73101a72368p-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 35,
 "mu": 46,
-"lo": "0x1.ee2c52c40d030p-8",
-"hi": "0x1.f9dd79250f292p-1",
+"lo": "0x1.d2aa796ae7363p-2",
+"hi": "0x1.ecc696e5d506cp-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 35,
 "mu": 47,
-"lo": "0x1.207810ccbd12cp-7",
-"hi": "0x1.f9b85414b63ffp-1",
+"lo": "0x1.d7277c5043b66p-2",
+"hi": "0x1.ec0635ef4b9dcp-1",
 "evaluated": 65536
 },
 {
@@ -116143,32 +116150,32 @@
 "eta": 3,
 "alpha": 36,
 "mu": 43,
-"lo": "0x1.243d4d0a68bd5p-7",
-"hi": "0x1.f9b2865b65e05p-1",
+"lo": "0x1.c2bcdcd230c11p-2",
+"hi": "0x1.e7817068b7826p-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 36,
 "mu": 44,
-"lo": "0x1.0d18314b49539p-7",
-"hi": "0x1.f99a71716e515p-1",
+"lo": "0x1.c69d3b09842a0p-2",
+"hi": "0x1.e70f1e73a3542p-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 36,
 "mu": 45,
-"lo": "0x1.f6a5e5a45db28p-8",
-"hi": "0x1.f96f81b6eebbep-1",
+"lo": "0x1.cabe34bec3b2ap-2",
+"hi": "0x1.e67ba22689614p-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 36,
 "mu": 46,
-"lo": "0x1.00e7b6e1b5ea4p-7",
-"hi": "0x1.f9562a6bd3295p-1",
+"lo": "0x1.cefd5f24d3e5bp-2",
+"hi": "0x1.e5e43fbb300bap-1",
 "evaluated": 65536
 },
 {
@@ -116661,16 +116668,16 @@
 "eta": 3,
 "alpha": 37,
 "mu": 44,
-"lo": "0x1.0bc2413ff4b60p-7",
-"hi": "0x1.f8fd71a6324e4p-1",
+"lo": "0x1.c38daa8b05752p-2",
+"hi": "0x1.e0585a6a96293p-1",
 "evaluated": 65536
 },
 {
 "eta": 3,
 "alpha": 37,
 "mu": 45,
-"lo": "0x1.0367978ee800bp-7",
-"hi": "0x1.f8da06042ef31p-1",
+"lo": "0x1.c74a3b1786fb8p-2",
+"hi": "0x1.dfc6588dde63bp-1",
 "evaluated": 65536
 },
 {

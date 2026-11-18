@@ -185,6 +185,20 @@ large regeneration and Lean-table re-elaboration cost. Monotonicity proofs in th
 or Taylor models that keep the correlation the centred form loses at a kink, remain the real
 lever for useful compensation.
 
+`--param half` selects the experimental half-vector slope map already present in the
+certifier (`integrand_h`). It is a different parameterisation of the same interface
+integral, with no `tan` singularity. The default self-test now cross-checks it against
+independent quadrature, and 24 additional random cells all enclosed that quadrature;
+this is sampled evidence, not a formal proof of equivalence, so it belongs to the same
+trusted-oracle boundary as the rest of the certifier. On moderate-roughness cells it
+gives substantially tighter **upper** bounds than the VNDF map (for example 0.9899 ->
+0.8972 and 0.9846 -> 0.9175 on two probed cells), where the VNDF map hits the `[0,1]`
+clamp. Re-certifying the 512 widest moderate cells (upper above 0.7, alpha index at
+least 12) with `--param half --budget 65536` and intersecting into the table tightened
+73 upper bounds by median 0.02446 (max 0.05956) and all 512 lower bounds, with no
+widening. Those cells collapse to 11 header rows; the installed table, both native
+copies and the generated Lean table were updated from that intersection.
+
 Tightening cost: 1/256 sub-cells (η width 0.02) still exceed the true value by 0.035 at budget
 2^16 (4.7 s each), so a tight whole-domain table with this method needs hundreds of CPU-hours.
 Monotonicity proofs or parameter Taylor models are the next lever.

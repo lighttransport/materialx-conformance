@@ -475,7 +475,7 @@ def ref_albedo(mu, al, eta, n=1024):
     return float(np.sum(dens * (R + T) * w))
 
 
-def certify_cell_sub(mu, al, eta, tol, budget, sub=(1, 1, 1)):
+def certify_cell_sub(mu, al, eta, tol, budget, sub=(1, 1, 1), param='vndf'):
     """Certify a parameter cell by splitting it into sub-boxes.
 
     E is monotone in neither parameter in general, so the enclosure of the whole cell
@@ -497,7 +497,8 @@ def certify_cell_sub(mu, al, eta, tol, budget, sub=(1, 1, 1)):
             for im in range(pm):
                 m0 = mu[0] + (mu[1] - mu[0]) * im / pm
                 m1 = mu[0] + (mu[1] - mu[0]) * (im + 1) / pm
-                l, h, n = certify_cell((m0, m1), (a0, a1), (e0, e1), tol, budget)
+                l, h, n = certify_cell((m0, m1), (a0, a1), (e0, e1), tol, budget,
+                                       param=param)
                 lo = min(lo, l)
                 hi = max(hi, h)
                 nb += n
@@ -526,8 +527,8 @@ def intersect_table(doc, new_cells):
 
 
 def _cell_job(args):
-    k, mu, al, er, tol, budget, sub = args
-    lo, hi, nb = certify_cell_sub(mu, al, er, tol, budget, sub)
+    k, mu, al, er, tol, budget, sub, param = args
+    lo, hi, nb = certify_cell_sub(mu, al, er, tol, budget, sub, param)
     return k, lo, hi, nb
 
 
@@ -557,6 +558,9 @@ def main():
                     default=[1, 1, 1],
                     help='split each parameter cell into MU x ALPHA x ETA sub-boxes '
                          '(total cost scales with their product; default 1 1 1)')
+    ap.add_argument('--param', choices=['vndf', 'half'], default='vndf',
+                    help='sampling parameterisation: VNDF map (default) or experimental '
+                         'half-vector slope map (cross-check with --self-test before use)')
     ap.add_argument('--intersect', help='JSON table to intersect with, cell by cell')
     ap.add_argument('--only', action='append', metavar='E,A,M',
                     help='recompute only cell (eta index, alpha index, mu index); '
@@ -589,6 +593,17 @@ def main():
             bad += not ok
             print(f'subcells mu={mu:.3f} a={al:.3f} eta={eta:.3f} '
                   f'[{fine[0]:.6f},{fine[1]:.6f}] ref={r:.6f} {"ok" if ok else "FAIL"}')
+        # Experimental half-vector slope map must enclose the same independent
+        # quadrature as the default VNDF map before it may tighten a table.
+        for mu, al, eta in [(0.61, 0.56, 1 / 1.5), (0.5, 0.56, 1.5),
+                            (0.28, 0.56, 1.6)]:
+            half = certify_cell((mu, mu), (al, al), (eta, eta), 2e-3, 1 << 15,
+                                param='half')
+            r = ref_albedo(mu, al, eta, 1024)
+            ok = half[0] <= r <= half[1]
+            bad += not ok
+            print(f'half     mu={mu:.3f} a={al:.3f} eta={eta:.3f} '
+                  f'[{half[0]:.6f},{half[1]:.6f}] ref={r:.6f} {"ok" if ok else "FAIL"}')
         sys.exit(1 if bad else 0)
     import multiprocessing as mp
     if a.only and not a.intersect:
@@ -623,7 +638,7 @@ def main():
                     continue
                 mu = (max(mus[i], a.mu_min), mus[i + 1])
                 al = (max(als[j], a.alpha_min), als[j + 1])
-                jobs.append((k, mu, al, er, a.tol, a.budget, tuple(a.sub)))
+                jobs.append((k, mu, al, er, a.tol, a.budget, tuple(a.sub), a.param))
     t0 = time.time()
     with mp.Pool(a.jobs) as pool:
         for n, (k, lo, hi, nb) in enumerate(pool.imap_unordered(_cell_job, jobs, chunksize=4)):
@@ -646,7 +661,7 @@ def main():
                         'libm sin/cos within 4 ulp + 1e-15', 'numpy/Python execution'],
                mu_cells=a.mu, alpha_cells=a.alpha, eta=a.eta, eta_halfwidth=a.eta_halfwidth,
                mu_min=a.mu_min, alpha_min=a.alpha_min, tol=a.tol, budget=a.budget,
-               sub=a.sub, intersect=a.intersect,
+               sub=a.sub, param=a.param, intersect=a.intersect,
                seconds=round(time.time() - t0, 1), cells=out)
     if a.json:
         with open(a.json, 'w') as f:

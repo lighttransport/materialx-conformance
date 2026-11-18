@@ -15,8 +15,16 @@ below, including their completed-work checklists and proof limitations.
   their u-grid budget because unbounded Clarke gradients at TIR/half-vector kinks disable
   the centred form, so parameter sub-cells are the effective lever. A 200-cell re-check
   tightened 186 lower bounds but only 9 upper bounds (conservative mode consumes upper
-  bounds), so the shipped table was **not** replaced; see
-  [certified albedo](validation/certified-albedo.md).
+  bounds); see [certified albedo](validation/certified-albedo.md).
+- `--param half` was then added explicitly (experimental half-vector slope map). It is
+  cross-checked against independent quadrature by the self-test and 24 additional random
+  cells but is not formally proved equivalent to the VNDF map. Re-certifying the 512
+  widest moderate cells with `--param half --budget 65536` and intersecting tightened 73
+  upper bounds by median 0.02446 (max 0.05956) and all 512 lower bounds, with no widening.
+  The installed table, both native headers and the regenerated Lean table changed in 11
+  rows; `lean_build` (including `AlbedoTableConcrete`), `lean_albedo_table_data`, the
+  certifier self-test, LightRT native tests + 26/26 goldens and all 5 LightUSD energy
+  gates pass on it.
 - `MtlxSpec/AlbedoTableCert.lean` now proves `scaled_relative_lobe_error_le_one` and
   `native_lobe_budget_ok` (a proved uniform relative lobe error rho = 2.56e-4 fits the
   1e-3 reserve together with binary32 rounding) and `layered_conservative_le_one`

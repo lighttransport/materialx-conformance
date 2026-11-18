@@ -3,6 +3,27 @@
 Current summary: 2026-11-15. This section supersedes the older detailed snapshots
 below, including their completed-work checklists and proof limitations.
 
+## Finalization (2026-11-18)
+
+- Full configured suite: **140/140 passed, zero failures**, 4,817 s (80.3 min), serialized
+  under `scripts/xctest.sh` (no concurrent-`lake` race). Includes the Lean build/tests/axiom
+  audit, generated-vector and native-copy gates, the graph corpus, the legacy upgrade
+  differential and the native/OSL-related conformance gates.
+- `scripts/certify-albedo.py` gained `--sub MU ALPHA ETA`, `--intersect TABLE` and
+  `--only E,A,M` (all default to the old behaviour). Its self-test now checks sub-cell
+  containment and intersection non-widening. Diagnosis: all 15,876 shipped cells exhaust
+  their u-grid budget because unbounded Clarke gradients at TIR/half-vector kinks disable
+  the centred form, so parameter sub-cells are the effective lever. A 200-cell re-check
+  tightened 186 lower bounds but only 9 upper bounds (conservative mode consumes upper
+  bounds), so the shipped table was **not** replaced; see
+  [certified albedo](validation/certified-albedo.md).
+- `MtlxSpec/AlbedoTableCert.lean` now proves `scaled_relative_lobe_error_le_one` and
+  `native_lobe_budget_ok` (a proved uniform relative lobe error rho = 2.56e-4 fits the
+  1e-3 reserve together with binary32 rounding) and `layered_conservative_le_one`
+  (top reflectance under an albedo bound over a scaled passive base stays <= 1). The
+  uniformity of rho and the sampled top-albedo bound remain empirical oracle hypotheses.
+- Native renderer code and the reference/default mode were not changed; nothing was pushed.
+
 ## Certified-numerics continuation (2026-11-16)
 
 This section supersedes the in-Lean albedo-enclosure track below. That track is frozen at

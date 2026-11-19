@@ -50,5 +50,7 @@ background must equal 1. Every case passes. The means also expose renderer parit
    material stays at or below 1. The table above shows the values from before the fix.
 4. **Smaller gaps.** Smooth glass gives 0.983 / 0.985 on the GPUs against 1.000 on the CPU.
    Rough glass gives 0.994 on VK and 0.980 on HIP, against 0.985 on the CPU. HIP fuzz is
-   1.0018 ± 0.0005: inside the gate, but 3.6 SEM above 1, so it is a candidate small
-   energy gain to investigate.
+   1.0018 ± 0.0005 at 512 spp. At 2048 spp, VK measures 1.0012 ± 0.0003 and HIP
+   1.0016 ± 0.0002, against 0.9993 on the CPU. That is a real excess of about 0.15% in the GPU
+   fuzz estimator. Both values stay inside the gate; see
+   [spec questions](spec-questions-2026-11-19.md) section 7.

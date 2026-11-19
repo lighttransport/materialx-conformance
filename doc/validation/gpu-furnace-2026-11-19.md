@@ -42,9 +42,12 @@ background must equal 1. Every case passes. The means also expose renderer parit
    `thin_film_ior = 1`, which is optically absent, gives `0.5 f`. The cause is MaterialX's
    `mx_fresnel_airy`, which ported verbatim halves the substrate reflectance twice. The
    GPU tracers do not halve.
-3. **Rough-conductor multiple scattering (open parity gap).** White metal at roughness
-   0.8 measures 0.569 on both GPU backends and 0.997 on the CPU. The CPU applies MaterialX's
-   GGX energy compensation (`mx_ggx_energy_compensation`); the GPU conductors do not.
+3. **Rough-conductor multiple scattering (fixed, LightUSD GPU compensation commit).** White
+   metal at roughness 0.8 measured 0.569 on both GPU backends and 0.997 on the CPU: the GPU
+   conductors lacked MaterialX's GGX energy compensation. All GPU path tracers now apply
+   `mx_ggx_energy_compensation` to the metallic share of the GGX reflection. After the fix,
+   roughness 0.8 gives 0.989 on VK and 0.988 on HIP, and roughness 0.3 gives 0.999. Every
+   material stays at or below 1. The table above shows the values from before the fix.
 4. **Smaller gaps.** Smooth glass gives 0.983 / 0.985 on the GPUs against 1.000 on the CPU.
    Rough glass gives 0.994 on VK and 0.980 on HIP, against 0.985 on the CPU. HIP fuzz is
    1.0018 ± 0.0005: inside the gate, but 3.6 SEM above 1, so it is a candidate small

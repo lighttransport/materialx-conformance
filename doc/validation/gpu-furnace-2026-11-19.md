@@ -79,6 +79,14 @@ background must equal 1. Every case passes. The means also expose renderer parit
    but it halves with the specular weight (`y2`), which is F90. Roughness shrinks it (+0.001 at
    roughness 1). A Python replica of the GPU sampler and estimator (NDF sampling, uncorrelated
    Smith G) is unbiased (0.01997 for F0 = 0.02), so the bias is not in the lobe sampling
+   Further probes (2026-11-20): white metal (F0 = F90 = 1) reads 0.9996 on VK and 0.9972 on the CPU;
+   a gray metal (F0 = 0.5, F90 = 1) reads 0.5023 against 0.4988, an excess of +0.0035. The excess of
+   every case fits `(F90 - F0) × c` with `c ≈ 0.0056 .. 0.0070`: dielectric (1 - 0.04) × 0.0056,
+   gray metal (1 - 0.5) × 0.0070, white metal 0. That is an effective average of `(1 - vh)^5` near 0.006 over
+   the lobe, which a near-mirror lobe seen at near-normal incidence should not have (it would need
+   `vh ≈ 0.64`). So the Fresnel grazing term is weighted more than the geometry implies, or `vh` is not
+   the view-to-half cosine in some evaluation path. Not isolated: the lobe sampling formulas and the MIS
+   weights are consistent on paper, and NEE cannot be switched off for a pure specular surface.
    formulas. The cause is still open. Candidates: the environment light-sampling path, or the
    F90 term in `ptEvaluateReflection` for directions far from the mirror direction.
 

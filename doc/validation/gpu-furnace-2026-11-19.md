@@ -138,3 +138,19 @@ Corrected 2026-11-20 (see "Framing artifact" below; 512 spp, `--camera /World/Ca
    1.0016 ± 0.0002, against 0.9993 on the CPU. That is a real excess of about 0.15% in the GPU
    fuzz estimator. Both values stay inside the gate; see
    [spec questions](spec-questions-2026-11-19.md) section 7.
+
+## Rough-glass bisection (2026-11-20)
+
+`glass_r03` (transmission 1, roughness 0.3): Vulkan RT 1.0137, HIP 0.9960, CPU 0.985.  Two diagnostic materials in `furnace_sweep.py`:
+
+| material | rt | hip |
+|---|---|---|
+| `glass_r03_nospec` (specular_weight 0: no reflection lobe) | 1.0001 | 1.0001 |
+| `glass_r03_ior1` (IOR 1: no interface, reflection lobe F ≈ 0) | 1.0001 | 1.0001 |
+| `glass_r03` | **1.0137** | 0.9960 |
+
+So the excess needs the rough reflection lobe next to the smooth refraction, and it is Vulkan-specific: `ptEvaluateReflection`, `ptGgxDirectionPdf`, `ptSampleGgx`'s
+pdf convention and the lobe-selection branch are textually the same in `raytrace.comp` and `raytracer_kernel_src.txt`.  Remaining suspects (not yet
+checked): the reflection-sample weight `reflection * nl / mixturePdf` against the NEE `mis` on the glossy branch (the CUDA kernel skips the environment
+NEE when `reflectionFraction < 0.08` and `maxDepth <= 6`, Vulkan always samples it, so the NEE/BSDF MIS pair is exercised only on Vulkan), and
+`ptShadowVisibility` through the sphere.  Next step: Vulkan with the NEE disabled for glass (expect 0.99x).

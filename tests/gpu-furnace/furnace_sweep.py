@@ -22,6 +22,8 @@ MATERIALS = {
     "dielectric_r04": {"base_color": (1, 1, 1), "specular_weight": 1, "specular_roughness": 0.4},
     "glass_r0": {"transmission_weight": 1, "specular_roughness": 0},
     "glass_r03": {"transmission_weight": 1, "specular_roughness": 0.3},
+    "glass_r03_nospec": {"transmission_weight": 1, "specular_roughness": 0.3, "specular_weight": 0},
+    "glass_r03_ior1": {"transmission_weight": 1, "specular_roughness": 0.3, "specular_ior": 1.0},
     "coat": {"base_color": (1, 1, 1), "coat_weight": 1, "coat_roughness": 0.2},
     "coat_gray": {"base_color": (0.5, 0.5, 0.5), "coat_weight": 1, "coat_roughness": 0.2},
     "coat_gray_nodark": {"base_color": (0.5, 0.5, 0.5), "coat_weight": 1, "coat_roughness": 0.2,

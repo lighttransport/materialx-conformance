@@ -336,3 +336,7 @@ path (the `D` term, `E/a²`) rests on `f32_lobe_error`. The weighted means are q
 Refinement (same day): taking the half-vector length `|hraw|` and `d` per direction (`rel_d_gen`, `rel_D_gen`), the evaluation path is
 also below `1.5e-3` for `α ≥ 0.15` (worst `1.16e-3`), so the proved-style claim covers `α ≥ 0.15`, `μ ≥ 1/16` on both IOR sides, and
 the sampling path alone covers `α ≥ 0.09`. Only `0.09 ≤ α < 0.15` relies on `f32_lobe_error` for the evaluation path.
+
+Second IOR pair (`η = 5/8`, `1.6`): the entering side and the evaluation path are inside the `1.5e-3` reserve for `α ≥ 0.15`; the
+exiting side at `n = 1.6` exceeds it on the sampling path near normal views (`μ = 0.9`, `1.6e-3 .. 2.2e-3`), so that corner is empirical
+(`scripts/lobe-error/domain_table_58_85.txt`).

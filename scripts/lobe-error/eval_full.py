@@ -77,7 +77,8 @@ def run(eta, a, mu, N=240, M=80):
     return Rm, Tm, eRs / max(Rm, 1e-12), eTs / max(Tm, 1e-12), (badR + badT) / max(Rm + Tm, 1e-12)
 if __name__ == "__main__":
     alphas = (0.09, 0.15, 0.3, 0.5, 0.707, 1.0); mus = (1 / 16, 1 / 4, 1 / 2, 0.9)
-    for eta, label in ((2 / 3, "entering eta=2/3"), (1.5, "exiting eta=3/2")):
+    ein = float(os.environ.get("ETA_IN", 2 / 3)); eout = float(os.environ.get("ETA_OUT", 1.5))
+    for eta, label in ((ein, "entering eta=%.4f" % ein), (eout, "exiting eta=%.4f" % eout)):
         print("evaluation path, %s: rho_sum + bad mass (* above 1.5e-3)" % label)
         print("alpha  " + "  ".join("mu=%.4f" % mu for mu in mus))
         for a in alphas:

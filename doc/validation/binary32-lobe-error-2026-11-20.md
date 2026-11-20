@@ -20,6 +20,11 @@ the link from pointwise lobe errors to albedo errors over the visible-normal mea
 (`scripts/lobe-error/`). With exact per-direction magnitudes the weighted proved-style error is below the `1.5e-3` reserve for
 both estimator paths on both IOR sides when `α ≥ 0.15`, `μ ≥ 1/16` (sampling path alone: `α ≥ 0.09`).
 
+**Second IOR pair** (`η = 5/8` entering, `1.6` exiting; `domain_table_58_85.txt`, `eval_full_58_85.txt`): entering is below the reserve
+everywhere (sampling `≤ 9.6e-4`, evaluation `≤ 1.0e-3` for `α ≥ 0.15`); exiting at `n = 1.6` is below it for the evaluation path
+(`α ≥ 0.15`) and for the sampling path **except near-normal views** (`μ = 0.9`: `1.6e-3 .. 2.2e-3` for `α ≥ 0.15`), where a reserve
+of about `2.3e-3` would be needed. That corner rests on the empirical test.
+
 **Empirical.** `0.09 ≤ α < 0.15` on the evaluation path (the `E/a²` of `D`) and the table cells below `μ = 1/16` rest on
 `f32_lobe_error` (`2.56e-4`); the closed claim is on the entering and exiting sides of one IOR pair per table row, not for
 every cell of the certified table.

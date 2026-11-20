@@ -32,6 +32,10 @@ every cell of the certified table.
 **Not proved.** The values of the weighted integrals in Lean (needs a rigorous quadrature certificate); the double-precision
 layer beyond a hypothesis-level model; subnormal intermediates (inspection: smallest `1.25e-3`); worst-case subnormal handling.
 
+**Scope of the energy theorem.** `conservative_le_one_*` applies to table cells with `up + δ ≤ 1` (certified, rescaled by
+`s = 1/(up + δ)`). For uncertified cells (`up ≈ 1`) conservative mode uses `s = 1` (single scatter), which is `≤ 1` only up to the
+float error `ρ E` (`≲ 1e-3` when the true albedo `E` is near 1); that case is not claimed.
+
 **Code state.** `CERT_ALBEDO_RESERVE = 1.5e-3` and `CERT_ALPHA_MIN = 0.09` (LightRT `bsdf.c`, vendored in LightUSD). Raising
 `CERT_ALPHA_MIN` to `0.15` would make the proved-style claim total. The GPU/CPU furnace gaps that were attributed to the GPU
 were a camera-framing artifact of the harness (`gpu-furnace-2026-11-19.md`, finding 0); the real GPU gap is rough glass

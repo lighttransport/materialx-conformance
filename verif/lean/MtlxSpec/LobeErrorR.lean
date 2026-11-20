@@ -353,7 +353,7 @@ theorem lobeR_input_rel {eF ed eG ev el : ℝ} {F Fh d dh G Gh v vh l lh a2 : �
   unfold eLobeRin
   simpa using h8
 
-/-! ### Numeric instance (entering side, `η = 2/3`, `a² ≥ 1/2`, `nv, nl ≥ 1/4`, `|wo + wi| ≥ 49/100`)
+/-! ### Numeric instance (entering side, `η = 2/3`, `a² ≥ 1/2`, `nv, nl ≥ 1/4`, `|wo + wi| ≥ 1/2`)
 
 The half vector is `hraw = wo + wi` (`η = 1`, `B = 1`), so `half_nh` gives the absolute error `en` of the
 float `nh` and of the float `vh` (`vh = |hraw|/2 ≥ 49/200`).  The chain evaluates to a relative error of
@@ -374,7 +374,7 @@ theorem r_ev : dotErr uk 0 / (1 / 4) ≤ 15 / 10000000 := by
 /-! ### Sharper numeric instance of the reflection lobe
 
 `ec = 33/10⁶` is the relative error of the float cosine `vh = |wo + wi|/2` (`half_nh` with `en = 8/10⁶`
-and `|wo + wi| ≥ 0.49`).  The Fresnel factor uses `Fm = F0 = 1/25` (`fres_ge_F0`, `k(2/3) > 0`) and
+and `|wo + wi| ≥ 1/2` (so `vh ≥ 1/4`; the half-vector numerics use the weaker `m = 0.49`, and the error is monotone in `m`)).  The Fresnel factor uses `Fm = F0 = 1/25` (`fres_ge_F0`, `k(2/3) > 0`) and
 `S = 15/2` (`2 ≤ S² F0`). -/
 
 theorem r_eF :
@@ -396,7 +396,7 @@ theorem r_total : eLobeRin (17 / 10000) (49 / 1000000) (1 / 100000) (15 / 100000
     ≤ 19 / 10000 := by
   simp only [eLobeRin, eFDG, eFD, eDinv, eVL]; norm_num
 
-/-- Reflection lobe, entering side, `a² ≥ 1/2`, `nv, nl ≥ 1/4`, `|wo + wi| ≥ 0.49`: the float inputs perturb
+/-- Reflection lobe, entering side, `a² ≥ 1/2`, `nv, nl ≥ 1/4`, `|wo + wi| ≥ 1/2` (so `vh ≥ 1/4`; the half-vector numerics use the weaker `m = 0.49`, and the error is monotone in `m`): the float inputs perturb
 the lobe by at most `2.3e-3` (relative).  The `2⁻⁵³` rounding of the double evaluation is not included. -/
 theorem reflection_lobe_input_entering {F Fh d dh G Gh v vh l lh a2 : ℝ}
     (hdpos : d ≠ 0) (ha2 : a2 ≠ 0) (hvl : 4 * v * l ≠ 0)

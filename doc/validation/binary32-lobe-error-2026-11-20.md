@@ -100,7 +100,7 @@ and the budget is not met.
   Proved: `G_input_rel` (`rel_G` at `u = 0`), `F_input_rel` (the Fresnel chain at `u = 0`), `d_input`
   (`d = hx²/α² + nh²` from the float `nh`, error `errDRefl`), `half_nh` (absolute error of the float `nh`, split
   out of `half_E`), and `lobeR_input_rel` (assembly `F · 1/(π α² d²) · G / (4 v l)`).
-* **Result**: with `a² ≥ 1/2`, `nv, nl ≥ 1/4`, `|wo + wi| ≥ 0.49`, the input-layer chain gives about `2%`
+* **Result**: with `a² ≥ 1/2`, `nv, nl ≥ 1/4`, `|wo + wi| ≥ 1/2` (`vh ≥ 1/4`), the input-layer chain gives about `2%`
   relative error for the reflection lobe. That is **not** within the `1e-3` reserve. It comes from the Fresnel
   factor: the chain bounds `|rs|, |rp| ≤ 1` and `F ≥ 0.02`, while the true values at `c = 1/4` are about `0.7`, `0.5`,
   `0.27`. `G` (`7e-6`) and `D` (`5e-5`) are small. The double layer is not formalized (about `10⁻¹⁴`).

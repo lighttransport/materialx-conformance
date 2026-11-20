@@ -37,9 +37,13 @@ structure CertifiedNativeDomainReserved where
     transResp x ≤ nativeCastScale up * idealTrans x + errorT
   herrors : errorR + errorT ≤ (scaleReserve : ℝ) / 8
   hup : (1 : Rat) / 2 ≤ up
+  -- Integrated specular envelope bound.  This is the physically meaningful
+  -- quantity (F0/F90/coat/sheen), not the certificate's upper bound `up`,
+  -- which can be near one and would force an impossible opaque allocation.
+  E : ℝ
   hideal : (∫ x, idealRefl x ∂outgoingCosineMeasure) +
-      (∫ x, idealTrans x ∂outgoingCosineMeasure) ≤ (up : ℝ)
-  huphead : nativeCastScale up * (up : ℝ) + (scaleReserve : ℝ) / 2 ≤
+      (∫ x, idealTrans x ∂outgoingCosineMeasure) ≤ E
+  huphead : nativeCastScale up * E + (scaleReserve : ℝ) / 2 ≤
       (value (Certified.clampUnitF32 reserve) : ℝ)
   hMatchedReflectionZero : matched = true →
     (∫ x, reflResp x ∂outgoingCosineMeasure) = 0
@@ -57,7 +61,7 @@ theorem CertifiedNativeDomainReserved.headroom (D : CertifiedNativeDomainReserve
   have halloc : (value (nativeReservedOpaqueAllocation D.opaqueShare D.glass D.reserve) : ℝ) +
       (value (Certified.clampUnitF32 D.reserve) : ℝ) ≤ 1 := by
     exact_mod_cast (nativeReservedOpaqueAllocation_budget D.opaqueShare D.glass D.reserve).2.2.2.1
-  exact headroom_of_energy_and_reserve D.up (D.up : ℝ)
+  exact headroom_of_energy_and_reserve D.up D.E
     (value (Certified.clampUnitF32 D.reserve) : ℝ)
     (value (nativeReservedOpaqueAllocation D.opaqueShare D.glass D.reserve) : ℝ)
     D.idealRefl D.idealTrans D.hup D.hideal D.huphead halloc
@@ -81,8 +85,7 @@ theorem final_reserved_native_energy (D : CertifiedNativeDomainReserved) :
     have ht_le := D.hMatchedAtom hm
     rw [hr0]
     linarith
-  · have hhead := reserved_headroom_of_up D.opaqueShare D.glass D.reserve D.up
-      D.idealRefl D.idealTrans D.hup D.hideal D.huphead
+  · have hhead := D.headroom
     have hrt := regular_lobes_headroom D.up D.reflResp D.transResp
       D.idealRefl D.idealTrans D.errorR D.errorT
       (value (nativeReservedOpaqueAllocation D.opaqueShare D.glass D.reserve) : ℝ)

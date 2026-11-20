@@ -1,8 +1,10 @@
 import MtlxSpec.AlbedoErrorSumBound
 import MtlxSpec.AlbedoFinalReserved
+import MtlxSpec.AlbedoMatchedAtomModel
 
 /-! Certified-domain constructor that discharges `herrors` from the explicit
-amplitude, enclosure-width and scale restrictions. -/
+amplitude, enclosure-width and scale restrictions, and `hMatchedAtom` from an
+explicit matched-atom model instead of the unaudited `hpost` inequality. -/
 
 namespace MtlxSpec.AlbedoTableCert
 open Binary32 AlbedoTableLookup MeasureTheory Transport
@@ -34,15 +36,19 @@ structure CertifiedNativeDomainData where
   hT : ∀ᵐ x ∂outgoingCosineMeasure,
     transResp x ≤ nativeCastScale up * idealTrans x + errorT
   hup : (1 : Rat) / 2 ≤ up
+  E : ℝ
   hideal : (∫ x, idealRefl x ∂outgoingCosineMeasure) +
-      (∫ x, idealTrans x ∂outgoingCosineMeasure) ≤ (up : ℝ)
-  huphead : nativeCastScale up * (up : ℝ) + (scaleReserve : ℝ) / 2 ≤
+      (∫ x, idealTrans x ∂outgoingCosineMeasure) ≤ E
+  huphead : nativeCastScale up * E + (scaleReserve : ℝ) / 2 ≤
       (value (Certified.clampUnitF32 reserve) : ℝ)
   hMatchedReflectionZero : matched = true →
     (∫ x, reflResp x ∂outgoingCosineMeasure) = 0
-  hMatchedAtom : matched = true →
-    (∫ x, transResp x ∂outgoingCosineMeasure) ≤
-      (value (Certified.clampUnitF32 glass) : ℝ)
+  -- Explicit matched-atom model.  On the matched branch the single-scatter
+  -- transmission response is the concrete delta atom, whose integral is the
+  -- clamped glass share.  This replaces the unaudited `hpost` inequality with
+  -- a structural statement about the response function.
+  matchedAtomModel : matched = true →
+    transResp = matchedIndexAtomResponse glass
 
 /-- Build a full certified domain when the herrors restrictions are met. -/
 def CertifiedNativeDomainData.toCertifiedDomain (D : CertifiedNativeDomainData)
@@ -78,9 +84,13 @@ def CertifiedNativeDomainData.toCertifiedDomain (D : CertifiedNativeDomainData)
     exact error_sum_le_reserve_of_bounds alpha hx hy hz nv nl fresnel tint
       D.up out D.hup hscale hamp hwidth
   hup := D.hup
+  E := D.E
   hideal := D.hideal
   huphead := D.huphead
   hMatchedReflectionZero := D.hMatchedReflectionZero
-  hMatchedAtom := D.hMatchedAtom
+  hMatchedAtom := by
+    intro hm
+    rw [D.matchedAtomModel hm]
+    exact matchedIndexAtomResponse_satisfies_hMatchedAtom D.glass
 
 end MtlxSpec.AlbedoTableCert

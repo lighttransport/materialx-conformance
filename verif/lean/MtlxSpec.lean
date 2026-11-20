@@ -338,6 +338,7 @@ import MtlxSpec.AlbedoErrorSumBound
 import MtlxSpec.AlbedoPerCellCertificate
 import MtlxSpec.AlbedoMatchedAtomModel
 import MtlxSpec.AlbedoCertifiedDomain
+import MtlxSpec.AlbedoConcreteNativeDomain
 import MtlxSpec.AlbedoTransmissionScaleBudget
 import MtlxSpec.AlbedoReflectionNative
 import MtlxSpec.AlbedoReflectionFresnel

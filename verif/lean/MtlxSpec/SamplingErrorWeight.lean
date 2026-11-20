@@ -340,4 +340,11 @@ theorem epsG_at_nl_cutoff :
   unfold MtlxSpec.LobeError.epsG MtlxSpec.LobeError.epsQ MtlxSpec.LobeError.dotErr
   norm_num
 
+/-- The Fresnel lower-bound constant `Fmin = ½(κ/(η+1)²)²` for the entering IOR pair
+    `η = 2/3` (where `κ = |η²-1| = 5/9`).  This is the denominator of the `fres_F_rel`
+    relative-error bound; together with the `epsG` cutoff lemma it bounds the per-direction
+    error on certified cells. -/
+theorem enteringFmin : (1 / 2 : ℝ) * (((5 / 9 : ℝ) / ((2 / 3 : ℝ) + 1) ^ 2)) ^ 2 = 1 / 50 := by
+  norm_num
+
 end MtlxSpec.Certified

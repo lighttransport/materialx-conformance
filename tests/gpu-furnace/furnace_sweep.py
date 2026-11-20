@@ -147,7 +147,8 @@ def main():
               cmd = ["xvfb-run", "-a", args.lusdview, *flags, "--path-trace", "--pt-quality", "final",
                    "--frames", str(args.samples), "--pt-samples", str(args.samples),
                    "--pt-variance", "0", "--pt-firefly-clamp", "0", "--pt-denoise", "off",
-                   "--size", "96x96", "--linear-output", str(exr), "--screenshot", str(out / f"{name}.{be}.png"),
+                   "--size", "96x96", "--camera", "/World/Cam",
+                   "--linear-output", str(exr), "--screenshot", str(out / f"{name}.{be}.png"),
                    str(usda)]
             if not Path(cmd[0] if be == "cpu" else args.lusdview).exists():
                 print(f"SKIP: renderer for {be} unavailable"); sys.exit(77)

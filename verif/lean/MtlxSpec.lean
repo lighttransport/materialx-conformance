@@ -83,6 +83,7 @@ import MtlxSpec.LobeErrorRange
 import MtlxSpec.LobeErrorQuad
 import MtlxSpec.SamplingBadSet
 import MtlxSpec.VndfUvBridge
+import MtlxSpec.SamplingMassBound
 import MtlxSpec.AlbedoTableData
 import MtlxSpec.AlbedoTableLookup
 import MtlxSpec.AlbedoTableConcrete

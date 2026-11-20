@@ -33,10 +33,23 @@ background must equal 1. Every case passes. The means also expose renderer parit
    leaves a white base unchanged. Vulkan read `coat_darkening` from the `thin_walled`
    slot (`.w` instead of `.z`), and the input never crossed tydra or the C render API. All
    GPU path tracers now use the spec ratio. Coat now measures 0.9994 on VK and 0.9999 on HIP.
-   A gray base (0.5) with `coat_darkening = 0` measures 0.544 on both backends, against
-   0.527 on the CPU reference. With darkening, the GPUs give 0.361 and the CPU 0.309. The
-   GPU applies the ratio to the base colour, while the CPU applies it to the whole
-   base-layer throughput. This is a remaining parity gap, not a passivity violation.
+   Parity follow-up (LightUSD, 2026-11-20): the darkening now multiplies the base-layer
+   throughput (diffuse, sheen and base specular) instead of the base colour. The GPU
+   tracers also apply the OpenPBR graph's coat remap of the base specular: the base IOR
+   becomes relative to the coat IOR (1.5/1.5 gives F0 = 0 under a full coat) and the base
+   roughness is raised toward the coat's. The remap was missing, and it was the larger part
+   of the old gap. It applies to non-transmissive surfaces only, so coated glass keeps its
+   refraction IOR. Gray 0.5 base, 512 spp:
+
+   | case | CPU | VK | HIP |
+   |---|---|---|---|
+   | `coat_darkening = 0` | 0.5266 | 0.5254 | 0.5257 |
+   | spec darkening | 0.3090 | 0.3326 | 0.3328 |
+
+   The white coat still measures 1.000 on VK and 1.0006 on HIP. The `coat_darkening = 0`
+   case now agrees within 0.001. The darkened case stays 0.024 above the CPU. A probe over
+   base 0.25, 0.5 and 0.75 suggests the CPU's effective Kcoat is about 0.63, against 0.573
+   from the formula. The cause is not yet found.
 2. **Thin film on Schlick substrates (upstream, `issues/materialx/04`).** The CPU reference
    halves a white filmed metal to about 0.50 for every film thickness. A film with
    `thin_film_ior = 1`, which is optically absent, gives `0.5 f`. The cause is MaterialX's

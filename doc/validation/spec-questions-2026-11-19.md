@@ -52,10 +52,10 @@ the evidence. None of the drafts below have been sent upstream.
   `coat_weight * coat_darkening`. Does it multiply the whole base-layer throughput (diffuse
   plus base specular), or only the base albedo?
 - **Readings.** The `.mtlx` graph multiplies the base BSDF closure, which is what LightRT's
-  `bsdf.c` does. The LightUSD GPU tracers apply it to the base colour.
+  `bsdf.c` does. The LightUSD GPU tracers now apply it to the base-layer throughput as well.
 - **Evidence.** For a white base, both readings give exactly 1. For a 0.5 gray base under a
-  full coat, the furnace gives 0.309 on the CPU and 0.361 on the GPUs. That difference is a
-  renderer-approximation gap; the specification is clear here.
+  full coat, the furnace gives 0.309 on the CPU and 0.333 on the GPUs (it was 0.361 before the
+  throughput change). The remaining difference is a renderer gap; the specification is clear here.
 - **Status.** Recorded as a remaining GPU parity gap, not a specification issue. A
   consequence of this work: an unauthored `coat_darkening` now takes the nodedef default 1.0
   on every renderer. Before the fix, the HIP kernel ignored authored values and used a fixed

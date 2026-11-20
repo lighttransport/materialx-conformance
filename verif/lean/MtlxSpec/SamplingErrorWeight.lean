@@ -123,4 +123,19 @@ theorem certifySamplingErrorBox_sound (ax ay eta : Bits) (view : BitVec3) (a b c
   · exact hneg
 
 
+/-- Coefficient of the error-weighted integrand: `ρ` on proved-good cells, `1+u` otherwise. -/
+def samplingWeightCoef (rho : Rat) (cls : SamplingOhClass) : Rat :=
+  match cls with
+  | .good => rho
+  | _ => 1 + samplingU
+
+theorem samplingWeightCoef_nonneg (rho : Rat) (hrho : 0 ≤ rho) (cls : SamplingOhClass) :
+    0 ≤ samplingWeightCoef rho cls := by
+  cases cls <;> simp [samplingWeightCoef] <;> positivity
+
+theorem samplingWeightCoef_le (rho : Rat) (hrho_le : rho ≤ 1 + samplingU) (cls : SamplingOhClass) :
+    samplingWeightCoef rho cls ≤ 1 + samplingU := by
+  cases cls <;> simp [samplingWeightCoef]
+  · simpa [samplingU] using hrho_le
+
 end MtlxSpec.Certified

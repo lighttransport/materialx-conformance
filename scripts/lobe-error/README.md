@@ -1,0 +1,13 @@
+# Binary32 lobe-error numerics
+
+Python (exact `Fraction`) evaluation of the same formulas as the Lean modules `LobeError*.lean`.
+
+* `chain.py`: shared definitions (`dotErr`, `hE`, `epsG`, `epsD`, `fres`, ...). Each function mirrors one Lean `def`.
+* `gen_ior.py` then `emit_ior.py`: compute the per-IOR bounds (eta = 3/2, 5/8, 8/5; both lobes) rounded up to three
+  digits and write `verif/lean/MtlxSpec/LobeErrorIor.lean`. Run `python3 gen_ior.py && python3 emit_ior.py`.
+* `badset.py`: quadrature of the transmission albedo split by direction class (what the hard cutoff leaves out).
+* `weighted.py`, `weighted_r.py`: direction-dependent proved-style relative error `rho(x)`, averaged with the lobe
+  weight (`rho_bar`), for the transmission and reflection lobes (entering side, eta = 2/3). These are numerical
+  quadrature certificates; the Lean side proves the structure (`LobeErrorIntegral.lean`), not the integral value.
+
+The Lean numeric lemmas must agree with these scripts; if they disagree, the script is the place to look first.

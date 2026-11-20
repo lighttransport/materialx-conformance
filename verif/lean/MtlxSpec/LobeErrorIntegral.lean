@@ -157,4 +157,38 @@ theorem conservative_le_one_from_lobes {Ω : Type*} [MeasurableSpace Ω] (μ : M
   exact conservative_le_one_additive hR hT hE hp hcap hu hρ (add_nonneg hβR hβT) hsum hv
     (by nlinarith [hbudget])
 
+/-! ### Direction-dependent relative error
+
+The cutoff form above needs a domain on which the relative error is uniform.  It is not an albedo-level
+claim: for `η = 2/3` the set `oh < 1/2` carries `12 – 20 %` of the transmission albedo (quadrature,
+`doc/validation/binary32-lobe-error-2026-11-20.md`).  The relative error of the proved chain is a *function*
+`ρ(x)` of the direction (it grows like `1/oh`, `1/nl`, `1/|ih|`), and what matters is its mean weighted by the
+lobe.  `integral_float_error_general` allows any pointwise bound `ρ(x) f(x) + M(x)`. -/
+
+/-- `|f̂ - f| ≤ ρ(x) f(x) + M(x)` pointwise gives `|∫f̂ - ∫f| ≤ ∫ ρ f + ∫ M`. -/
+theorem integral_float_error_general {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsProbabilityMeasure μ] {f fh ρ M : Ω → ℝ}
+    (hfh : Integrable fh μ) (hf : Integrable f μ) (hρf : Integrable (fun x => ρ x * f x) μ)
+    (hM : Integrable M μ)
+    (hpt : ∀ x, |fh x - f x| ≤ ρ x * f x + M x) :
+    |(∫ x, fh x ∂μ) - ∫ x, f x ∂μ| ≤ (∫ x, ρ x * f x ∂μ) + ∫ x, M x ∂μ := by
+  calc |(∫ x, fh x ∂μ) - ∫ x, f x ∂μ| = ‖∫ x, (fh x - f x) ∂μ‖ := by
+        rw [integral_sub hfh hf, Real.norm_eq_abs]
+    _ ≤ ∫ x, ‖fh x - f x‖ ∂μ := norm_integral_le_integral_norm _
+    _ ≤ ∫ x, (ρ x * f x + M x) ∂μ := by
+        apply integral_mono (hfh.sub hf).norm (hρf.add hM)
+        intro x; simpa [Real.norm_eq_abs] using hpt x
+    _ = _ := integral_add hρf hM
+
+/-- With a lobe-weighted mean `∫ ρ f ≤ ρ̄ ∫ f` and a bad-set mass `∫ M ≤ β`, the albedo-level error is
+`ρ̄ R + β`, the exact shape that `conservative_le_one_additive` consumes. -/
+theorem weighted_albedo_error {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsProbabilityMeasure μ] {f fh ρ M : Ω → ℝ} {rbar β : ℝ}
+    (hfh : Integrable fh μ) (hf : Integrable f μ) (hρf : Integrable (fun x => ρ x * f x) μ)
+    (hM : Integrable M μ) (hpt : ∀ x, |fh x - f x| ≤ ρ x * f x + M x)
+    (hbar : (∫ x, ρ x * f x ∂μ) ≤ rbar * ∫ x, f x ∂μ) (hβ : (∫ x, M x ∂μ) ≤ β) :
+    |(∫ x, fh x ∂μ) - ∫ x, f x ∂μ| ≤ rbar * ∫ x, f x ∂μ + β := by
+  have := integral_float_error_general μ hfh hf hρf hM hpt
+  linarith
+
 end MtlxSpec.LobeError

@@ -293,3 +293,13 @@ error is `1.23e-3`, which `1e-3` did not cover and `1.5e-3` does
 of albedo in conservative mode. Evidence: LightRT ctest 17/17 and goldens 26/26; LightUSD's 31 materialx/energy
 tests. The domain table above is unchanged: outside the proved set the reserve is covered by the empirical
 `f32_lobe_error` (`2.56e-4` over roughness 0.3 to 1).
+
+## Direction-weighted accounting (2026-11-20, evening)
+
+The hard-cutoff row of the domain table above holds for the *directions inside* the cutoff, which exclude `12 - 20 %` of the
+transmission albedo. The albedo-level statement uses the direction-dependent relative error of the proved chain, weighted by
+the lobe (`LobeErrorIntegral.weighted_albedo_error`; the weighted means are quadrature, `scripts/lobe-error/`). For the
+entering side (`η = 2/3`, `α ≥ 0.707`) the weighted transmission error is `≤ 1.04e-3` for `μ ≥ 0.5`, `1.33e-3` at `μ = 1/4`
+and `1.50e-3` at `μ = 1/8`; the weighted reflection error is `≤ 4.2e-4`, and the true reflection share is `0.016 - 0.04`.
+The `1.5e-3` reserve therefore covers the proved-style error for `μ ≥ 1/8`; at `μ = 1/16` it is `1.56e-3`, and below that
+(the table reaches `μ = 1/64`) the reserve is empirical.

@@ -120,16 +120,15 @@ theorem F_input_rel {ec η c ch κ L δ0 tmin : ℝ}
   simpa [sq] using h
 
 /-- Sharper input layer of the Fresnel reflectance (`sharp_F`): `rs²` relative, `|rp| ≤ √(2F)`. -/
-theorem F_input_sharp {ec η c ch κ L δ0 tmin S : ℝ}
+theorem F_input_sharp {ec η c ch κ L δ0 tmin S Fm : ℝ}
     (hec : 0 ≤ ec) (hη : 0 < η) (hc0 : 0 < c) (hc1 : c ≤ 1)
     (hδ0 : 0 < δ0) (hδ : δ0 ≤ 1 - η * η * (1 - c * c)) (hδt : tmin * tmin ≤ δ0) (htm : 0 < tmin)
     (hκ0 : 0 < κ) (hκ : κ ≤ |η * η - 1|) (hL : 0 < L) (hLle : L ≤ c + η * Real.sqrt (1 - η * η * (1 - c * c)))
-    (hc : Rel c ch ec) (hS0 : 0 ≤ S) (hSF : 2 ≤ S ^ 2 * (1 / 2 * (κ / (η + 1) ^ 2) ^ 2))
+    (hc : Rel c ch ec) (hS0 : 0 ≤ S) (hFm0 : 0 < Fm) (hFm : Fm ≤ Ff η c) (hSF : 2 ≤ S ^ 2 * Fm)
     (hsmall : errDelta 0 ec (η * η) / δ0 ≤ 1)
     (hden1 : eDen 0 ec (epsT 0 ec (η * η) δ0) < 1) (hpd1 : ePd 0 ec (epsT 0 ec (η * η) δ0) < 1) :
     Rel (Ff η c) (Ff η ch)
-      (epsFsharp 0 (eRs2 0 ec (epsT 0 ec (η * η) δ0) η κ) (errRp 0 ec (epsT 0 ec (η * η) δ0) η L) S
-        (1 / 2 * (κ / (η + 1) ^ 2) ^ 2)) := by
+      (epsFsharp 0 (eRs2 0 ec (epsT 0 ec (η * η) δ0) η κ) (errRp 0 ec (epsT 0 ec (η * η) δ0) η L) S Fm) := by
   have hΔ0 : 0 ≤ 1 - η * η * (1 - c * c) := by linarith
   obtain ⟨tt, htt0, htt⟩ : ∃ t : ℝ, t = Real.sqrt (1 - η * η * (1 - c * c)) ∧ True := ⟨_, rfl, trivial⟩
   have hsq : tt * tt = 1 - η * η * (1 - c * c) := by rw [htt0]; exact Real.mul_self_sqrt hΔ0
@@ -174,14 +173,14 @@ theorem F_input_sharp {ec η c ch κ L δ0 tmin S : ℝ}
     have : 0 ≤ ePd 0 ec (epsT 0 ec (η * η) δ0) := by unfold ePd; positivity
     have h1 : 0 ≤ 1 - ePd 0 ec (epsT 0 ec (η * η) δ0) := by linarith
     positivity
-  have hxlow : (κ / (η + 1) ^ 2) ^ 2 ≤ ((η * c - tt) / (η * c + tt)) * ((η * c - tt) / (η * c + tt)) := by
-    have h0 : 0 ≤ κ / (η + 1) ^ 2 := by positivity
-    rw [← sq, ← sq_abs ((η * c - tt) / (η * c + tt))]
-    exact pow_le_pow_left₀ h0 hlow 2
   have hEr : 0 ≤ eRs2 0 ec (epsT 0 ec (η * η) δ0) η κ :=
     eRs2_nonneg le_rfl hec het hη hκ0 hden1
+  have hFmin : Fm ≤ (((η * c - tt) / (η * c + tt)) * ((η * c - tt) / (η * c + tt)) +
+      ((c - η * tt) / (c + η * tt)) ^ 2) / 2 := by
+    have := hFm; unfold Ff at this; rw [← htt0] at this
+    simpa [sq] using this
   have hs := sharp_F (u := 0) (eR2 := eRs2 0 ec (epsT 0 ec (η * η) δ0) η κ)
-    (A := errRp 0 ec (epsT 0 ec (η * η) δ0) η L) (S := S) (Fmin := 1 / 2 * (κ / (η + 1) ^ 2) ^ 2)
+    (A := errRp 0 ec (epsT 0 ec (η * η) δ0) η L) (S := S) (Fmin := Fm)
     (x := ((η * c - tt) / (η * c + tt)) * ((η * c - tt) / (η * c + tt)))
     (y := ((c - η * tt) / (c + η * tt)) ^ 2) (rp := (c - η * tt) / (c + η * tt))
     (rph := (ch - η * Real.sqrt (1 - η * η * (1 - ch * ch))) / (ch + η * Real.sqrt (1 - η * η * (1 - ch * ch))))
@@ -197,8 +196,8 @@ theorem F_input_sharp {ec η c ch κ L δ0 tmin S : ℝ}
       ((η * ch - Real.sqrt (1 - η * η * (1 - ch * ch))) / (η * ch + Real.sqrt (1 - η * η * (1 - ch * ch)))) +
       ((ch - η * Real.sqrt (1 - η * η * (1 - ch * ch))) / (ch + η * Real.sqrt (1 - η * η * (1 - ch * ch)))) *
       ((ch - η * Real.sqrt (1 - η * η * (1 - ch * ch))) / (ch + η * Real.sqrt (1 - η * η * (1 - ch * ch))))) / 2)
-    le_rfl hEr hA0 hS0 (by positivity) (mul_self_nonneg _) hrsr rfl hrpa
-    (fl_zero rfl) (fl_zero rfl) rfl (by nlinarith [sq_nonneg ((c - η * tt) / (c + η * tt))]) hSF
+    le_rfl hEr hA0 hS0 hFm0 (mul_self_nonneg _) hrsr rfl hrpa
+    (fl_zero rfl) (fl_zero rfl) rfl hFmin hSF
   rw [htt0] at hs
   unfold Ff
   simpa [sq] using hs
@@ -375,13 +374,13 @@ theorem r_ev : dotErr uk 0 / (1 / 4) ≤ 15 / 10000000 := by
 /-! ### Sharper numeric instance of the reflection lobe
 
 `ec = 33/10⁶` is the relative error of the float cosine `vh = |wo + wi|/2` (`half_nh` with `en = 8/10⁶`
-and `|wo + wi| ≥ 0.49`).  The Fresnel factor is evaluated with `S = 10` (`√(2F)/F ≤ √(2/F) ≤ 10` for
-`F ≥ 0.02`). -/
+and `|wo + wi| ≥ 0.49`).  The Fresnel factor uses `Fm = F0 = 1/25` (`fres_ge_F0`, `k(2/3) > 0`) and
+`S = 15/2` (`2 ≤ S² F0`). -/
 
 theorem r_eF :
     epsFsharp 0 (eRs2 0 (33 / 1000000) (epsT 0 (33 / 1000000) ((2/3 : ℝ) * (2/3)) (5/9)) (2/3) (5/9))
       (errRp 0 (33 / 1000000) (epsT 0 (33 / 1000000) ((2/3 : ℝ) * (2/3)) (5/9)) (2/3) (1/4 + (2/3) * (7/10)))
-      10 (1 / 2 * ((5/9 : ℝ) / ((2/3 : ℝ) + 1) ^ 2) ^ 2) ≤ 21 / 10000 := by
+      (15/2) (1 / 25) ≤ 17 / 10000 := by
   simp only [epsFsharp, eRs2, eRs, errNum, eDen, eEtaC, errRp, kP, errPn, ePd, eEtaT, epsT, errDelta,
     errS, errM]
   simp only [max_self, max_def]; norm_num
@@ -393,19 +392,19 @@ theorem r_conds :
   · simp only [eDen, eEtaC, epsT, errDelta, errS, errM]; simp only [max_self, max_def]; norm_num
   · simp only [ePd, eEtaT, epsT, errDelta, errS, errM]; simp only [max_self, max_def]; norm_num
 
-theorem r_total : eLobeRin (21 / 10000) (49 / 1000000) (1 / 100000) (15 / 10000000) (15 / 10000000)
-    ≤ 23 / 10000 := by
+theorem r_total : eLobeRin (17 / 10000) (49 / 1000000) (1 / 100000) (15 / 10000000) (15 / 10000000)
+    ≤ 19 / 10000 := by
   simp only [eLobeRin, eFDG, eFD, eDinv, eVL]; norm_num
 
 /-- Reflection lobe, entering side, `a² ≥ 1/2`, `nv, nl ≥ 1/4`, `|wo + wi| ≥ 0.49`: the float inputs perturb
 the lobe by at most `2.3e-3` (relative).  The `2⁻⁵³` rounding of the double evaluation is not included. -/
 theorem reflection_lobe_input_entering {F Fh d dh G Gh v vh l lh a2 : ℝ}
     (hdpos : d ≠ 0) (ha2 : a2 ≠ 0) (hvl : 4 * v * l ≠ 0)
-    (hFr : Rel F Fh (21 / 10000)) (hdr : Rel d dh (49 / 1000000)) (hGr : Rel G Gh (1 / 100000))
+    (hFr : Rel F Fh (17 / 10000)) (hdr : Rel d dh (49 / 1000000)) (hGr : Rel G Gh (1 / 100000))
     (hvr : Rel v vh (15 / 10000000)) (hlr : Rel l lh (15 / 10000000)) :
     Rel (F * (1 / (Real.pi * a2 * d * d)) * G / (4 * v * l))
-        (Fh * (1 / (Real.pi * a2 * dh * dh)) * Gh / (4 * vh * lh)) (23 / 10000) := by
-  have h := lobeR_input_rel (eF := 21 / 10000) (ed := 49 / 1000000) (eG := 1 / 100000)
+        (Fh * (1 / (Real.pi * a2 * dh * dh)) * Gh / (4 * vh * lh)) (19 / 10000) := by
+  have h := lobeR_input_rel (eF := 17 / 10000) (ed := 49 / 1000000) (eG := 1 / 100000)
     (ev := 15 / 10000000) (el := 15 / 10000000) (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) (by simp only [eVL]; norm_num) hdpos ha2 hvl
     hFr hdr hGr hvr hlr

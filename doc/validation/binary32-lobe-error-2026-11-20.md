@@ -116,9 +116,18 @@ and the budget is not met.
   `λ = 0.05` gives `1.06e-3`, `λ = 0.1` gives `1.12e-3`, and `λ = 0.26` (the Fresnel reflectance at `nv = 1/4`)
   gives `1.34e-3`. All exceed the `1e-3` reserve, so the proved domain needs a reserve of about `1.5e-3`
   (or a restriction to `nv ≥ 1/2`, `λ ≈ 0.09`, which still gives `1.11e-3`).
-* **What limits it now**: the reflection `A·S` term (`A = errRp ≈ 1.5e-4` times `S = 10`). `S` is large because
-  `F ≥ 0.02` is a proof lower bound (the true `F ≥ F0 = 0.04` at normal incidence, `0.26` at `c = 1/4`); proving
-  Fresnel monotonicity in `c` would tighten it. The double layer (`2⁻⁵³`) is not formalized.
+* **Fresnel monotonicity (`fres_ge_F0`)**: `F ≥ F0 = ((η-1)/(η+1))²` for all `c, t > 0` whenever
+  `k(η) = -η⁴ + 2η³ + 6η² + 2η - 1 ≥ 0` (true for the table's `η = 2/3, 3/2, 5/8, 8/5`; false for `η ≲ 0.27` or
+  `η ≳ 3.8`, where the Brewster dip falls below `F0`). Proof: `1 - F = 2ηct(1/A² + 1/B²)`, and
+  `1 - F ≤ 4η/(η+1)²` reduces to `(c - t)² (4η²q + b r) ≥ 0` for `q = c² + t²`, `r = ct` (no use of `t² = 1 - η²(1-c²)`).
+  With `Fm = F0 = 1/25` and `S = 15/2`, the Fresnel factor has relative error `≤ 1.7e-3` (`r_eF`) and the
+  reflection lobe `≤ 1.9e-3` (`reflection_lobe_input_entering`), against `2.1e-3` and `2.3e-3` with `Fm = F0/2`.
+* **Reserve**: weighting by the reflection share `λ = 0.26` gives an effective `1.23e-3` (`λ = 0.09` gives `1.06e-3`).
+  `reserve_covers_proved_domain` shows a reserve of `3/2000` covers it; `CERT_ALBEDO_RESERVE` is now `1.5e-3`
+  (`certified-albedo.md`).
+* **What limits it now**: `A·S` (`A ≈ 1.5e-4`, `S = 7.5`) and the `rs²` relative error (`5.5e-4`). Both are tight at
+  `c = 1` where `F = F0` exactly, so further gains need a lower bound on `F` that grows as `c` falls, i.e. a bound
+  per `nv` range. The double layer (`2⁻⁵³`) is not formalized.
 
 ## Not proved
 

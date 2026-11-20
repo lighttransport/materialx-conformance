@@ -52,9 +52,9 @@ Width is worst at grazing view, high roughness and on the exiting side (TIR).
 LightRT `mtlxrender --energy-mode reference|conservative` (default `reference`), and the same flag
 in LightUSD `lusdrender`. In conservative mode, for OpenPBR glass with
 `transmission_weight` 1, metalness 0, `specular_weight` 1, no coat, sheen, thin film or explicit lobes,
-the reflection and transmission lobes share the scale `s = 1 / (E_up + 1e-3)` in place of
-MaterialX's fitted reflection compensation, so that `s R + s T <= s E_up < 1`. The 1e-3 reserve
-for binary32 lobe evaluation is an estimate, not a proved bound. Table lookup takes the maximum
+the reflection and transmission lobes share the scale `s = 1 / (E_up + 1.5e-3)` in place of
+MaterialX's fitted reflection compensation, so that `s R + s T <= s E_up < 1`. The 1.5e-3 reserve
+for binary32 lobe evaluation is proved on a restricted domain and empirical elsewhere (see below). Table lookup takes the maximum
 over every cell within 1e-5 of the binary32 inputs. Outside the domain, or in an uncertified cell,
 the result is identical to reference mode; uncertified cells use s = 1. Combining it with
 `--ms-dielectric` is rejected.
@@ -282,3 +282,14 @@ The `1e-3` reserve covers one rounding plus the relative error of the evaluated 
 
 The exiting direction near the critical angle has no pointwise bound at all (`t` has relative error
 `≈ u/Δ`, and the TIR branch flips on a sliver of width `≈ u`); the empirical tests do cover it.
+
+## Reserve raised to 1.5e-3 (2026-11-20)
+
+`CERT_ALBEDO_RESERVE` is `1.5e-3` (was `1e-3`), in LightRT `bsdf.c` and the vendored LightUSD copy. The
+proved worst-case lobe errors on the restricted domain are `ρT = 9.9e-4` (transmission) and `ρR = 1.9e-3`
+(reflection; Fresnel monotonicity `fres_ge_F0`, `F ≥ F0`); with a reflection share `λ ≤ 0.26` the effective
+error is `1.23e-3`, which `1e-3` did not cover and `1.5e-3` does
+(`LobeErrorTotal.reserve_covers_proved_domain`, `conservative_le_one_weighted`). The cost is at most `0.05%`
+of albedo in conservative mode. Evidence: LightRT ctest 17/17 and goldens 26/26; LightUSD's 31 materialx/energy
+tests. The domain table above is unchanged: outside the proved set the reserve is covered by the empirical
+`f32_lobe_error` (`2.56e-4` over roughness 0.3 to 1).

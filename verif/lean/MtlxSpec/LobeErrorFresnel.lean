@@ -69,6 +69,63 @@ theorem fres_T_lower (hη : 0 < η) (hc0 : 0 < c) (hc1 : c ≤ 1) (ht0 : 0 < t) 
     div_le_div_of_nonneg_left hn (by positivity) (by nlinarith)
   linarith
 
+/-- `k(η) ≥ 0` holds for the table's IOR values and fails only for extreme ratios
+(`η ≲ 0.27` or `η ≳ 3.8`). -/
+def kEta (η : ℝ) : ℝ := -η ^ 4 + 2 * η ^ 3 + 6 * η ^ 2 + 2 * η - 1
+
+/-- **Fresnel monotonicity**: the reflectance is at least its normal-incidence value,
+`F ≥ F0 = ((η - 1)/(η + 1))²`, for every `c, t > 0` (the relation `t² = 1 - η²(1-c²)` is not needed),
+whenever `k(η) ≥ 0`.  Proof: `1 - F = 2ηct (1/A² + 1/B²)` with `A = ηc + t`, `B = c + ηt`, and the
+bound `1 - F ≤ 4η/(η+1)²` is `(c - t)² (4η²q + b r) ≥ 0` for `q = c² + t²`, `r = ct`. -/
+theorem fres_ge_F0 (hη : 0 < η) (hc0 : 0 < c) (ht0 : 0 < t) (hk : 0 ≤ kEta η) :
+    ((η - 1) / (η + 1)) ^ 2 ≤
+      (((η * c - t) / (η * c + t)) ^ 2 + ((c - η * t) / (c + η * t)) ^ 2) / 2 := by
+  have hA : 0 < η * c + t := by positivity
+  have hB : 0 < c + η * t := by positivity
+  have h1 : 1 - ((η * c - t) / (η * c + t)) ^ 2 = 4 * η * c * t / (η * c + t) ^ 2 := by
+    field_simp; ring
+  have h2 : 1 - ((c - η * t) / (c + η * t)) ^ 2 = 4 * η * c * t / (c + η * t) ^ 2 := by
+    field_simp; ring
+  have hF0 : 1 - ((η - 1) / (η + 1)) ^ 2 = 4 * η / (η + 1) ^ 2 := by field_simp; ring
+  -- the polynomial inequality
+  set q := c ^ 2 + t ^ 2 with hq
+  set r := c * t with hr
+  have hr0 : 0 ≤ r := by positivity
+  have hqr : 2 * r ≤ q := by nlinarith [sq_nonneg (c - t)]
+  have hb : 0 ≤ 4 * η ^ 2 * q + (-2 * ((1 + η ^ 2) ^ 2 - 2 * η * (1 + η) ^ 2)) * r := by
+    by_cases hb0 : 0 ≤ -2 * ((1 + η ^ 2) ^ 2 - 2 * η * (1 + η) ^ 2)
+    · have : 0 ≤ q := by positivity
+      nlinarith [mul_nonneg hb0 hr0, mul_nonneg (sq_nonneg η) this]
+    · push_neg at hb0
+      have hkq : 0 ≤ q * kEta η := mul_nonneg (by positivity) hk
+      unfold kEta at hkq
+      nlinarith [mul_le_mul_of_nonneg_left hqr (by linarith : 0 ≤ -(-2 * ((1 + η ^ 2) ^ 2 - 2 * η * (1 + η) ^ 2)))]
+  have hg : 0 ≤ 4 * (η * q + (1 + η ^ 2) * r) ^ 2 -
+      2 * r * ((η ^ 2 + 1) * q + 4 * η * r) * (1 + η) ^ 2 := by
+    have : 4 * (η * q + (1 + η ^ 2) * r) ^ 2 -
+        2 * r * ((η ^ 2 + 1) * q + 4 * η * r) * (1 + η) ^ 2 =
+        (q - 2 * r) * (4 * η ^ 2 * q + (-2 * ((1 + η ^ 2) ^ 2 - 2 * η * (1 + η) ^ 2)) * r) := by ring
+    rw [this]; exact mul_nonneg (by linarith) hb
+  -- 2 η c t (1/A² + 1/B²) ≤ 4 η / (η+1)²
+  have hT : 4 * η * c * t / (η * c + t) ^ 2 / 2 + 4 * η * c * t / (c + η * t) ^ 2 / 2 ≤ 4 * η / (η + 1) ^ 2 := by
+    have hAB : 0 < (η * c + t) ^ 2 * (c + η * t) ^ 2 := by positivity
+    rw [div_div, div_div, ← sub_nonneg]
+    have e : 4 * η / (η + 1) ^ 2 - (4 * η * c * t / ((η * c + t) ^ 2 * 2) + 4 * η * c * t / ((c + η * t) ^ 2 * 2)) =
+        (4 * η * ((η * c + t) * (c + η * t)) ^ 2 - 2 * η * c * t * ((η * c + t) ^ 2 + (c + η * t) ^ 2) * (η + 1) ^ 2) /
+          ((η + 1) ^ 2 * ((η * c + t) ^ 2 * (c + η * t) ^ 2)) := by
+      field_simp; ring
+    rw [e]
+    apply div_nonneg _ (by positivity)
+    have hABq : (η * c + t) * (c + η * t) = η * q + (1 + η ^ 2) * r := by rw [hq, hr]; ring
+    have hAB2 : (η * c + t) ^ 2 + (c + η * t) ^ 2 = (η ^ 2 + 1) * q + 4 * η * r := by rw [hq, hr]; ring
+    rw [hABq, hAB2]
+    have : 4 * η * (η * q + (1 + η ^ 2) * r) ^ 2 -
+        2 * η * c * t * ((η ^ 2 + 1) * q + 4 * η * r) * (η + 1) ^ 2 =
+        η * (4 * (η * q + (1 + η ^ 2) * r) ^ 2 - 2 * r * ((η ^ 2 + 1) * q + 4 * η * r) * (1 + η) ^ 2) := by
+      rw [hr]; ring
+    rw [this]; exact mul_nonneg hη.le hg
+  nlinarith [h1, h2, hF0, hT]
+
 end Algebra
 
 set_option maxHeartbeats 1600000

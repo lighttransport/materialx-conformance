@@ -146,4 +146,18 @@ theorem lobe_budget_entering_half :
   intro u ρ
   simp only [u, ρ]; norm_num
 
+/-- **A reserve of `3/2000` covers the proved domain.**  Entering side, `a² ≥ 1/2`, `nv, nl ≥ 1/4`,
+`oh, |ih| ≥ 1/2`, `|wo + wi| ≥ 0.49`: the transmission lobe has relative error `ρT ≤ 99/10⁵`
+(`transmission_lobe_entering`), the reflection lobe `ρR ≤ 19/10⁴` (`reflection_lobe_input_entering`), and
+the reflection share is at most `λ = 13/50` (the Fresnel reflectance at `nv = 1/4` is `0.264`).  The
+effective error `ρT + (ρR - ρT)⁺ λ`, plus one final rounding, is below `3/2000` for every table entry
+`up ≤ 1`, so `conservative_le_one_weighted` applies with `δ = 3/2000`. -/
+theorem reserve_covers_proved_domain :
+    let u : ℝ := (2:ℝ)⁻¹ ^ 24
+    let ρeff : ℝ := 99 / 100000 + max (19 / 10000 - 99 / 100000) 0 * (13 / 50)
+    (ρeff + u * (1 + ρeff)) * 1 ≤ 3 / 2000 := by
+  intro u ρeff
+  simp only [u, ρeff]
+  norm_num [max_def]
+
 end MtlxSpec.LobeError

@@ -81,6 +81,7 @@ import MtlxSpec.LobeErrorIntegral
 import MtlxSpec.LobeErrorIor
 import MtlxSpec.LobeErrorRange
 import MtlxSpec.LobeErrorQuad
+import MtlxSpec.SamplingBadSet
 import MtlxSpec.AlbedoTableData
 import MtlxSpec.AlbedoTableLookup
 import MtlxSpec.AlbedoTableConcrete

@@ -341,3 +341,42 @@ and the budget is not met.
   `double_layer_negligible`: 40 operations add `< 1e-14`); the repo has no binary64 semantics to bridge to.
 * The exiting side at albedo level (total internal reflection region, critical angle).
 * Subnormal results.
+
+## Continuation 2026-11-21 — Lean change-of-variables track (honest status)
+
+The "Not proved: values of the weighted integrals in Lean" row above is still accurate at the
+time of writing. Work on the full change-of-variables route (user-directed rigor level) made
+the following local, uncompressed progress; nothing here changes the numeric claims, the
+`CERT_*` constants, or the shipped table.
+
+**Committed Lean milestones** (materialx-conformance `main`, all local, full `lake build` green
+at 9344 jobs, zero `sorry`):
+
+- `064d3db` `LobeErrorQuad.lean`: `weighted_albedo_error` instantiated over the concrete
+  `anisotropicVisibleMeasure`; re-exports the full UV→VNDF change of variables for the isotropic
+  sampling view.
+- `af53fc0` `SamplingBadSet.lean`: sound per-rectangle incidence enclosures and a bad-indicator
+  leaf with a sound `[0,1]` fallback.
+- `7d2e631` `VndfUvBridge.lean`: `vndfUvDomain` equals `[0,1]²` up to null boundary lines, and
+  `uvRectangleIntegral` equals the integral against `capInputMeasure`.
+- `19ba8be` `SamplingMassBound.lean`: the cap-input mass of the bad set is bounded by a certified
+  UV partition integral.
+- `776b8bf`, `ed2ec88`, `1946234` `SamplingErrorWeight.lean`: sound error-weight boxes
+  (`oh ≥ 1/2`, `nlR,nlT ≥ 1/16`), coefficient lemmas, and an error-weighted leaf whose
+  `RectangleRangeContains` soundness is proved using the certified response enclosure.
+
+**Numeric obstacle (measured).** The unweighted bad-set indicator is too loose: on dyadic grids
+its upper bound falls only as `1/2 → 1/4 → 5/32 → 11/128 → 25/512`. The error-weighted leaf uses
+the lobe-power enclosure (which vanishes at grazing) and improves this to
+`≈1.0 → 0.63 → 0.34 → 0.20 → 0.14` over grids of depth 1–5, but convergence is still O(1/N) and
+far from the `~4e-4` that the α = 0.15 budget needs. Certification failures are confined to the
+open-domain endpoint `v → 1`; adaptive refinement was attempted but did not finish within the
+available session. These are lower bounds on our ignorance, not failures of the underlying
+numeric claim — `scripts/lobe-error/domain_table.py` still reports `rho_sum + β = 6.96e-4`
+(entering, α = 0.15, μ = 1/16) against the `1.5e-3` reserve.
+
+**Still to do for a total proved claim:** tighten the enclosure of the error-weighted integrand
+(equivalently, connect `samplingErrorIntegrand` to the proved per-direction float-error chain),
+then assemble `checkUvPartition → VndfUvBridge → integral_float_error_general (ρ = 0) →
+conservative_le_one_additive` for α = 0.15 and IOR pair 2/3 ↔ 3/2. Until that is done, the
+weighted-integral values remain numerical certificates (quadrature) as stated in the summary.

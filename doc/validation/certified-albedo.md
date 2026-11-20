@@ -340,3 +340,22 @@ the sampling path alone covers `α ≥ 0.09`. Only `0.09 ≤ α < 0.15` relies o
 Second IOR pair (`η = 5/8`, `1.6`): the entering side and the evaluation path are inside the `1.5e-3` reserve for `α ≥ 0.15`; the
 exiting side at `n = 1.6` exceeds it on the sampling path near normal views (`μ = 0.9`, `1.6e-3 .. 2.2e-3`), so that corner is empirical
 (`scripts/lobe-error/domain_table_58_85.txt`).
+
+## Table quality experiment (P8, 2026-11-20)
+
+The table is limited by the box budget (`65536` per cell), not by the method. Re-certifying one cell (`η = 2/3`, `α` index 40,
+`μ` index 20) with budget `2^20` and `--intersect` tightens `[0.579, 0.952]` to `[0.778, 0.845]` in 59 s. A 20-cell sample across the
+domain (`η = 2/3`; `α` index 10, 20, 30, 45, 60; `μ` index 4, 16, 32, 56; `scripts/lobe-error/cells_big_budget_2e20.json`):
+
+| `α` index (≈ α) | old `up` | new `up` (budget `2^20`) |
+|---|---|---|
+| 10 (0.16) | 1.000 | 1.000 (E near 1, nothing to gain) |
+| 20 (0.31) | 0.999 | 0.968 .. 0.999 |
+| 30 (0.47) | 0.992 .. 0.997 | 0.900 .. 0.989 |
+| 45 (0.70) | 0.910 .. 0.986 | 0.810 .. 0.950 |
+| 60 (0.94) | 0.813 .. 0.951 | 0.739 .. 0.902 |
+
+The median upper bound falls from `0.996` to `0.950`; cells with `up < 0.95` go from `5/20` to `11/20`. Conservative mode compensates only where
+`up + δ < 1`, so a table at this budget would recover roughly the `5 - 25 %` of albedo that rough transmissive cells lose at `α ≥ 0.45`. Cost:
+about `3 cells/min` on this machine for 20 parallel cells, i.e. `~30 h` for the `α ≥ 0.45` region (`4560` cells). Not done; the table is unchanged.
+Next step if wanted: budget `2^18`, only `α` index `≥ 30`, run in the background.

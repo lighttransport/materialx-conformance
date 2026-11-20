@@ -57,9 +57,21 @@ Ways forward: restrict the conservative domain, raise the reserve, or argue on t
 (the error moves the peak of `D` and the branch `sint2 ≥ 1` on a sliver of width `≈ u`, which
 cannot create energy of that size, but a uniform relative bound cannot see it).
 
+## Closing the chain (`LobeErrorTotal`)
+
+`lobe_product_rel` composes `G2 · (1-F) · D · K` through `rel_mul` (`K` = the unproved remaining
+factors `g1`, `oh/nv`, the Jacobian, `1/nl`). `lobe_sum_rel` bounds the sum of the two lobes by the
+larger relative error. `conservative_le_one` feeds that into
+`AlbedoTableCert.scaled_relative_lobe_error_le_one`: with per-lobe errors `ρR`, `ρT` and one final
+rounding, the conservative-mode result is at most one whenever
+`(max ρ + u(1 + max ρ))·up ≤ δ`. `lobe_budget_entering_half`: with the proved bounds
+`G2 ≤ 3e-6`, `1-F ≤ 7e-4`, `D ≤ 1.3e-4` (`a² ≥ 1/2`) and an **assumed** `K ≤ 1e-4`, the product error is
+below `9.6e-4`, inside the `1e-3` reserve. At `a² ≥ 1/10` (`D ≤ 5e-4`) the total is about `1.3e-3`
+and the budget is not met.
+
 ## Not proved
 
-* The product of the factors into one `ρ` and the link to `scaled_relative_lobe_error_le_one`.
+* `K`, the remaining factors (so the closed chain is conditional on `K ≤ 1e-4`).
 * The exiting case near the critical angle (`Δ → 0`): `t` has relative error `≈ u/Δ`, and the
   branch flips. No pointwise bound exists there.
 * The Jacobian factor `ih/(η² h²)` and the exact unit-length hypotheses on `wo` and `wi`

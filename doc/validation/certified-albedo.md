@@ -369,3 +369,5 @@ Exiting side, `η = 1.6` (budget `2^18`, 6 cells in 41 s; `scripts/lobe-error/ce
 
 Entering side, `η = 5/8` (budget `2^18`, 6 cells in 37 s; `scripts/lobe-error/cells_big_budget_2e18_eta0p625.json`): `up` falls from `0.958 / 0.967 / 0.990 / 0.875 / 0.856 / 0.963` to
 `0.882 / 0.879 / 0.977 / 0.809 / 0.783 / 0.927` at `(α, μ)` indices `(40, 6), (40, 30), (40, 60), (58, 6), (58, 30), (58, 60)`. The entering side gains less (`0.01 - 0.09`) than the exiting side (`0.15 - 0.26`), so a re-run should start with the exiting `η`.
+
+Entering side, `η = 2/3` (budget `2^18`, 4 cells in 40 s; `scripts/lobe-error/cells_big_budget_2e18_eta0p667.json`): `up` `0.968 / 0.992 / 0.864 / 0.936` falls to `0.873 / 0.946 / 0.782 / 0.868` at `(α, μ)` indices `(36, 10), (36, 44), (54, 10), (54, 44)`. Gains `0.05 - 0.10`, consistent with `η = 5/8`.

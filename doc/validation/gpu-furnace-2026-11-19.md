@@ -154,3 +154,10 @@ pdf convention and the lobe-selection branch are textually the same in `raytrace
 checked): the reflection-sample weight `reflection * nl / mixturePdf` against the NEE `mis` on the glossy branch (the CUDA kernel skips the environment
 NEE when `reflectionFraction < 0.08` and `maxDepth <= 6`, Vulkan always samples it, so the NEE/BSDF MIS pair is exercised only on Vulkan), and
 `ptShadowVisibility` through the sphere.  Next step: Vulkan with the NEE disabled for glass (expect 0.99x).
+
+### Resolved (2026-11-20)
+
+Cause: the Vulkan environment next-event shadow ray passed through glass (`swPtVisibility` / `ptShadowVisibility`, `mode > 1.5`, colored
+transmission), while the BSDF path already carries the environment light through the smooth refraction, so the light counted twice. Environment
+sampling (`lightIndex == 32`) now treats transmissive hits as occluders in both Vulkan shaders (`raytrace.comp`, `raytrace_swbvh.comp`).
+`glass_r03` rt 1.0137 -> 0.9959 (HIP 0.9960, CPU 0.985); all 13 Vulkan furnace rows pass, `KNOWN_FAIL` is empty.

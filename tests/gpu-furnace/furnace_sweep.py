@@ -37,10 +37,7 @@ TYPES = {"base_color": "color3f"}
 
 # Known energy-creation failures, kept as explicit expected failures instead of weakening the gate.  An entry that
 # starts to pass fails the sweep ("unexpected pass") so it is removed and cannot linger.
-KNOWN_FAIL = {
-    ("glass_r03", "rt"): "Vulkan rough glass: smooth refraction weight (1 - F(nv)) next to a rough reflection lobe "
-                         "(doc/validation/gpu-furnace-2026-11-19.md, rough glass table)",
-}
+KNOWN_FAIL = {}
 
 
 def scene(params):

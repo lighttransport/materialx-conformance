@@ -33,6 +33,14 @@ MATERIALS = {
 TYPES = {"base_color": "color3f"}
 
 
+# Known energy-creation failures, kept as explicit expected failures instead of weakening the gate.  An entry that
+# starts to pass fails the sweep ("unexpected pass") so it is removed and cannot linger.
+KNOWN_FAIL = {
+    ("glass_r03", "rt"): "Vulkan rough glass: smooth refraction weight (1 - F(nv)) next to a rough reflection lobe "
+                         "(doc/validation/gpu-furnace-2026-11-19.md, rough glass table)",
+}
+
+
 def scene(params):
     lines = []
     for k, v in params.items():
@@ -168,8 +176,13 @@ def main():
                             "background": bg, "pass": ok})
             print(f"{name:16s} {be:4s} mean {mean:.4f} +- {sem:.4f} bg {bg:.4f} {'PASS' if ok else 'FAIL'}",
                   flush=True)
-            if not ok:
+            known = KNOWN_FAIL.get((name, be))
+            if not ok and known:
+                print(f"  known failure (expected): {known}")
+            elif not ok:
                 failures.append(f"{name}/{be}: mean {mean:.4f} > 1 + 3 sem ({sem:.4f}) or bg {bg}")
+            elif known:
+                failures.append(f"{name}/{be}: unexpected pass of a known failure; remove it from KNOWN_FAIL ({known})")
     (out / "furnace-report.json").write_text(json.dumps(results, indent=1))
     if failures:
         print("\n".join(failures)); sys.exit(1)

@@ -359,3 +359,7 @@ The median upper bound falls from `0.996` to `0.950`; cells with `up < 0.95` go 
 `up + δ < 1`, so a table at this budget would recover roughly the `5 - 25 %` of albedo that rough transmissive cells lose at `α ≥ 0.45`. Cost:
 about `3 cells/min` on this machine for 20 parallel cells, i.e. `~30 h` for the `α ≥ 0.45` region (`4560` cells). Not done; the table is unchanged.
 Next step if wanted: budget `2^18`, only `α` index `≥ 30`, run in the background.
+
+Exiting side (`η = 1.5`, budget `2^18`, 4 cells in 38 s; `scripts/lobe-error/cells_big_budget_2e18_eta1p5.json`): upper bounds fall from `0.98 / 0.98 / 0.88 / 0.95` to
+`0.76 / 0.80 / 0.67 / 0.69` at `(α, μ)` indices `(45, 8), (45, 40), (60, 8), (60, 40)`. A budget of `2^18` is already enough to move these cells by
+`0.15 - 0.26`, at about `10 s` per cell, so a `2^18` re-run of the `α ≥ 0.45` region (`4 × 1140` cells) is roughly `13 h` on this machine (not `30 h`).

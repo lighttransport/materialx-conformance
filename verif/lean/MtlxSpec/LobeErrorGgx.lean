@@ -142,8 +142,9 @@ theorem rel_D {u E a2 h2 hh2 a2h s t d dd pd D : ℝ} {pih : ℝ}
   unfold epsDtotal
   simpa using this
 
-/-- With `E = 8u`, the relative error of `D` at `a² ≥ 1/100` (roughness-squared `α ≥ 0.1`)
-is below `2.5e-4`: the empirical bound of `f32_lobe_error` is proved for that regime. -/
+/-- *Conditional* on `E ≤ 8u`: the relative error of `D` at `a² ≥ 1/100` is below `2.5e-4`.
+The proved half-vector error is much larger (`LobeErrorHalfNum`: `E ≤ 2.1e-5`), so this is
+the empirical regime of `f32_lobe_error`, not a proved bound. -/
 theorem epsDtotal_alpha_tenth :
     epsDtotal ((2:ℝ)⁻¹ ^ 24) (8 * (2:ℝ)⁻¹ ^ 24) (1 / 100) ≤ 25 / 100000 := by
   unfold epsDtotal epsD; norm_num

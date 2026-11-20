@@ -4,38 +4,65 @@
 has to cover (a) one final binary32 rounding and (b) the relative error of the evaluated lobes.
 `AlbedoTableCert.scaled_relative_lobe_error_le_one` proves the energy bound given a uniform
 relative lobe error `ρ` with `(ρ + 2⁻²⁴)·E_up ≤ 1e-3`. `native_lobe_budget_ok` takes `ρ ≤ 2.56e-4`
-from the measured `f32_lobe_error`. This note covers the part of `ρ` that is now proved.
+from the measured `f32_lobe_error`. This note covers how much of `ρ` is now proved, and it
+corrects an earlier version of this note.
 
-## New Lean modules
+## Lean modules (no `sorry`)
 
-* `LobeErrorCalculus.lean`: a forward-error calculus over the standard rounding model
-  `fl(r) = r(1+δ)`, `|δ| ≤ u`. `rel_mul`, `rel_div` (denominator error below one),
-  `rel_add_nonneg` and `rel_sqrt` turn operand relative errors into the result's. No `sorry`.
-* `LobeErrorGgx.lean`: the GGX normal distribution `D = a²/(π d²)`, `d = (1-h²) + a²h²`, evaluated as
-  `ggx_D` does. The input `ĥ²` has an *absolute* error at most `E`.
-  * `rel_d`: `d` has relative error at most `epsD = (1+u)(E(1+u)/a² + E + 3u + u²) + u`,
-    because `d ≥ a²`.
-  * `rel_D`: the full `D` with the rounded `â²`, `π̂`, `d̂²`, product and quotient.
-  * `epsDtotal_alpha_tenth`: with `E = 8u` and `a² ≥ 1/100`, the relative error of `D` is at most
-    `2.5e-4`. This is the regime of the empirical `f32_lobe_error` test (roughness at least 0.3).
-  * `epsDtotal_table_minimum`: at the low end of the table (`α = 1/64`, `a² = 2⁻¹²`) the bound is at
-    least `3e-3`.
+All use the standard model `fl(r) = r(1+δ)`, `|δ| ≤ u = 2⁻²⁴`, with normal-range intermediates.
 
-## What it means
+* `LobeErrorCalculus`: `rel_mul`, `rel_div`, `rel_add_nonneg`, `rel_sqrt`.
+* `LobeErrorAbs`: `abs_sub_round`, `rel_of_abs` (absolute error against a lower bound),
+  `abs_div_round`, `abs_square_round`.
+* `LobeErrorGgx`: `rel_d`, `rel_D`: `D = a²/(πd²)`, `d = (1-h²)+a²h²`, with input error `E` on `h² = nh²`.
+  The relative error of `d` is about `E/a²`, because `d ≥ a²`.
+* `LobeErrorG`: `rel_q`, `rel_G`: Smith `G2`. The square-root arguments satisfy `q ≥ v²` as well as
+  `q ≥ a²`, so the error does **not** depend on roughness. `epsG_small`: at most `3e-6`.
+* `LobeErrorFresnelT`, `LobeErrorFresnel`: `fresnel_dielectric`.
+  * `t = √(1 - η²(1-c²))` needs a margin `Δ ≥ δ0` from total internal reflection (`fres_t`).
+  * `rs`'s numerator cancels, but `(ηc - t)(ηc + t) = η² - 1`, so `|ηc - t| ≥ |η²-1|/(η+1)`.
+  * `rp` can vanish (Brewster), so it is tracked in absolute error; its denominator is at least `c + ηt`.
+  * `F ≥ ½(κ/(η+1)²)²`, `1 - F ≥ 4ηct/(η+1)²`. `fres_F`, `fres_F_rel`, `fres_T_rel`.
+* `LobeErrorFresnelNum`: entering (`η = 2/3`, `c ≥ 1/64`): `F` at most `4e-4`, `1 - F` at most `7e-4`.
+  Exiting (`η = 3/2`, `c ≥ 9/10`, margin `Δ ≥ 1/2`): `F` at most `1e-3`, `1 - F` at most `1e-4`.
+* `LobeErrorHalf`, `LobeErrorHalfNum`: the half vector `hraw = wo + wi/η`, `h² = |hraw|²`,
+  `h = hraw/√h²`, `nh = N·h`, `nh²`: `half_E` bounds the absolute error `E` of `nh²`. For unit
+  `wo`, `wi`, `|hraw| ≥ |1 - 1/η|`: entering `E ≤ 2.1e-5`, exiting `E ≤ 1.8e-5`.
 
-The relative error of `D` scales like `E/a²`, where `E` is the absolute error of `(n·h)²`. At the
-lowest certified roughness the proved bound exceeds the `1e-3` reserve three times over, so the
-reserve is **not justified there by a uniform relative bound**. The empirical test never looked
-below `a² ≈ 0.008`. Either the conservative domain is restricted to `α` at which the budget holds, or
-the reserve is raised, or a different argument is used (the error moves the peak of `D` instead of
-creating energy, which a uniform relative bound cannot see).
+## Correction
+
+The first version of this note used `E = 8u ≈ 4.8e-7` in `epsDtotal_alpha_tenth` and said the
+empirical `2.56e-4` was "proved for that regime". The proved `E` is about 40 times larger
+(`≈ 350u`), so that corollary is conditional on an `E` bound that the proof does not give.
+It is kept, relabelled as conditional.
+
+## End-to-end result
+
+With the proved `E ≈ 2.1e-5`, `D` has relative error at most:
+
+| `a² = α²` | roughness | bound |
+|---|---|---|
+| ≥ 1/2 | ≥ 0.84 | 1.3e-4 |
+| ≥ 1/10 | ≥ 0.56 | 5e-4 |
+| ≥ 1/100 | ≥ 0.32 | about 4e-3 |
+| 2⁻¹² (table minimum) | 0.35 (`α = 1/64`) | about 0.2 |
+
+`G2` adds at most `3e-6`; `F` and `1 - F` add the figures above on their domains. The product of
+the factors adds their relative errors, so the proved total `ρ` is dominated by `D`.
+
+So a rigorous worst-case forward bound covers the `1e-3` reserve only for `a² ≳ 1/10`
+(`α ≳ 0.32`). Below that, and near the critical angle, it does not. The measured `2.56e-4`
+(roughness 0.3 to 1) is about a factor of 10 below the worst case and remains empirical.
+Ways forward: restrict the conservative domain, raise the reserve, or argue on the integral
+(the error moves the peak of `D` and the branch `sint2 ≥ 1` on a sliver of width `≈ u`, which
+cannot create energy of that size, but a uniform relative bound cannot see it).
 
 ## Not proved
 
-* The Smith `G2` term has the same `1/a²` structure (its square-root arguments are at least `a²`)
-  but is not analysed.
-* The Fresnel factor `1 - F` is a difference of near-equal terms (`η cos - cos θt`), so it needs an
-  absolute-error argument. The Jacobian `ih/(η² h²)` and the direction inputs (`E`, the error of
-  `(n·h)²`, is a hypothesis) are also open. The existing `Checked*Roundoff` modules bound the
-  direction errors but are not yet connected to `E`.
-* Subnormal results: the model assumes normal-range intermediates.
+* The product of the factors into one `ρ` and the link to `scaled_relative_lobe_error_le_one`.
+* The exiting case near the critical angle (`Δ → 0`): `t` has relative error `≈ u/Δ`, and the
+  branch flips. No pointwise bound exists there.
+* The Jacobian factor `ih/(η² h²)` and the exact unit-length hypotheses on `wo` and `wi`
+  (`|hraw| ≥ |1 - 1/η|` is a domain hypothesis).
+* Subnormal results (the model assumes normal-range intermediates).
+* The clamp `clampf(nh², 0, 1)` in `ggx_D` only moves the value toward the exact one, so `E` still bounds it.

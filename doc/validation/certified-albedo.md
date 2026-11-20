@@ -377,3 +377,5 @@ Exiting side, `η = 1.5`, second sample (budget `2^18`, 4 cells in 42 s; `script
 Exiting side, `η = 1.6`, second sample (budget `2^18`, 2 cells in 22 s; `scripts/lobe-error/cells_big_budget_2e18_eta1p6b.json`): `up` `0.951 / 0.933` falls to `0.689 / 0.657` at `(α, μ)` indices `(58, 24), (58, 52)`.
 
 Exiting side, `η = 1.5`, third sample (budget `2^18`, 2 cells in 23 s; `scripts/lobe-error/cells_big_budget_2e18_eta1p5c.json`): `up` `0.986 / 0.940` falls to `0.828 / 0.686` at `(α, μ)` indices `(40, 30), (56, 10)`.
+
+Exiting side, `η = 1.6`, third sample (budget `2^18`, 1 cell in 10 s; `scripts/lobe-error/cells_big_budget_2e18_eta1p6c.json`): `up` `0.977` falls to `0.795` at `(α, μ)` indices `(45, 36)`.

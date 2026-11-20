@@ -30,7 +30,7 @@ of about `2.3e-3` would be needed. That corner rests on the empirical test.
 every cell of the certified table.
 
 **Not proved.** The values of the weighted integrals in Lean (needs a rigorous quadrature certificate); the double-precision
-layer beyond a hypothesis-level model; subnormal intermediates (inspection: smallest `1.25e-3`); worst-case subnormal handling.
+layer beyond a hypothesis-level model; the domain factor bound `10⁻⁴` of `chain_side_condition` itself (checked by sampling, smallest `1.25e-3`).
 
 **Scope of the energy theorem.** `conservative_le_one_*` applies to table cells with `up + δ ≤ 1` (certified, rescaled by
 `s = 1/(up + δ)`). For uncertified cells (`up ≈ 1`) conservative mode uses `s = 1` (single scatter), which is `≤ 1` only up to the
@@ -202,7 +202,7 @@ and the budget is not met.
   `reserve_covers_all_iors` checks `3/2000` for the four IOR directions. The exiting sides are restricted to `c ≥ 9/10`
   (Fresnel margin); an albedo-level weighted accounting for the exiting side, which includes the total-internal-reflection
   region, was not done.
-* **No underflow (P5, inspection only)**: over the domain the smallest intermediate of the transmission chain is `1.25e-3`
+* **No underflow (P5; now Lean: `LobeErrorRange`)**: `product_normal` / `chain_side_condition` show that a product of `k ≤ 8` exact factors each `≥ 10⁻⁴` is `≥ 2⁻¹²⁶` and discharge the side condition of `round_Fl`; the factor bound `10⁻⁴` is a domain constant (sampled minimum `1.25e-3`). Original note: **inspection**: over the domain the smallest intermediate of the transmission chain is `1.25e-3`
   (sampled), against the `2⁻¹²⁶ ≈ 1.2e-38` side condition of `LobeErrorBridge`. It is not formalized: that needs the whole
   chain instantiated on `Bits`, which the abstract `Fl` chain does not do.
 

@@ -1,0 +1,160 @@
+import Mathlib
+import MtlxSpec.AlbedoTableCert
+import MtlxSpec.LobeErrorTotal
+
+/-!
+SPEC: LightRT `--energy-mode conservative` (doc/validation/certified-albedo.md).
+
+The link from pointwise float-lobe errors to the *albedo-level* relative error that
+`conservative_le_one(_weighted)` assumes.
+
+The exact albedos are integrals against the visible-normal probability measure `μ`
+(`AlbedoTableCert.interface_albedo_le_one`): `R = ∫ F a dμ`, `T = ∫ (1 - F) b dμ`.  The float
+evaluation replaces the integrand `f` by `f̂`.  On a *good set* `G` the proved pointwise bound is
+relative, `|f̂ - f| ≤ ρ f`.  Off `G` (grazing directions, the total-internal-reflection sliver) there is
+no relative bound, only an absolute one, `|f̂ - f| ≤ M`.  Then
+
+    |∫ f̂ - ∫ f| ≤ ρ ∫ f + ∫_{Gᶜ} M .
+
+`integral_float_error` is that inequality; `rel_of_integral_error` turns it into the `Rel R Rh ρ'`
+form used downstream, with `ρ' = ρ + β / R` for `R ≥ Rmin`.
+-/
+
+namespace MtlxSpec.LobeError
+
+open MeasureTheory
+
+/-- Pointwise error `ρ f` on `G` and `M` off `G` integrates to `ρ ∫ f + ∫_{Gᶜ} M`. -/
+theorem integral_float_error {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsProbabilityMeasure μ] {f fh M : Ω → ℝ} {G : Set Ω} {ρ : ℝ}
+    (hG : MeasurableSet G) (hρ : 0 ≤ ρ)
+    (hf0 : ∀ x, 0 ≤ f x) (hf : Integrable f μ) (hfh : Integrable fh μ) (hM : Integrable M μ)
+    (hgood : ∀ x ∈ G, |fh x - f x| ≤ ρ * f x)
+    (hbad : ∀ x ∉ G, |fh x - f x| ≤ M x) :
+    |(∫ x, fh x ∂μ) - ∫ x, f x ∂μ| ≤ ρ * ∫ x, f x ∂μ + ∫ x in Gᶜ, M x ∂μ := by
+  have hGc : MeasurableSet Gᶜ := hG.compl
+  have hind : Integrable (Gᶜ.indicator M) μ := hM.indicator hGc
+  have hpt : ∀ x, |fh x - f x| ≤ ρ * f x + Gᶜ.indicator M x := by
+    intro x
+    by_cases hx : x ∈ G
+    · have := hgood x hx
+      have h0 : Gᶜ.indicator M x = 0 := Set.indicator_of_notMem (by simpa using hx) _
+      rw [h0]; linarith
+    · have := hbad x hx
+      have h1 : Gᶜ.indicator M x = M x := Set.indicator_of_mem (by simpa using hx) _
+      have h2 : 0 ≤ ρ * f x := mul_nonneg hρ (hf0 x)
+      rw [h1]; linarith
+  have hsub : Integrable (fun x => fh x - f x) μ := hfh.sub hf
+  calc |(∫ x, fh x ∂μ) - ∫ x, f x ∂μ| = |∫ x, (fh x - f x) ∂μ| := by
+        rw [integral_sub hfh hf]
+    _ = ‖∫ x, (fh x - f x) ∂μ‖ := (Real.norm_eq_abs _).symm
+    _ ≤ ∫ x, ‖fh x - f x‖ ∂μ := norm_integral_le_integral_norm _
+    _ ≤ ∫ x, (ρ * f x + Gᶜ.indicator M x) ∂μ := by
+        apply integral_mono hsub.norm ((hf.const_mul ρ).add hind)
+        intro x; simpa [Real.norm_eq_abs] using hpt x
+    _ = ρ * ∫ x, f x ∂μ + ∫ x in Gᶜ, M x ∂μ := by
+        rw [integral_add (hf.const_mul ρ) hind, integral_const_mul, integral_indicator hGc]
+
+/-- The integral error as a relative error on the albedo: `Rel R Rh (ρ + β/Rmin)` for `R ≥ Rmin > 0`. -/
+theorem rel_of_integral_error {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsProbabilityMeasure μ] {f fh M : Ω → ℝ} {G : Set Ω} {ρ β Rmin : ℝ}
+    (hG : MeasurableSet G) (hρ : 0 ≤ ρ) (hβ : 0 ≤ β) (hRmin : 0 < Rmin)
+    (hf0 : ∀ x, 0 ≤ f x) (hf : Integrable f μ) (hfh : Integrable fh μ) (hM : Integrable M μ)
+    (hgood : ∀ x ∈ G, |fh x - f x| ≤ ρ * f x) (hbad : ∀ x ∉ G, |fh x - f x| ≤ M x)
+    (hβM : ∫ x in Gᶜ, M x ∂μ ≤ β) (hR : Rmin ≤ ∫ x, f x ∂μ) :
+    Rel (∫ x, f x ∂μ) (∫ x, fh x ∂μ) (ρ + β / Rmin) := by
+  have h := integral_float_error μ hG hρ hf0 hf hfh hM hgood hbad
+  have hR0 : 0 ≤ ∫ x, f x ∂μ := integral_nonneg hf0
+  unfold Rel
+  rw [abs_of_nonneg hR0]
+  have h2 : β ≤ β / Rmin * ∫ x, f x ∂μ := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hRmin]
+    nlinarith [mul_le_mul_of_nonneg_left hR hβ]
+  nlinarith
+
+/-- Conservative mode never exceeds one when the lobe-sum error has a relative part `ρ` and an absolute
+part `β` (the bad-set contribution of `integral_float_error`).  Budget:
+`(ρ + u(1 + ρ)) up + (1 + u) β ≤ δ`. -/
+theorem conservative_le_one_additive {R T Rh Th up δ u ρ β v : ℝ}
+    (hR : 0 ≤ R) (hT : 0 ≤ T) (hE : R + T ≤ up) (hp : 0 < up + δ) (hcap : up + δ ≤ 1)
+    (hu : 0 ≤ u) (hρ : 0 ≤ ρ) (hβ : 0 ≤ β)
+    (hsum : |(Rh + Th) - (R + T)| ≤ ρ * (R + T) + β)
+    (hv : Fl u (AlbedoTableCert.scale up δ * (Rh + Th)) v)
+    (hbudget : (ρ + u * (1 + ρ)) * up + (1 + u) * β ≤ δ) :
+    v ≤ 1 := by
+  have hs : AlbedoTableCert.scale up δ = 1 / (up + δ) := by
+    unfold AlbedoTableCert.scale; rw [min_eq_right hcap]
+  have hs0 : 0 ≤ AlbedoTableCert.scale up δ := by rw [hs]; positivity
+  set s := AlbedoTableCert.scale up δ with hsdef
+  have h2 := hv.abs_sub
+  have hX0 : 0 ≤ R + T := add_nonneg hR hT
+  have hsum' : |Rh + Th| ≤ (1 + ρ) * (R + T) + β := by
+    have : |Rh + Th| ≤ |R + T| + |(Rh + Th) - (R + T)| := by
+      calc |Rh + Th| = |(R + T) + ((Rh + Th) - (R + T))| := by ring_nf
+        _ ≤ _ := abs_add_le _ _
+    rw [abs_of_nonneg hX0] at this; nlinarith
+  have hv1 : v ≤ (1 + u) * (s * |Rh + Th|) := by
+    have h3 : |s * (Rh + Th)| = s * |Rh + Th| := by rw [abs_mul, abs_of_nonneg hs0]
+    have : v ≤ s * (Rh + Th) + |v - s * (Rh + Th)| := by
+      have := le_abs_self (v - s * (Rh + Th)); linarith
+    nlinarith [le_abs_self (s * (Rh + Th))]
+  have hv2 : (1 + u) * (s * |Rh + Th|) ≤ (1 + u) * (s * ((1 + ρ) * up + β)) := by
+    apply mul_le_mul_of_nonneg_left _ (by linarith)
+    apply mul_le_mul_of_nonneg_left _ hs0
+    nlinarith [mul_le_mul_of_nonneg_left hE (by linarith : (0:ℝ) ≤ 1 + ρ)]
+  have hfin : (1 + u) * (s * ((1 + ρ) * up + β)) ≤ 1 := by
+    rw [hs]
+    rw [show (1 + u) * (1 / (up + δ) * ((1 + ρ) * up + β)) =
+        ((1 + u) * ((1 + ρ) * up + β)) / (up + δ) by field_simp]
+    rw [div_le_one hp]
+    nlinarith
+  linarith
+
+/-- **Energy bound from lobe integrands.**  `R = ∫ fR dμ`, `T = ∫ fT dμ` are the exact reflection and
+transmission albedos over the visible-normal measure; `fRh`, `fTh` are the float-evaluated integrands.
+On the good set `G` the pointwise relative errors are `ρR`, `ρT`; off `G` they are bounded by `MR`, `MT`
+with `∫_{Gᶜ} MR ≤ βR` and `∫_{Gᶜ} MT ≤ βT`.  With the reflection share `R ≤ λ (R + T)` and one final rounding
+of the scaled sum, the conservative-mode result is at most one if
+`(ρT + (ρR - ρT)⁺ λ + u (1 + ·)) up + (1 + u)(βR + βT) ≤ δ`. -/
+theorem conservative_le_one_from_lobes {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsProbabilityMeasure μ] {fR fRh fT fTh MR MT : Ω → ℝ} {G : Set Ω}
+    {ρR ρT βR βT lam up δ u v : ℝ}
+    (hG : MeasurableSet G) (hρR : 0 ≤ ρR) (hρT : 0 ≤ ρT) (hβR : 0 ≤ βR) (hβT : 0 ≤ βT)
+    (hlam0 : 0 ≤ lam) (hu : 0 ≤ u)
+    (hR0 : ∀ x, 0 ≤ fR x) (hT0 : ∀ x, 0 ≤ fT x)
+    (hfR : Integrable fR μ) (hfRh : Integrable fRh μ) (hMR : Integrable MR μ)
+    (hfT : Integrable fT μ) (hfTh : Integrable fTh μ) (hMT : Integrable MT μ)
+    (hgR : ∀ x ∈ G, |fRh x - fR x| ≤ ρR * fR x) (hbR : ∀ x ∉ G, |fRh x - fR x| ≤ MR x)
+    (hgT : ∀ x ∈ G, |fTh x - fT x| ≤ ρT * fT x) (hbT : ∀ x ∉ G, |fTh x - fT x| ≤ MT x)
+    (hβMR : ∫ x in Gᶜ, MR x ∂μ ≤ βR) (hβMT : ∫ x in Gᶜ, MT x ∂μ ≤ βT)
+    (hshare : (∫ x, fR x ∂μ) ≤ lam * ((∫ x, fR x ∂μ) + ∫ x, fT x ∂μ))
+    (hE : (∫ x, fR x ∂μ) + (∫ x, fT x ∂μ) ≤ up) (hp : 0 < up + δ) (hcap : up + δ ≤ 1)
+    (hv : Fl u (AlbedoTableCert.scale up δ * ((∫ x, fRh x ∂μ) + ∫ x, fTh x ∂μ)) v)
+    (hbudget : ((ρT + max (ρR - ρT) 0 * lam) + u * (1 + (ρT + max (ρR - ρT) 0 * lam))) * up
+        + (1 + u) * (βR + βT) ≤ δ) :
+    v ≤ 1 := by
+  have eR := integral_float_error μ hG hρR hR0 hfR hfRh hMR hgR hbR
+  have eT := integral_float_error μ hG hρT hT0 hfT hfTh hMT hgT hbT
+  have hR : 0 ≤ ∫ x, fR x ∂μ := integral_nonneg hR0
+  have hT : 0 ≤ ∫ x, fT x ∂μ := integral_nonneg hT0
+  have hm0 : 0 ≤ max (ρR - ρT) 0 := le_max_right _ _
+  have hm : ρR - ρT ≤ max (ρR - ρT) 0 := le_max_left _ _
+  set R := ∫ x, fR x ∂μ
+  set T := ∫ x, fT x ∂μ
+  have hsum : |((∫ x, fRh x ∂μ) + ∫ x, fTh x ∂μ) - (R + T)| ≤
+      (ρT + max (ρR - ρT) 0 * lam) * (R + T) + (βR + βT) := by
+    have hA : |((∫ x, fRh x ∂μ) + ∫ x, fTh x ∂μ) - (R + T)| ≤
+        |(∫ x, fRh x ∂μ) - R| + |(∫ x, fTh x ∂μ) - T| := by
+      have : ((∫ x, fRh x ∂μ) + ∫ x, fTh x ∂μ) - (R + T) =
+          ((∫ x, fRh x ∂μ) - R) + ((∫ x, fTh x ∂μ) - T) := by ring
+      rw [this]; exact abs_add_le _ _
+    have h1 : ρR * R ≤ ρT * R + max (ρR - ρT) 0 * R := by
+      nlinarith [mul_le_mul_of_nonneg_right hm hR]
+    have h2 : max (ρR - ρT) 0 * R ≤ max (ρR - ρT) 0 * (lam * (R + T)) :=
+      mul_le_mul_of_nonneg_left hshare hm0
+    nlinarith
+  have hρ : 0 ≤ ρT + max (ρR - ρT) 0 * lam := by positivity
+  exact conservative_le_one_additive hR hT hE hp hcap hu hρ (add_nonneg hβR hβT) hsum hv
+    (by nlinarith [hbudget])
+
+end MtlxSpec.LobeError

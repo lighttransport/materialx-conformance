@@ -276,7 +276,7 @@ The `1e-3` reserve covers one rounding plus the relative error of the evaluated 
 
 | `alpha` (= roughness²) | status |
 |---|---|
-| `>= 0.707` (`a² >= 1/2`) | proved worst case: factor errors multiply to below `9.6e-4`, **assuming** `K <= 1e-4` for the unproved factors (`g1`, `oh/nv`, Jacobian, `1/nl`); entering side, `c >= 1/64`; away from the critical angle on the exiting side |
+| `>= 0.707` (`a² >= 1/2`) | proved worst case on a restricted direction set (`nv, nl >= 1/16`, `oh, |ih| >= 1/2`, Fresnel margin `Δ >= 5/9`, entering side): the transmission lobe has relative error at most `9.9e-4` with no assumption on the other factors (`LobeErrorKNum.transmission_lobe_entering`). Directions outside the set, the reflection lobe and the exiting side near the critical angle are not covered |
 | `0.09 .. 0.707` | **empirical only**: `f32_lobe_error` measures at most `2.56e-4` over roughness 0.3 to 1; the worst-case proof gives about `1.3e-3` at `a² = 1/10`, above the reserve |
 | `< 0.09` | no compensation: single scatter, `E <= 1` (the floor `CERT_ALPHA_MIN` in `bsdf.c`) |
 

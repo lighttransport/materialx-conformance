@@ -22,7 +22,7 @@ def run(eta, a, mu, N=500, M=160, tir_guard=8 * float(u)):
             vh = wo[0] * h[0] + wo[2] * h[2]
             if vh <= 0: continue
             w = m.Dg(nh, a) * g1 * vh / nv * (1.0 / N) * (2 * math.pi / M)
-            Delta = 1 - eta * eta * (1 - vh * vh)
+            Delta = 1 - eta * eta * (1 - vh * vh); badflag = False
             ev = m.d0 / nv
             lr = (2 * vh * h[0] - wo[0], 2 * vh * h[1], 2 * vh * h[2] - wo[2])
             if abs(Delta) <= tir_guard:      # branch can flip: treat as bad set (weight <= 1)
@@ -47,7 +47,7 @@ def run(eta, a, mu, N=500, M=160, tir_guard=8 * float(u)):
                 except ZeroDivisionError: rr = 1e9
                 R += w * F * mask
                 if 0 <= rr <= 1: eR += w * F * mask * rr
-                else: bad += w * F * mask
+                else: badflag = True
             wi = tuple(-eta * wo[k] + (eta * vh - t) * h[k] for k in range(3)); nl = -wi[2]
             if nl > 0:
                 mask = m.Gg(nv, nl, a) / g1; el = m.d0 / nl
@@ -58,7 +58,8 @@ def run(eta, a, mu, N=500, M=160, tir_guard=8 * float(u)):
                 except ZeroDivisionError: rr = 1e9
                 T += w * (1 - F) * mask
                 if 0 <= rr <= 1: eT += w * (1 - F) * mask * rr
-                else: bad += w * (1 - F) * mask
+                else: badflag = True
+            if badflag: bad += w
     return R, T, eR / max(R, 1e-12), eT / max(T, 1e-12), bad, sliver, tir
 if __name__ == "__main__":
     print("exiting eta=3/2: alpha mu | R  T  R+T | rhoR rhoT | beta(bad mass) sliver | TIR share of R")

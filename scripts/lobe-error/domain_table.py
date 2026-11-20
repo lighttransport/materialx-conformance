@@ -17,12 +17,13 @@ def table(label, fn):
             val = fn(a, mu)
             cells.append("%.2e%s" % (val, "*" if val > 1.5e-3 else " "))
         print("%.3f  " % a + "  ".join(cells), flush=True)
+ABS = os.environ.get('ABS', '0') == '1'   # absolute error |R^+T^-(R+T)| (what the energy budget consumes)
 ETA_IN = float(os.environ.get('ETA_IN', 2 / 3)); ETA_OUT = float(os.environ.get('ETA_OUT', 1.5))
 def f_enter(a, mu):
     R, T, rR, rT, bad = enter.run(ETA_IN, a, mu, N=260, M=90)
-    return (rR * R + rT * T) / (R + T) + bad
+    return (rR * R + rT * T + bad) if ABS else (rR * R + rT * T) / (R + T) + bad
 def f_exit(a, mu):
     R, T, rR, rT, bad, sl, tir = exitm.run(ETA_OUT, a, mu, N=260, M=90)
-    return (rR * R + rT * T) / (R + T) + bad
+    return (rR * R + rT * T + bad) if ABS else (rR * R + rT * T) / (R + T) + bad
 table("entering eta=%.4f: rho_sum + beta   (* = above 1.5e-3)" % ETA_IN, f_enter)
 table("exiting  eta=%.4f: rho_sum + beta   (* = above 1.5e-3)" % ETA_OUT, f_exit)

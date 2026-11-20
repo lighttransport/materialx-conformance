@@ -20,7 +20,7 @@ the link from pointwise lobe errors to albedo errors over the visible-normal mea
 (`scripts/lobe-error/`). With exact per-direction magnitudes the weighted proved-style error is below the `1.5e-3` reserve for
 both estimator paths on both IOR sides when `α ≥ 0.15`, `μ ≥ 1/16` (sampling path alone: `α ≥ 0.09`).
 
-**Second IOR pair** (`η = 5/8` entering, `1.6` exiting; `domain_table_58_85.txt`, `eval_full_58_85.txt`): entering is below the reserve
+**Second IOR pair** (relative-error version; superseded by the absolute-error section below) (`η = 5/8` entering, `1.6` exiting; `domain_table_58_85.txt`, `eval_full_58_85.txt`): entering is below the reserve
 everywhere (sampling `≤ 9.6e-4`, evaluation `≤ 1.0e-3` for `α ≥ 0.15`); exiting at `n = 1.6` is below it for the evaluation path
 (`α ≥ 0.15`) and for the sampling path **except near-normal views** (`μ = 0.9`: `1.6e-3 .. 2.2e-3` for `α ≥ 0.15`), where a reserve
 of about `2.3e-3` would be needed. That corner rests on the empirical test.
@@ -309,6 +309,26 @@ and the budget is not met.
 
 * **Sample weight composition**: `LobeErrorIntegral.sampling_weight_rel` is the rounded `(G2/g1) · W` (`W = F` or `1 - F`)
   of one BSDF sample, built from `rel_G`, `sharp_F_abs` / `fres_T_rel`.
+
+## Absolute-error accounting and the consistent bad-set mass (final numbers)
+
+* **Figure of merit.** The energy budget consumes the *absolute* error `|R̂ + T̂ - (R + T)|`: with `ρ = 0` and `β` the absolute error,
+  `conservative_le_one_additive` needs `(1 + u) β_abs + u·up ≤ δ`. The earlier tables divided by `R + T` (`0.45 .. 0.98`) and then multiplied by
+  `up`, which is conservative by `up/(R + T)`. `domain_table.py` / `eval_full.py` now take `ABS=1` (`rρ̄R·R + ρ̄T·T + β` and, for the
+  evaluation path, `+ bad·(R + T)`).
+* **Consistent `β`.** The exiting script counted the unusable-bound directions with the lobe weight (`w·F·mask`); the proof's `β` is the
+  visible-normal mass times `M ≈ 1`. It now uses the mass `w`, once per direction (`weighted_vndf_exit.py`).
+* **Results (`ABS=1`; `* ` = above `1.5e-3`).**
+  Sampling path: entering `η = 2/3`: `≤ 1.05e-3` (`α = 0.09`, `μ = 1/16`); entering `5/8`: `≤ 8.6e-4`; exiting `3/2`: `≤ 1.23e-3`;
+  exiting `1.6`: `≤ 1.3e-3` except **near-normal views at `μ = 0.9`**: `0.98e-3` (`α = 0.09`), `1.84e-3`, `2.68e-3`, `2.30e-3`, `1.76e-3`
+  (`α = 0.15, 0.3, 0.5, 0.707`), `1.28e-3` (`α = 1`). That corner is mostly `β`: at near-normal view the visible normals put mass
+  near the critical angle (`vh ≈ 0.78` for `n = 1.6`) where the pointwise bound is unusable. A reserve of about `2.7e-3` (or a
+  finer treatment of `t` near the critical angle) would cover it; it is empirical today.
+  Evaluation path (`eval_full_abs.txt`, per-direction `|hraw|` and `d`): `≤ 1.08e-3` for `α ≥ 0.15` on all four IOR sides; at
+  `α = 0.09` up to `2.4e-3`.
+* **Final domain statement.** Both estimator paths are below the `1.5e-3` reserve for `α ≥ 0.15`, `μ ≥ 1/16`, on both IOR pairs, except the
+  exiting `n = 1.6` near-normal corner of the sampling path (and, for `α = 0.09`, the evaluation path); the sampling path alone covers
+  `α ≥ 0.09` there. `CERT_ALPHA_MIN = 0.09` and the `1.5e-3` reserve are unchanged.
 
 ## Not proved
 

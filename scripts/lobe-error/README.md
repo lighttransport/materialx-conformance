@@ -16,3 +16,4 @@ The Lean numeric lemmas must agree with these scripts; if they disagree, the scr
 * `weighted_vndf_exit.py`: exiting side (eta = 3/2) with per-direction Fresnel margin and total internal reflection; `exit_table.txt` is its output. `PERDIR=1` uses the exact per-direction `F` as `Fm`.
 * `domain_table.py` (`domain_table.txt`): sampling path, exact magnitudes, both IOR sides. `eval_table.py`, `eval_full.py` (`eval_table.txt`, `eval_full.txt`): evaluation path with the D term. `EXACT=1` selects per-direction exact Fresnel magnitudes.
 * `eval_full.py` accepts `PERM=1` (per-direction |hraw| for the half-vector error) and `PERD=1` (per-direction d for the D term); outputs `eval_full_perm.txt`, `eval_full_perm_perd.txt`.
+* `ABS=1` selects the absolute error (what the energy budget consumes) in `domain_table.py` and `eval_full.py`; `eval_full_abs.txt` is the evaluation path for both IOR pairs.

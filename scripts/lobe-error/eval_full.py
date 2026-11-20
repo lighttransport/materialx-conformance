@@ -10,6 +10,7 @@ v = load("weighted_vndf"); u = v.u
 exec(open(os.path.join(HERE, 'badset.py')).read().split("def integrate")[0])
 d0 = v.d0
 PERM = os.environ.get('PERM', '0') == '1'
+ABS = os.environ.get('ABS', '0') == '1'
 PERD = os.environ.get('PERD', '0') == '1'   # relative error of d from the actual d(x) instead of d >= a^2 (or d >= 1)
 def errDR(en, a2):
     A1 = en * (2 + en); Bv = u * (1 + en) ** 2 + u * (1 + (1 + en) ** 2 * (1 + u)) + A1
@@ -85,6 +86,6 @@ if __name__ == "__main__":
             cells = []
             for mu in mus:
                 R, T, rR, rT, bad = run(eta, a, mu)
-                val = (rR * R + rT * T) / (R + T) + bad
+                val = (rR * R + rT * T + bad * (R + T)) if ABS else (rR * R + rT * T) / (R + T) + bad
                 cells.append("%.2e%s" % (val, "*" if val > 1.5e-3 else " "))
             print("%.3f  " % a + "  ".join(cells), flush=True)

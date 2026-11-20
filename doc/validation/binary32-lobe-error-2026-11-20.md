@@ -87,12 +87,32 @@ and the budget is not met.
 * The native scale `s` is computed in double (`1.0 / fmin(1.0, up + 1e-3)`) and cast to float once, so
   its own rounding is `~10⁻¹⁶` and the single final float rounding is already in the budget.
 
+## Reflection lobe and unit-length hypotheses (A3, A4)
+
+* **Unit length (`LobeErrorUnit`)**: `hraw_sq_lower` bounds `|wo + wi/η|²` from the squared norms alone
+  (reverse triangle inequality through Cauchy-Schwarz). For float vectors with squared norm within `1e-6` of one:
+  `m_entering` gives `|hraw| ≥ 0.499` (`η = 2/3`) and `m_exiting` `|hraw| ≥ 0.33` (`η = 3/2`). The half-vector
+  numerics now use `m = 499/1000` (`k_E`, `k_eoh`, `k_eh2`, `k_hES`), and the transmission bound of
+  `transmission_lobe_entering` (9.9e-4) is unchanged by it.
+* **Reflection lobe (`LobeErrorR`)**: `specular_closure_response_ex` evaluates `D`, `G` and the Fresnel
+  reflectance in **double** from float inputs `nv`, `nl`, `nh`, `vh`, `hx = sqrtf(1 - nh²)`. Its error is an
+  *input layer* (float inputs through exact smooth functions) plus about a dozen double roundings of `2⁻⁵³`.
+  Proved: `G_input_rel` (`rel_G` at `u = 0`), `F_input_rel` (the Fresnel chain at `u = 0`), `d_input`
+  (`d = hx²/α² + nh²` from the float `nh`, error `errDRefl`), `half_nh` (absolute error of the float `nh`, split
+  out of `half_E`), and `lobeR_input_rel` (assembly `F · 1/(π α² d²) · G / (4 v l)`).
+* **Result**: with `a² ≥ 1/2`, `nv, nl ≥ 1/4`, `|wo + wi| ≥ 0.49`, the input-layer chain gives about `2%`
+  relative error for the reflection lobe. That is **not** within the `1e-3` reserve. It comes from the Fresnel
+  factor: the chain bounds `|rs|, |rp| ≤ 1` and `F ≥ 0.02`, while the true values at `c = 1/4` are about `0.7`, `0.5`,
+  `0.27`. `G` (`7e-6`) and `D` (`5e-5`) are small. The double layer is not formalized (about `10⁻¹⁴`).
+  So the transmission lobe is closed on a restricted set and the reflection lobe is not.
+* **Way forward**: weight the lobes (`ρR R + ρT T` instead of `max(ρR, ρT)(R + T)`, since `R` is a small part of
+  the energy) and tighten the Fresnel chain with sharper upper bounds on `|rs|`, `|rp|`.
+
 ## Not proved
 
 * Directions outside the restricted set. A grazing `nv` or `nl`, or a small `oh` or `|ih|`, has no pointwise
   relative bound (relative error of a dot product `≈ u/|dot|`). `conservative_le_one` needs a bound over *all*
   directions, so the closed chain is conditional on those directions carrying negligible error weight.
-* The reflection lobe (`specular_closure_response_ex`) and its half vector `normalize(wo + wi)`.
+* A reflection-lobe bound inside the reserve (see above; the machinery is proved, the number is not good enough), and the double layer.
 * The exiting side near the critical angle, and the exiting numeric instance of `lobeT_rel`.
-* Unit-length hypotheses on `wo` and `wi` (`|hraw| ≥ |1 - 1/η|` stays a domain hypothesis).
 * Subnormal results.

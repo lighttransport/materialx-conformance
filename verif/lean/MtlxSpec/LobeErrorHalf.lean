@@ -335,4 +335,91 @@ theorem half_E {u η B m : ℝ} {x1 x2 x3 y1 y2 y3 N1 N2 N3 : ℝ}
   have := abs_square_round hu hEdn hnh hd hhn
   unfold hE; exact this
 
+/-- The float `nh = N·ĥ` itself (before squaring) has absolute error at most `hEdot`. -/
+theorem half_nh {u η B m : ℝ} {x1 x2 x3 y1 y2 y3 N1 N2 N3 : ℝ}
+    {ie p1 p2 p3 r1 r2 r3 q1 q2 q3 t1 t2 sq iv g1 g2 g3 d1 d2 d3 n1 n2 nh : ℝ}
+    (hu : 0 ≤ u) (hη : 0 < η) (hB : 1 / η ≤ B) (hm : 0 < m)
+    (hx1 : |x1| ≤ 1) (hx2 : |x2| ≤ 1) (hx3 : |x3| ≤ 1)
+    (hy1 : |y1| ≤ 1) (hy2 : |y2| ≤ 1) (hy3 : |y3| ≤ 1)
+    (hN1 : |N1| ≤ 1) (hN2 : |N2| ≤ 1) (hN3 : |N3| ≤ 1)
+    (hm2 : m ^ 2 ≤ (x1 + y1 / η) ^ 2 + (x2 + y2 / η) ^ 2 + (x3 + y3 / η) ^ 2)
+    (hnh : |N1 * ((x1 + y1 / η) / Real.sqrt ((x1 + y1 / η) ^ 2 + (x2 + y2 / η) ^ 2 + (x3 + y3 / η) ^ 2)) +
+           N2 * ((x2 + y2 / η) / Real.sqrt ((x1 + y1 / η) ^ 2 + (x2 + y2 / η) ^ 2 + (x3 + y3 / η) ^ 2)) +
+           N3 * ((x3 + y3 / η) / Real.sqrt ((x1 + y1 / η) ^ 2 + (x2 + y2 / η) ^ 2 + (x3 + y3 / η) ^ 2))| ≤ 1)
+    (hie : Fl u (1 / η) ie)
+    (hp1 : Fl u (y1 * ie) p1) (hp2 : Fl u (y2 * ie) p2) (hp3 : Fl u (y3 * ie) p3)
+    (hr1 : Fl u (x1 + p1) r1) (hr2 : Fl u (x2 + p2) r2) (hr3 : Fl u (x3 + p3) r3)
+    (hq1 : Fl u (r1 * r1) q1) (hq2 : Fl u (r2 * r2) q2) (hq3 : Fl u (r3 * r3) q3)
+    (ht1 : Fl u (q1 + q2) t1) (ht2 : Fl u (t1 + q3) t2)
+    (hsq : Fl u (Real.sqrt t2) sq) (hiv : Fl u (1 / sq) iv)
+    (hg1 : Fl u (r1 * iv) g1) (hg2 : Fl u (r2 * iv) g2) (hg3 : Fl u (r3 * iv) g3)
+    (hd1 : Fl u (N1 * g1) d1) (hd2 : Fl u (N2 * g2) d2) (hd3 : Fl u (N3 * g3) d3)
+    (hn1 : Fl u (d1 + d2) n1) (hn2 : Fl u (n1 + d3) nh)
+    (hES1 : hES u B m < 1) :
+    |nh - (N1 * ((x1 + y1 / η) / Real.sqrt ((x1 + y1 / η) ^ 2 + (x2 + y2 / η) ^ 2 + (x3 + y3 / η) ^ 2)) +
+           N2 * ((x2 + y2 / η) / Real.sqrt ((x1 + y1 / η) ^ 2 + (x2 + y2 / η) ^ 2 + (x3 + y3 / η) ^ 2)) +
+           N3 * ((x3 + y3 / η) / Real.sqrt ((x1 + y1 / η) ^ 2 + (x2 + y2 / η) ^ 2 + (x3 + y3 / η) ^ 2)))|
+      ≤ hEdot u B m := by
+  have hBn : 0 ≤ B := le_trans (by positivity) hB
+  have hAc0 : 0 ≤ errComp u B := by unfold errComp; positivity
+  -- components
+  have c1 := half_component hu hη hB hx1 hy1 hie hp1 hr1
+  have c2 := half_component hu hη hB hx2 hy2 hie hp2 hr2
+  have c3 := half_component hu hη hB hx3 hy3 hie hp3 hr3
+  generalize hR1 : x1 + y1 / η = R1 at *
+  generalize hR2 : x2 + y2 / η = R2 at *
+  generalize hR3 : x3 + y3 / η = R3 at *
+  have hH0 : 0 < R1 ^ 2 + R2 ^ 2 + R3 ^ 2 := lt_of_lt_of_le (by positivity) hm2
+  generalize hHd : R1 ^ 2 + R2 ^ 2 + R3 ^ 2 = H at *
+  have hsH : 0 < Real.sqrt H := Real.sqrt_pos.mpr hH0
+  have hms : m ≤ Real.sqrt H := Real.le_sqrt_of_sq_le hm2
+  have hRle : ∀ R : ℝ, R ^ 2 ≤ H → |R| ≤ Real.sqrt H := fun R h => Real.abs_le_sqrt h
+  have hr1 : |R1| ≤ Real.sqrt H := hRle R1 (by rw [← hHd]; nlinarith [sq_nonneg R2, sq_nonneg R3])
+  have hr2 : |R2| ≤ Real.sqrt H := hRle R2 (by rw [← hHd]; nlinarith [sq_nonneg R1, sq_nonneg R3])
+  have hr3 : |R3| ≤ Real.sqrt H := hRle R3 (by rw [← hHd]; nlinarith [sq_nonneg R1, sq_nonneg R2])
+  -- the sum of squares
+  have hS := rel_sumsq hAc0 hm (by rw [hHd]; exact hm2) c1 c2 c3
+  rw [hHd] at hS
+  have hrf : ∀ r : ℝ, Rel r r 0 := fun r => by unfold Rel; simp
+  have hqe : 0 ≤ (1 + 0) * (1 + 0) * (1 + u) - 1 := by nlinarith
+  have hq1' := rel_mul hu le_rfl le_rfl (hrf r1) (hrf r1) hq1
+  have hq2' := rel_mul hu le_rfl le_rfl (hrf r2) (hrf r2) hq2
+  have hq3' := rel_mul hu le_rfl le_rfl (hrf r3) (hrf r3) hq3
+  have hT1 := rel_add_nonneg hu hqe hqe (mul_self_nonneg r1) (mul_self_nonneg r2) hq1' hq2' ht1
+  have hqe2 : 0 ≤ max ((1 + 0) * (1 + 0) * (1 + u) - 1) ((1 + 0) * (1 + 0) * (1 + u) - 1) +
+      u * (1 + max ((1 + 0) * (1 + 0) * (1 + u) - 1) ((1 + 0) * (1 + 0) * (1 + u) - 1)) := by
+    rw [max_self]; positivity
+  have hT2 := rel_add_nonneg hu hqe2 hqe (add_nonneg (mul_self_nonneg r1) (mul_self_nonneg r2))
+    (mul_self_nonneg r3) hT1 hq3' ht2
+  have hSumNN : 0 ≤ hESum u := by
+    unfold hESum; simp only [max_self]
+    have : 0 ≤ (1 + 0) * (1 + 0) * (1 + u) - 1 := hqe
+    positivity
+  have hE1n : 0 ≤ hE1 u B m := by unfold hE1; positivity
+  have hS' : Rel H (r1 * r1 + r2 * r2 + r3 * r3) (hE1 u B m) := by
+    have e : r1 * r1 + r2 * r2 + r3 * r3 = r1 ^ 2 + r2 ^ 2 + r3 ^ 2 := by ring
+    rw [e]; unfold hE1; exact hS
+  have hH2 := rel_trans hE1n hSumNN hS' hT2
+  have hEH2n : 0 ≤ hEH2 u B m := by unfold hEH2; positivity
+  have hESn : 0 ≤ hES u B m := by unfold hES; positivity
+  have hEH21 : hEH2 u B m ≤ 1 := by unfold hES at hES1; nlinarith [mul_nonneg hu (add_nonneg zero_le_one hEH2n)]
+  have hsq' := rel_sqrt hu hEH2n hEH21 hH0.le hH2 hsq
+  have hiv' := rel_div hu le_rfl hESn hES1 hsH.ne' (hrf 1) hsq' hiv
+  have hIvn : 0 ≤ hEIv u B m := by
+    unfold hEIv
+    have : 0 ≤ 1 - hES u B m := by linarith
+    have : 0 ≤ (1 + 0) * (1 + u) + hES u B m - 1 := by nlinarith
+    positivity
+  -- normalised components
+  have n1 := norm_component hu c1 hAc0 hm hms hr1 hIvn hiv' hg1
+  have n2 := norm_component hu c2 hAc0 hm hms hr2 hIvn hiv' hg2
+  have n3 := norm_component hu c3 hAc0 hm hms hr3 hIvn hiv' hg3
+  have hehn : 0 ≤ hEh u B m := by unfold hEh; positivity
+  have hq1b : |R1 / Real.sqrt H| ≤ 1 := by rw [abs_div, abs_of_pos hsH, div_le_one hsH]; exact hr1
+  have hq2b : |R2 / Real.sqrt H| ≤ 1 := by rw [abs_div, abs_of_pos hsH, div_le_one hsH]; exact hr2
+  have hq3b : |R3 / Real.sqrt H| ≤ 1 := by rw [abs_div, abs_of_pos hsH, div_le_one hsH]; exact hr3
+  have hd := dot3_abs hu hehn hN1 hN2 hN3 hq1b hq2b hq3b n1 n2 n3 hnh hd1 hd2 hd3 hn1 hn2
+  have hEdn : 0 ≤ hEdot u B m := by unfold hEdot; positivity
+  exact hd
+
 end MtlxSpec.LobeError

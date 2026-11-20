@@ -76,6 +76,7 @@ import MtlxSpec.LobeErrorBridge
 import MtlxSpec.LobeErrorK
 import MtlxSpec.LobeErrorKNum
 import MtlxSpec.LobeErrorUnit
+import MtlxSpec.LobeErrorR
 import MtlxSpec.AlbedoTableData
 import MtlxSpec.AlbedoTableLookup
 import MtlxSpec.AlbedoTableConcrete

@@ -312,3 +312,7 @@ estimator paths for `α ≥ 0.707` with `μ ≥ 1/16`, and for `α ≥ 0.3` with
 term) is within the reserve for `α ≥ 0.5` at every `μ ≥ 1/16` and for `α ≥ 0.09` with `μ ≥ 1/2`. The
 `CERT_ALPHA_MIN = 0.09` floor is unchanged; between the floor and these regions the reserve is covered by the
 empirical `f32_lobe_error` only.
+
+The bad-set term and a reflection-share-free statement (`max(ρ̄R, ρ̄T) + β`) shrink the sampling-path region to
+`α ≥ 0.707` with `μ ≥ 1/8`, `α ≥ 0.5` with `μ ≥ 1/4`, `α ≥ 0.3` with `μ ≥ 1/2` (and `α = 1` down to `μ = 1/16`);
+the combined domain is `α ≥ 0.707, μ ≥ 1/8` together with `α ≥ 0.3, μ ≥ 1/2`. The earlier `λ ≤ 0.26` assumption is no longer used.

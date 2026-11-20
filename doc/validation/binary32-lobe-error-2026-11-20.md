@@ -197,9 +197,24 @@ and the budget is not met.
   The error is driven by the Fresnel cosine `vh`, which is small at grazing views (and, for small `α`, `h` hugs `n` so
   `vh ≈ nv`): `ρ ∝ 1/μ`, not `1/α²`. The true reflection share `λ` is `0.016` to `0.39` (the large values are small
   `α` at grazing views, where the error is already out of range).
-* **Combined domain, both paths** (evaluation table of the previous section, sampling table above), `≤ 1.5e-3`:
-  `α ≥ 0.707` with `μ ≥ 1/16`, and `α ≥ 0.3` with `μ ≥ 1/2` (evaluation `1.42e-3`, sampling `6.8e-4`). Elsewhere
-  down to the `α ≥ 0.09` floor the reserve is covered by `f32_lobe_error` (`2.56e-4`) only.
+* **Bad-set term `β` and a reflection-share-free statement (P2, P3).** The sample weight lies in `[0, 1 + ε]`
+  (float) and `[0, 1]` (exact), so off the good set the absolute error is `≤ 1 + ε`
+  (`abs_err_of_weight_range`), and `β` is that times the visible-normal mass of the directions whose pointwise bound
+  is unusable (`ρ > 1`; `bad_set_mass`). That mass is `1e-4 .. 3e-4` for `α ≥ 0.5` (`9.8e-4` at `α = 0.3`, `μ = 1/16`).
+  With `λ = 1` (`R ≤ R + T`), `conservative_le_one_from_lobes_max` needs only `max ρ̄R ρ̄T + β`; the reflection-share
+  assumption `λ ≤ 0.26` is gone. Quadrature (`scripts/lobe-error/lamfree_table.txt`), "yes" means `max(ρ̄R, ρ̄T) + β ≤ 1.5e-3`:
+
+  | `α` | `μ = 1/16` | `1/8` | `1/4` | `1/2` |
+  |---|---|---|---|---|
+  | 0.3 | no (3.4e-3) | no (2.6e-3) | no (1.7e-3) | yes (7.7e-4) |
+  | 0.5 | no (2.2e-3) | no (1.7e-3) | yes (1.26e-3) | yes (7.7e-4) |
+  | 0.707 | no (1.70e-3) | yes (1.35e-3) | yes (1.01e-3) | yes (7.6e-4) |
+  | 1.0 | yes (1.40e-3) | yes (1.12e-3) | yes (8.6e-4) | yes (7.3e-4) |
+
+* **Combined domain, both paths, no `λ`** (evaluation path `ρ̄T ≤ 1.5e-3` from the previous section, sampling path above):
+  `α ≥ 0.707` with `μ ≥ 1/8`, and `α ≥ 0.3` with `μ ≥ 1/2` (and `α = 1` down to `μ = 1/16`). Elsewhere down to the
+  `α ≥ 0.09` floor the reserve is covered by `f32_lobe_error` (`2.56e-4`) only.
+  `sampling_budget_corners` checks the budget `(ρ + u(1+ρ)) up + (1+u) β ≤ 3/2000` at three corners.
 * **Reproduce**: `python3 scripts/lobe-error/weighted_fast.py`, `weighted_vndf.py` (floats, seconds).
 
 ## Not proved

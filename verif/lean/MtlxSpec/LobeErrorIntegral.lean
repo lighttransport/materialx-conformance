@@ -191,4 +191,60 @@ theorem weighted_albedo_error {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω
   have := integral_float_error_general μ hfh hf hρf hM hpt
   linarith
 
+/-- **No reflection-share assumption.**  With `λ = 1` (`R ≤ R + T`, true because `T ≥ 0`) the effective error is
+`ρT + (ρR - ρT)⁺ = max ρR ρT`. -/
+theorem conservative_le_one_from_lobes_max {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsProbabilityMeasure μ] {fR fRh fT fTh MR MT : Ω → ℝ} {G : Set Ω}
+    {ρR ρT βR βT up δ u v : ℝ}
+    (hG : MeasurableSet G) (hρR : 0 ≤ ρR) (hρT : 0 ≤ ρT) (hβR : 0 ≤ βR) (hβT : 0 ≤ βT) (hu : 0 ≤ u)
+    (hR0 : ∀ x, 0 ≤ fR x) (hT0 : ∀ x, 0 ≤ fT x)
+    (hfR : Integrable fR μ) (hfRh : Integrable fRh μ) (hMR : Integrable MR μ)
+    (hfT : Integrable fT μ) (hfTh : Integrable fTh μ) (hMT : Integrable MT μ)
+    (hgR : ∀ x ∈ G, |fRh x - fR x| ≤ ρR * fR x) (hbR : ∀ x ∉ G, |fRh x - fR x| ≤ MR x)
+    (hgT : ∀ x ∈ G, |fTh x - fT x| ≤ ρT * fT x) (hbT : ∀ x ∉ G, |fTh x - fT x| ≤ MT x)
+    (hβMR : ∫ x in Gᶜ, MR x ∂μ ≤ βR) (hβMT : ∫ x in Gᶜ, MT x ∂μ ≤ βT)
+    (hE : (∫ x, fR x ∂μ) + (∫ x, fT x ∂μ) ≤ up) (hp : 0 < up + δ) (hcap : up + δ ≤ 1)
+    (hv : Fl u (AlbedoTableCert.scale up δ * ((∫ x, fRh x ∂μ) + ∫ x, fTh x ∂μ)) v)
+    (hbudget : (max ρR ρT + u * (1 + max ρR ρT)) * up + (1 + u) * (βR + βT) ≤ δ) :
+    v ≤ 1 := by
+  have hT : 0 ≤ ∫ x, fT x ∂μ := integral_nonneg hT0
+  have hmx : ρT + max (ρR - ρT) 0 * 1 = max ρR ρT := by
+    rw [mul_one]; rcases le_total ρR ρT with h | h
+    · rw [max_eq_right (by linarith), max_eq_right h]; ring
+    · rw [max_eq_left (by linarith), max_eq_left h]; ring
+  refine conservative_le_one_from_lobes μ hG hρR hρT hβR hβT zero_le_one hu hR0 hT0 hfR hfRh hMR hfT hfTh hMT
+    hgR hbR hgT hbT hβMR hβMT (by linarith) hE hp hcap hv ?_
+  rw [hmx]; exact hbudget
+
+/-! ### The bad-set term in the sampling estimator
+
+A sample weight is `(1 - F̂) · (G2/G1)` or `F̂ · (G2/G1)`: it lies in `[0, 1 + ε]` for the float value and in `[0, 1]` for
+the exact one.  So off the good set the absolute error is at most `1 + ε` pointwise, and `β` is that bound times the
+visible-normal mass of the bad set (`weighted_vndf.py`: `1e-4 .. 3e-4` for `α ≥ 0.3`). -/
+
+theorem abs_err_of_weight_range {f fh ε : ℝ} (hf0 : 0 ≤ f) (hf1 : f ≤ 1) (hh0 : 0 ≤ fh)
+    (hh1 : fh ≤ 1 + ε) (hε : 0 ≤ ε) : |fh - f| ≤ 1 + ε := by
+  rw [abs_le]; constructor <;> linarith
+
+/-- Mass of the bad set times the absolute bound: `∫_{Gᶜ} M ≤ (1 + ε) μ(Gᶜ)` for a constant `M = 1 + ε`. -/
+theorem bad_set_mass {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
+    {G : Set Ω} {ε m : ℝ} (hG : MeasurableSet G) (hε : 0 ≤ ε) (hm : (μ Gᶜ).toReal ≤ m) :
+    ∫ x in Gᶜ, (1 + ε) ∂μ ≤ (1 + ε) * m := by
+  rw [setIntegral_const]
+  simp only [smul_eq_mul, Measure.real]
+  rw [mul_comm]
+  exact mul_le_mul_of_nonneg_left hm (by linarith)
+
+/-- Budget of the sampling estimator, with the bad-set term, at the three corners of the combined domain
+(`up ≤ 1`, reserve `3/2000`): `α = 0.707, μ = 1/16` (`ρeff = 1.06e-3`, `β = 2.6e-4`);
+`α = 0.3, μ = 1/2` (`6.8e-4`, `5.5e-5`); `α = 0.09, μ = 1/2` (`6.3e-4`, `7.3e-6`). -/
+theorem sampling_budget_corners :
+    let u : ℝ := (2:ℝ)⁻¹ ^ 24
+    ((106 / 100000 + u * (1 + 106 / 100000)) * 1 + (1 + u) * (26 / 100000) ≤ 3 / 2000) ∧
+    ((68 / 100000 + u * (1 + 68 / 100000)) * 1 + (1 + u) * (55 / 1000000) ≤ 3 / 2000) ∧
+    ((63 / 100000 + u * (1 + 63 / 100000)) * 1 + (1 + u) * (73 / 10000000) ≤ 3 / 2000) := by
+  intro u
+  simp only [u]
+  refine ⟨?_, ?_, ?_⟩ <;> norm_num
+
 end MtlxSpec.LobeError

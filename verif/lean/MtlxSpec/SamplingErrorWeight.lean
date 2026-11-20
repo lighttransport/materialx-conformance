@@ -2,6 +2,8 @@ import MtlxSpec.SamplingBadSet
 import MtlxSpec.IdealHalfCell
 import MtlxSpec.HalfCellResponse
 import MtlxSpec.VndfUnitFallback
+import MtlxSpec.LobeErrorG
+import MtlxSpec.LobeErrorK
 
 /-
 # Error-weighted sampling-path leaf certificate
@@ -329,5 +331,13 @@ theorem samplingErrorLeaf_sound (ax ay eta : Bits) (view : BitVec3) (rho : Rat)
                 heta hv hv0 hv1 (le_min hpow.2 hjoint.2.2)
         have hnon := samplingErrorIntegrand_nonneg ax ay eta view rho hrho heta hv u v hv0 hv1
         exact ⟨by simpa using hnon, by simpa [samplingU_cast] using hle⟩
+
+/-- Concrete bound on the Smith-mask relative error at the good-set cutoff `nl = 1/16`.
+    `norm_num` discharges it because all constants are rational.  This is the key ingredient
+    for replacing the coarse `1+u` coefficient on unknown cells by a proved small bound. -/
+theorem epsG_at_nl_cutoff :
+    MtlxSpec.LobeError.epsG ((2 : ℝ)⁻¹ ^ 24) (MtlxSpec.LobeError.dotErr ((2 : ℝ)⁻¹ ^ 24) 0 / (1 / 16 : ℝ)) ≤ 1 / 10000 := by
+  unfold MtlxSpec.LobeError.epsG MtlxSpec.LobeError.epsQ MtlxSpec.LobeError.dotErr
+  norm_num
 
 end MtlxSpec.Certified

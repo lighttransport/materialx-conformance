@@ -43,13 +43,23 @@ background must equal 1. Every case passes. The means also expose renderer parit
 
    | case | CPU | VK | HIP |
    |---|---|---|---|
-   | `coat_darkening = 0` | 0.5266 | 0.5254 | 0.5257 |
-   | spec darkening | 0.3090 | 0.3326 | 0.3328 |
+   | `coat_darkening = 0` | 0.5266 | 0.5326 | 0.5326 |
+   | spec darkening | 0.3090 | 0.3147 | 0.3146 |
+   | white coat | 0.9989 | 0.9998 | 1.0004 |
 
-   The white coat still measures 1.000 on VK and 1.0006 on HIP. The `coat_darkening = 0`
-   case now agrees within 0.001. The darkened case stays 0.024 above the CPU. A probe over
-   base 0.25, 0.5 and 0.75 suggests the CPU's effective Kcoat is about 0.63, against 0.573
-   from the formula. The cause is not yet found.
+   Cause of the CPU's effective Kcoat of 0.63: the OpenPBR nodedef default `coat_ior` is
+   1.6 (`open_pbr_surface.mtlx`, MaterialX 1.39), while LightUSD's tydra default was 1.5.
+   A debug print in LightRT showed `K = 0.6302` (1.6) against 0.573 (1.5). The tydra
+   OpenPBR extraction now defaults `coat_ior` to 1.6 (standard_surface stays at 1.5, as in
+   the graph compiler). The base is also attenuated by the coat's directional albedo,
+   `(a f0 + b) comp`, and the coat lobe is scaled by `comp`, as in LightRT's
+   `coat_substrate_attenuation`.
+
+   Remaining difference 0.006 in both cases. It does not depend on coat roughness or on
+   the base specular weight. Part of it is a plain diffuse estimator bias on the GPUs: a
+   gray 0.5 diffuse with no specular reads 0.5029 on VK against 0.4992 on the CPU. That
+   bias is open (a convex sphere cannot gain energy from interreflection).
+
 2. **Thin film on Schlick substrates (upstream, `issues/materialx/04`).** The CPU reference
    halves a white filmed metal to about 0.50 for every film thickness. A film with
    `thin_film_ior = 1`, which is optically absent, gives `0.5 f`. The cause is MaterialX's

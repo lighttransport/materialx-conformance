@@ -65,6 +65,10 @@ import MtlxSpec.AlbedoTableCert
 import MtlxSpec.LobeErrorCalculus
 import MtlxSpec.LobeErrorGgx
 import MtlxSpec.LobeErrorG
+import MtlxSpec.LobeErrorAbs
+import MtlxSpec.LobeErrorFresnelT
+import MtlxSpec.LobeErrorFresnel
+import MtlxSpec.LobeErrorFresnelNum
 import MtlxSpec.AlbedoTableData
 import MtlxSpec.AlbedoTableLookup
 import MtlxSpec.AlbedoTableConcrete

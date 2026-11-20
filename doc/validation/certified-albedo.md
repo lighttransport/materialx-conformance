@@ -42,7 +42,8 @@ certified integrand. All six pass, with widths of 0.005 to 0.008 entering and 0.
 four-IOR table took 4,276 s (20 workers) for 15,876 certified cells; the two-IOR table took 1,894 s
 (24 workers) for 7,938. The installed table is `cert_albedo_table.h` (4 IOR), and the JSON
 certificate is `doc/validation/certified-albedo-table.json`. Cells with mu or alpha below 1/64 fall back
-(no compensation). Upper bounds are rounded up to binary32 in `cert_albedo_table.h`. The bounds are
+(no compensation). Since 2026-11-20 the conservative scale is also floored at `alpha >= 0.09`
+(roughness 0.3): below it the lobes get no compensation (single scatter, `E <= 1`). Upper bounds are rounded up to binary32 in `cert_albedo_table.h`. The bounds are
 loose: the median cell width is 0.75, and only 1,524 of 7,938 cells have an upper bound below 0.95.
 Width is worst at grazing view, high roughness and on the exiting side (TIR).
 
@@ -266,3 +267,18 @@ parameter intervals. More IOR cells are needed. The lobe-evaluation part of the 
 treats the table as an oracle and does not recompute it. It does check the installed data
 (`AlbedoTableConcrete`, below). The certificate covers only the pure-glass interface: layers, films and coats are
 outside it.
+
+
+## Domain of the claim (2026-11-20)
+
+The `1e-3` reserve covers one rounding plus the relative error of the evaluated lobes
+(`doc/validation/binary32-lobe-error-2026-11-20.md`). What is established for `--energy-mode conservative`:
+
+| `alpha` (= roughness²) | status |
+|---|---|
+| `>= 0.707` (`a² >= 1/2`) | proved worst case: factor errors multiply to below `9.6e-4`, **assuming** `K <= 1e-4` for the unproved factors (`g1`, `oh/nv`, Jacobian, `1/nl`); entering side, `c >= 1/64`; away from the critical angle on the exiting side |
+| `0.09 .. 0.707` | **empirical only**: `f32_lobe_error` measures at most `2.56e-4` over roughness 0.3 to 1; the worst-case proof gives about `1.3e-3` at `a² = 1/10`, above the reserve |
+| `< 0.09` | no compensation: single scatter, `E <= 1` (the floor `CERT_ALPHA_MIN` in `bsdf.c`) |
+
+The exiting direction near the critical angle has no pointwise bound at all (`t` has relative error
+`≈ u/Δ`, and the TIR branch flips on a sliver of width `≈ u`); the empirical tests do cover it.

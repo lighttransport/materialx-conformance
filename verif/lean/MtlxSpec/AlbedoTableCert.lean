@@ -1,4 +1,14 @@
-import Mathlib
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Data.Rat.Cast.Order
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.NormNum.NatSqrt
+import Mathlib.Data.Finset.Lattice.Fold
+import Mathlib.Order.Interval.Finset.Nat
+import Lean.Elab.Tactic.Omega
 
 /-!
 SPEC: OpenPBR energy conservation of the dielectric interface; LightRT
@@ -6,10 +16,11 @@ SPEC: OpenPBR energy conservation of the dielectric interface; LightRT
 
 Soundness of the shared reflection/transmission scale used by conservative mode.
 
-* The table entry `up` is a *trusted oracle*: `scripts/certify-albedo.py` asserts
-  `R + T ≤ up ≤ 1` for every exact (mu, alpha, eta) in the cell (interval arithmetic;
-  see the TCB in the validation note). That assertion is the hypothesis `hE`/`hu`
-  below; nothing in Lean checks the integral itself.
+* This generic scale layer takes `R + T ≤ up ≤ 1` as explicit hypotheses.
+  `AlbedoRationalWitness` provides a kernel-checked integral-certificate route
+  to such bounds; `AlbedoCertificates.Cell1_32_32` instantiates one installed
+  cell. The complete installed-table oracle remains open; executable Python
+  certifier output alone does not discharge these hypotheses.
 * The native scale is `s = 1 / min 1 (up + δ)`. Both lobes are multiplied by `s`, so
   the scaled interface albedo is `s R + s T`.
 * `cell_lookup_sound`: the maximum over all covering cells is still an upper bound
@@ -29,7 +40,7 @@ theorem scale_ge_one (up δ : ℝ) (hp : 0 < up + δ) : 1 ≤ scale up δ := by
   rw [le_div_iff₀ hm, one_mul]
   exact min_le_left _ _
 
-/-- Shared scaling never creates energy. -/
+/-- The supplied joint-albedo bound makes the shared scaled response at most one. -/
 theorem scaled_le_one (R T up δ : ℝ) (hE : R + T ≤ up) (hu : up ≤ 1)
     (hδ : 0 ≤ δ) (hp : 0 < up + δ) :
     scale up δ * R + scale up δ * T ≤ 1 := by
@@ -70,6 +81,29 @@ theorem scaled_rounded_le_one (R T up δ u v : ℝ) (hR : 0 ≤ R) (hT : 0 ≤ T
         apply mul_le_mul_of_nonneg_left hx; linarith
     _ ≤ 1 := hfinal
 
+/-- Gradual-underflow-aware reserve: the additive error term cannot be
+silently dropped when applying a binary32 global rounding bound. -/
+theorem scaled_rounded_absolute_le_one (E up δ u a v : ℝ)
+    (hE : E ≤ up) (hp : 0 < up + δ) (hcap : up + δ ≤ 1)
+    (hu : 0 ≤ u) (hres : u * up + a * (up + δ) ≤ δ)
+    (hv : |v - scale up δ * E| ≤ u * (scale up δ * E) + a) : v ≤ 1 := by
+  have hs : scale up δ = 1 / (up + δ) := by
+    unfold scale; rw [min_eq_right hcap]
+  have hx : scale up δ * E ≤ up / (up + δ) := by
+    rw [hs, one_div, ← div_eq_inv_mul]
+    exact div_le_div_of_nonneg_right hE hp.le
+  have hv' : v ≤ (1 + u) * (scale up δ * E) + a := by
+    have := (abs_le.mp hv).2
+    nlinarith
+  have hm := mul_le_mul_of_nonneg_left hx (by linarith : 0 ≤ 1 + u)
+  have hb : (1 + u) * (up / (up + δ)) + a ≤ 1 := by
+    have hn : (1 + u) * up + a * (up + δ) ≤ up + δ := by nlinarith
+    have hd := (div_le_one hp).2 hn
+    have hid : ((1 + u) * up + a * (up + δ)) / (up + δ) =
+        (1 + u) * (up / (up + δ)) + a := by field_simp
+    rwa [hid] at hd
+  linarith
+
 /-- The concrete native constants satisfy the reserve condition for every table entry
 `up ≤ 1`: `2⁻²⁴ * up ≤ 10⁻³`. -/
 theorem native_reserve_ok (up : ℝ) (hu : up ≤ 1) :
@@ -77,6 +111,35 @@ theorem native_reserve_ok (up : ℝ) (hu : up ≤ 1) :
   have : (2:ℝ)⁻¹ ^ 24 * up ≤ (2:ℝ)⁻¹ ^ 24 * 1 :=
     mul_le_mul_of_nonneg_left hu (by positivity)
   linarith [show (2:ℝ)⁻¹ ^ 24 * 1 ≤ 1 / 1000 by norm_num]
+
+/-- Real-arithmetic native branch, including uncertified-cell fallback. -/
+noncomputable def nativeScale (up δ : ℝ) : ℝ :=
+  if 1 ≤ up then 1 else scale up δ
+
+/-- Fallback needs a separate single-scatter budget; certified cells use the oracle. -/
+theorem native_scaled_le_one (R T up δ : ℝ)
+    (hfallback : 1 ≤ up → R + T ≤ 1)
+    (hcert : up < 1 → R + T ≤ up)
+    (hp : 0 < up + δ) (hδ : 0 ≤ δ) :
+    nativeScale up δ * R + nativeScale up δ * T ≤ 1 := by
+  unfold nativeScale
+  split_ifs with h
+  · simpa using hfallback h
+  · exact scaled_le_one R T up δ (hcert (lt_of_not_ge h))
+      (le_of_lt (lt_of_not_ge h)) hδ hp
+
+/-- For the capped/fallback case the real scaled energy needs its own rounding
+headroom. The reserve theorem alone only handles the uncapped case. -/
+theorem rounded_with_headroom (E u v : ℝ)
+    (hbudget : (1 + u) * E ≤ 1) (hv : |v - E| ≤ u * E) : v ≤ 1 := by
+  have h := (abs_le.mp hv).2
+  nlinarith
+
+/-- A generic relative-error enclosure cannot certify the scale-one boundary.
+This is a model counterexample, not a claim about one correctly rounded RNE step. -/
+theorem relative_error_without_headroom_counterexample :
+    |(1001 / 1000 : ℝ) - 1| ≤ (1 / 1000 : ℝ) * 1 ∧
+      (1 : ℝ) < 1001 / 1000 := by norm_num
 
 open MeasureTheory in
 /-- The exact single-scatter interface albedo is at most one: against any probability

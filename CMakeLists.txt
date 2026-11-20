@@ -103,7 +103,7 @@ endif()
 # ---- Lean proofs and generated artifacts (need only elan/lake) ----
 if(LAKE)
   add_test(NAME lean_build
-    COMMAND ${LAKE} build MtlxSpec mtlxspec-test mtlxspec-gen mtlxspec-check-corpus mtlxspec-check-direct-graphs mtlxspec-binary32 mtlxspec-sincos mtlxspec-bounds mtlxspec-ranges mtlxspec-normal-program mtlxspec-normal-certificate mtlxspec-fixed mtlxspec-fixed-normal mtlxspec-joint-factor mtlxspec-float-program mtlxspec-power-scale mtlxspec-real-input mtlxspec-expanded-normal mtlxspec-ndf-sampling mtlxspec-uniform24 mtlxspec-ndf24 mtlxspec-ndf-direction mtlxspec-geometry-albedo mtlxspec-shared-allocation mtlxspec-branch-power mtlxspec-branch-event mtlxspec-world-half mtlxspec-outgoing mtlxspec-transmission mtlxspec-surface mtlxspec-index-matched mtlxspec-ndf-collapsed mtlxspec-atomic-surface mtlxspec-scaled-transmission mtlxspec-anisotropic-single mtlxspec-anisotropic-local mtlxspec-anisotropic-tir mtlxspec-anisotropic-horizon mtlxspec-anisotropic-null mtlxspec-anisotropic-matched mtlxspec-transmission-horizon mtlxspec-vndf-native mtlxspec-material-integral mtlxspec-memo-jet-compiler mtlxspec-global-material-integral mtlxspec-shared-fresnel-response
+    COMMAND ${LAKE} build MtlxSpec mtlxspec-test mtlxspec-gen mtlxspec-check-corpus mtlxspec-check-direct-graphs mtlxspec-binary32 mtlxspec-sincos mtlxspec-bounds mtlxspec-ranges mtlxspec-normal-program mtlxspec-normal-certificate mtlxspec-fixed mtlxspec-fixed-normal mtlxspec-joint-factor mtlxspec-float-program mtlxspec-power-scale mtlxspec-real-input mtlxspec-expanded-normal mtlxspec-ndf-sampling mtlxspec-uniform24 mtlxspec-ndf24 mtlxspec-ndf-direction mtlxspec-geometry-albedo mtlxspec-shared-allocation mtlxspec-branch-power mtlxspec-branch-event mtlxspec-world-half mtlxspec-outgoing mtlxspec-transmission mtlxspec-surface mtlxspec-index-matched mtlxspec-ndf-collapsed mtlxspec-atomic-surface mtlxspec-scaled-transmission mtlxspec-anisotropic-single mtlxspec-anisotropic-local mtlxspec-anisotropic-tir mtlxspec-anisotropic-horizon mtlxspec-anisotropic-null mtlxspec-anisotropic-matched mtlxspec-transmission-horizon mtlxspec-vndf-native mtlxspec-material-integral mtlxspec-memo-jet-compiler mtlxspec-global-material-integral mtlxspec-shared-fresnel-response mtlxspec-albedo-lookup mtlxspec-albedo-partition mtlxspec-albedo-geometry mtlxspec-albedo-uniform-integral mtlxspec-albedo-range-witness mtlxspec-albedo-rational-certificate mtlxspec-albedo-range-program
     WORKING_DIRECTORY ${LEAN_DIR})
   add_test(NAME lean_test COMMAND ${LAKE} exe mtlxspec-test WORKING_DIRECTORY ${LEAN_DIR})
   add_test(NAME lean_vndf_stretched_view COMMAND ${LAKE} env lean --run Check/VndfStretchedView.lean WORKING_DIRECTORY ${LEAN_DIR})
@@ -124,6 +124,10 @@ if(LAKE)
     COMMAND ${LAKE} exe mtlxspec-gen --check --out ${SRC}/tests/generated/lean
     WORKING_DIRECTORY ${LEAN_DIR})
   add_test(NAME lean_axioms COMMAND ${LAKE} env lean Audit/Axioms.lean WORKING_DIRECTORY ${LEAN_DIR})
+  add_test(NAME lean_audit_runtime_rejection
+    COMMAND ${Python3_EXECUTABLE} ${SRC}/tests/lean_audit_runtime_rejection.py
+      --lean-dir ${LEAN_DIR} --lake ${LAKE})
+  set_tests_properties(lean_audit_runtime_rejection PROPERTIES DEPENDS lean_build LABELS "lean;proofs" TIMEOUT 240)
   add_test(NAME direct_graph_corpus
     COMMAND ${LEAN_DIR}/.lake/build/bin/mtlxspec-check-direct-graphs
       ${SRC}/materialx/1.39/libraries/stdlib/stdlib_defs.mtlx
@@ -192,8 +196,60 @@ if(LIGHTUSD_ROOT AND LIGHTRT_ROOT)
     ${LIGHTUSD_ROOT}/tools/lusdrender/tests/mtlx_diffuse_mixture.c)
 endif()
 
+if(LAKE)
+  conf_test(lean_certificate_runner_control ${Python3_EXECUTABLE} ${SRC}/tests/lean_certificate_runner_control.py)
+  set_tests_properties(lean_certificate_runner_control PROPERTIES TIMEOUT 30 LABELS "lean;conformance")
+  conf_test(albedo_certificate_inventory ${Python3_EXECUTABLE} ${SRC}/scripts/albedo-certificate-inventory.py --check)
+  set_tests_properties(albedo_certificate_inventory PROPERTIES DEPENDS lean_build TIMEOUT 60 LABELS "lean;conformance;proofs")
+  conf_test(albedo_certificate_replay ${Python3_EXECUTABLE} ${SRC}/tests/albedo_certificate_replay.py
+    --lean-dir ${LEAN_DIR})
+  set_tests_properties(albedo_certificate_replay PROPERTIES DEPENDS lean_build TIMEOUT 420 LABELS "lean;conformance;proofs")
+  conf_test(albedo_rational_range_witness ${Python3_EXECUTABLE} ${SRC}/tests/albedo_range_witness.py
+    --lean-dir ${LEAN_DIR} --lake ${LAKE})
+  set_tests_properties(albedo_rational_range_witness PROPERTIES DEPENDS lean_build TIMEOUT 420 LABELS "lean;conformance;proofs")
+  add_test(NAME lean_isotropic_albedo_rejection COMMAND ${LAKE} env lean Test/IsotropicAlbedoRejection.lean WORKING_DIRECTORY ${LEAN_DIR})
+  set_tests_properties(lean_isotropic_albedo_rejection PROPERTIES DEPENDS lean_build TIMEOUT 180 LABELS "lean;proofs")
+  add_test(NAME lean_rational_albedo_rejection COMMAND ${LAKE} env lean Test/RationalAlbedoRejection.lean WORKING_DIRECTORY ${LEAN_DIR})
+  set_tests_properties(lean_rational_albedo_rejection PROPERTIES DEPENDS lean_build TIMEOUT 180 LABELS "lean;proofs")
+  add_test(NAME lean_rational_range_rejection COMMAND ${LAKE} env lean Test/RationalRangeWitness.lean WORKING_DIRECTORY ${LEAN_DIR})
+  set_tests_properties(lean_rational_range_rejection PROPERTIES DEPENDS lean_build TIMEOUT 180 LABELS "lean;proofs")
+  add_test(NAME lean_albedo_transmission_scale COMMAND ${LAKE} env lean Test/AlbedoTransmissionScaleBudget.lean WORKING_DIRECTORY ${LEAN_DIR})
+  set_tests_properties(lean_albedo_transmission_scale PROPERTIES DEPENDS lean_build TIMEOUT 180 LABELS "lean;proofs")
+  add_test(NAME lean_albedo_reflection_native COMMAND ${LAKE} env lean Test/AlbedoReflectionNative.lean WORKING_DIRECTORY ${LEAN_DIR})
+  set_tests_properties(lean_albedo_reflection_native PROPERTIES DEPENDS lean_build TIMEOUT 180 LABELS "lean;proofs")
+  conf_test(albedo_uniform_geometry ${Python3_EXECUTABLE} ${SRC}/tests/albedo_uniform_geometry.py
+    --lean-checker ${LEAN_DIR}/.lake/build/bin/mtlxspec-albedo-geometry)
+  set_tests_properties(albedo_uniform_geometry PROPERTIES DEPENDS lean_build TIMEOUT 180)
+  conf_test(albedo_uniform_integral ${CMAKE_COMMAND} -E env
+    ALBEDO_UNIFORM_READER=${LEAN_DIR}/.lake/build/bin/mtlxspec-albedo-uniform-integral
+    ${Python3_EXECUTABLE} ${SRC}/tests/test_albedo_uniform_integral.py)
+  set_tests_properties(albedo_uniform_integral PROPERTIES DEPENDS lean_build TIMEOUT 180)
+  conf_test(albedo_partition_reader ${CMAKE_COMMAND} -E env
+    ALBEDO_PARTITION_READER=${LEAN_DIR}/.lake/build/bin/mtlxspec-albedo-partition
+    ${Python3_EXECUTABLE} ${SRC}/tests/test_albedo_witness.py)
+  set_tests_properties(albedo_partition_reader PROPERTIES DEPENDS lean_build)
+endif()
+conf_test(albedo_certifier_smoke ${Python3_EXECUTABLE} ${SRC}/tests/albedo_certifier_smoke.py)
+conf_test(albedo_witness_structure ${Python3_EXECUTABLE} ${SRC}/tests/test_albedo_witness.py)
+conf_test(albedo_cell_domain ${Python3_EXECUTABLE} ${SRC}/tests/test_albedo_cell_domain.py)
+
 # ---- LightRT node evaluator ----
 if(LIGHTRT_ROOT)
+  conf_test(albedo_grazing_patch ${Python3_EXECUTABLE} ${SRC}/tests/albedo_grazing_patch.py
+    --source ${LIGHTRT_ROOT}/examples/mtlxrender
+    --patch ${SRC}/patches/lightrt-conservative-finite-response.patch)
+  conf_test(albedo_lookup_native ${Python3_EXECUTABLE} ${SRC}/tests/albedo_lookup_native.py
+    --source ${LIGHTRT_ROOT}/examples/mtlxrender)
+  if(LAKE)
+    conf_test(albedo_uniform_installed_cell ${Python3_EXECUTABLE} ${SRC}/tests/albedo_uniform_installed_cell.py
+      --lean-checker ${LEAN_DIR}/.lake/build/bin/mtlxspec-albedo-uniform-integral
+      --header ${LIGHTRT_ROOT}/examples/mtlxrender/cert_albedo_table.h)
+    set_tests_properties(albedo_uniform_installed_cell PROPERTIES DEPENDS lean_build LABELS "lean;conformance;slow" TIMEOUT 600)
+    conf_test(albedo_lookup_lean_native ${Python3_EXECUTABLE} ${SRC}/tests/albedo_lookup_native.py
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --lean-checker ${LEAN_DIR}/.lake/build/bin/mtlxspec-albedo-lookup)
+    set_tests_properties(albedo_lookup_lean_native PROPERTIES DEPENDS lean_build TIMEOUT 600)
+  endif()
   conf_test(lightrt_vector_copy ${Python3_EXECUTABLE} ${SRC}/scripts/check-native-vector-copy.py
     --lightrt ${LIGHTRT_ROOT})
   # The Lean data module must be the exact image of every installed copy of the table.
@@ -203,8 +259,10 @@ if(LIGHTRT_ROOT)
   endif()
   conf_test(lean_albedo_table_data ${Python3_EXECUTABLE} ${SRC}/scripts/gen-albedo-table-lean.py
     --check ${SRC}/verif/lean/MtlxSpec/AlbedoTableData.lean ${CERT_TABLE_HEADERS})
-  conf_test(lightrt_lean_vectors make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-lean)
-  conf_test(lightrt_bsdf_response make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-bsdf-response)
+  conf_test(lightrt_lean_vectors ${Python3_EXECUTABLE} ${SRC}/tests/lightrt_cpu_replay.py
+    --lightrt-root ${LIGHTRT_ROOT} --build-dir ${CMAKE_BINARY_DIR}/lightrt-cpu-replay lean_vectors)
+  conf_test(lightrt_bsdf_response ${Python3_EXECUTABLE} ${SRC}/tests/lightrt_cpu_replay.py
+    --lightrt-root ${LIGHTRT_ROOT} --build-dir ${CMAKE_BINARY_DIR}/lightrt-cpu-replay bsdf_response)
   conf_test(lightrt_texture make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-texture)
   conf_test(lightrt_viewdirection make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-viewdirection)
   conf_test(lightrt_conductor_anisotropic make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-conductor-anisotropic)
@@ -235,6 +293,13 @@ if(MATERIALX_ROOT)
     --materials ${MATERIALX_ROOT}/resources/Materials/Examples/OpenPbr
     --library ${MATERIALX_ROOT}/libraries/bxdf/open_pbr_surface.mtlx
     --out ${SRC}/tests/generated/lean/openpbr-weights.json --check)
+endif()
+
+# Replay every registry row currently marked confirmed with the pinned reference.
+if(ORACLE_PYTHON AND ORACLE_PYTHONPATH)
+  conf_test(reference_issue_replay ${CMAKE_COMMAND} -E env
+    "PYTHONPATH=${ORACLE_PYTHONPATH}" ${ORACLE_PYTHON}
+    ${SRC}/tests/reference_issue_replay.py)
 endif()
 
 # ---- Three-way resolved-document differential ----

@@ -271,3 +271,144 @@ import MtlxSpec.PairHalfExpressionJets
 import MtlxSpec.MaterialIntegralCandidates
 
 import MtlxSpec.CorrelatedRawNormJets
+
+import MtlxSpec.AlbedoLookupIndices
+
+import MtlxSpec.AlbedoRoundedScale
+
+import MtlxSpec.AlbedoNativeConstants
+
+import MtlxSpec.AlbedoLookupRounding
+
+import MtlxSpec.Binary64Finite
+
+import MtlxSpec.AlbedoBinary64Axis
+
+import MtlxSpec.AlbedoBinary64Eta
+
+import MtlxSpec.AlbedoInstalledEta
+
+import MtlxSpec.AlbedoExecutableMax
+
+import MtlxSpec.AlbedoExecutableLookup
+
+import MtlxSpec.AlbedoBinary64Scale
+
+import MtlxSpec.AlbedoInstalledBounds
+
+import MtlxSpec.AlbedoInstalledScale
+
+import MtlxSpec.AlbedoIntegralCertificate
+
+import MtlxSpec.AlbedoExpressionCertificate
+
+import MtlxSpec.AlbedoPhysicalExpression
+
+import MtlxSpec.AlbedoPreparedLeaf
+
+import MtlxSpec.AlbedoFiniteSaturation
+
+import MtlxSpec.Binary32To64
+
+import MtlxSpec.PartitionSerialization
+
+import MtlxSpec.AlbedoUniformGeometry
+
+import MtlxSpec.AlbedoUniformPartition
+
+import MtlxSpec.AlbedoUniformExample
+
+import MtlxSpec.AlbedoMeasureIdentity
+import MtlxSpec.AlbedoOutgoingPower
+import MtlxSpec.AlbedoOutgoingCastBudget
+import MtlxSpec.AlbedoNativeReserveBudget
+import MtlxSpec.AlbedoGuardedReserve
+import MtlxSpec.AlbedoMatchedDiffuseNative
+import MtlxSpec.AlbedoDiffuseLayersNative
+import MtlxSpec.AlbedoTransmissionScheduleNative
+import MtlxSpec.AlbedoNativeEnergyFinal
+import MtlxSpec.AlbedoNativeReflectionCorrespondence
+import MtlxSpec.AlbedoNativeTransmissionCorrespondence
+import MtlxSpec.AlbedoSpecularReserve
+import MtlxSpec.AlbedoHeadroom
+import MtlxSpec.AlbedoFinalReserved
+import MtlxSpec.AlbedoMatchedAtomBound
+import MtlxSpec.AlbedoDoubleIdealCorrespondence
+import MtlxSpec.AlbedoErrorSumBound
+import MtlxSpec.AlbedoPerCellCertificate
+import MtlxSpec.AlbedoMatchedAtomModel
+import MtlxSpec.AlbedoCertifiedDomain
+import MtlxSpec.AlbedoTransmissionScaleBudget
+import MtlxSpec.AlbedoReflectionNative
+import MtlxSpec.AlbedoReflectionFresnel
+import MtlxSpec.AlbedoReflectionDirection32
+import MtlxSpec.AlbedoReflectionDotBudget
+import MtlxSpec.RationalRangeWitnessExport
+
+import MtlxSpec.AlbedoRationalWitnessExport
+import MtlxSpec.AlbedoCertificates.Cell1_32_32
+
+import MtlxSpec.AlbedoRegionOracle
+import MtlxSpec.AlbedoParameterSubdivision
+
+import MtlxSpec.AlbedoCertificates.Cell1_32_31
+
+import MtlxSpec.AlbedoCertificates.Cell1_32_33
+
+import MtlxSpec.AlbedoCertificates.Cell1_32_34
+import MtlxSpec.AlbedoCertificates.Cell1_32_35
+import MtlxSpec.AlbedoCertificates.Cell1_32_36
+import MtlxSpec.AlbedoCertificates.Cell1_32_37
+import MtlxSpec.AlbedoCertificates.Cell1_32_38
+import MtlxSpec.AlbedoCertificates.Cell1_32_39
+import MtlxSpec.AlbedoCertificates.Cell1_32_40
+import MtlxSpec.AlbedoCertificates.Cell1_32_41
+import MtlxSpec.AlbedoCertificates.Cell1_32_42
+import MtlxSpec.AlbedoCertificates.Cell1_32_43
+import MtlxSpec.AlbedoCertificates.Cell1_32_44
+import MtlxSpec.AlbedoCertificates.Cell1_32_45
+import MtlxSpec.AlbedoCertificates.Cell1_32_46
+import MtlxSpec.AlbedoCertificates.Cell1_32_47
+import MtlxSpec.AlbedoCertificates.Cell1_32_48
+import MtlxSpec.AlbedoCertificates.Cell1_32_49
+import MtlxSpec.AlbedoCertificates.Cell1_32_50
+import MtlxSpec.AlbedoCertificates.Cell1_32_51
+import MtlxSpec.AlbedoCertificates.Cell1_32_52
+import MtlxSpec.AlbedoCertificates.Cell1_32_53
+import MtlxSpec.AlbedoCertificates.Cell1_32_54
+import MtlxSpec.AlbedoCertificates.Cell1_32_55
+import MtlxSpec.AlbedoCertificates.Cell1_32_56
+import MtlxSpec.AlbedoCertificates.Cell1_32_57
+import MtlxSpec.AlbedoCertificates.Cell1_32_58
+import MtlxSpec.AlbedoCertificates.Cell1_32_59
+import MtlxSpec.AlbedoCertificates.Cell1_32_60
+import MtlxSpec.AlbedoCertificates.Cell1_32_61
+import MtlxSpec.AlbedoCertificates.Cell1_32_62
+import MtlxSpec.AlbedoCertificates.Cell1_32_63
+
+import MtlxSpec.AlbedoCertifiedStripScale
+
+import MtlxSpec.AlbedoIsotropicMask
+
+import MtlxSpec.AlbedoCachedWitness
+import MtlxSpec.AlbedoCertificates.Cell1_63_63
+
+import MtlxSpec.IndexedRangeWitness
+
+import MtlxSpec.AlbedoRangeProgram
+
+import MtlxSpec.AlbedoCertifiedHighRoughScale
+
+import MtlxSpec.AlbedoUsefulCellScale
+
+import MtlxSpec.AlbedoCertificates.Cell1_62_63
+
+import MtlxSpec.AlbedoCertificates.Cell0_32_32
+
+import MtlxSpec.AlbedoCertificates.Region1_60_64_62_64
+
+import MtlxSpec.AlbedoCertifiedHighRoughRegionScale
+
+import MtlxSpec.AlbedoCertificates.Cell3_63_63
+
+import MtlxSpec.AlbedoCertificates.Cell2_32_42

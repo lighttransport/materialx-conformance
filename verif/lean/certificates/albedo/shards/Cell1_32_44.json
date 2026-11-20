@@ -1,0 +1,29 @@
+{
+  "cell": "Cell1_32_44",
+  "chunk_leaves": 32,
+  "chunks": 11,
+  "files": {
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_44/Base.lean": "56064e9ce1f253a68822f84974432db1264cbbb63e8b681938d489b69126517b",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_44/Chunk000.lean": "a3ca53be68f2c0844b70d4ce430a7a8583674ecefb965255d879e5b5869525f2",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_44/Chunk001.lean": "71711405bc5d61e528a028e16bc1f5d7d49f3a0dae25a04b672652c6ba6a3f5d",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_44/Chunk002.lean": "e0e3912b219ccf8d337e4d5b2869ad8123d098d2d0772e12f129172d5f5e8533",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_44/Chunk003.lean": "287919006a5b450e1b0cadc67850982963f774d7a7a7ec3e945ad7d66782d1e6",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_44/Chunk004.lean": "bc67853ed399f2734f6769f0597314bc522f646145f7cbc3560ee15e43aaa146",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_44/Chunk005.lean": "d3c78f4be8da1d3eec24853d421fb166c36522ed1e849f967ece6d551fab59d8",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_44/Chunk006.lean": "db461a911a80cf348321450f6f4e8160caba530af80860b1007e861e892451aa",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_44/Chunk007.lean": "1dabc0c2505b1b1f4be7b151f8d95954a82f0285c37ccd3f23875c0265cc82b0",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_44/Chunk008.lean": "bd6a039a1d08912b8b7d2ddcc75f1858c7c1ab2acb781b8241828e18698e00d4",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_44/Chunk009.lean": "ce7e7bb931ea8ae2e7118635c1e53ffa6f8cfd1573e150225119b59968e999bb",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_44/Chunk010.lean": "11a41ca2b23fd324fdc038ad7776bef9cc01793ea162ab80e5c60ab96ad3b461",
+    "MtlxSpec/AlbedoCertificates/Cell1_32_44.lean": "fe6e070f8c6732f64d219e3bf4c2b16af3ffca4707274c06524de0cbf9794904"
+  },
+  "lanes": 2,
+  "leaves": 348,
+  "predecessors": [
+    "MtlxSpec.AlbedoCertifiedStripScale",
+    "MtlxSpec.AlbedoCertifiedHighRoughScale",
+    "MtlxSpec.AlbedoCertificates.Cell1_62_63"
+  ],
+  "schema": "cached-albedo-proof-chunks-v1",
+  "source_sha256": "0a9f81bbc7dc17d750fbc5247136a5d5c1f7164798a0867f79419049dd530882"
+}

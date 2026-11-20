@@ -18,6 +18,11 @@ Status values:
 - `candidate` — read off the reference source; neither reproduced nor derived.
 - `note` — an underspecification with no observable divergence.
 
+All ten `confirmed` rows are replayed by `tests/reference_issue_replay.py`
+against exactly MaterialX 1.39.5 (`reference_issue_replay` CTest gate when the
+reference Python paths are configured). The replay checks observations rather
+than inferring them from the Lean witnesses.
+
 Kinds: `spec-gap` (the text does not determine the behaviour), `ref-differs` (the
 reference contradicts the text), `impl-bug` (LightUSD or LightRT contradicted both
 and was fixed).

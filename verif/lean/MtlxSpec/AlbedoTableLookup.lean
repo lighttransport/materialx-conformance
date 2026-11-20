@@ -1,10 +1,9 @@
-import Mathlib
 import MtlxSpec.AlbedoTableCert
 
 /-!
 SPEC: LightRT `--energy-mode conservative` table lookup (doc/validation/certified-albedo.md).
 
-Generic soundness of the native lookup `cert_albedo_upper` (LightRT `bsdf.c`) for any table
+Conditional real-arithmetic soundness for the index formulas of the native lookup `cert_albedo_upper` (LightRT `bsdf.c`) for any table
 `entry e j i ∈ [0, 1]` of `NE × NA × NM` cells; `AlbedoTableConcrete` instantiates it with the
 installed table.
 
@@ -17,6 +16,10 @@ installed table.
   trusted oracle) the native maximum over the index ranges bounds the exact albedo, is
   `≤ 1`, and the shared scale gives `s R + s T ≤ 1`.
 -/
+
+/- The product/test error hypotheses are not derived from an IEEE binary64
+execution model here. Floor/cast/clamp and early-return control flow must also
+be connected separately before claiming native lookup correctness. -/
 
 namespace MtlxSpec.AlbedoTableLookup
 
@@ -90,7 +93,7 @@ theorem lookup_sound (NE NA NM : ℕ) (entry : ℕ → ℕ → ℕ → ℝ) (h1 
     hmu.1 hmu.2 hal.1 hal.2 heta
   exact hA.trans (Finset.le_sup' (fun p => entry e p.1 p.2) hmem)
 
-/-- End to end: with `R + T` the exact interface albedo, the native shared scale
+/-- Conditional composition with supplied valid indices and cell membership: with `R + T` the exact interface albedo, the native shared scale
 `s = 1 / min 1 (up + δ)` over the looked-up `up` never creates energy. -/
 theorem conservative_sound (NE NA NM : ℕ) (entry : ℕ → ℕ → ℕ → ℝ)
     (h0 : ∀ e j i, 0 ≤ entry e j i) (h1 : ∀ e j i, entry e j i ≤ 1)
@@ -111,9 +114,8 @@ theorem conservative_sound (NE NA NM : ℕ) (entry : ℕ → ℕ → ℕ → ℝ
     (h0 e d c).trans (Finset.le_sup' (fun p => entry e p.1 p.2) hmem)
   linarith
 
-/-- Native constants: `CERT_LOOKUP_EPS = 1e-5` dominates the binary32 input rounding of
-`mu`, `alpha` in `[0, 1]` (`δ ≤ 2^-24`) plus the binary64 index products (`ρ ≤ 2^-45` for
-`|p| ≤ 65`), so `axis_cover`'s slack holds with `N = 64`. -/
+/-- Exact slack inequality for the proposed native error budgets. This does not
+prove that IEEE binary64 operations satisfy those budgets. -/
 theorem native_slack : (2 : ℝ)⁻¹ ^ 24 * 64 + (2 : ℝ)⁻¹ ^ 45 < 1e-5 * 64 := by norm_num
 
 end MtlxSpec.AlbedoTableLookup

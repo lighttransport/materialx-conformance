@@ -20,8 +20,9 @@ def snellDiscriminantF32 (half view : BitVec3) (eta : Bits) : Bits :=
 local instance (v : BitVec3) : Decidable v.Finite :=
   inferInstanceAs (Decidable (exponent v.x<255 ∧ exponent v.y<255 ∧ exponent v.z<255))
 
+/-- Check the finite incidence and discriminant schedule, including eta = 1. -/
 def certifySnellRoundoff (half view : BitVec3) (eta : Bits) : Option SnellRoundoffCertificate := do
-  if half.Finite ∧ view.Finite ∧ exponent eta<255 ∧ 0<value eta ∧ eta≠oneBits then do
+  if half.Finite ∧ view.Finite ∧ exponent eta<255 ∧ 0<value eta then do
     let incidence ← exactProgramBounds outgoingDotExpr (outgoingEnv half view 0 0)
     let discriminant ← exactProgramBounds outgoingDiscriminantExpr
       (outgoingEnv half view eta (snellCosineF32 half view))

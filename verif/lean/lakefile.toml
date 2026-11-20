@@ -197,3 +197,31 @@ root = "Check.GlobalMaterialIntegral"
 [[lean_exe]]
 name = "mtlxspec-shared-fresnel-response"
 root = "Check.SharedFresnelResponse"
+
+[[lean_exe]]
+name = "mtlxspec-albedo-lookup"
+root = "Check.AlbedoLookup"
+
+[[lean_exe]]
+name = "mtlxspec-albedo-partition"
+root = "Check.AlbedoPartition"
+
+[[lean_exe]]
+name = "mtlxspec-albedo-geometry"
+root = "Check.AlbedoGeometry"
+
+[[lean_exe]]
+name = "mtlxspec-albedo-uniform-integral"
+root = "Check.AlbedoUniformIntegral"
+
+[[lean_exe]]
+name = "mtlxspec-albedo-range-witness"
+root = "Check.AlbedoRangeWitness"
+
+[[lean_exe]]
+name = "mtlxspec-albedo-rational-certificate"
+root = "Check.AlbedoRationalCertificate"
+
+[[lean_exe]]
+name = "mtlxspec-albedo-range-program"
+root = "Check.AlbedoRangeProgram"

@@ -28,7 +28,7 @@ LightRT `vf_special` and LightUSD `tool-lusdrender-mtlx-vf-special` replay 22 of
 cases against the native `mtlx_vf_*` ops bit for bit, flags included. The native ops
 canonicalise NaN results as the model does.
 
-`AlbedoTableCert.lean` (2026-11-16) states the soundness of `--energy-mode conservative`,
+`AlbedoTableCert.lean` (2026-11-16) states conditional real-arithmetic soundness lemmas for `--energy-mode conservative`,
 with the certified albedo table as an explicit oracle hypothesis
 ([certified albedo](../../doc/validation/certified-albedo.md)).
 

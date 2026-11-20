@@ -12,6 +12,7 @@ structure TransmissionGeometry where
   rawNorm : Bits
   jacobian : Bits
   jacobianBox : Enclosure
+  deriving Repr, DecidableEq
 
 def checkTransmissionGeometry (normal view outgoing : BitVec3) (alpha eta : Bits) : Option TransmissionGeometry := do
   let n ← vectorNormRange normal
@@ -122,6 +123,7 @@ theorem preparedTransmissionJacobian_eq (normal view outgoing : BitVec3) (alpha 
 structure CheckedTransmissionEval where
   geometry : TransmissionGeometry
   scalar : TransmissionScalarEval
+  deriving Repr, DecidableEq
 
 def checkTransmissionEval (normal view outgoing : BitVec3) (alpha eta mixture glass : Bits) : Option CheckedTransmissionEval := do
   let geometry ← checkTransmissionGeometry normal view outgoing alpha eta

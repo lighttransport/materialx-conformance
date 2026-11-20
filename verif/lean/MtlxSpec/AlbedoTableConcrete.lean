@@ -1,4 +1,3 @@
-import Mathlib
 import MtlxSpec.AlbedoTableLookup
 import MtlxSpec.AlbedoTableData
 
@@ -21,14 +20,790 @@ namespace MtlxSpec.AlbedoTableConcrete
 
 open MtlxSpec.AlbedoTableData MtlxSpec.AlbedoTableCert MtlxSpec.AlbedoTableLookup
 
-/-! ### Kernel-checked facts about the generated data -/
+/-! ### Kernel-checked facts about the generated data
+
+Check entry bounds one row at a time: reducing the entire nested table in one
+`decide +kernel` invocation creates a much larger kernel reduction. These private
+lemmas keep the same proof trust base and are composed by `entries_le`.
+-/
 
 theorem rows_length : tabRows.length = tabEtaCount * tabAlpha := by decide +kernel
 
 theorem rows_width : tabRows.all (fun r => r.length == tabMu) = true := by decide +kernel
 
-theorem entries_le : tabRows.all (fun r => r.all (fun n => decide (n ≤ 2 ^ 149))) = true := by
+private theorem row_0_0_le : row_0_0.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
   decide +kernel
+
+private theorem row_0_1_le : row_0_1.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_2_le : row_0_2.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_3_le : row_0_3.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_4_le : row_0_4.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_5_le : row_0_5.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_6_le : row_0_6.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_7_le : row_0_7.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_8_le : row_0_8.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_9_le : row_0_9.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_10_le : row_0_10.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_11_le : row_0_11.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_12_le : row_0_12.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_13_le : row_0_13.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_14_le : row_0_14.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_15_le : row_0_15.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_16_le : row_0_16.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_17_le : row_0_17.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_18_le : row_0_18.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_19_le : row_0_19.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_20_le : row_0_20.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_21_le : row_0_21.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_22_le : row_0_22.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_23_le : row_0_23.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_24_le : row_0_24.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_25_le : row_0_25.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_26_le : row_0_26.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_27_le : row_0_27.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_28_le : row_0_28.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_29_le : row_0_29.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_30_le : row_0_30.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_31_le : row_0_31.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_32_le : row_0_32.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_33_le : row_0_33.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_34_le : row_0_34.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_35_le : row_0_35.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_36_le : row_0_36.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_37_le : row_0_37.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_38_le : row_0_38.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_39_le : row_0_39.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_40_le : row_0_40.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_41_le : row_0_41.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_42_le : row_0_42.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_43_le : row_0_43.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_44_le : row_0_44.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_45_le : row_0_45.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_46_le : row_0_46.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_47_le : row_0_47.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_48_le : row_0_48.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_49_le : row_0_49.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_50_le : row_0_50.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_51_le : row_0_51.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_52_le : row_0_52.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_53_le : row_0_53.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_54_le : row_0_54.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_55_le : row_0_55.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_56_le : row_0_56.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_57_le : row_0_57.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_58_le : row_0_58.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_59_le : row_0_59.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_60_le : row_0_60.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_61_le : row_0_61.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_62_le : row_0_62.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_0_63_le : row_0_63.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_0_le : row_1_0.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_1_le : row_1_1.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_2_le : row_1_2.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_3_le : row_1_3.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_4_le : row_1_4.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_5_le : row_1_5.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_6_le : row_1_6.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_7_le : row_1_7.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_8_le : row_1_8.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_9_le : row_1_9.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_10_le : row_1_10.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_11_le : row_1_11.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_12_le : row_1_12.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_13_le : row_1_13.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_14_le : row_1_14.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_15_le : row_1_15.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_16_le : row_1_16.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_17_le : row_1_17.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_18_le : row_1_18.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_19_le : row_1_19.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_20_le : row_1_20.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_21_le : row_1_21.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_22_le : row_1_22.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_23_le : row_1_23.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_24_le : row_1_24.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_25_le : row_1_25.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_26_le : row_1_26.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_27_le : row_1_27.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_28_le : row_1_28.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_29_le : row_1_29.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_30_le : row_1_30.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_31_le : row_1_31.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_32_le : row_1_32.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_33_le : row_1_33.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_34_le : row_1_34.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_35_le : row_1_35.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_36_le : row_1_36.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_37_le : row_1_37.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_38_le : row_1_38.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_39_le : row_1_39.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_40_le : row_1_40.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_41_le : row_1_41.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_42_le : row_1_42.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_43_le : row_1_43.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_44_le : row_1_44.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_45_le : row_1_45.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_46_le : row_1_46.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_47_le : row_1_47.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_48_le : row_1_48.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_49_le : row_1_49.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_50_le : row_1_50.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_51_le : row_1_51.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_52_le : row_1_52.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_53_le : row_1_53.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_54_le : row_1_54.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_55_le : row_1_55.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_56_le : row_1_56.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_57_le : row_1_57.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_58_le : row_1_58.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_59_le : row_1_59.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_60_le : row_1_60.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_61_le : row_1_61.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_62_le : row_1_62.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_1_63_le : row_1_63.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_0_le : row_2_0.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_1_le : row_2_1.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_2_le : row_2_2.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_3_le : row_2_3.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_4_le : row_2_4.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_5_le : row_2_5.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_6_le : row_2_6.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_7_le : row_2_7.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_8_le : row_2_8.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_9_le : row_2_9.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_10_le : row_2_10.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_11_le : row_2_11.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_12_le : row_2_12.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_13_le : row_2_13.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_14_le : row_2_14.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_15_le : row_2_15.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_16_le : row_2_16.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_17_le : row_2_17.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_18_le : row_2_18.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_19_le : row_2_19.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_20_le : row_2_20.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_21_le : row_2_21.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_22_le : row_2_22.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_23_le : row_2_23.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_24_le : row_2_24.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_25_le : row_2_25.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_26_le : row_2_26.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_27_le : row_2_27.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_28_le : row_2_28.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_29_le : row_2_29.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_30_le : row_2_30.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_31_le : row_2_31.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_32_le : row_2_32.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_33_le : row_2_33.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_34_le : row_2_34.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_35_le : row_2_35.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_36_le : row_2_36.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_37_le : row_2_37.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_38_le : row_2_38.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_39_le : row_2_39.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_40_le : row_2_40.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_41_le : row_2_41.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_42_le : row_2_42.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_43_le : row_2_43.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_44_le : row_2_44.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_45_le : row_2_45.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_46_le : row_2_46.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_47_le : row_2_47.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_48_le : row_2_48.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_49_le : row_2_49.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_50_le : row_2_50.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_51_le : row_2_51.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_52_le : row_2_52.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_53_le : row_2_53.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_54_le : row_2_54.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_55_le : row_2_55.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_56_le : row_2_56.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_57_le : row_2_57.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_58_le : row_2_58.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_59_le : row_2_59.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_60_le : row_2_60.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_61_le : row_2_61.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_62_le : row_2_62.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_2_63_le : row_2_63.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_0_le : row_3_0.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_1_le : row_3_1.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_2_le : row_3_2.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_3_le : row_3_3.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_4_le : row_3_4.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_5_le : row_3_5.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_6_le : row_3_6.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_7_le : row_3_7.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_8_le : row_3_8.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_9_le : row_3_9.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_10_le : row_3_10.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_11_le : row_3_11.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_12_le : row_3_12.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_13_le : row_3_13.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_14_le : row_3_14.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_15_le : row_3_15.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_16_le : row_3_16.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_17_le : row_3_17.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_18_le : row_3_18.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_19_le : row_3_19.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_20_le : row_3_20.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_21_le : row_3_21.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_22_le : row_3_22.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_23_le : row_3_23.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_24_le : row_3_24.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_25_le : row_3_25.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_26_le : row_3_26.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_27_le : row_3_27.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_28_le : row_3_28.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_29_le : row_3_29.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_30_le : row_3_30.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_31_le : row_3_31.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_32_le : row_3_32.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_33_le : row_3_33.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_34_le : row_3_34.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_35_le : row_3_35.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_36_le : row_3_36.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_37_le : row_3_37.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_38_le : row_3_38.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_39_le : row_3_39.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_40_le : row_3_40.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_41_le : row_3_41.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_42_le : row_3_42.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_43_le : row_3_43.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_44_le : row_3_44.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_45_le : row_3_45.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_46_le : row_3_46.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_47_le : row_3_47.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_48_le : row_3_48.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_49_le : row_3_49.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_50_le : row_3_50.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_51_le : row_3_51.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_52_le : row_3_52.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_53_le : row_3_53.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_54_le : row_3_54.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_55_le : row_3_55.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_56_le : row_3_56.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_57_le : row_3_57.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_58_le : row_3_58.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_59_le : row_3_59.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_60_le : row_3_60.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_61_le : row_3_61.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_62_le : row_3_62.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+private theorem row_3_63_le : row_3_63.all (fun n => decide (n ≤ 2 ^ 149)) = true := by
+  decide +kernel
+
+-- Keep each kernel reduction bounded to one 64-entry row.
+set_option maxRecDepth 2048 in
+theorem entries_le : tabRows.all (fun r => r.all (fun n => decide (n ≤ 2 ^ 149))) = true := by
+  simp only [tabRows, List.all_cons, List.all_nil, row_0_0_le, row_0_1_le, row_0_2_le, row_0_3_le, row_0_4_le, row_0_5_le, row_0_6_le, row_0_7_le, row_0_8_le, row_0_9_le, row_0_10_le, row_0_11_le, row_0_12_le, row_0_13_le, row_0_14_le, row_0_15_le, row_0_16_le, row_0_17_le, row_0_18_le, row_0_19_le, row_0_20_le, row_0_21_le, row_0_22_le, row_0_23_le, row_0_24_le, row_0_25_le, row_0_26_le, row_0_27_le, row_0_28_le, row_0_29_le, row_0_30_le, row_0_31_le, row_0_32_le, row_0_33_le, row_0_34_le, row_0_35_le, row_0_36_le, row_0_37_le, row_0_38_le, row_0_39_le, row_0_40_le, row_0_41_le, row_0_42_le, row_0_43_le, row_0_44_le, row_0_45_le, row_0_46_le, row_0_47_le, row_0_48_le, row_0_49_le, row_0_50_le, row_0_51_le, row_0_52_le, row_0_53_le, row_0_54_le, row_0_55_le, row_0_56_le, row_0_57_le, row_0_58_le, row_0_59_le, row_0_60_le, row_0_61_le, row_0_62_le, row_0_63_le, row_1_0_le, row_1_1_le, row_1_2_le, row_1_3_le, row_1_4_le, row_1_5_le, row_1_6_le, row_1_7_le, row_1_8_le, row_1_9_le, row_1_10_le, row_1_11_le, row_1_12_le, row_1_13_le, row_1_14_le, row_1_15_le, row_1_16_le, row_1_17_le, row_1_18_le, row_1_19_le, row_1_20_le, row_1_21_le, row_1_22_le, row_1_23_le, row_1_24_le, row_1_25_le, row_1_26_le, row_1_27_le, row_1_28_le, row_1_29_le, row_1_30_le, row_1_31_le, row_1_32_le, row_1_33_le, row_1_34_le, row_1_35_le, row_1_36_le, row_1_37_le, row_1_38_le, row_1_39_le, row_1_40_le, row_1_41_le, row_1_42_le, row_1_43_le, row_1_44_le, row_1_45_le, row_1_46_le, row_1_47_le, row_1_48_le, row_1_49_le, row_1_50_le, row_1_51_le, row_1_52_le, row_1_53_le, row_1_54_le, row_1_55_le, row_1_56_le, row_1_57_le, row_1_58_le, row_1_59_le, row_1_60_le, row_1_61_le, row_1_62_le, row_1_63_le, row_2_0_le, row_2_1_le, row_2_2_le, row_2_3_le, row_2_4_le, row_2_5_le, row_2_6_le, row_2_7_le, row_2_8_le, row_2_9_le, row_2_10_le, row_2_11_le, row_2_12_le, row_2_13_le, row_2_14_le, row_2_15_le, row_2_16_le, row_2_17_le, row_2_18_le, row_2_19_le, row_2_20_le, row_2_21_le, row_2_22_le, row_2_23_le, row_2_24_le, row_2_25_le, row_2_26_le, row_2_27_le, row_2_28_le, row_2_29_le, row_2_30_le, row_2_31_le, row_2_32_le, row_2_33_le, row_2_34_le, row_2_35_le, row_2_36_le, row_2_37_le, row_2_38_le, row_2_39_le, row_2_40_le, row_2_41_le, row_2_42_le, row_2_43_le, row_2_44_le, row_2_45_le, row_2_46_le, row_2_47_le, row_2_48_le, row_2_49_le, row_2_50_le, row_2_51_le, row_2_52_le, row_2_53_le, row_2_54_le, row_2_55_le, row_2_56_le, row_2_57_le, row_2_58_le, row_2_59_le, row_2_60_le, row_2_61_le, row_2_62_le, row_2_63_le, row_3_0_le, row_3_1_le, row_3_2_le, row_3_3_le, row_3_4_le, row_3_5_le, row_3_6_le, row_3_7_le, row_3_8_le, row_3_9_le, row_3_10_le, row_3_11_le, row_3_12_le, row_3_13_le, row_3_14_le, row_3_15_le, row_3_16_le, row_3_17_le, row_3_18_le, row_3_19_le, row_3_20_le, row_3_21_le, row_3_22_le, row_3_23_le, row_3_24_le, row_3_25_le, row_3_26_le, row_3_27_le, row_3_28_le, row_3_29_le, row_3_30_le, row_3_31_le, row_3_32_le, row_3_33_le, row_3_34_le, row_3_35_le, row_3_36_le, row_3_37_le, row_3_38_le, row_3_39_le, row_3_40_le, row_3_41_le, row_3_42_le, row_3_43_le, row_3_44_le, row_3_45_le, row_3_46_le, row_3_47_le, row_3_48_le, row_3_49_le, row_3_50_le, row_3_51_le, row_3_52_le, row_3_53_le, row_3_54_le, row_3_55_le, row_3_56_le, row_3_57_le, row_3_58_le, row_3_59_le, row_3_60_le, row_3_61_le, row_3_62_le, row_3_63_le, Bool.and_self]
+
 
 theorem eta_count : etaCentres.length = tabEtaCount := by decide +kernel
 

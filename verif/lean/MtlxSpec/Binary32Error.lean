@@ -109,4 +109,34 @@ theorem div_global_error (x y : Bits) (hx : exponent x < 255) (hy : exponent y <
   rw [div_of_finite_nonzero x y hx hy hnz]
   exact ⟨roundRat_finite_below_overflow _ hfinite _,roundRat_global_error _ hfinite _⟩
 
+/-- RNE cannot cross a representable upper bound: that bound would be a
+strictly closer candidate. Includes subnormal inputs and tie cases. -/
+theorem nearestMagnitude_le_representable (a : Rat) (ha : 0 ≤ a)
+    (m : Nat) (hm : m ≤ maxFinite) (hu : a ≤ magnitudeRat m) :
+    magnitudeRat (nearestMagnitude a) ≤ magnitudeRat m := by
+  have hn := nearestMagnitude_nearest a ha m hm
+  by_contra h
+  push_neg at h
+  rw [abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)] at hn
+  linarith
+
+/-- A single RNE rounding of an exact energy in [0,1] remains in [0,1].
+This concerns one aggregate rounding, not independent lobe operations. -/
+theorem roundRat_unit_interval (q : Rat) (h0 : 0 ≤ q) (h1 : q ≤ 1)
+    (nz : Bool := false) :
+    0 ≤ value (roundRat q nz).bits ∧ value (roundRat q nz).bits ≤ 1 := by
+  by_cases hz : q = 0
+  · subst q; rw [roundRat_value_zero]; norm_num
+  have hq : 0 < q := lt_of_le_of_ne h0 (Ne.symm hz)
+  have hf : q < magnitudeRat maxFinite + pow2 103 := by
+    have : (1 : Rat) < magnitudeRat maxFinite + pow2 103 := by
+      norm_num [magnitudeRat, maxFinite, pow2]
+    linarith
+  rw [roundRat_value_positive q hq hf nz]
+  have hone : magnitudeRat 1065353216 = 1 := by norm_num [magnitudeRat,pow2]
+  refine ⟨magnitudeRat_nonneg _, ?_⟩
+  have h := nearestMagnitude_le_representable q h0 1065353216
+    (by norm_num [maxFinite]) (by simpa [hone] using h1)
+  simpa [hone] using h
+
 end MtlxSpec.Binary32

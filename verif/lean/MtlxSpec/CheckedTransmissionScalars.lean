@@ -23,6 +23,7 @@ structure TransmissionScalarEval where
   pdfBox : Enclosure
   bsdfBox : Enclosure
   powerBox : Enclosure
+  deriving Repr, DecidableEq
 
 def checkTransmissionScalars (values : TransmissionScalars) : Option TransmissionScalarEval := do
   if (∀ i : Fin 11, exponent (values i)<255) ∧

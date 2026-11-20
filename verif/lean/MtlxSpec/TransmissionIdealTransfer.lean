@@ -54,7 +54,7 @@ theorem checkedTransmission_ideal_error (half view : BitVec3) (eta : Bits)
     have hc' := hs.1
     unfold certifySnellRoundoff at hc'
     split_ifs at hc' with hf
-    exact_mod_cast hf.2.2.2.1.le
+    exact_mod_cast hf.2.2.2.le
   have hraw := fun j => snellRaw_error_away (value eta) (dot view.realVector idealHalf)
     (value (snellCosineF32 half view)) ((enclosureWidthQ out.snell.incidence:ℝ)+3*e) m e
     view.realVector idealHalf half.realVector heta hc

@@ -1,31 +1,50 @@
 import MtlxSpec
 import Lean.Util.CollectAxioms
 import Lean.Elab.Command
+import Lean.Compiler.ImplementedByAttr
+import Lean.Compiler.ExternAttr
+import Lean.Compiler.CSimpAttr
 
 /-!
 Audit the transitive axioms of every compiled theorem owned by a MtlxSpec module,
 including private helpers. Only Lean's ordinary classical/quotient foundations
 are permitted. Explicit project axioms, sorryAx and compiler-trust axioms fail.
-This is a trust audit; it does not discharge theorem hypotheses or establish
+The audit also rejects unimported model sources and project runtime substitutions
+on proof dependencies. This is a trust audit; it does not discharge theorem hypotheses or establish
 that a model covers the complete normative specification.
 -/
 
 open Lean Elab Command in
 elab "audit_mtlxspec_axioms" : command => do
   let env := (← getEnv).setExporting false
+  let moduleNames := env.header.moduleNames
   let allowed : Array Name := #[``propext, ``Classical.choice, ``Quot.sound]
   let mut checked := 0
   let mut privateChecked := 0
   let mut modules : Std.HashSet Name := {}
   let mut used : Std.HashSet Name := {}
   let mut failures : Array String := #[]
+  let mut todo : Array Name := #[]
+  -- Compare actual imported modules with source files, so a new unimported
+  -- model cannot silently escape this audit.
+  let auditFile : System.FilePath := ⟨← getFileName⟩
+  let sourceRoot := (auditFile.parent.getD ".").parent.getD "."
+  for path in ← (sourceRoot / "MtlxSpec").walkDir do
+    if path.extension != some "lean" then continue
+    let parts := (path.withExtension "").components.dropWhile (· != "MtlxSpec")
+    let mod := parts.foldl Name.str Name.anonymous
+    if !moduleNames.contains mod then
+      failures := failures.push s!"model source not imported by MtlxSpec root: {path} ({mod})"
+  if !failures.isEmpty then
+    throwError "MtlxSpec import coverage failed:\n{String.intercalate "\n" failures.toList}"
   for (name, info) in env.constants.toList do
-    let owner := (env.getModuleIdxFor? name).map fun idx => env.header.moduleNames[idx]!
+    let owner := (env.getModuleIdxFor? name).map fun idx => moduleNames[idx]!
     let owned := owner.any (fun mod => (`MtlxSpec).isPrefixOf mod) || (`MtlxSpec).isPrefixOf name
     if !owned then continue
     match info with
     | .axiomInfo _ => failures := failures.push s!"explicit project axiom: {name}"
     | .thmInfo _ =>
+      todo := todo.push name
       checked := checked + 1
       if isPrivateName name then privateChecked := privateChecked + 1
       if let some mod := owner then modules := modules.insert mod
@@ -34,6 +53,27 @@ elab "audit_mtlxspec_axioms" : command => do
         if !allowed.contains ax then
           failures := failures.push s!"{name} depends on unapproved axiom {ax}"
     | _ => pure ()
+  let mut visited : Std.HashSet Name := {}
+  let mut projectDependencies := 0
+  while !todo.isEmpty do
+    let name := todo.back!
+    todo := todo.pop
+    if visited.contains name then continue
+    visited := visited.insert name
+    let owner := (env.getModuleIdxFor? name).map fun idx => moduleNames[idx]!
+    let owned := owner.any (fun mod => (`MtlxSpec).isPrefixOf mod) || (`MtlxSpec).isPrefixOf name
+    if !owned then continue
+    projectDependencies := projectDependencies + 1
+    if let some replacement := Lean.Compiler.getImplementedBy? env name then
+      failures := failures.push s!"project proof dependency has implemented_by: {name} → {replacement}"
+    if Lean.isExtern env name then failures := failures.push s!"project proof dependency has extern: {name}"
+    if Lean.Compiler.hasCSimpAttribute env name then failures := failures.push s!"project proof dependency has csimp: {name}"
+    if let some info := env.find? name then
+      if info.isUnsafe then failures := failures.push s!"unsafe project proof dependency: {name}"
+      for dep in info.type.getUsedConstants do todo := todo.push dep
+      if let some value := info.value? true then
+        for dep in value.getUsedConstants do todo := todo.push dep
+  logInfo m!"runtime metadata inspected on {projectDependencies} project proof dependencies"
   if checked == 0 then throwError "No MtlxSpec theorems found; axiom audit did not run"
   logInfo m!"MtlxSpec axiom audit: {checked} theorems ({privateChecked} private) in {modules.size} modules"
   if !failures.isEmpty then

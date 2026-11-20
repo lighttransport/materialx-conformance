@@ -13,8 +13,8 @@ def main : IO Unit := do
   let mut maxDisc : Rat := 0
   for view in views do
     for half in halves do
-      for eta in ([0x3f000000,0x3fa00000,0x3fc00000,0x40000000] : List Bits) do
-        let some c := certifySnellRoundoff half view eta | throw (IO.userError "regular finite Snell input rejected")
+      for eta in ([0x3f000000,oneBits,0x3fa00000,0x3fc00000,0x40000000] : List Bits) do
+        let some c := certifySnellRoundoff half view eta | throw (IO.userError "finite Snell input rejected")
         let d := value half.x*value view.x+value half.y*value view.y+value half.z*value view.z
         let cosine := value (snellCosineF32 half view)
         let g := 1-value eta^2*(1-cosine^2)
@@ -35,12 +35,12 @@ def main : IO Unit := do
         maxDisc := max maxDisc ge
         accepted := accepted+1
   for (half,eta) in ([
-      (⟨0x7fc00000,0,0⟩,0x3fc00000),(⟨0,0,0x3f800000⟩,0x3f800000),
+      (⟨0x7fc00000,0,0⟩,0x3fc00000),
       (⟨0,0,0x3f800000⟩,0),(⟨0,0,0x3f800000⟩,0x7f800000),
       (⟨0x7f7fffff,0x7f7fffff,0x7f7fffff⟩,0x3fc00000)] : List (BitVec3 × Bits)) do
     unless (certifySnellRoundoff half ⟨0x3f800000,0x3f800000,0x3f800000⟩ eta).isNone do
-      throw (IO.userError "invalid/delta/overflow Snell input accepted")
+      throw (IO.userError "invalid/overflow Snell input accepted")
   let ambiguous : SnellRoundoffCertificate := ⟨⟨0,0⟩,⟨0x80000001,1⟩⟩
   unless (classifySnellRoundoff ambiguous).isNone do throw (IO.userError "ambiguous sign classified")
-  unless accepted==60 && transmission>10 && tir>10 && uncertain>0 do throw (IO.userError "insufficient branch coverage")
-  IO.println s!"PASS: Snell roundoff accepted={accepted}, transmission={transmission}, TIR={tir}, uncertain={uncertain}, invalid-rejected=5; max dot={maxDot}, discriminant={maxDisc}"
+  unless accepted==75 && transmission>10 && tir>10 && uncertain>0 do throw (IO.userError "insufficient branch coverage")
+  IO.println s!"PASS: Snell roundoff accepted={accepted}, transmission={transmission}, TIR={tir}, uncertain={uncertain}, invalid-rejected=4; max dot={maxDot}, discriminant={maxDisc}"

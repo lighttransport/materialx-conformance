@@ -1,0 +1,30 @@
+{
+  "cell": "Cell1_32_35",
+  "chunk_leaves": 32,
+  "chunks": 12,
+  "files": {
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_35/Base.lean": "1f9881543804387648657c78c4fc0a311125ab94289061348627a6f2168f8c44",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_35/Chunk000.lean": "fb9d2b50bf503c3eb6b2b2be80186ae195dde71991944aa618464867ab9c36f4",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_35/Chunk001.lean": "19292ff2b43d19ee1b7b045cb39649919cab6dbf9c92d32c011c3e132c7cc3b0",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_35/Chunk002.lean": "28eea8640d7e32e209d69dc99030776437b1162de8ea9f55d68f690b57b35838",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_35/Chunk003.lean": "5cc542894578e3945d7117e0682de540a84c85d3e2ce1c0437300492a6cfd1b8",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_35/Chunk004.lean": "bf73009ccce764408a0b3464d2f35253f1d9bca4df7c66d1aa2345642c7e4e1b",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_35/Chunk005.lean": "09fe8943c10328f41873d3e79311f796cc5b195c6c868442aab11ea969656096",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_35/Chunk006.lean": "9be712268a213984047b488ad272fcd57b654590909f481f740e2f6f89c45192",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_35/Chunk007.lean": "4a7024968e4fe10b2f5c848f9daead5874723e965be3a5d11765398d6d4cbbbd",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_35/Chunk008.lean": "8c00f84b2afcbb1d72a3df3b6ca50726ec2b4d4916cfea122b8f9f28f2d184ef",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_35/Chunk009.lean": "8a609204f8ad506ba1705e4c9ee9b0215d28a3d4c558f1a783563cd9eea69d40",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_35/Chunk010.lean": "5d5686a81e920bc2475945d8cff41f64a1e20c234ceacf66a3f8e5011414ff4c",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_35/Chunk011.lean": "6665c9b015c3f1c31a81881d7ed65802d3dfd2a7e5217c217b0a6e41eb198a2b",
+    "MtlxSpec/AlbedoCertificates/Cell1_32_35.lean": "7369692e8310d206362c17f53c1b39c4e478edcf34fe8f44457e5f262afe8f09"
+  },
+  "lanes": 2,
+  "leaves": 378,
+  "predecessors": [
+    "MtlxSpec.AlbedoCertifiedStripScale",
+    "MtlxSpec.AlbedoCertifiedHighRoughScale",
+    "MtlxSpec.AlbedoCertificates.Cell1_62_63"
+  ],
+  "schema": "cached-albedo-proof-chunks-v1",
+  "source_sha256": "473a93c10eac747826c584c670faa093da3bb143d7605f0aa8784b397e03fcdd"
+}

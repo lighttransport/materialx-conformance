@@ -10,7 +10,7 @@ def main : IO Unit := do
   let mut maxError : Rat := 0
   for view in views do
     for half in halves do
-      for eta in ([0x3f000000,0x3fa00000,0x3fc00000,0x40000000] : List Bits) do
+      for eta in ([0x3f000000,oneBits,0x3fa00000,0x3fc00000,0x40000000] : List Bits) do
         match certifyTransmissionRoundoff half view eta with
         | none => rejected := rejected+1
         | some c =>
@@ -26,9 +26,16 @@ def main : IO Unit := do
           maxError := max maxError c.error
           accepted := accepted+1
   for (half,eta) in ([
-      (⟨0x7fc00000,0,0⟩,0x3fc00000),(⟨0,0,0x3f800000⟩,0x3f800000),
+      (⟨0x7fc00000,0,0⟩,0x3fc00000),
       (⟨0x3f800000,0,0⟩,0x40000000)] : List (BitVec3 × Bits)) do
     unless (certifyTransmissionRoundoff half ⟨0,0,0x3f800000⟩ eta).isNone do
-      throw (IO.userError "invalid/delta/TIR transmission accepted")
+      throw (IO.userError "invalid/TIR transmission accepted")
+  let normal : BitVec3 := ⟨0,0,oneBits⟩
+  let some matched := certifyTransmissionRoundoff normal normal oneBits |
+    throw (IO.userError "matched-index normal incidence rejected")
+  let direction := transmittedF32 normal normal oneBits (snellCosineF32 normal normal)
+  unless value direction.x == 0 && value direction.y == 0 && value direction.z == -1 &&
+      0 ≤ matched.error && matched.error ≤ 1/32768 do
+    throw (IO.userError "matched-index normal incidence did not certify the antipodal direction")
   unless accepted≥25 && rejected≥20 do throw (IO.userError "insufficient transmission coverage")
-  IO.println s!"PASS: transmission roundoff accepted={accepted}, rejected={rejected}, invalid/delta/TIR=3, max certificate={maxError}"
+  IO.println s!"PASS: transmission roundoff accepted={accepted}, rejected={rejected}, invalid/TIR=2, max certificate={maxError}"

@@ -5741,3 +5741,61 @@ worktree's `resume-mtlx-verif.md`, final paused handoff section. In particular,
 accuracy ≤0.0002, the complete finite reserve, useful all-view native compensation,
 layers/passive film, OSL gates and full original completion audit remain open.
 The user explicitly paused the goal; do not continue goal implementation until resumed.
+
+### Albedo review clarification
+
+The generic albedo lookup lemmas take explicit real-arithmetic hypotheses.
+The newer installed binary64 path below supplies rounded product/test bounds,
+stored constants and checked floor/cast/clamp/fallback composition;
+`native_slack` alone checks only the stated slack inequality. `native_scaled_le_one` models the scale-one fallback
+with a separate single-scatter budget hypothesis. Final relative rounding is
+covered by the reserve theorem only when `up + reserve <= 1`; capped/fallback
+cases require separate headroom. No unconditional native rounding guarantee is
+inferred. See `doc/validation/certified-albedo.md`.
+
+### Albedo lookup/scale verification checkpoint
+
+The root now includes finite binary64 nearest-even rounding/error proofs and
+exact all-finite binary32 promotion. Installed table access is kernel-bounded in
+[1/2,1] and linked to the original table on valid indices. Rounded endpoints,
+eta selection and checked lookup compose through rounded scale for real energy,
+conditional on the table oracle and single-scatter budget. Arbitrary finite eta
+is covered by the installed rejection/selection proof. Native replay agrees at
+all 16384 cell centres for lookup and scale, plus boundary/promotion suites.
+
+The complete integration oracle is still open. A root-imported rational
+certificate now discharges the first useful installed cell (eta1/alpha32/mu32)
+for the defined physical VNDF albedo, including exact installed-domain binding. Witness JSON and UVP1 transport are explicitly
+untrusted; structure acceptance is not physical-bound acceptance. All useful
+installed table entries remain unchanged. Native lobe/transport rounding and
+full renderer conservation remain unproved. A public extreme-grazing overflow
+has a tested, unapplied LightRT patch (issue 10).
+
+The uniform integral producer now encloses mu/alpha/eta boxes with nonzero width,
+using certified phase bands and checked cap/outgoing/Fresnel/Smith expressions.
+Measurability, exact leaf integration and whole-partition soundness are proved;
+the analytic [0,1] fallback covers the degenerate cap edge. A separate UVP1
+physical reader recomputes these bounds instead of trusting exported numerical
+ranges. The positive-mu fallback guard leaves zero-boundary material cells open.
+The cap-integral/VNDF measure identity is proved. Outgoing solid-angle/native
+transport, the remaining useful-cell certificates and native lobe rounding
+remain open. The 153-sample CPU regression is implementation evidence,
+not a replacement for these obligations.
+
+The root-imported `AlbedoUniformExample` has kernel-checked numerical acceptance
+on a small UV rectangle and nonzero-width mu/alpha/eta intervals. A separate
+4096-leaf executable replay over one full installed material cell gives upper
+0.988044879 below the stored 0.993357003. The separate rational certificate
+`AlbedoCertificates.Cell1_32_32` kernel-checks 28 retained UV leaves and proves
+upper 1017/1024 below that unchanged entry. `AlbedoMeasureIdentity` supplies its
+ideal physical VNDF interpretation; `AlbedoCellOracle` binds its closed cell and
+stored dyadic eta slab. The expanded root audit covers 8462 theorems, 2281 private,
+323 modules with only the three allowed foundational axioms. All 14139 useful
+installed entries are preserved; 14133 still await kernel integral certificates.
+No useful entry touches mu=0 or alpha=0. The full installed oracle and native
+renderer composition remain open.
+
+The ten confirmed findings in the Lean issues registry now have independent
+MaterialX 1.39.5 replay through `reference_issue_replay`. The optional offline
+`MATERIALX_SOURCE` path in `scripts/setup-oracle.sh` archives the pinned tag from
+a local clone, builds it under `build/`, and verifies the imported version.

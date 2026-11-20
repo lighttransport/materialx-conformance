@@ -23,6 +23,9 @@ Python/numpy execution are the trusted computing base of this certificate (see d
 Output: JSON certificate with exact rational (hex float) bounds per cell.
 """
 import argparse, json, math, sys, time
+from fractions import Fraction
+from pathlib import Path
+from contextlib import nullcontext
 import numpy as np
 
 UP, DN = np.inf, -np.inf
@@ -288,6 +291,26 @@ def integrand(u1, u2, mu, al, eta):
     return _response(c, mz, mu, al, eta)
 
 
+def integrand_cap(u1, u2, mu, al, eta):
+    """Ideal spherical-cap map used by native sampling and Lean's real model."""
+    one = I(1.0)
+    s = (one-mu.sqr()).sqrt()
+    vx, vz = al*s, mu
+    length = (vx.sqr()+vz.sqr()).sqrt()
+    sx, sz = (vx/length).clamp(0.,1.), (vz/length).clamp(0.,1.)
+    z = (one-u2)*(one+sz)-sz
+    radial = (one-z.sqr()).pos().sqrt()
+    phase = TWO_PI*u1
+    hx, hy = radial*tcos(phase)+sx, radial*tsin(phase)
+    # Algebraically z+sz, but retains its positive interior lower bound.
+    hz = (one-u2)*(one+sz)
+    ex, ey, ez = al*hx, al*hy, hz
+    norm = (ex.sqr()+ey.sqr()+ez.sqr()).sqrt()
+    mx, mz = ex/norm, ez/norm
+    cosine = (mx*s+mz*mu).clamp(0.,1.)
+    return _response(cosine,mz,mu,al,eta)
+
+
 def _response(c, mz, mu, al, eta):
     """F * G2/G1(reflection) + (1-F) * G2/G1(refraction) for o.m = c, m.z = mz."""
     one = I(1.0)
@@ -389,24 +412,48 @@ def enclose(b, mu, al, eta, func=None, unit=True):
     return lo, hi
 
 
-def certify_cell(mu, al, eta, tol, budget, n0=32, trace=False, param='vndf'):
+def enclose_cap(boxes, mu, al, eta):
+    # The v=1 pole has no uniformly nonzero normalization denominator. Its
+    # complete rectangle receives the analytic unit response enclosure.
+    lo,hi = np.zeros(len(boxes)),np.ones(len(boxes))
+    valid = boxes[:,3] < 1
+    if np.any(valid):
+        try:
+            lo[valid],hi[valid] = enclose(boxes[valid],mu,al,eta,func=integrand_cap)
+        except AssertionError:
+            # Unresolved denominator: reject numerical refinement, retaining
+            # the physical [0,1] bound, rather than divide through zero.
+            pass
+    return lo,hi
+
+
+def certify_cell(mu, al, eta, tol, budget, n0=32, trace=False, param='vndf', witness=None):
     """Return (lo, hi, nevaluated) bounding E over the parameter cell.
 
     All boxes stay live; each round bisects (in both u1 and u2) the boxes with the largest
     width contribution until the total width is <= tol or `budget` evaluations are spent.
     """
+    if n0 <= 0 or n0 & (n0-1):
+        raise ValueError('integration grid size must be a positive power of two')
+    paths = None
+    if witness is not None:
+        depth = n0.bit_length()-1
+        paths = [''.join(str((i>>k)&1)+str((j>>k)&1) for k in reversed(range(depth)))
+                 for i in range(n0) for j in range(n0)]
     g = np.arange(n0 + 1) / n0
     U1lo, U2lo = np.meshgrid(g[:-1], g[:-1], indexing='ij')
     boxes = np.stack([U1lo.ravel(), U1lo.ravel() + 1 / n0, U2lo.ravel(), U2lo.ravel() + 1 / n0], 1)
     P = lambda v, n: I(np.full(n, v[0]), np.full(n, v[1]))
 
     def ev(bx):
-        if param == 'vndf':
+        if param == 'cap':
+            lo, hi = enclose_cap(bx,mu,al,eta)
+        elif param == 'vndf':
             lo, hi = enclose(bx, mu, al, eta)
         else:
             lo, hi = enclose(bx, mu, al, eta, func=integrand_h, unit=False)
         area = (bx[:, 1] - bx[:, 0]) * (bx[:, 3] - bx[:, 2])   # exact dyadic
-        return area * lo, area * hi
+        return _dn(area * lo), _up(area * hi)
 
     clo, chi = ev(boxes)
     evaluated = len(boxes)
@@ -415,9 +462,27 @@ def certify_cell(mu, al, eta, tol, budget, n0=32, trace=False, param='vndf'):
         if trace:
             print('  n=%d lo=%.6f hi=%.6f w=%.3e' % (evaluated, tot_lo, tot_hi, tot_hi - tot_lo), file=sys.stderr)
         if tot_hi - tot_lo <= tol or evaluated >= budget:
-            n = len(boxes)
-            slack = 4 * n * np.spacing(1.0)   # products area*[lo,hi] rounded once each, values <= 1
-            return max(tot_lo - slack, 0.0), min(tot_hi + slack, 1.0), evaluated
+            # Floating totals choose refinement only. Reported sums are exact
+            # rationals of outward-rounded per-leaf contributions.
+            exact_lo = sum((Fraction(float(x)) for x in clo), Fraction(0))
+            exact_hi = sum((Fraction(float(x)) for x in chi), Fraction(0))
+            final_lo, final_hi = outward_domain(max(exact_lo,0),min(exact_hi,1))
+            if not (0 <= final_lo <= final_hi <= 1):
+                raise ArithmeticError("invalid final albedo enclosure")
+            if witness is not None:
+                rawlo, rawhi = enclose_cap(boxes,mu,al,eta) if param == 'cap' else (
+                    enclose(boxes, mu, al, eta) if param == 'vndf' else enclose(
+                    boxes, mu, al, eta, func=integrand_h, unit=False))
+                leaves = {path: {'range': [float(lo).hex(),float(hi).hex()],
+                                 'domain': [float(x).hex() for x in domain]}
+                          for path,domain,lo,hi in zip(paths,boxes,rawlo,rawhi)}
+                witness.update(version=2, kind='untrusted-albedo-partition-witness',
+                    parameterization=param,
+                    parameters={name:[float(x).hex() for x in bounds]
+                                for name,bounds in [('mu',mu),('alpha',al),('eta',eta)]},
+                    tree=partition_witness_tree(leaves),
+                    summary=[float(final_lo).hex(),float(final_hi).hex()])
+            return final_lo, final_hi, evaluated
         w = chi - clo
         k = max(1, min(len(w) // 4, (budget - evaluated) // 4))
         idx = np.argpartition(w, len(w) - k)[len(w) - k:]
@@ -429,6 +494,10 @@ def certify_cell(mu, al, eta, tol, budget, n0=32, trace=False, param='vndf'):
             np.stack([b[:, 0], m1, m2, b[:, 3]], 1), np.stack([m1, b[:, 1], m2, b[:, 3]], 1)])
         nlo, nhi = ev(nb)
         evaluated += len(nb)
+        if paths is not None:
+            selected = [paths[int(i)] for i in idx]
+            paths = [paths[int(i)] for i in np.flatnonzero(keep)] + [
+                path+suffix for suffix in ('00','10','01','11') for path in selected]
         boxes = np.concatenate([boxes[keep], nb])
         clo = np.concatenate([clo[keep], nlo]); chi = np.concatenate([chi[keep], nhi])
 
@@ -475,9 +544,27 @@ def ref_albedo(mu, al, eta, n=1024):
     return float(np.sum(dens * (R + T) * w))
 
 
+def partition_witness_tree(leaves, prefix='', bounds=(0.,1.,0.,1.)):
+    """Retain exact dyadic split topology; numerical leaf bounds remain untrusted."""
+    if prefix in leaves:
+        return leaves[prefix]
+    a,b,c,d = bounds
+    axis = 'u' if len(prefix)%2 == 0 else 'v'
+    q = (a+b)/2 if axis == 'u' else (c+d)/2
+    left = (a,q,c,d) if axis == 'u' else (a,b,c,q)
+    right = (q,b,c,d) if axis == 'u' else (a,b,q,d)
+    return dict(axis=axis, split=q.hex(),
+        left=partition_witness_tree(leaves,prefix+'0',left),
+        right=partition_witness_tree(leaves,prefix+'1',right))
+
+
 def _cell_job(args):
-    k, mu, al, er, tol, budget = args
-    lo, hi, nb = certify_cell(mu, al, er, tol, budget)
+    k, mu, al, er, tol, budget, witness_dir, param = args
+    witness = {} if witness_dir else None
+    lo, hi, nb = certify_cell(mu, al, er, tol, budget, witness=witness, param=param)
+    if witness_dir:
+        witness['cell'] = list(k)
+        Path(witness_dir,f'cell-{k[0]}-{k[1]}-{k[2]}.json').write_text(json.dumps(witness))
     return k, lo, hi, nb
 
 
@@ -489,6 +576,29 @@ def f32_up(x):
     return f
 
 
+def outward_domain(lower, upper):
+    """Enclose exact rational endpoints with binary64 endpoints."""
+    lo, hi = float(lower), float(upper)
+    if Fraction(lo) > lower:
+        lo = math.nextafter(lo, -math.inf)
+    if Fraction(hi) < upper:
+        hi = math.nextafter(hi, math.inf)
+    return lo, hi
+
+
+def outward_eta_domain(centre, halfwidth):
+    """Enclose exact dyadic centre +/- halfwidth, including custom slabs."""
+    c, h = Fraction(centre), Fraction(halfwidth)
+    return outward_domain(c-h, c+h)
+
+
+def full_cell_domain(mu, alpha, mu_min, alpha_min):
+    """Only certify full closed cells; the native lookup has no clipped-cell metadata."""
+    if mu[0] < mu_min or alpha[0] < alpha_min:
+        return None
+    return mu, alpha
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--mu', type=int, default=64, help='uniform mu cells on [0,1]')
@@ -497,16 +607,20 @@ def main():
                     help='relative IOR (incident/transmitted) cell centres')
     ap.add_argument('--eta-halfwidth', type=float, default=0.01)
     ap.add_argument('--mu-min', type=float, default=1 / 64,
-                    help='cells entirely below this view cosine are not certified (fallback)')
+                    help='cells not wholly at or above this view cosine use fallback')
     ap.add_argument('--alpha-min', type=float, default=1 / 64,
-                    help='cells entirely below this roughness are not certified (fallback)')
+                    help='cells not wholly at or above this roughness use fallback')
     ap.add_argument('--tol', type=float, default=2e-3)
     ap.add_argument('--budget', type=int, default=1 << 16)
     ap.add_argument('--jobs', type=int, default=8)
     ap.add_argument('--json', help='write the JSON certificate here')
     ap.add_argument('--header', help='write the C table of binary32 upper bounds here')
+    ap.add_argument('--parameterization', choices=['vndf','cap'], default='vndf')
+    ap.add_argument('--witness-dir', help='export untrusted partition witnesses, not checked certificates')
     ap.add_argument('--self-test', action='store_true')
     a = ap.parse_args()
+    if a.mu <= 0 or a.alpha <= 0:
+        ap.error("table dimensions must be positive")
     if a.self_test:
         bad = 0
         rng = np.random.default_rng(1)
@@ -521,23 +635,27 @@ def main():
                   f'{"ok" if ok else "FAIL"}')
         sys.exit(1 if bad else 0)
     import multiprocessing as mp
-    mus = [i / a.mu for i in range(a.mu + 1)]
-    als = [j / a.alpha for j in range(a.alpha + 1)]
+    mus = [outward_domain(Fraction(i,a.mu),Fraction(i+1,a.mu)) for i in range(a.mu)]
+    als = [outward_domain(Fraction(j,a.alpha),Fraction(j+1,a.alpha)) for j in range(a.alpha)]
     jobs, cells = [], {}
+    if a.witness_dir:
+        Path(a.witness_dir).mkdir(parents=True,exist_ok=True)
     for e, eta in enumerate(a.eta):
-        er = (eta - a.eta_halfwidth, eta + a.eta_halfwidth)
+        er = outward_eta_domain(eta, a.eta_halfwidth)
         for j in range(a.alpha):
             for i in range(a.mu):
                 k = (e, j, i)
-                if mus[i + 1] <= a.mu_min or als[j + 1] <= a.alpha_min:
+                domain = full_cell_domain(mus[i], als[j],
+                                          a.mu_min, a.alpha_min)
+                if domain is None:
                     cells[k] = None
                     continue
-                mu = (max(mus[i], a.mu_min), mus[i + 1])
-                al = (max(als[j], a.alpha_min), als[j + 1])
-                jobs.append((k, mu, al, er, a.tol, a.budget))
+                mu, al = domain
+                jobs.append((k, mu, al, er, a.tol, a.budget, a.witness_dir, a.parameterization))
     t0 = time.time()
-    with mp.Pool(a.jobs) as pool:
-        for n, (k, lo, hi, nb) in enumerate(pool.imap_unordered(_cell_job, jobs, chunksize=4)):
+    with (mp.Pool(a.jobs) if a.jobs > 1 else nullcontext(None)) as pool:
+        results = pool.imap_unordered(_cell_job, jobs, chunksize=4) if pool else map(_cell_job, jobs)
+        for n, (k, lo, hi, nb) in enumerate(results):
             cells[k] = (float(lo), float(hi), int(nb))
             if n % 256 == 0:
                 print(f'{n}/{len(jobs)} cells, {time.time() - t0:.0f}s', file=sys.stderr, flush=True)
@@ -549,7 +667,7 @@ def main():
         else:
             rec.update(lo=v[0].hex(), hi=v[1].hex(), evaluated=v[2])
         out.append(rec)
-    doc = dict(kind='dielectric-interface-albedo', method='interval+centred-form, outward rounded',
+    doc = dict(parameterization=a.parameterization, kind='dielectric-interface-albedo', method='interval+centred-form, outward rounded',
                trusted=['IEEE-754 binary64 correctly rounded + - * / sqrt',
                         'libm sin/cos within 4 ulp + 1e-15', 'numpy/Python execution'],
                mu_cells=a.mu, alpha_cells=a.alpha, eta=a.eta, eta_halfwidth=a.eta_halfwidth,

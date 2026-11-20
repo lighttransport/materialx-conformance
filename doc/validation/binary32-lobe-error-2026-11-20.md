@@ -69,12 +69,30 @@ rounding, the conservative-mode result is at most one whenever
 below `9.6e-4`, inside the `1e-3` reserve. At `a² ≥ 1/10` (`D ≤ 5e-4`) the total is about `1.3e-3`
 and the budget is not met.
 
+## Bridge to the executable semantics and the remaining factors (2026-11-20, later)
+
+* `LobeErrorBridge`: `Fl` is no longer only a model. `mul_Fl`, `add_Fl`, `sub_Fl`, `div_Fl`, `sqrt_Fl`
+  prove `Fl 2⁻²⁴` for the executable `Binary32` operations, under the normal-range side condition
+  (`|r| ≥ 2⁻¹²⁶` or `r = 0`, below overflow; `sqrt` of a positive finite input needs none). The calculus
+  rules are instantiated in `f32_mul_rel`, `f32_div_rel`, `f32_add_rel`, `f32_sqrt_rel`.
+  Zero results are exact; the only excluded case is underflow into the subnormal range.
+* `LobeErrorK`: `lobeT_rel` composes the whole transmission lobe
+  `(G2/g1) · (1-F) · ((D·g1)·oh/nv) · (-ih/((η η)·h²)) / nl`. The float `g1` is used twice and cancels. The dot
+  products `nv`, `nl`, `oh`, `ih` use `dot3_rel` (absolute error from `dot3_abs`, relative under a lower bound).
+* `LobeErrorKNum.transmission_lobe_entering`: on the entering side (`η = 2/3`) the lobe has relative error at
+  most `9.9e-4` **on a restricted direction set**: `a² ≥ 1/2`, `nv, nl ≥ 1/16`, `oh, |ih| ≥ 1/2`, Fresnel
+  margin `Δ ≥ 5/9`. The assumption `K ≤ 1e-4` of `LobeErrorTotal` is replaced by this statement.
+  The bound is tight against the `1e-3` reserve; the Fresnel `1 - F` term (`7.7e-4`) dominates, and it grows
+  with the relative error of `oh`, which it takes as its cosine.
+* The native scale `s` is computed in double (`1.0 / fmin(1.0, up + 1e-3)`) and cast to float once, so
+  its own rounding is `~10⁻¹⁶` and the single final float rounding is already in the budget.
+
 ## Not proved
 
-* `K`, the remaining factors (so the closed chain is conditional on `K ≤ 1e-4`).
-* The exiting case near the critical angle (`Δ → 0`): `t` has relative error `≈ u/Δ`, and the
-  branch flips. No pointwise bound exists there.
-* The Jacobian factor `ih/(η² h²)` and the exact unit-length hypotheses on `wo` and `wi`
-  (`|hraw| ≥ |1 - 1/η|` is a domain hypothesis).
-* Subnormal results (the model assumes normal-range intermediates).
-* The clamp `clampf(nh², 0, 1)` in `ggx_D` only moves the value toward the exact one, so `E` still bounds it.
+* Directions outside the restricted set. A grazing `nv` or `nl`, or a small `oh` or `|ih|`, has no pointwise
+  relative bound (relative error of a dot product `≈ u/|dot|`). `conservative_le_one` needs a bound over *all*
+  directions, so the closed chain is conditional on those directions carrying negligible error weight.
+* The reflection lobe (`specular_closure_response_ex`) and its half vector `normalize(wo + wi)`.
+* The exiting side near the critical angle, and the exiting numeric instance of `lobeT_rel`.
+* Unit-length hypotheses on `wo` and `wi` (`|hraw| ≥ |1 - 1/η|` stays a domain hypothesis).
+* Subnormal results.

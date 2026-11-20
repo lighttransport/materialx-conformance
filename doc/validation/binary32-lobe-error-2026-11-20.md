@@ -215,6 +215,24 @@ and the budget is not met.
   `α ≥ 0.707` with `μ ≥ 1/8`, and `α ≥ 0.3` with `μ ≥ 1/2` (and `α = 1` down to `μ = 1/16`). Elsewhere down to the
   `α ≥ 0.09` floor the reserve is covered by `f32_lobe_error` (`2.56e-4`) only.
   `sampling_budget_corners` checks the budget `(ρ + u(1+ρ)) up + (1+u) β ≤ 3/2000` at three corners.
+* **Per-direction `Fm`.** Setting `Fm = F(x)` and `S = √(2/F(x))` for each direction (valid: `Fm ≤ F` holds with equality)
+  instead of the uniform `F0` lowers the entering reflection error, e.g. `ρ̄R` at `α = 0.707, μ = 1/16` from `1.43e-3` to
+  `8.6e-4` (`PERDIR=1`); the transmission error, which dominates the table above, is unchanged.
+* **Exiting side, albedo level (`weighted_vndf_exit.py`, `η = 3/2`, `PERDIR=1`, margin `Δ = 1 - η²(1 - vh²)` per
+  direction, total internal reflection treated exactly, `|Δ| ≤ 8u` as a bad set).** The `1/Δ` growth of the relative error
+  of `t` near the critical angle integrates to a finite value, so no hard cutoff is needed, but the result is above the
+  reserve:
+
+  | `α` | `μ` | `R` | `T` | `ρ̄R` | `ρ̄T` | `β` | TIR share of `R` |
+  |---|---|---|---|---|---|---|---|
+  | 0.3 | 0.25 / 0.5 / 0.9 | 0.71 / 0.65 / 0.14 | 0.055 / 0.13 / 0.74 | 4.0e-4 / 1.4e-3 / 4.1e-3 | 1.9e-3 / 2.5e-3 / 3.0e-3 | ≤ 4e-4 | 0.98 / 0.96 / 0.60 |
+  | 0.707 | 0.25 / 0.5 / 0.9 | 0.43 / 0.29 / 0.09 | 0.14 / 0.29 / 0.50 | 1.1e-3 / 2.5e-3 / 3.7e-3 | 2.0e-3 / 2.7e-3 / 4.3e-3 | ≤ 4.2e-4 | 0.93 / 0.90 / 0.66 |
+  | 1.0 | 0.25 / 0.5 / 0.9 | 0.30 / 0.18 / 0.06 | 0.19 / 0.33 / 0.39 | 1.4e-3 / 2.7e-3 / 3.6e-3 | 2.0e-3 / 3.0e-3 / 5.1e-3 | ≤ 4.3e-4 | 0.91 / 0.86 / 0.65 |
+
+  So on the exiting side the proved-style worst case is `2e-3 .. 5e-3` (plus `β ≤ 4e-4`), above the `1.5e-3` reserve.
+  A proved claim there would need a reserve of about `5.5e-3` for exiting cells (cost: `≤ 0.55 %` of albedo on that
+  side), or a sharper analysis of `t` near the critical angle. The exiting side stays covered by the empirical tests
+  (`cert_energy`, `conservative_sweep`, `f32_lobe_error`) only. This is a decision for the maintainers; the code is unchanged.
 * **Reproduce**: `python3 scripts/lobe-error/weighted_fast.py`, `weighted_vndf.py` (floats, seconds).
 
 ## Not proved

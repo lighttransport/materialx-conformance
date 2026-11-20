@@ -13,3 +13,4 @@ Python (exact `Fraction`) evaluation of the same formulas as the Lean modules `L
 The Lean numeric lemmas must agree with these scripts; if they disagree, the script is the place to look first.
 * `weighted_fast.py`: float version of `weighted.py` for fine grids and small alpha (the evaluation path, with the `D` term).
 * `weighted_vndf.py`: the sampling path (visible-normal measure, no `D` term), reflection and transmission, `R`, `T`, `lambda`.
+* `weighted_vndf_exit.py`: exiting side (eta = 3/2) with per-direction Fresnel margin and total internal reflection; `exit_table.txt` is its output. `PERDIR=1` uses the exact per-direction `F` as `Fm`.

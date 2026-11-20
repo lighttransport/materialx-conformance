@@ -9,6 +9,7 @@ src = open(os.path.join(HERE, 'chain.py')).read().split("def lobeT")[0]
 src = src.replace("from fractions import Fraction as Fr", "Fr = lambda a, b=1: a / b")
 exec(src)
 exec(open(os.path.join(HERE, 'badset.py')).read().split("def integrate")[0])
+PERDIR = os.environ.get('PERDIR', '0') == '1'   # use the exact per-direction F as Fm (and S = sqrt(2/F))
 B, M_ = 1.0, 0.499          # half vector of the sampled normal: B = 1 (eta = 1) style
 eh, eH2, E = hE(B, M_)
 d0 = dotErr(0.0)
@@ -44,7 +45,7 @@ def run(eta, a, mu, N=500, M=160):
                 ev = d0 / nv; el = d0 / nl
                 eG = epsG(max(ev, el)); eMask = (1 + eG) * (1 + u) - 1
                 ec = dotErr(eh) / vh
-                eF = sharpR(eta, ec, vh + eta * 0.7, 1 - eta * eta, 1 - eta * eta, S, F0)
+                eF = sharpR(eta, ec, vh + eta * 0.7, 1 - eta * eta, 1 - eta * eta, (math.sqrt(2 / F) if PERDIR else S), (F if PERDIR else F0))
                 rr = (1 + eF) * (1 + eMask) * (1 + u) - 1
                 Rt += w * F * mask; eRsum += w * F * mask * rr
             # transmission

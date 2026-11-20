@@ -316,3 +316,10 @@ empirical `f32_lobe_error` only.
 The bad-set term and a reflection-share-free statement (`max(ρ̄R, ρ̄T) + β`) shrink the sampling-path region to
 `α ≥ 0.707` with `μ ≥ 1/8`, `α ≥ 0.5` with `μ ≥ 1/4`, `α ≥ 0.3` with `μ ≥ 1/2` (and `α = 1` down to `μ = 1/16`);
 the combined domain is `α ≥ 0.707, μ ≥ 1/8` together with `α ≥ 0.3, μ ≥ 1/2`. The earlier `λ ≤ 0.26` assumption is no longer used.
+
+## Exiting side (2026-11-20, late)
+
+Direction-weighted proved-style error from inside the glass (`η = 3/2`, total internal reflection included,
+`scripts/lobe-error/exit_table.txt`): transmission `1.9e-3 .. 5.1e-3`, reflection `0.4e-3 .. 4.1e-3`, bad-set mass
+`β ≤ 4.3e-4`. These exceed the `1.5e-3` reserve; the exiting claim is empirical (`cert_energy`, `conservative_sweep`).
+A reserve of about `5.5e-3` on exiting cells would cover the proved-style bound.

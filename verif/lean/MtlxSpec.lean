@@ -62,6 +62,8 @@ import MtlxSpec.VerifiedSinCosCorrect
 import MtlxSpec.Binary32Error
 import MtlxSpec.Binary32Special
 import MtlxSpec.AlbedoTableCert
+import MtlxSpec.LobeErrorCalculus
+import MtlxSpec.LobeErrorGgx
 import MtlxSpec.AlbedoTableData
 import MtlxSpec.AlbedoTableLookup
 import MtlxSpec.AlbedoTableConcrete

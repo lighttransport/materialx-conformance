@@ -58,9 +58,29 @@ background must equal 1. Every case passes. The means also expose renderer parit
    Plain-diffuse bias (fixed, LightUSD `GPU path tracers: base-layer Fresnel F90`): a gray 0.5
    diffuse with specular weight 0 read 0.5031 on both GPUs because Schlick's grazing term
    reached 1 regardless of the weight. The base Fresnel now uses F90 = specular weight for
-   dielectrics, as LightRT does. It reads 0.5001 (CPU 0.4993). With the coat, a gray base
-   with specular weight 0 differs by 0.0034 (GPU 0.5295, CPU 0.5261) and the full case by
-   0.006. The cause of that residual is not found. It does not depend on coat roughness.
+   dielectrics, as LightRT does. It reads 0.5001 (CPU 0.4993).
+
+   Residual 0.006 (narrowed, not fixed). A black base isolates the specular lobe, white
+   uniform environment, 1024 spp, `rt` against the CPU:
+
+   | case | CPU | VK |
+   |---|---|---|
+   | coat only, ior 1.6, roughness 0 or 0.2 | 0.0536 | 0.0589 |
+   | coat only, ior 1.5 | 0.0403 | 0.0457 |
+   | coat only, ior 2.0 | 0.1114 | 0.1162 |
+   | coat only, roughness 0.5 / 1.0 | 0.0504 / 0.0213 | 0.0525 / 0.0223 |
+   | no coat, base specular, ior 1.5 (`z3`) | 0.0403 | 0.0457 |
+   | no coat, specular colour 0.5 (`y1`) | 0.0202 | 0.0259 |
+   | no coat, specular weight 0.5 (`y2`) | 0.0203 | 0.0228 |
+
+   The CPU matches the exact Fresnel reflectance (0.0403 for n = 1.5). The GPU over-reflects
+   by about +0.0055 for near-mirror lobes. The excess is not a coat effect (it appears with no
+   coat). It does not scale with F0 or the specular colour (`y1`: F0 halved, excess unchanged),
+   but it halves with the specular weight (`y2`), which is F90. Roughness shrinks it (+0.001 at
+   roughness 1). A Python replica of the GPU sampler and estimator (NDF sampling, uncorrelated
+   Smith G) is unbiased (0.01997 for F0 = 0.02), so the bias is not in the lobe sampling
+   formulas. The cause is still open. Candidates: the environment light-sampling path, or the
+   F90 term in `ptEvaluateReflection` for directions far from the mirror direction.
 
 2. **Thin film on Schlick substrates (upstream, `issues/materialx/04`).** The CPU reference
    halves a white filmed metal to about 0.50 for every film thickness. A film with

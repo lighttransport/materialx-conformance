@@ -105,8 +105,20 @@ and the budget is not met.
   factor: the chain bounds `|rs|, |rp| ≤ 1` and `F ≥ 0.02`, while the true values at `c = 1/4` are about `0.7`, `0.5`,
   `0.27`. `G` (`7e-6`) and `D` (`5e-5`) are small. The double layer is not formalized (about `10⁻¹⁴`).
   So the transmission lobe is closed on a restricted set and the reflection lobe is not.
-* **Way forward**: weight the lobes (`ρR R + ρT T` instead of `max(ρR, ρT)(R + T)`, since `R` is a small part of
-  the energy) and tighten the Fresnel chain with sharper upper bounds on `|rs|`, `|rp|`.
+* **Sharper Fresnel bound (`sharp_F`, `F_input_sharp`, `fres_parts`)**: the first accounting divided the absolute error
+  of `F` by a worst-case `F ≥ 0.02` and bounded `|rs|, |rp| ≤ 1`. Since `x = rs² ≤ 2F` and `y = rp² ≤ 2F`, the `rs²`
+  error is taken *relative* (cost `ε_rs2`, not `ε_rs2/F`), and `|rp| ≤ √(2F) ≤ S·F` replaces `|rp| ≤ 1`
+  (`S = 10` for `F ≥ 0.02`). `epsFsharp u eR2 A S Fmin = eR2 + ey + u(1 + eR2 + ey)`,
+  `ey = T + u(1 + T)`, `T = A·S + A²/(2 Fmin)`. At `ec = 33/10⁶` the Fresnel factor has relative error `≤ 2.1e-3`
+  (`r_eF`), against `2.1e-2` before; the reflection lobe is `≤ 2.3e-3` (`reflection_lobe_input_entering`).
+* **Weighted sum (`lobe_sum_weighted`, `conservative_le_one_weighted`)**: with a reflection share `R ≤ λ(R + T)` the
+  sum error is `(ρT + (ρR - ρT)⁺ λ)(R + T)`, not `max(ρR, ρT)(R + T)`. With `ρT = 9.9e-4` and `ρR = 2.3e-3`:
+  `λ = 0.05` gives `1.06e-3`, `λ = 0.1` gives `1.12e-3`, and `λ = 0.26` (the Fresnel reflectance at `nv = 1/4`)
+  gives `1.34e-3`. All exceed the `1e-3` reserve, so the proved domain needs a reserve of about `1.5e-3`
+  (or a restriction to `nv ≥ 1/2`, `λ ≈ 0.09`, which still gives `1.11e-3`).
+* **What limits it now**: the reflection `A·S` term (`A = errRp ≈ 1.5e-4` times `S = 10`). `S` is large because
+  `F ≥ 0.02` is a proof lower bound (the true `F ≥ F0 = 0.04` at normal incidence, `0.26` at `c = 1/4`); proving
+  Fresnel monotonicity in `c` would tighten it. The double layer (`2⁻⁵³`) is not formalized.
 
 ## Not proved
 

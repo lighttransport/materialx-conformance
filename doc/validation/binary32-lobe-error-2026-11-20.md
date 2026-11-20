@@ -170,6 +170,38 @@ and the budget is not met.
   (sampled), against the `2⁻¹²⁶ ≈ 1.2e-38` side condition of `LobeErrorBridge`. It is not formalized: that needs the whole
   chain instantiated on `Bits`, which the abstract `Fl` chain does not do.
 
+## Sampling-path accounting and the roughness range (P6; 2026-11-20, late)
+
+* **Two estimator paths.** The *evaluation* path (NEE / MIS) computes `f(wi)` and carries the `D` term, whose
+  error is `E/a²`. The *sampling* path draws the microfacet normal `h` from the visible-normal measure `μ`,
+  never evaluates `D`, and weighs a sample by `F̂ · (G2/G1)` (reflection) or `(1 - F̂) · (G2/G1)` (transmission).
+  Its albedos are exactly the `R = ∫ F a dμ`, `T = ∫ (1-F) b dμ` of `AlbedoTableCert.interface_albedo_le_one`,
+  so `LobeErrorIntegral` applies to them with `Ω` the microfacet normals. `scripts/lobe-error/weighted_vndf.py`
+  averages the proved-style per-sample error over `μ` (`η = 2/3`; the printed `R + T` is `0.70 .. 0.98`, consistent with
+  `interface_albedo_le_one`).
+* **Why total variation does not widen the range.** The error of `D` from a shift `E` of `nh²` is
+  `∫ |D(x+E) - D(x)| dx = E (D(1) - D(0)) ≈ E/(π a²)`, relative to `∫ D dx = 1/π`: again `E/a²`. A uniform
+  worst-case shift moves mass across the clamp at `nh² = 1`. Only a rounding-error *cancellation* argument (not a
+  worst-case one) could do better; P6 is closed as limited by the worst-case structure.
+* **Weighted sampling error** `ρeff = ρ̄T + (ρ̄R - ρ̄T)⁺ λ` (quadrature, `η = 2/3`, true `λ = R/(R+T)`; "yes" means `≤ 1.5e-3`):
+
+  | `α` | `μ = 1/16` | `1/8` | `1/4` | `1/2` | `0.9` |
+  |---|---|---|---|---|---|
+  | 0.09 | 9.8e-3 | 6.3e-3 | 2.3e-3 | **6.3e-4 yes** | 1.9e-4 yes |
+  | 0.15 | 5.6e-3 | 4.3e-3 | 2.1e-3 | 6.5e-4 yes | 2.1e-4 yes |
+  | 0.30 | 2.4e-3 | 2.2e-3 | 1.5e-3 (no, 1.506e-3) | 6.8e-4 yes | 2.6e-4 yes |
+  | 0.50 | 1.4e-3 yes | 1.3e-3 yes | 1.1e-3 yes | 6.8e-4 yes | 3.4e-4 yes |
+  | 0.707 | 1.06e-3 yes | 9.9e-4 yes | 8.6e-4 yes | 6.5e-4 yes | 4.4e-4 yes |
+  | 1.0 | 8.3e-4 yes | 7.8e-4 yes | 7.1e-4 yes | 6.2e-4 yes | 5.7e-4 yes |
+
+  The error is driven by the Fresnel cosine `vh`, which is small at grazing views (and, for small `α`, `h` hugs `n` so
+  `vh ≈ nv`): `ρ ∝ 1/μ`, not `1/α²`. The true reflection share `λ` is `0.016` to `0.39` (the large values are small
+  `α` at grazing views, where the error is already out of range).
+* **Combined domain, both paths** (evaluation table of the previous section, sampling table above), `≤ 1.5e-3`:
+  `α ≥ 0.707` with `μ ≥ 1/16`, and `α ≥ 0.3` with `μ ≥ 1/2` (evaluation `1.42e-3`, sampling `6.8e-4`). Elsewhere
+  down to the `α ≥ 0.09` floor the reserve is covered by `f32_lobe_error` (`2.56e-4`) only.
+* **Reproduce**: `python3 scripts/lobe-error/weighted_fast.py`, `weighted_vndf.py` (floats, seconds).
+
 ## Not proved
 
 * Directions outside the restricted set. A grazing `nv` or `nl`, or a small `oh` or `|ih|`, has no pointwise

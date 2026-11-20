@@ -303,3 +303,12 @@ entering side (`η = 2/3`, `α ≥ 0.707`) the weighted transmission error is `�
 and `1.50e-3` at `μ = 1/8`; the weighted reflection error is `≤ 4.2e-4`, and the true reflection share is `0.016 - 0.04`.
 The `1.5e-3` reserve therefore covers the proved-style error for `μ ≥ 1/8`; at `μ = 1/16` it is `1.56e-3`, and below that
 (the table reaches `μ = 1/64`) the reserve is empirical.
+
+## Domain with sampling-path and evaluation-path accounting (2026-11-20, late)
+
+Direction-weighted proved-style error, entering side, `η = 2/3`
+(`doc/validation/binary32-lobe-error-2026-11-20.md`, `scripts/lobe-error/`): the `1.5e-3` reserve covers both
+estimator paths for `α ≥ 0.707` with `μ ≥ 1/16`, and for `α ≥ 0.3` with `μ ≥ 1/2`. The sampling path alone (no `D`
+term) is within the reserve for `α ≥ 0.5` at every `μ ≥ 1/16` and for `α ≥ 0.09` with `μ ≥ 1/2`. The
+`CERT_ALPHA_MIN = 0.09` floor is unchanged; between the floor and these regions the reserve is covered by the
+empirical `f32_lobe_error` only.

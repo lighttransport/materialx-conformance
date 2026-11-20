@@ -11,3 +11,5 @@ Python (exact `Fraction`) evaluation of the same formulas as the Lean modules `L
   quadrature certificates; the Lean side proves the structure (`LobeErrorIntegral.lean`), not the integral value.
 
 The Lean numeric lemmas must agree with these scripts; if they disagree, the script is the place to look first.
+* `weighted_fast.py`: float version of `weighted.py` for fine grids and small alpha (the evaluation path, with the `D` term).
+* `weighted_vndf.py`: the sampling path (visible-normal measure, no `D` term), reflection and transmission, `R`, `T`, `lambda`.

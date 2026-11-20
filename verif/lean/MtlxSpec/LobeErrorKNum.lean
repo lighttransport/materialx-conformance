@@ -22,12 +22,22 @@ noncomputable abbrev uk : ℝ := (2:ℝ)⁻¹ ^ 24
 theorem k_env : dotErr uk 0 / (1 / 16) ≤ 6 / 1000000 := by
   simp only [dotErr, uk]; norm_num
 
-theorem k_eoh : dotErr uk (hEh uk (3/2) (1/2)) / (1 / 2) ≤ 21 / 1000000 := by
+theorem k_eoh : dotErr uk (hEh uk (3/2) (499/1000)) / (1 / 2) ≤ 21 / 1000000 := by
   simp only [dotErr, hEh, hEIv, hES, hEH2, hESum, hE1, errComp, uk]
   simp only [max_self, max_def]; norm_num
 
-theorem k_eh2 : hEH2 uk (3/2) (1/2) ≤ 3 / 1000000 := by
+theorem k_eh2 : hEH2 uk (3/2) (499/1000) ≤ 3 / 1000000 := by
   simp only [hEH2, hESum, hE1, errComp, uk]
+  simp only [max_self, max_def]; norm_num
+
+/-- The half-vector error `E` with `m = 499/1000` (float unit vectors, `m_entering`) stays below `2.1e-5`,
+the value used for `D`. -/
+theorem k_E : hE uk (3/2) (499/1000) ≤ 21 / 1000000 := by
+  simp only [hE, hEdot, hEh, hEIv, hES, hEH2, hESum, hE1, errComp, uk]
+  simp only [max_self, max_def]; norm_num
+
+theorem k_hES : hES uk (3/2) (499/1000) < 1 := by
+  simp only [hES, hEH2, hESum, hE1, errComp, uk]
   simp only [max_self, max_def]; norm_num
 
 theorem k_eG : epsG uk (6 / 1000000) ≤ 31 / 1000000 := by

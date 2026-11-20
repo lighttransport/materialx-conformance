@@ -1,6 +1,7 @@
 import Mathlib
 import MtlxSpec.AlbedoTableCert
 import MtlxSpec.LobeErrorTotal
+import MtlxSpec.LobeErrorHalf
 
 /-!
 SPEC: LightRT `--energy-mode conservative` (doc/validation/certified-albedo.md).
@@ -215,6 +216,41 @@ theorem conservative_le_one_from_lobes_max {Ω : Type*} [MeasurableSpace Ω] (μ
   refine conservative_le_one_from_lobes μ hG hρR hρT hβR hβT zero_le_one hu hR0 hT0 hfR hfRh hMR hfT hfTh hMT
     hgR hbR hgT hbT hβMR hβMT (by linarith) hE hp hcap hv ?_
   rw [hmx]; exact hbudget
+
+/-! ### The sampling-path sample weight as rounded operations
+
+A BSDF sample is weighed `(G2/g1) · F̂` (reflection) or `(G2/g1) · (1 - F̂)` (transmission): one rounded quotient and one
+rounded product.  `sampling_weight_rel` is the composition; `eF` is the relative error of the Fresnel factor
+(`fres_F_rel`, `sharp_F_abs` with `Fm = F`, or `fres_T_rel` with `Tmin = 1 - F` for the transmission weight), `eG` that of
+`G2` (`rel_G`). -/
+
+/-- Relative error of one sample weight `(G2 / g1) * W` (`W = F` or `1 - F`). -/
+theorem sampling_weight_rel {u eG eW G2 G2h W Wh g1 mask w : ℝ}
+    (hu : 0 ≤ u) (hG : 0 ≤ eG) (hW : 0 ≤ eW) (hg1 : g1 ≠ 0)
+    (hG2 : Rel G2 G2h eG) (hWr : Rel W Wh eW)
+    (hmask : Fl u (G2h / g1) mask) (hw : Fl u (mask * Wh) w) :
+    Rel (G2 / g1 * W) w ((1 + (((1 + eG) * (1 + u) + 0 - 1) / (1 - 0) + 0)) * (1 + eW) * (1 + u) - 1) := by
+  have hrf : ∀ r : ℝ, Rel r r 0 := fun r => by unfold Rel; simp
+  have hm := rel_div hu hG le_rfl (by norm_num) hg1 hG2 (hrf g1) hmask
+  have hM0 : 0 ≤ ((1 + eG) * (1 + u) + 0 - 1) / (1 - 0) + 0 := by
+    norm_num; nlinarith [mul_nonneg hu hG]
+  exact rel_mul hu hM0 hW hm hWr hw
+
+/-! ### The double layer of the reflection lobe
+
+`specular_closure_response_ex` evaluates `D`, `G` and the Fresnel reflectance in binary64.  Its roundings obey the same model
+with `u₆₄ = 2⁻⁵³`; the repository has no binary64 semantics, so this is a *hypothesis* (like `Fl`), not a bridge.  A chain of
+`k` rounded products/quotients/sums adds at most `k u₆₄ (1 + ε)^k`; with `k ≤ 40` it is below `1e-14`. -/
+
+noncomputable abbrev u64 : ℝ := (2:ℝ)⁻¹ ^ 53
+
+theorem double_layer_negligible : 40 * u64 * (1 + 1 / 100) ^ 40 ≤ 1 / 10 ^ 14 := by
+  unfold u64; norm_num
+
+/-- Composing a binary64 layer of relative error `ε₆₄` onto a lobe with relative error `ε`. -/
+theorem double_layer_compose {x y z ε ε64 : ℝ} (hε : 0 ≤ ε) (hε64 : 0 ≤ ε64)
+    (h1 : Rel x y ε) (h2 : Rel y z ε64) :
+    Rel x z (ε + ε64 * (1 + ε) + 0) := rel_trans hε hε64 h1 h2
 
 /-! ### The bad-set term in the sampling estimator
 

@@ -271,6 +271,9 @@ and the budget is not met.
   roughness `< 0.39`. The reserve `1.5e-3` already suffices
   for the proved-style bound everywhere the claim is made.
 
+* **Sample weight composition**: `LobeErrorIntegral.sampling_weight_rel` is the rounded `(G2/g1) · W` (`W = F` or `1 - F`)
+  of one BSDF sample, built from `rel_G`, `sharp_F_abs` / `fres_T_rel`.
+
 ## Not proved
 
 * Directions outside the restricted set. A grazing `nv` or `nl`, or a small `oh` or `|ih|`, has no pointwise
@@ -278,6 +281,7 @@ and the budget is not met.
   directions, so the closed chain is conditional on those directions carrying negligible error weight.
 * The value of `∫ ρ f`: the weighted means above are quadrature, not Lean (a Lean proof needs the change of variables
   between the lobe measure `f cos dω` and the visible-normal measure of `interface_albedo_le_one`).
-* The double layer (`2⁻⁵³`) of the reflection lobe.
+* The double layer (`2⁻⁵³`) of the reflection lobe is only a hypothesis-level model (`LobeErrorIntegral.double_layer_compose`,
+  `double_layer_negligible`: 40 operations add `< 1e-14`); the repo has no binary64 semantics to bridge to.
 * The exiting side at albedo level (total internal reflection region, critical angle).
 * Subnormal results.

@@ -4,8 +4,21 @@ The conservative renderer policy uses independent channel wavelengths 620, 550 a
 460 nm. It is deliberately separate from the reference MaterialX CIE-fit Airy RGB
 approximation. `passive_film.{c,h}` now implements that standalone channel model
 in LightRT and LightUSD's vendor directory, and compiles under the same strict
-source policy as the finite graph-math backend. **It is not yet selected by a
-conservative BSDF mode.** Default rendering still uses the reference film path.
+source policy as the finite graph-math backend. **It is now selected by
+`--energy-mode conservative` only**: the renderers inject the function through
+`bsdf_set_conservative_film_fn`, so the BSDF has no link dependency on the strict
+film source for reference-mode/test targets. Reference mode is unchanged bit for bit.
+When the passive model rejects its inputs, it fails closed to full reflection, which
+cannot create energy; the fitted film compensation of the diffuse attenuation is
+clamped to [0,1] in conservative mode as well.
+
+Verification (2026-11-18): `film_energy` now runs a conservative pass with the injected
+model; over both interface sides, three film thicknesses and four view cosines its
+maximum albedo is 0.99812, below the unit gate. LightRT native `make test` and 26/26
+default goldens pass at the unchanged tolerance (reference mode is bit-identical), and
+its standalone CMake build links the new test source. LightUSD's rebuilt `lusdrender`
+passes 8/8 focused film/energy/furnace/OpenPBR-parity gates. No native gate or
+tolerance was changed; GPU parity remains outside this check.
 
 The exact real/complex proof modules `ThinFilmPassivity` and `ThinFilmSubstrate`
 cover passive outgoing normal roots, Snell's invariant, s and p admittances,

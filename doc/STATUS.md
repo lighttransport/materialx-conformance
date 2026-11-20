@@ -3,6 +3,54 @@
 Current summary: 2026-11-15. This section supersedes the older detailed snapshots
 below, including their completed-work checklists and proof limitations.
 
+## Finalization (2026-11-18)
+
+- Full configured suite: **140/140 passed, zero failures**, 4,817 s (80.3 min), serialized
+  under `scripts/xctest.sh` (no concurrent-`lake` race). Includes the Lean build/tests/axiom
+  audit, generated-vector and native-copy gates, the graph corpus, the legacy upgrade
+  differential and the native/OSL-related conformance gates.
+- `scripts/certify-albedo.py` gained `--sub MU ALPHA ETA`, `--intersect TABLE` and
+  `--only E,A,M` (all default to the old behaviour). Its self-test now checks sub-cell
+  containment and intersection non-widening. Diagnosis: all 15,876 shipped cells exhaust
+  their u-grid budget because unbounded Clarke gradients at TIR/half-vector kinks disable
+  the centred form, so parameter sub-cells are the effective lever. A 200-cell re-check
+  tightened 186 lower bounds but only 9 upper bounds (conservative mode consumes upper
+  bounds); see [certified albedo](validation/certified-albedo.md).
+- `--param half` was then added explicitly (experimental half-vector slope map). It is
+  cross-checked against independent quadrature by the self-test and 24 additional random
+  cells but is not formally proved equivalent to the VNDF map. Re-certifying the 512
+  widest moderate cells with `--param half --budget 65536` and intersecting tightened 73
+  upper bounds by median 0.02446 (max 0.05956) and all 512 lower bounds, with no widening.
+  The installed table, both native headers and the regenerated Lean table changed in 11
+  rows; `lean_build` (including `AlbedoTableConcrete`), `lean_albedo_table_data`, the
+  certifier self-test, LightRT native tests + 26/26 goldens and all 5 LightUSD energy
+  gates pass on it.
+- `MtlxSpec/AlbedoTableCert.lean` now proves `scaled_relative_lobe_error_le_one` and
+  `native_lobe_budget_ok` (a proved uniform relative lobe error rho = 2.56e-4 fits the
+  1e-3 reserve together with binary32 rounding) and `layered_conservative_le_one`
+  (top reflectance under an albedo bound over a scaled passive base stays <= 1). The
+  uniformity of rho and the sampled top-albedo bound remain empirical oracle hypotheses.
+- Native renderer code changed only behind opt-in `--energy-mode conservative`: the proved
+  passive 620/550/460-nm film model is now injected into the BSDF by both renderers,
+  with the fitted film attenuation clamped to [0,1] in that mode. Reference/default mode
+  is unchanged (26/26 goldens pass). Nothing was pushed.
+- LightUSD full CTest (separate worktree, unrelated in-progress schema changes present):
+  **466/468 passed**, 34 skipped, 2 failed (`lusdview-vk-render`,
+  `lusdview-vk-stacked-glass`). Both failures are the same pre-existing
+  `curves-ribbons produced no renderable triangles` assertion under a real RADV device;
+  all MaterialX/energy gates passed. No gate or tolerance was weakened. No further GPU
+  runs were attempted without clearance.
+
+- OSL toolchain rebuilt in the non-volatile `/mnt/nvme01/tmp/mtlx-osl-verif` prefix (pinned
+  OSL/OIIO/OCIO, all four patches applied, `mtlx_osl_render` and `read_exr_float` built).
+  Direct comparison with the unchanged gates: white baseline 4/4, HDR baseline 4/4 (sRGB),
+  13 probes with 3 retained failures (coated/fuzzed transmission). The patched OSL film
+  toggle now changes the pearl render, closing the original film-no-effect finding for
+  front-side RGB. Conservative-mode transmission probe is documented as a diagnostic. See
+  [OSL 2026-11-18](validation/osl-2026-11-18.md). CMake full-suite reconfigure with
+  `OSL_INSTALL` is currently blocked by the unrelated removal of
+  `src/core/mtlx-resolve.cc` in LightUSD's C11 rewrite; gates were run directly instead.
+
 ## Certified-numerics continuation (2026-11-16)
 
 This section supersedes the in-Lean albedo-enclosure track below. That track is frozen at

@@ -42,7 +42,8 @@ certified integrand. All six pass, with widths of 0.005 to 0.008 entering and 0.
 four-IOR table took 4,276 s (20 workers) for 15,876 certified cells; the two-IOR table took 1,894 s
 (24 workers) for 7,938. The installed table is `cert_albedo_table.h` (4 IOR), and the JSON
 certificate is `doc/validation/certified-albedo-table.json`. Cells with mu or alpha below 1/64 fall back
-(no compensation). Upper bounds are rounded up to binary32 in `cert_albedo_table.h`. The bounds are
+(no compensation). Since 2026-11-20 the conservative scale is also floored at `alpha >= 0.09`
+(roughness 0.3): below it the lobes get no compensation (single scatter, `E <= 1`). Upper bounds are rounded up to binary32 in `cert_albedo_table.h`. The bounds are
 loose: the median cell width is 0.75, and only 1,524 of 7,938 cells have an upper bound below 0.95.
 Width is worst at grazing view, high roughness and on the exiting side (TIR).
 
@@ -116,14 +117,22 @@ oracle hypothesis (`R + T <= up <= 1`):
 - `layered_le_one`: if the top lobe reflects `R <= A <= 1` and the base albedo is `<= 1`,
   then `R + (1 - A) B <= 1`. This is the argument for attenuating layers by an upper bound of the
   top albedo. The sampled bound itself is not certified.
+- `layered_conservative_le_one` composes this with `scaled_le_one`: a top reflectance under
+  an albedo upper bound, over a scaled passive interface base, stays at most 1. The
+  hypothesis bounding the top reflectance by the native sampled albedo remains an oracle.
 - `scaled_rounded_absolute_le_one` includes an additional absolute error `a`,
   matching the shape of the binary32 global error bound (whose subnormal term is
   `2^-150`). Its reserve premise is `u * up + a * (up + δ) <= δ`, and it still
   requires `up + δ <= 1`. Applying this theorem to native operations requires a
   separate error correspondence proof.
 - `scaled_rounded_le_one` and `native_reserve_ok`: one relative rounding of the scaled result
-  by up to `2^-24` stays `<= 1` under `δ = 10^-3`, provided
+  by up to `2^-24` stays `<= 1` under the native `δ = 10^-3`, provided
   `up + δ <= 1` and the theorem's nonnegativity and relative-error hypotheses hold.
+- `scaled_relative_lobe_error_le_one`: if the *binary32 evaluation of the lobes* is within
+  relative `ρ` of the exact lobes, the scaled sum is within relative `ρ + 2^-24`; it stays
+  `<= 1` when `(ρ + 2^-24) * up <= δ`. `native_lobe_budget_ok` checks that the measured
+  `ρ <= 2.56e-4`, unit roundoff and `δ = 10^-3` satisfy this for every table entry. The
+  measurement of `ρ` is still empirical; the propagation theorem is proved.
 
 `MtlxSpec/AlbedoTableLookup.lean` proves conditional real-arithmetic lookup lemmas
 for the index formulas in `cert_albedo_upper`, for tables with entries in [0, 1]. `MtlxSpec/AlbedoTableConcrete.lean` instantiates it with the
@@ -176,8 +185,50 @@ is 2.56e-4, and the test fails above 5e-4. Because the albedo is at most 1, this
 `up + reserve <= 1`, and assumes a bound on one rounding of the aggregate energy.
 For capped or fallback cases, `rounded_with_headroom` requires a separate
 `(1 + u) * E <= 1` budget; the reserve inequality does not supply it. Neither theorem
-proves the error of native per-lobe evaluation, scaling or accumulation. It does not cover the
-binary32 evaluation of the lobes themselves, which stays an estimate.
+proves the error of native per-lobe evaluation, scaling or accumulation. The new Lean
+theorem above shows exactly what a proved uniform `ρ` would imply: with `ρ = 2.56e-4`
+and `up <= 1`, `(ρ + 2^-24) * up <= 2.57e-4 < 1e-3`, so the reserve covers both the
+lobe error and the final scaling with room to spare. Uniformity of `ρ` over all inputs
+remains unproved.
+
+## CPU parameter sub-cells (2026-11-18)
+
+`scripts/certify-albedo.py` now supports `--sub MU ALPHA ETA` (parameter sub-boxes),
+`--intersect TABLE` (cell-by-cell intersection with an existing certificate) and
+`--only E,A,M` (recompute selected cells, carrying the rest over). All default to the old
+behaviour (`1 1 1`, no intersection, all cells).
+
+Diagnosis of the loose CPU table: every one of the 15,876 certified cells exhausts its full
+65,536-box u-grid budget without reaching the 2e-3 tolerance. On 96–100% of boxes for
+`eta > 1` (and 12–19% for `eta < 1`) the Clarke gradient of `sqrt(max(0, x))` is unbounded at
+the TIR / half-vector kink, so the centred form degenerates and the cell falls back to the
+plain interval enclosure, whose integrand bound clamps to `[0,1]`. Sub-dividing **u** therefore
+cannot help; sub-dividing the **parameter** cell can, because it shrinks the radius term.
+`--sub 2 2 1` with the same per-sub-cell budget improved 15/16 sampled upper bounds (up to
+0.064) and all lower bounds. On the shipped 64x64 table, a 12-cell probe at budget 65,536
+improved 12/12 upper bounds, median 0.00274 and maximum 0.05547. However, re-certifying the
+200 widest cells of the shipped table at `2 2 1` (454 s) improved only 9 upper bounds
+(marginally) and 186 lower bounds (median 0.0187, max 0.0467), with no bound ever widening.
+A `4 4 1` split (16x cost per cell) gives larger upper gains on some cells (one worst cell
+0.9846 -> 0.9262) but negligible gains on others. Since conservative mode consumes only
+the **upper** bound, the shipped table was not replaced: the improvement would be tiny for a
+large regeneration and Lean-table re-elaboration cost. Monotonicity proofs in the parameters,
+or Taylor models that keep the correlation the centred form loses at a kink, remain the real
+lever for useful compensation.
+
+`--param half` selects the experimental half-vector slope map already present in the
+certifier (`integrand_h`). It is a different parameterisation of the same interface
+integral, with no `tan` singularity. The default self-test now cross-checks it against
+independent quadrature, and 24 additional random cells all enclosed that quadrature;
+this is sampled evidence, not a formal proof of equivalence, so it belongs to the same
+trusted-oracle boundary as the rest of the certifier. On moderate-roughness cells it
+gives substantially tighter **upper** bounds than the VNDF map (for example 0.9899 ->
+0.8972 and 0.9846 -> 0.9175 on two probed cells), where the VNDF map hits the `[0,1]`
+clamp. Re-certifying the 512 widest moderate cells (upper above 0.7, alpha index at
+least 12) with `--param half --budget 65536` and intersecting into the table tightened
+73 upper bounds by median 0.02446 (max 0.05956) and all 512 lower bounds, with no
+widening. Those cells collapse to 11 header rows; the installed table, both native
+copies and the generated Lean table were updated from that intersection.
 
 Tightening cost: 1/256 sub-cells (η width 0.02) still exceed the true value by 0.035 at budget
 2^16 (4.7 s each), so a tight whole-domain table with this method needs hundreds of CPU-hours.
@@ -253,3 +304,17 @@ outside it.
 See [the executable lookup and rounded-scale proof boundary](lean-albedo-native.md)
 for the newer binary64 model, installed-data linkage, native replay, and remaining
 certificate obligations.
+
+## Domain of the claim (2026-11-20)
+
+The `1e-3` reserve covers one rounding plus the relative error of the evaluated lobes
+(`doc/validation/binary32-lobe-error-2026-11-20.md`). What is established for `--energy-mode conservative`:
+
+| `alpha` (= roughness²) | status |
+|---|---|
+| `>= 0.707` (`a² >= 1/2`) | proved worst case: factor errors multiply to below `9.6e-4`, **assuming** `K <= 1e-4` for the unproved factors (`g1`, `oh/nv`, Jacobian, `1/nl`); entering side, `c >= 1/64`; away from the critical angle on the exiting side |
+| `0.09 .. 0.707` | **empirical only**: `f32_lobe_error` measures at most `2.56e-4` over roughness 0.3 to 1; the worst-case proof gives about `1.3e-3` at `a² = 1/10`, above the reserve |
+| `< 0.09` | no compensation: single scatter, `E <= 1` (the floor `CERT_ALPHA_MIN` in `bsdf.c`) |
+
+The exiting direction near the critical angle has no pointwise bound at all (`t` has relative error
+`≈ u/Δ`, and the TIR branch flips on a sliver of width `≈ u`); the empirical tests do cover it.

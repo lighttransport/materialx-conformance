@@ -1,0 +1,101 @@
+# GPU white-furnace energy sweep — 2026-11-19
+
+Open item 5 ("GPU shaders are not covered by the energy sweeps") is now covered on this
+host (AMD Radeon RX 9070 XT). `tests/gpu-furnace/furnace_sweep.py` renders a unit sphere
+under a uniform white environment with nine OpenPBR configurations and compares three
+implementations:
+
+- `cpu`: LightRT `mtlxrender`, the verified CPU BSDF (`bsdf.c`), 1024 spp;
+- `rt`: LightUSD `lusdview --rt --path-trace` (Vulkan; this device uses the compute-BVH
+  shader `raytrace_swbvh.comp`), 512 spp;
+- `hip`: LightUSD `lusdview --hip --path-trace` (shared CUDA/HIP kernel), 512 spp.
+
+The gate is passivity: the sphere's center mean must be at most 1 + max(3 SEM, 0.005), and the
+background must equal 1. Every case passes. The means also expose renderer parity gaps.
+
+| material | CPU (LightRT bsdf.c) | VK RT | HIP |
+|---|---|---|---|
+| `diffuse` | 0.9988 ± 0.0003 | 1.0002 ± 0.0004 | 1.0009 ± 0.0006 |
+| `metal_r03` | 0.9899 ± 0.0003 | 0.9860 ± 0.0004 | 0.9859 ± 0.0005 |
+| `metal_r08` | 0.9967 ± 0.0006 | 0.5690 ± 0.0007 | 0.5686 ± 0.0007 |
+| `dielectric_r04` | 0.9998 ± 0.0003 | 0.9978 ± 0.0005 | 0.9980 ± 0.0005 |
+| `glass_r0` | 0.9998 ± 0.0002 | 0.9829 ± 0.0012 | 0.9852 ± 0.0008 |
+| `glass_r03` | 0.9846 ± 0.0010 | 0.9943 ± 0.0013 | 0.9798 ± 0.0010 |
+| `coat` | 0.9986 ± 0.0005 | 0.9994 ± 0.0005 | 0.9999 ± 0.0004 |
+| `fuzz` | 0.9990 ± 0.0003 | 1.0010 ± 0.0005 | 1.0018 ± 0.0005 |
+| `film_metal` | 0.5097 ± 0.0004 | 0.9972 ± 0.0003 | 0.9976 ± 0.0003 |
+
+## Findings
+
+1. **HIP coat darkening (fixed, LightUSD `e621223a6`).** The white coated diffuse returned
+   0.817 on HIP. The CUDA/HIP kernel scaled the base by a fixed `1 - 0.2 coat_darkening`,
+   whereas OpenPBR uses the albedo-aware ratio `(1 - Kcoat)/(1 - Ebase Kcoat)`, which
+   leaves a white base unchanged. Vulkan read `coat_darkening` from the `thin_walled`
+   slot (`.w` instead of `.z`), and the input never crossed tydra or the C render API. All
+   GPU path tracers now use the spec ratio. Coat now measures 0.9994 on VK and 0.9999 on HIP.
+   Parity follow-up (LightUSD, 2026-11-20): the darkening now multiplies the base-layer
+   throughput (diffuse, sheen and base specular) instead of the base colour. The GPU
+   tracers also apply the OpenPBR graph's coat remap of the base specular: the base IOR
+   becomes relative to the coat IOR (1.5/1.5 gives F0 = 0 under a full coat) and the base
+   roughness is raised toward the coat's. The remap was missing, and it was the larger part
+   of the old gap. It applies to non-transmissive surfaces only, so coated glass keeps its
+   refraction IOR. Gray 0.5 base, 512 spp:
+
+   | case | CPU | VK | HIP |
+   |---|---|---|---|
+   | `coat_darkening = 0` | 0.5266 | 0.5326 | 0.5326 |
+   | spec darkening | 0.3090 | 0.3147 | 0.3146 |
+   | white coat | 0.9989 | 0.9998 | 1.0004 |
+
+   Cause of the CPU's effective Kcoat of 0.63: the OpenPBR nodedef default `coat_ior` is
+   1.6 (`open_pbr_surface.mtlx`, MaterialX 1.39), while LightUSD's tydra default was 1.5.
+   A debug print in LightRT showed `K = 0.6302` (1.6) against 0.573 (1.5). The tydra
+   OpenPBR extraction now defaults `coat_ior` to 1.6 (standard_surface stays at 1.5, as in
+   the graph compiler). The base is also attenuated by the coat's directional albedo,
+   `(a f0 + b) comp`, and the coat lobe is scaled by `comp`, as in LightRT's
+   `coat_substrate_attenuation`.
+
+   Plain-diffuse bias (fixed, LightUSD `GPU path tracers: base-layer Fresnel F90`): a gray 0.5
+   diffuse with specular weight 0 read 0.5031 on both GPUs because Schlick's grazing term
+   reached 1 regardless of the weight. The base Fresnel now uses F90 = specular weight for
+   dielectrics, as LightRT does. It reads 0.5001 (CPU 0.4993).
+
+   Residual 0.006 (narrowed, not fixed). A black base isolates the specular lobe, white
+   uniform environment, 1024 spp, `rt` against the CPU:
+
+   | case | CPU | VK |
+   |---|---|---|
+   | coat only, ior 1.6, roughness 0 or 0.2 | 0.0536 | 0.0589 |
+   | coat only, ior 1.5 | 0.0403 | 0.0457 |
+   | coat only, ior 2.0 | 0.1114 | 0.1162 |
+   | coat only, roughness 0.5 / 1.0 | 0.0504 / 0.0213 | 0.0525 / 0.0223 |
+   | no coat, base specular, ior 1.5 (`z3`) | 0.0403 | 0.0457 |
+   | no coat, specular colour 0.5 (`y1`) | 0.0202 | 0.0259 |
+   | no coat, specular weight 0.5 (`y2`) | 0.0203 | 0.0228 |
+
+   The CPU matches the exact Fresnel reflectance (0.0403 for n = 1.5). The GPU over-reflects
+   by about +0.0055 for near-mirror lobes. The excess is not a coat effect (it appears with no
+   coat). It does not scale with F0 or the specular colour (`y1`: F0 halved, excess unchanged),
+   but it halves with the specular weight (`y2`), which is F90. Roughness shrinks it (+0.001 at
+   roughness 1). A Python replica of the GPU sampler and estimator (NDF sampling, uncorrelated
+   Smith G) is unbiased (0.01997 for F0 = 0.02), so the bias is not in the lobe sampling
+   formulas. The cause is still open. Candidates: the environment light-sampling path, or the
+   F90 term in `ptEvaluateReflection` for directions far from the mirror direction.
+
+2. **Thin film on Schlick substrates (upstream, `issues/materialx/04`).** The CPU reference
+   halves a white filmed metal to about 0.50 for every film thickness. A film with
+   `thin_film_ior = 1`, which is optically absent, gives `0.5 f`. The cause is MaterialX's
+   `mx_fresnel_airy`, which ported verbatim halves the substrate reflectance twice. The
+   GPU tracers do not halve.
+3. **Rough-conductor multiple scattering (fixed, LightUSD GPU compensation commit).** White
+   metal at roughness 0.8 measured 0.569 on both GPU backends and 0.997 on the CPU: the GPU
+   conductors lacked MaterialX's GGX energy compensation. All GPU path tracers now apply
+   `mx_ggx_energy_compensation` to the metallic share of the GGX reflection. After the fix,
+   roughness 0.8 gives 0.989 on VK and 0.988 on HIP, and roughness 0.3 gives 0.999. Every
+   material stays at or below 1. The table above shows the values from before the fix.
+4. **Smaller gaps.** Smooth glass gives 0.983 / 0.985 on the GPUs against 1.000 on the CPU.
+   Rough glass gives 0.994 on VK and 0.980 on HIP, against 0.985 on the CPU. HIP fuzz is
+   1.0018 ± 0.0005 at 512 spp. At 2048 spp, VK measures 1.0012 ± 0.0003 and HIP
+   1.0016 ± 0.0002, against 0.9993 on the CPU. That is a real excess of about 0.15% in the GPU
+   fuzz estimator. Both values stay inside the gate; see
+   [spec questions](spec-questions-2026-11-19.md) section 7.

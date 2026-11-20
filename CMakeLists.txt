@@ -335,6 +335,16 @@ endif()
 conf_test(ggx_albedo_facts ${NUMPY_PYTHON} ${SRC}/scripts/check-ggx-albedo.py)
 set_tests_properties(ggx_albedo_facts PROPERTIES TIMEOUT 600)
 
+# GPU/CPU white-furnace energy sweep (needs lusdview with Vulkan RT / HIP,
+# LightRT mtlxrender and oiiotool; skips with 77 otherwise).
+if(LIGHTUSD_BUILD_DIR AND LIGHTRT_ROOT AND EXISTS "${LIGHTUSD_BUILD_DIR}/lusdview")
+  conf_test(gpu_furnace_energy ${NUMPY_PYTHON} ${SRC}/tests/gpu-furnace/furnace_sweep.py
+    --lusdview ${LIGHTUSD_BUILD_DIR}/lusdview
+    --mtlxrender ${LIGHTRT_ROOT}/examples/mtlxrender/mtlxrender
+    --out ${CMAKE_BINARY_DIR}/gpu-furnace --samples 256)
+  set_tests_properties(gpu_furnace_energy PROPERTIES LABELS "conformance;energy;gpu"
+    TIMEOUT 3600 SKIP_RETURN_CODE 77)
+endif()
 conf_test(lobe_energy_numeric ${NUMPY_PYTHON} ${SRC}/scripts/check-lobe-energy.py)
 # Certified dielectric albedo bounds (interval + centred form) must contain an independent
 # fine midpoint quadrature. The full table run is offline; see doc/validation/certified-albedo.md.

@@ -558,13 +558,68 @@ def partition_witness_tree(leaves, prefix='', bounds=(0.,1.,0.,1.)):
         right=partition_witness_tree(leaves,prefix+'1',right))
 
 
+def certify_cell_sub(mu, al, eta, tol, budget, sub=(1, 1, 1), param='vndf'):
+    """Certify a parameter cell by splitting it into sub-boxes.
+
+    E is monotone in neither parameter in general, so the enclosure of the whole cell
+    is [min sub.lower, max sub.upper].  Each sub-box uses the same proved `enclose`
+    rules as `certify_cell`; only the parameter intervals get smaller, which is the
+    one lever that helps where the centred-form gradient is unbounded (TIR / kinks).
+    With sub=(1,1,1) this is exactly certify_cell.
+    """
+    pm, pa, pe = sub
+    if min(pm, pa, pe) < 1:
+        raise ValueError('sub-cell counts must be positive')
+    lo, hi, nb = 1.0, 0.0, 0
+    for ie in range(pe):
+        e0 = eta[0] + (eta[1] - eta[0]) * ie / pe
+        e1 = eta[0] + (eta[1] - eta[0]) * (ie + 1) / pe
+        for ia in range(pa):
+            a0 = al[0] + (al[1] - al[0]) * ia / pa
+            a1 = al[0] + (al[1] - al[0]) * (ia + 1) / pa
+            for im in range(pm):
+                m0 = mu[0] + (mu[1] - mu[0]) * im / pm
+                m1 = mu[0] + (mu[1] - mu[0]) * (im + 1) / pm
+                l, h, n = certify_cell((m0, m1), (a0, a1), (e0, e1), tol, budget,
+                                       param=param)
+                lo = min(lo, l)
+                hi = max(hi, h)
+                nb += n
+    return lo, hi, nb
+
+
+def intersect_table(doc, new_cells):
+    """Intersect a freshly computed table with an existing one, cell by cell.
+
+    Returns True on success.  Grid geometry and eta centres must match; an old
+    fallback cell is treated as the full range [0,1], so a new certificate can
+    tighten it.  A new fallback keeps the old (possibly certified) bounds.
+    """
+    old = {(c['eta'], c['alpha'], c['mu']): c for c in doc['cells']}
+    for k, v in new_cells.items():
+        o = old.get(k)
+        if o is None:
+            return False
+        if v is None:
+            continue
+        if o.get('fallback'):
+            continue
+        l, h = float.fromhex(o['lo']), float.fromhex(o['hi'])
+        new_cells[k] = (max(v[0], l), min(v[1], h), v[2])
+    return True
+
+
 def _cell_job(args):
-    k, mu, al, er, tol, budget, witness_dir, param = args
-    witness = {} if witness_dir else None
-    lo, hi, nb = certify_cell(mu, al, er, tol, budget, witness=witness, param=param)
+    k, mu, al, er, tol, budget, sub, param, witness_dir = args
     if witness_dir:
+        if tuple(sub) != (1, 1, 1):
+            raise ValueError('witness_dir requires sub=(1,1,1)')
+        witness = {}
+        lo, hi, nb = certify_cell(mu, al, er, tol, budget, witness=witness, param=param)
         witness['cell'] = list(k)
-        Path(witness_dir,f'cell-{k[0]}-{k[1]}-{k[2]}.json').write_text(json.dumps(witness))
+        Path(witness_dir, f'cell-{k[0]}-{k[1]}-{k[2]}.json').write_text(json.dumps(witness))
+    else:
+        lo, hi, nb = certify_cell_sub(mu, al, er, tol, budget, sub, param)
     return k, lo, hi, nb
 
 
@@ -613,6 +668,17 @@ def main():
     ap.add_argument('--tol', type=float, default=2e-3)
     ap.add_argument('--budget', type=int, default=1 << 16)
     ap.add_argument('--jobs', type=int, default=8)
+    ap.add_argument('--sub', type=int, nargs=3, metavar=('MU', 'ALPHA', 'ETA'),
+                    default=[1, 1, 1],
+                    help='split each parameter cell into MU x ALPHA x ETA sub-boxes '
+                         '(total cost scales with their product; default 1 1 1)')
+    ap.add_argument('--param', choices=['vndf', 'half'], default='vndf',
+                    help='sampling parameterisation: VNDF map (default) or experimental '
+                         'half-vector slope map (cross-check with --self-test before use)')
+    ap.add_argument('--intersect', help='JSON table to intersect with, cell by cell')
+    ap.add_argument('--only', action='append', metavar='E,A,M',
+                    help='recompute only cell (eta index, alpha index, mu index); '
+                         'repeatable, requires --intersect; other cells are carried over')
     ap.add_argument('--json', help='write the JSON certificate here')
     ap.add_argument('--header', help='write the C table of binary32 upper bounds here')
     ap.add_argument('--parameterization', choices=['vndf','cap'], default='vndf')
@@ -633,11 +699,51 @@ def main():
             bad += not ok
             print(f'mu={mu:.3f} a={al:.3f} eta={eta:.3f} [{lo:.6f},{hi:.6f}] ref={r:.6f} '
                   f'{"ok" if ok else "FAIL"}')
+        # Parameter sub-cells: the enclosing interval must still contain an
+        # independent quadrature, and intersecting with a coarser enclosure must
+        # never widen it.
+        for mu, al, eta in [(0.41, 0.37, 1 / 1.5), (0.63, 0.72, 1.5)]:
+            coarse = certify_cell((mu, mu), (al, al), (eta, eta), 2e-3, 1 << 14)
+            fine = certify_cell_sub((mu, mu), (al, al), (eta, eta), 2e-3, 1 << 14,
+                                    (2, 2, 1))
+            r = ref_albedo(mu, al, eta, 1024)
+            ok = fine[0] <= r <= fine[1] and fine[0] >= coarse[0] and fine[1] <= coarse[1]
+            bad += not ok
+            print(f'subcells mu={mu:.3f} a={al:.3f} eta={eta:.3f} '
+                  f'[{fine[0]:.6f},{fine[1]:.6f}] ref={r:.6f} {"ok" if ok else "FAIL"}')
+        # Experimental half-vector slope map must enclose the same independent
+        # quadrature as the default VNDF map before it may tighten a table.
+        for mu, al, eta in [(0.61, 0.56, 1 / 1.5), (0.5, 0.56, 1.5),
+                            (0.28, 0.56, 1.6)]:
+            half = certify_cell((mu, mu), (al, al), (eta, eta), 2e-3, 1 << 15,
+                                param='half')
+            r = ref_albedo(mu, al, eta, 1024)
+            ok = half[0] <= r <= half[1]
+            bad += not ok
+            print(f'half     mu={mu:.3f} a={al:.3f} eta={eta:.3f} '
+                  f'[{half[0]:.6f},{half[1]:.6f}] ref={r:.6f} {"ok" if ok else "FAIL"}')
         sys.exit(1 if bad else 0)
     import multiprocessing as mp
+    if a.only and not a.intersect:
+        sys.exit('--only requires --intersect so carried-over cells are available')
+    cells, old_doc = {}, None
+    if a.intersect:
+        with open(a.intersect) as f:
+            old_doc = json.load(f)
+        for c in old_doc['cells']:
+            k = (c['eta'], c['alpha'], c['mu'])
+            cells[k] = None if c.get('fallback') else \
+                (float.fromhex(c['lo']), float.fromhex(c['hi']), int(c['evaluated']))
+    only = set()
+    for spec in a.only or []:
+        try:
+            e, j, i = (int(x) for x in spec.split(','))
+        except ValueError:
+            sys.exit(f'bad --only cell: {spec!r}')
+        only.add((e, j, i))
     mus = [outward_domain(Fraction(i,a.mu),Fraction(i+1,a.mu)) for i in range(a.mu)]
     als = [outward_domain(Fraction(j,a.alpha),Fraction(j+1,a.alpha)) for j in range(a.alpha)]
-    jobs, cells = [], {}
+    jobs = []
     if a.witness_dir:
         Path(a.witness_dir).mkdir(parents=True,exist_ok=True)
     for e, eta in enumerate(a.eta):
@@ -645,13 +751,17 @@ def main():
         for j in range(a.alpha):
             for i in range(a.mu):
                 k = (e, j, i)
-                domain = full_cell_domain(mus[i], als[j],
-                                          a.mu_min, a.alpha_min)
-                if domain is None:
-                    cells[k] = None
+                if only and k not in only:
                     continue
-                mu, al = domain
-                jobs.append((k, mu, al, er, a.tol, a.budget, a.witness_dir, a.parameterization))
+                if k not in cells:
+                    domain = full_cell_domain(mus[i], als[j],
+                                              a.mu_min, a.alpha_min)
+                    if domain is None:
+                        cells[k] = None
+                        continue
+                    mu, al = domain
+                    jobs.append((k, mu, al, er, a.tol, a.budget,
+                                 tuple(a.sub), a.param, a.witness_dir))
     t0 = time.time()
     with (mp.Pool(a.jobs) if a.jobs > 1 else nullcontext(None)) as pool:
         results = pool.imap_unordered(_cell_job, jobs, chunksize=4) if pool else map(_cell_job, jobs)
@@ -659,6 +769,9 @@ def main():
             cells[k] = (float(lo), float(hi), int(nb))
             if n % 256 == 0:
                 print(f'{n}/{len(jobs)} cells, {time.time() - t0:.0f}s', file=sys.stderr, flush=True)
+    if a.intersect and old_doc is not None:
+        if not intersect_table(old_doc, cells):
+            sys.exit('intersect: table geometry or eta centres do not match')
     out = []
     for (e, j, i), v in sorted(cells.items()):
         rec = dict(eta=e, alpha=j, mu=i)
@@ -672,6 +785,7 @@ def main():
                         'libm sin/cos within 4 ulp + 1e-15', 'numpy/Python execution'],
                mu_cells=a.mu, alpha_cells=a.alpha, eta=a.eta, eta_halfwidth=a.eta_halfwidth,
                mu_min=a.mu_min, alpha_min=a.alpha_min, tol=a.tol, budget=a.budget,
+               sub=a.sub, param=a.param, intersect=a.intersect,
                seconds=round(time.time() - t0, 1), cells=out)
     if a.json:
         with open(a.json, 'w') as f:

@@ -62,6 +62,16 @@ import MtlxSpec.VerifiedSinCosCorrect
 import MtlxSpec.Binary32Error
 import MtlxSpec.Binary32Special
 import MtlxSpec.AlbedoTableCert
+import MtlxSpec.LobeErrorCalculus
+import MtlxSpec.LobeErrorGgx
+import MtlxSpec.LobeErrorG
+import MtlxSpec.LobeErrorAbs
+import MtlxSpec.LobeErrorFresnelT
+import MtlxSpec.LobeErrorFresnel
+import MtlxSpec.LobeErrorFresnelNum
+import MtlxSpec.LobeErrorHalf
+import MtlxSpec.LobeErrorHalfNum
+import MtlxSpec.LobeErrorTotal
 import MtlxSpec.AlbedoTableData
 import MtlxSpec.AlbedoTableLookup
 import MtlxSpec.AlbedoTableConcrete

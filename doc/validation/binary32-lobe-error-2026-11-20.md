@@ -7,6 +7,33 @@ relative lobe error `ρ` with `(ρ + 2⁻²⁴)·E_up ≤ 1e-3`. `native_lobe_bu
 from the measured `f32_lobe_error`. This note covers how much of `ρ` is now proved, and it
 corrects an earlier version of this note.
 
+## Summary (final state, 2026-11-20)
+
+**Proved in Lean (no `sorry`).** A forward-error calculus bridged to the executable `Binary32` operations; per-factor
+bounds for `D` (`rel_D`, `rel_D_gen`), `G2` (`rel_G`), the dielectric Fresnel factors (`fres_*`, `sharp_F`, `sharp_F_abs`,
+`fres_ge_F0`), the half vector (`half_E`, `half_nh`, unit-length bounds); the transmission-lobe composition (`lobeT_rel`);
+the link from pointwise lobe errors to albedo errors over the visible-normal measure (`integral_float_error(_general)`,
+`weighted_albedo_error`); and the energy bound from the lobe integrands (`conservative_le_one_from_lobes(_max)`,
+`conservative_le_one_additive`), with a reserve of `3/2000`.
+
+**Numerical certificates (quadrature, not Lean).** The direction-weighted means `ρ̄`, the true `R`, `T` and the bad-set mass `β`
+(`scripts/lobe-error/`). With exact per-direction magnitudes the weighted proved-style error is below the `1.5e-3` reserve for
+both estimator paths on both IOR sides when `α ≥ 0.15`, `μ ≥ 1/16` (sampling path alone: `α ≥ 0.09`).
+
+**Empirical.** `0.09 ≤ α < 0.15` on the evaluation path (the `E/a²` of `D`) and the table cells below `μ = 1/16` rest on
+`f32_lobe_error` (`2.56e-4`); the closed claim is on the entering and exiting sides of one IOR pair per table row, not for
+every cell of the certified table.
+
+**Not proved.** The values of the weighted integrals in Lean (needs a rigorous quadrature certificate); the double-precision
+layer beyond a hypothesis-level model; subnormal intermediates (inspection: smallest `1.25e-3`); worst-case subnormal handling.
+
+**Code state.** `CERT_ALBEDO_RESERVE = 1.5e-3` and `CERT_ALPHA_MIN = 0.09` (LightRT `bsdf.c`, vendored in LightUSD). Raising
+`CERT_ALPHA_MIN` to `0.15` would make the proved-style claim total. The GPU/CPU furnace gaps that were attributed to the GPU
+were a camera-framing artifact of the harness (`gpu-furnace-2026-11-19.md`, finding 0); the real GPU gap is rough glass
+(smooth refraction), recorded as a `KNOWN_FAIL`.
+
+The sections below are chronological; where a table is marked superseded, the "Exact-magnitude certificates" section is final.
+
 ## Lean modules (no `sorry`)
 
 All use the standard model `fl(r) = r(1+δ)`, `|δ| ≤ u = 2⁻²⁴`, with normal-range intermediates.

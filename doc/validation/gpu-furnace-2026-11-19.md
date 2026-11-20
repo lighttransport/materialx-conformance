@@ -55,10 +55,12 @@ background must equal 1. Every case passes. The means also expose renderer parit
    `(a f0 + b) comp`, and the coat lobe is scaled by `comp`, as in LightRT's
    `coat_substrate_attenuation`.
 
-   Remaining difference 0.006 in both cases. It does not depend on coat roughness or on
-   the base specular weight. Part of it is a plain diffuse estimator bias on the GPUs: a
-   gray 0.5 diffuse with no specular reads 0.5029 on VK against 0.4992 on the CPU. That
-   bias is open (a convex sphere cannot gain energy from interreflection).
+   Plain-diffuse bias (fixed, LightUSD `GPU path tracers: base-layer Fresnel F90`): a gray 0.5
+   diffuse with specular weight 0 read 0.5031 on both GPUs because Schlick's grazing term
+   reached 1 regardless of the weight. The base Fresnel now uses F90 = specular weight for
+   dielectrics, as LightRT does. It reads 0.5001 (CPU 0.4993). With the coat, a gray base
+   with specular weight 0 differs by 0.0034 (GPU 0.5295, CPU 0.5261) and the full case by
+   0.006. The cause of that residual is not found. It does not depend on coat roughness.
 
 2. **Thin film on Schlick substrates (upstream, `issues/materialx/04`).** The CPU reference
    halves a white filmed metal to about 0.50 for every film thickness. A film with

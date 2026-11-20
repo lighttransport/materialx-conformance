@@ -373,3 +373,5 @@ Entering side, `η = 5/8` (budget `2^18`, 6 cells in 37 s; `scripts/lobe-error/c
 Entering side, `η = 2/3` (budget `2^18`, 4 cells in 40 s; `scripts/lobe-error/cells_big_budget_2e18_eta0p667.json`): `up` `0.968 / 0.992 / 0.864 / 0.936` falls to `0.873 / 0.946 / 0.782 / 0.868` at `(α, μ)` indices `(36, 10), (36, 44), (54, 10), (54, 44)`. Gains `0.05 - 0.10`, consistent with `η = 5/8`.
 
 Exiting side, `η = 1.5`, second sample (budget `2^18`, 4 cells in 42 s; `scripts/lobe-error/cells_big_budget_2e18_eta1p5b.json`): `up` `0.966 / 0.947 / 0.915 / 0.906` falls to `0.712 / 0.722 / 0.648 / 0.637` at `(α, μ)` indices `(52, 20), (52, 56), (63, 20), (63, 56)` (gains `0.25 - 0.27`). Across 14 exiting cells the gain is `0.02 - 0.27`, largest for `α ≥ 0.8`.
+
+Exiting side, `η = 1.6`, second sample (budget `2^18`, 2 cells in 22 s; `scripts/lobe-error/cells_big_budget_2e18_eta1p6b.json`): `up` `0.951 / 0.933` falls to `0.689 / 0.657` at `(α, μ)` indices `(58, 24), (58, 52)`.

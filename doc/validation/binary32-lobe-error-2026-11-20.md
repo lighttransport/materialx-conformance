@@ -253,7 +253,12 @@ and the budget is not met.
 * **Evaluation path** (`eval_full.py`, `eval_full.txt`; both lobes, both IOR directions, the `D` term kept):
   below `1.5e-3` for **`α ≥ 0.3` at every `μ ∈ [1/16, 0.9]`** (entering `≤ 1.02e-3`, exiting `≤ 1.26e-3`). For `α = 0.15` it is
   `1.1e-3 .. 2.9e-3` and for `α = 0.09` `2.6e-3 .. 7.0e-3`: the `E/a²` of `D` (`rel_D`) takes over there.
-* **Combined statement.** On the entering and the exiting side, for `α ≥ 0.3` and `μ ≥ 1/16`, the direction-weighted proved-style
+* **Per-direction `|hraw|` and `d` (`PERM=1 PERD=1`, `eval_full_perm_perd.txt`).** The half-vector error `E` decreases with the length of
+  `hraw`, and the error of `D` is `E/d` with the *actual* `d(x) = (1 - nh²) + a² nh²`, not the worst case `d ≥ a²`. `rel_d_gen` and
+  `rel_D_gen` (`LobeErrorGgx`) state `rel_d` / `rel_D` with the lower bound `L ≤ d` as a free parameter, and the scripts use
+  `L = d(x)`. The evaluation path is then below `1.5e-3` for **`α ≥ 0.15` at every `μ ∈ [1/16, 0.9]`** (entering `≤ 1.16e-3`,
+  exiting `≤ 1.12e-3`); at `α = 0.09` it is `0.9e-3 .. 2.4e-3` (above the reserve for several `μ`).
+* **Combined statement (before the per-direction `|hraw|`, `d` refinement).** On the entering and the exiting side, for `α ≥ 0.3` and `μ ≥ 1/16`, the direction-weighted proved-style
   error of both estimator paths is below the `1.5e-3` reserve. For `0.09 ≤ α < 0.3` only the sampling path is, and the evaluation
   path rests on the empirical `f32_lobe_error` (`2.56e-4`). The weighted means are quadrature, the Lean side proves the
   structure (`LobeErrorIntegral`, `sharp_F_abs`, `conservative_le_one_additive`).
@@ -261,8 +266,9 @@ and the budget is not met.
   the crude `Tmin`/`|rp| ≤ 1` bounds, not from the evaluation. With exact magnitudes the exiting transmission error is
   `2.4e-4 .. 8.4e-4` and the exiting reflection error `2.4e-4 .. 2.5e-3` (the latter only at near-normal views, where reflection is
   `6 .. 14 %` of the energy and `ρ_sum` stays `≤ 1.4e-3`).
-* **Decision for maintainers.** `CERT_ALPHA_MIN = 0.09` is unchanged. Raising the floor to `0.3` would make the claim hold for the
-  whole compensated range, at the cost of disabling compensation for roughness `< 0.55`. The reserve `1.5e-3` already suffices
+* **Decision for maintainers.** `CERT_ALPHA_MIN = 0.09` is unchanged. Raising the floor to `0.15` would make the proved-style
+  claim hold for the whole compensated range (both estimator paths, both IOR sides), at the cost of disabling compensation for
+  roughness `< 0.39`. The reserve `1.5e-3` already suffices
   for the proved-style bound everywhere the claim is made.
 
 ## Not proved

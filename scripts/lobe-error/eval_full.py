@@ -9,6 +9,8 @@ def load(name):
 v = load("weighted_vndf"); u = v.u
 exec(open(os.path.join(HERE, 'badset.py')).read().split("def integrate")[0])
 d0 = v.d0
+PERM = os.environ.get('PERM', '0') == '1'
+PERD = os.environ.get('PERD', '0') == '1'   # relative error of d from the actual d(x) instead of d >= a^2 (or d >= 1)
 def errDR(en, a2):
     A1 = en * (2 + en); Bv = u * (1 + en) ** 2 + u * (1 + (1 + en) ** 2 * (1 + u)) + A1
     return (Bv + (2 * u + u * u) * (1 + Bv)) / a2 + A1
@@ -37,7 +39,9 @@ def run(eta, a, mu, N=240, M=80):
                     eF = 0.0 if Delta <= 0 else 1e9
                 ev = d0 / nv; el = d0 / ml; e1 = max(ev, el); q = 2 * e1 + e1 * e1
                 eG = ((1 + e1) ** 2 - 1 + (1 + e1) * (1 + q) - 1 - 0) ; eG = ((1 + ((1 + e1) ** 2 - 1)) + ((1 + e1) * (1 + q) - 1) - 1) / (1 - ((1 + e1) * (1 + q) - 1))
-                ed = errDR(en, a2); b = (1 + ed) ** 2 - 1
+                ed = errDR(en, a2)
+                if PERD: ed = ed / ((1 - hz * hz) / a2 + hz * hz)
+                b = (1 + ed) ** 2 - 1
                 eDi = b / (1 - b) if b < 1 else 1e9
                 eVL = (1 + ev) * (1 + el) - 1
                 r = ((1 + ((1 + ((1 + eF) * (1 + eDi) - 1)) * (1 + eG) - 1)) + eVL - 1) / (1 - eVL)
@@ -47,7 +51,9 @@ def run(eta, a, mu, N=240, M=80):
             # ---- transmission: wi below the surface
             wi = (sl * cp, sl * sp, -ml)
             hx = wo[0] + wi[0] / eta; hy = wi[1] / eta; hz = wo[2] + wi[2] / eta
-            h2 = hx * hx + hy * hy + hz * hz; hl = math.sqrt(h2); hx, hy, hz = hx / hl, hy / hl, hz / hl
+            h2 = hx * hx + hy * hy + hz * hz; hl = math.sqrt(h2)
+            if PERM: eh_t, eH2_t, E_t = v.hE(Bt, min(hl, 4.0))   # per-direction |hraw| (E is decreasing in m)
+            hx, hy, hz = hx / hl, hy / hl, hz / hl
             if hz < 0: hx, hy, hz = -hx, -hy, -hz
             nh = hz; oh = wo[0] * hx + wo[2] * hz; ih = wi[0] * hx + wi[1] * hy + wi[2] * hz
             if nh > 0 and oh > 0 and ih < 0:
@@ -59,7 +65,7 @@ def run(eta, a, mu, N=240, M=80):
                     env = d0 / nv; enl = d0 / ml; eoh = v.dotErr(eh_t) / oh; eih = v.dotErr(eh_t) / abs(ih)
                     Tm += w
                     try:
-                        eG = v.epsG(max(env, enl)); eT = v.fres_exact(eta, eoh, oh)[1]; eD = v.epsD(E_t, a2)
+                        eG = v.epsG(max(env, enl)); eT = v.fres_exact(eta, eoh, oh)[1]; eD = v.epsD(E_t, ((1 - nh * nh) + a2 * nh * nh) if PERD else a2)
                         eMask = (1 + eG) * (1 + u) - 1; eF2 = (1 + eMask) * (1 + eT) * (1 + u) - 1
                         eD1 = (1 + eD) * (1 + u) - 1; eD2 = (1 + eD1) * (1 + eoh) * (1 + u) - 1
                         eDens = ((1 + eD2) * (1 + u) + env - 1) / (1 - env); eF3 = (1 + eF2) * (1 + eDens) * (1 + u) - 1

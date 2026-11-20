@@ -332,3 +332,7 @@ estimator paths, whenever `α ≥ 0.3` and `μ ≥ 1/16`; the sampling path alon
 supersedes the earlier rows that restricted the claim to `α ≥ 0.707` (fixed-margin bounds) and the statement that the
 exiting side exceeds the reserve (`2e-3 .. 5e-3`, crude `Tmin`). Between the `CERT_ALPHA_MIN = 0.09` floor and `α = 0.3` the evaluation
 path (the `D` term, `E/a²`) rests on `f32_lobe_error`. The weighted means are quadrature (`scripts/lobe-error/`), not Lean.
+
+Refinement (same day): taking the half-vector length `|hraw|` and `d` per direction (`rel_d_gen`, `rel_D_gen`), the evaluation path is
+also below `1.5e-3` for `α ≥ 0.15` (worst `1.16e-3`), so the proved-style claim covers `α ≥ 0.15`, `μ ≥ 1/16` on both IOR sides, and
+the sampling path alone covers `α ≥ 0.09`. Only `0.09 ≤ α < 0.15` relies on `f32_lobe_error` for the evaluation path.

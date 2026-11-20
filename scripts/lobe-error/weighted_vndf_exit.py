@@ -42,7 +42,7 @@ def run(eta, a, mu, N=500, M=160, tir_guard=8 * float(u)):
                 nl = lr[2]; mask = m.Gg(nv, nl, a) / g1; el = m.d0 / nl
                 eG = m.epsG(max(ev, el)); eMask = (1 + eG) * (1 + u) - 1
                 try:
-                    eF = m.sharpR(eta, ec, vh + eta * t, Delta, kappa, (math.sqrt(2 / F) if m.PERDIR else S), (F if m.PERDIR else F0))
+                    eF = m.fres_exact(eta, ec, vh)[0] if m.EXACT else m.sharpR(eta, ec, vh + eta * t, Delta, kappa, (math.sqrt(2 / F) if m.PERDIR else S), (F if m.PERDIR else F0))
                     rr = (1 + eF) * (1 + eMask) * (1 + u) - 1
                 except ZeroDivisionError: rr = 1e9
                 R += w * F * mask
@@ -53,7 +53,7 @@ def run(eta, a, mu, N=500, M=160, tir_guard=8 * float(u)):
                 mask = m.Gg(nv, nl, a) / g1; el = m.d0 / nl
                 eG = m.epsG(max(ev, el)); eMask = (1 + eG) * (1 + u) - 1
                 try:
-                    eTt, _ = m.fres(eta, vh, Delta, t, kappa, ec)
+                    eTt = m.fres_exact(eta, ec, vh)[1] if m.EXACT else m.fres(eta, vh, Delta, t, kappa, ec)[0]
                     rr = (1 + eMask) * (1 + eTt) * (1 + u) - 1
                 except ZeroDivisionError: rr = 1e9
                 T += w * (1 - F) * mask

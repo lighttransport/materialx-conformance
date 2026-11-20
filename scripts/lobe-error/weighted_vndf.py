@@ -22,6 +22,22 @@ def sharpR(eta, ec, L, delta0, kappa, S, Fmin):
     kP = (errPn / L + ePd) / (1 - ePd); A = kP + u * (1 + kP)
     T = A * S + A * A / (2 * Fmin); ey = T + u * (1 + T)
     return eRs2 + ey + u * (1 + eRs2 + ey)
+EXACT = os.environ.get('EXACT', '0') == '1'   # per-direction exact rs^2, rp, F, T instead of |.| <= 1, T >= Tmin
+def fres_exact(eta, ec, c):
+    """Per-direction error of F and T using the exact magnitudes at this direction (same algebra as sharp_F with
+    rho = |rp| and Tmin = 1 - F).  Returns (relative error of F, relative error of T)."""
+    Delta = 1 - eta * eta * (1 - c * c)
+    t = math.sqrt(Delta); kappa = abs(eta * eta - 1)
+    eC2 = (1 + ec) ** 2 * (1 + u) - 1; Am = eC2 + u * (1 + eC2); As = eta * eta * (Am + u * (1 + Am) * (2 + u)); AD = As + u * (1 + As)
+    et = AD / Delta + u * (1 + AD / Delta); eEC = (1 + ec) * (1 + u) - 1
+    errNum = (eEC * eta + et) + u * ((eta + 1) + (eEC * eta + et)); eDen = max(eEC, et) + u * (1 + max(eEC, et))
+    eRs = ((1 + errNum / (kappa / (eta + 1))) * (1 + u) + eDen - 1) / (1 - eDen); eRs2 = (1 + eRs) ** 2 * (1 + u) - 1
+    eET = (1 + et) * (1 + u) - 1; errPn = (ec + eET * eta) + u * ((1 + eta) + (ec + eET * eta)); ePd = max(ec, eET) + u * (1 + max(ec, eET))
+    A = (errPn / (c + eta * t) + ePd) / (1 - ePd); A = A + u * (1 + A)
+    rs = (eta * c - t) / (eta * c + t); rp = (c - eta * t) / (c + eta * t)
+    x = rs * rs; F = .5 * (x + rp * rp); Ey = A * (2 * abs(rp) + A) + u * (abs(rp) + A) ** 2
+    errF = .5 * ((1 + u) * (eRs2 * x + Ey) + 2 * u * F)
+    return errF / F, (errF + u * (1 + errF)) / (1 - F)
 def run(eta, a, mu, N=500, M=160):
     a2 = a * a
     wo = (math.sqrt(1 - mu * mu), 0.0, mu); nv = mu
@@ -45,7 +61,7 @@ def run(eta, a, mu, N=500, M=160):
                 ev = d0 / nv; el = d0 / nl
                 eG = epsG(max(ev, el)); eMask = (1 + eG) * (1 + u) - 1
                 ec = dotErr(eh) / vh
-                eF = sharpR(eta, ec, vh + eta * 0.7, 1 - eta * eta, 1 - eta * eta, (math.sqrt(2 / F) if PERDIR else S), (F if PERDIR else F0))
+                eF = fres_exact(eta, ec, vh)[0] if EXACT else sharpR(eta, ec, vh + eta * 0.7, 1 - eta * eta, 1 - eta * eta, (math.sqrt(2 / F) if PERDIR else S), (F if PERDIR else F0))
                 rr = (1 + eF) * (1 + eMask) * (1 + u) - 1
                 Rt += w * F * mask; eRsum += w * F * mask * rr
             # transmission
@@ -58,7 +74,7 @@ def run(eta, a, mu, N=500, M=160):
                     ev = d0 / nv; el = d0 / nl
                     eG = epsG(max(ev, el)); eMask = (1 + eG) * (1 + u) - 1
                     eoh = dotErr(eh) / vh
-                    eT, _ = fres(eta, vh, 1 - eta * eta, 0.7, 1 - eta * eta, eoh)
+                    eT = fres_exact(eta, eoh, vh)[1] if EXACT else fres(eta, vh, 1 - eta * eta, 0.7, 1 - eta * eta, eoh)[0]
                     rr = (1 + eMask) * (1 + eT) * (1 + u) - 1
                     Tt += w * (1 - F) * mask
                     if rr <= 1: eTsum += w * (1 - F) * mask * rr

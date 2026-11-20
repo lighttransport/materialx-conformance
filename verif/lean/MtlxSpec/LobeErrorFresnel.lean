@@ -522,4 +522,40 @@ theorem sharp_F {u eR2 A S Fmin x y rp rph rs2h rp2h sumh Fh : ℝ}
   rw [this, abs_div, abs_two]
   linarith
 
+/-- **Exact-magnitude Fresnel bound.**  `sharp_F` without the lower bound `Fmin` and the constant `S`: for any `ρ ≥ |rp|`,
+`|F̂ - F| ≤ ½[(1 + u)(ε x + A(2ρ + A) + u(ρ + A)²) + u (x + y)]`.  In a per-direction certificate `x = rs²`,
+`y = rp²` and `ρ = |rp|` are the exact values at that direction, so the relative error of `F` is this divided by `F`
+and that of `1 - F` is `(this + u(1 + this))/(1 - F)` (`fres_T_rel` with `Tmin = 1 - F`). -/
+theorem sharp_F_abs {u eR2 A ρ x y rp rph rs2h rp2h sumh Fh : ℝ}
+    (hu : 0 ≤ u) (heR : 0 ≤ eR2) (hA : 0 ≤ A) (hρ0 : 0 ≤ ρ)
+    (hx0 : 0 ≤ x) (hxr : Rel x rs2h eR2) (hy : y = rp ^ 2) (hrpρ : |rp| ≤ ρ)
+    (hrp : |rph - rp| ≤ A) (hrp2 : Fl u (rph * rph) rp2h)
+    (hsum : Fl u (rs2h + rp2h) sumh) (hF : Fh = sumh / 2) :
+    |Fh - (x + y) / 2| ≤
+      ((1 + u) * (eR2 * x + (A * (2 * ρ + A) + u * (ρ + A) ^ 2)) + u * (x + y)) / 2 := by
+  have hy0 : 0 ≤ y := by rw [hy]; positivity
+  have hxe : |rs2h - x| ≤ eR2 * x := by
+    have := hxr; unfold Rel at this; rwa [abs_of_nonneg hx0] at this
+  have hy2 := abs_square_round_gen hu hA hρ0 hrpρ hrp hrp2
+  rw [← hy] at hy2
+  set Ey := A * (2 * ρ + A) + u * (ρ + A) ^ 2 with hEy
+  have hEy0 : 0 ≤ Ey := by rw [hEy]; positivity
+  have h1 := hsum.abs_sub
+  have hb : |rs2h + rp2h| ≤ (x + y) + (eR2 * x + Ey) := by
+    have e : rs2h + rp2h = (x + y) + ((rs2h - x) + (rp2h - y)) := by ring
+    rw [e]
+    calc _ ≤ |x + y| + |(rs2h - x) + (rp2h - y)| := abs_add_le _ _
+      _ ≤ |x + y| + (|rs2h - x| + |rp2h - y|) := by linarith [abs_add_le (rs2h - x) (rp2h - y)]
+      _ ≤ _ := by rw [abs_of_nonneg (by linarith)]; linarith
+  have hall : |sumh - (x + y)| ≤ (1 + u) * (eR2 * x + Ey) + u * (x + y) := by
+    have e : sumh - (x + y) = (sumh - (rs2h + rp2h)) + ((rs2h - x) + (rp2h - y)) := by ring
+    have : |sumh - (x + y)| ≤ |sumh - (rs2h + rp2h)| + (|rs2h - x| + |rp2h - y|) := by
+      rw [e]
+      calc _ ≤ |sumh - (rs2h + rp2h)| + |(rs2h - x) + (rp2h - y)| := abs_add_le _ _
+        _ ≤ _ := by linarith [abs_add_le (rs2h - x) (rp2h - y)]
+    nlinarith [mul_le_mul_of_nonneg_left hb hu]
+  have e2 : Fh - (x + y) / 2 = (sumh - (x + y)) / 2 := by rw [hF]; ring
+  rw [e2, abs_div, abs_two]
+  linarith
+
 end MtlxSpec.LobeError

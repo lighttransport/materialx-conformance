@@ -6,6 +6,11 @@ src = open(os.path.join(HERE, 'chain.py')).read().split("def lobeT")[0]
 src = src.replace("from fractions import Fraction as Fr", "Fr = lambda a, b=1: a / b")
 exec(src)
 exec(open(os.path.join(HERE, 'badset.py')).read().split("def integrate")[0])
+EXACT = os.environ.get('EXACT', '0') == '1'
+vnd = None
+if EXACT:
+    import importlib.util
+    _spec = importlib.util.spec_from_file_location('wv', os.path.join(HERE, 'weighted_vndf.py')); vnd = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(vnd)
 B, M_ = 1.5, 0.499
 eh, eH2, E = hE(B, M_)
 d0 = dotErr(0.0)
@@ -13,7 +18,7 @@ def rho_dir(eta, a2, nv, nl, oh, ih):
     env = d0 / nv; enl = d0 / nl
     eoh = dotErr(eh) / oh; eih = dotErr(eh) / abs(ih)
     eG = epsG(max(env, enl))
-    eT, _ = fres(eta, oh, 1 - eta * eta, 0.7, 1 - eta * eta, eoh)
+    eT = vnd.fres_exact(eta, eoh, oh)[1] if EXACT else fres(eta, oh, 1 - eta * eta, 0.7, 1 - eta * eta, eoh)[0]
     eD = epsD(E, a2)
     eMask = (1 + eG) * (1 + u) - 1; eF2 = (1 + eMask) * (1 + eT) * (1 + u) - 1
     eD1 = (1 + eD) * (1 + u) - 1; eD2 = (1 + eD1) * (1 + eoh) * (1 + u) - 1

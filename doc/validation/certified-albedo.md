@@ -323,3 +323,12 @@ Direction-weighted proved-style error from inside the glass (`η = 3/2`, total i
 `scripts/lobe-error/exit_table.txt`): transmission `1.9e-3 .. 5.1e-3`, reflection `0.4e-3 .. 4.1e-3`, bad-set mass
 `β ≤ 4.3e-4`. These exceed the `1.5e-3` reserve; the exiting claim is empirical (`cert_energy`, `conservative_sweep`).
 A reserve of about `5.5e-3` on exiting cells would cover the proved-style bound.
+
+## Final domain statement (2026-11-20, late)
+
+With exact per-direction magnitudes (`doc/validation/binary32-lobe-error-2026-11-20.md`, "Exact-magnitude certificates"),
+the direction-weighted proved-style error is below the `1.5e-3` reserve on both IOR directions (`η = 2/3`, `3/2`), for both
+estimator paths, whenever `α ≥ 0.3` and `μ ≥ 1/16`; the sampling path alone is below it for every `α ≥ 0.09`. This
+supersedes the earlier rows that restricted the claim to `α ≥ 0.707` (fixed-margin bounds) and the statement that the
+exiting side exceeds the reserve (`2e-3 .. 5e-3`, crude `Tmin`). Between the `CERT_ALPHA_MIN = 0.09` floor and `α = 0.3` the evaluation
+path (the `D` term, `E/a²`) rests on `f32_lobe_error`. The weighted means are quadrature (`scripts/lobe-error/`), not Lean.

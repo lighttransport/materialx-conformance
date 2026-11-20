@@ -172,6 +172,10 @@ and the budget is not met.
 
 ## Sampling-path accounting and the roughness range (P6; 2026-11-20, late)
 
+> **Superseded in part**: the tables of this section (and the weighted tables before it) use the *uniform* Fresnel bounds
+> of the chain (`|rs|, |rp| ≤ 1`, `T ≥ Tmin`, a fixed margin). The section **Exact-magnitude certificates** below replaces them
+> with per-direction exact magnitudes and is the final statement. The earlier tables remain valid, only looser.
+
 * **Two estimator paths.** The *evaluation* path (NEE / MIS) computes `f(wi)` and carries the `D` term, whose
   error is `E/a²`. The *sampling* path draws the microfacet normal `h` from the visible-normal measure `μ`,
   never evaluates `D`, and weighs a sample by `F̂ · (G2/G1)` (reflection) or `(1 - F̂) · (G2/G1)` (transmission).
@@ -234,6 +238,32 @@ and the budget is not met.
   side), or a sharper analysis of `t` near the critical angle. The exiting side stays covered by the empirical tests
   (`cert_energy`, `conservative_sweep`, `f32_lobe_error`) only. This is a decision for the maintainers; the code is unchanged.
 * **Reproduce**: `python3 scripts/lobe-error/weighted_fast.py`, `weighted_vndf.py` (floats, seconds).
+
+## Exact-magnitude certificates (final accounting, 2026-11-20, late)
+
+* **What changes.** In a per-direction certificate the exact `rs²`, `rp`, `F`, `T = 1 - F` and the margin `Δ = 1 - η²(1 - c²)` at
+  that direction are known, and bounds stated with them are valid (they hold with equality). `LobeErrorFresnel.sharp_F_abs`
+  is the Fresnel bound with an arbitrary `ρ ≥ |rp|`: `|F̂ - F| ≤ ½[(1+u)(ε x + A(2ρ + A) + u(ρ + A)²) + u(x + y)]`; the
+  relative error of `F` is that over `F`, of `1 - F` it is `(· + u(1 + ·))/(1 - F)` (`fres_T_rel`, `Tmin = 1 - F`). The
+  scripts evaluate it per direction (`EXACT=1`, `fres_exact`).
+* **Sampling path** (`domain_table.py`, `domain_table.txt`; `ρ_sum = (ρ̄R R + ρ̄T T)/(R + T)` plus the bad-set mass `β`;
+  no `λ` and no `max` bound): **every cell is below `1.5e-3`**. Entering `η = 2/3`: at most `1.17e-3` (`α = 0.09`, `μ = 1/16`),
+  `≤ 1.5e-4` for `α ≥ 0.707`. Exiting `η = 3/2` (total internal reflection exact, margin per direction): at most `1.44e-3`
+  (`α = 1`, `μ = 1/8`).
+* **Evaluation path** (`eval_full.py`, `eval_full.txt`; both lobes, both IOR directions, the `D` term kept):
+  below `1.5e-3` for **`α ≥ 0.3` at every `μ ∈ [1/16, 0.9]`** (entering `≤ 1.02e-3`, exiting `≤ 1.26e-3`). For `α = 0.15` it is
+  `1.1e-3 .. 2.9e-3` and for `α = 0.09` `2.6e-3 .. 7.0e-3`: the `E/a²` of `D` (`rel_D`) takes over there.
+* **Combined statement.** On the entering and the exiting side, for `α ≥ 0.3` and `μ ≥ 1/16`, the direction-weighted proved-style
+  error of both estimator paths is below the `1.5e-3` reserve. For `0.09 ≤ α < 0.3` only the sampling path is, and the evaluation
+  path rests on the empirical `f32_lobe_error` (`2.56e-4`). The weighted means are quadrature, the Lean side proves the
+  structure (`LobeErrorIntegral`, `sharp_F_abs`, `conservative_le_one_additive`).
+* **This supersedes the exiting-side verdict above** (`weighted_vndf_exit.py` without `EXACT`: `2e-3 .. 5e-3`): that figure came from
+  the crude `Tmin`/`|rp| ≤ 1` bounds, not from the evaluation. With exact magnitudes the exiting transmission error is
+  `2.4e-4 .. 8.4e-4` and the exiting reflection error `2.4e-4 .. 2.5e-3` (the latter only at near-normal views, where reflection is
+  `6 .. 14 %` of the energy and `ρ_sum` stays `≤ 1.4e-3`).
+* **Decision for maintainers.** `CERT_ALPHA_MIN = 0.09` is unchanged. Raising the floor to `0.3` would make the claim hold for the
+  whole compensated range, at the cost of disabling compensation for roughness `< 0.55`. The reserve `1.5e-3` already suffices
+  for the proved-style bound everywhere the claim is made.
 
 ## Not proved
 

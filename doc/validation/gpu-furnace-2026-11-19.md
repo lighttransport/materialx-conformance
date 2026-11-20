@@ -40,8 +40,23 @@ Corrected 2026-11-20 (see "Framing artifact" below; 512 spp, `--camera /World/Ca
    `coat_gray_nodark` `0.5268` / `0.5267` (CPU `0.5266`). The harness now passes `--camera /World/Cam`. The statements below about a
    remaining 0.006 residual, an `(F90 - F0)` excess and a `0.5029` diffuse reading are **withdrawn** as measurements of the wrong
    incidence angles; the F90 = specular-weight fix (`1efb0b6ad`) is still correct (LightRT also uses `F90 = specular weight`).
-   New: `glass_r03` on the Vulkan path tracer reads `1.0136` (fails the `≤ 1 + 3σ` gate; HIP `0.9960`, CPU `0.9853`): rough glass
-   creates energy on VK. Not yet investigated.
+   New: rough glass (corrected sweep, 512 spp, `transmission_weight = 1`):
+
+   | roughness | CPU | VK RT | HIP |
+   |---|---|---|---|
+   | 0.05 / 0.1 | 0.999 / 0.999 | 1.0013 (r 0.1) | 0.999 / 0.999 |
+   | 0.2 | 0.9959 | **1.0066 FAIL** | 0.9985 |
+   | 0.3 | 0.9853 | **1.0136 FAIL** | 0.9960 |
+   | 0.5 | 0.8927 | **1.0138 FAIL** | 0.9819 |
+   | 0.7 | 0.6860 | 0.9875 | 0.9615 |
+   | 1.0 | 0.3736 | 0.9491 | 0.9374 |
+
+   The CPU is single-scatter GGX (energy falls with roughness). Both GPU tracers transmit with a *smooth* refraction
+   (`refract(rd, n, eta)`, weight `transmissionCoefficient / probability`, `raytrace.comp`) and only the reflection lobe is
+   rough, so rough glass on the GPU is "smooth transmission + rough reflection". The rough-reflection Fresnel average
+   `E[F(vh)]` rises with roughness while the transmission weight keeps the smooth `(1 - F(nv))`, so the sum can exceed 1
+   (VK, `r = 0.2 .. 0.5`). This is a GPU modelling gap (no rough BTDF), not a harness effect. Not fixed; a fix needs the rough
+   transmission lobe or an energy-conserving rescale of the transmission weight by `1 - E[F(vh)]`.
 
 1. **HIP coat darkening (fixed, LightUSD `e621223a6`).** The white coated diffuse returned
    0.817 on HIP. The CUDA/HIP kernel scaled the base by a fixed `1 - 0.2 coat_darkening`,

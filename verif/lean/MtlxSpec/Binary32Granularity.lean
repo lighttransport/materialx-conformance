@@ -169,3 +169,29 @@ theorem finite_value_diff_ge {x y : Bits}
       nlinarith
 
 end MtlxSpec.Binary32
+
+namespace MtlxSpec.LobeError
+open Binary32 Real
+
+/-- Both exact-difference normal conditions of `sub_Fl` in the symbolic Fresnel chain.
+    The rs margin is supplied by `fresnel_float_num_margin` (lifted through the product rounding);
+    the rp condition follows from binary32 value granularity, so no cancellation-domain split is
+    needed. -/
+theorem fresnel_sub_conditions
+    (etaB chB thB : Bits)
+    (hch : exponent chB < 255)
+    (heta_run : exponent (mul etaB thB).bits < 255)
+    (hnum_margin : (1 / 4 : Rat) ≤ |value (mul etaB chB).bits - value thB|)
+    (hcmargin : (1 / 4 : Rat) ≤ |value chB|)
+    (hetmargin : (1 / 4 : Rat) ≤ |value (mul etaB thB).bits|) :
+    (value (mul etaB chB).bits - value thB = 0 ∨
+      pow2 (-126) ≤ |value (mul etaB chB).bits - value thB|) ∧
+    (value chB - value (mul etaB thB).bits = 0 ∨
+      pow2 (-126) ≤ |value chB - value (mul etaB thB).bits|) := by
+  constructor
+  · exact Or.inr ((by norm_num [pow2] : pow2 (-126) ≤ (1 / 4 : Rat)).trans hnum_margin)
+  · by_cases hne : value chB = value (mul etaB thB).bits
+    · exact Or.inl (sub_eq_zero.mpr hne)
+    · exact Or.inr (finite_value_diff_ge hch heta_run hcmargin hetmargin hne)
+
+end MtlxSpec.LobeError

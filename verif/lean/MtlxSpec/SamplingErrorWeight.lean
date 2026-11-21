@@ -363,25 +363,22 @@ theorem dotErr_mono (e : ℝ) (he0 : 0 ≤ e) (he : e ≤ 1 / 100000) :
   unfold MtlxSpec.LobeError.dotErr
   gcongr <;> nlinarith
 
-/-- Concrete bound on `dotErr` at the half-vector error cutoff. -/
-theorem dotErr_cutoff :
-    MtlxSpec.LobeError.dotErr ((2 : ℝ)⁻¹ ^ 24) (1 / 100000) ≤ 1 / 10000 := by
-  unfold MtlxSpec.LobeError.dotErr
-  norm_num
-
-/-- Per-cell incidence error bound: `ec = dotErr(eh)/oh ≤ dotErr(1/100000)/ohLo`. -/
+/-- Per-cell incidence error bound: `ec = hEdot/oh ≤ (1/100000)/ohLo`, using
+    `halfEdot_bound` (hEdot is already the dot-error bound). -/
 theorem incidenceErr_le (oh ohLo : ℝ) (hohLo : 0 < ohLo) (hle : ohLo ≤ oh) :
-    MtlxSpec.LobeError.dotErr ((2 : ℝ)⁻¹ ^ 24) (1 / 100000) / oh ≤
-      (1 / 10000 : ℝ) / ohLo := by
-  have hdiv : (1 : ℝ) / oh ≤ 1 / ohLo := by
-    exact one_div_le_one_div_of_le hohLo hle
-  calc
-    MtlxSpec.LobeError.dotErr ((2 : ℝ)⁻¹ ^ 24) (1 / 100000) / oh ≤
-        (1 / 10000 : ℝ) / oh := by
-      apply div_le_div_of_nonneg_right dotErr_cutoff
-      exact le_trans hohLo.le hle
-    _ ≤ (1 / 10000 : ℝ) / ohLo := by
-      have hpos : 0 ≤ (1 / 10000 : ℝ) := by norm_num
-      gcongr
+    (1 / 100000 : ℝ) / oh ≤ (1 / 100000 : ℝ) / ohLo := by
+  gcongr
+
+/-- Concrete Fresnel absolute-error bound on the good domain `oh ≥ 1/2`, with the per-cell
+    incidence error at its `hEdot` cutoff and a tangent error of `1/100000`. -/
+theorem errF_good_domain :
+    MtlxSpec.LobeError.errF ((2 : ℝ)⁻¹ ^ 24) (1 / 50000) (1 / 100000) (2 / 3) (5 / 9) (1 / 2)
+      ≤ 1 / 2000 := by
+  unfold MtlxSpec.LobeError.errF MtlxSpec.LobeError.errSum MtlxSpec.LobeError.eRs2
+    MtlxSpec.LobeError.eRs MtlxSpec.LobeError.eDen MtlxSpec.LobeError.errRp2
+    MtlxSpec.LobeError.errRp MtlxSpec.LobeError.kP MtlxSpec.LobeError.ePd
+    MtlxSpec.LobeError.errPn MtlxSpec.LobeError.eEtaT MtlxSpec.LobeError.errNum
+    MtlxSpec.LobeError.eEtaC
+  norm_num
 
 end MtlxSpec.Certified

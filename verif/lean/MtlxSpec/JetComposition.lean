@@ -54,3 +54,24 @@ theorem incidence_error_jet_correct (w : Vec) (j : Fin 3 → RealSecondJet) (c x
     (RealSecondJet.correct_inv _ x (dotJets_correct w j x hj) hx)
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Binary32 Real MtlxSpec.Transport
+
+/-- Jet for a Möbius (linear-over-linear) transform of a correct jet.  Such transforms occur
+    throughout the Fresnel/mask error factors of the sampling error integrand. -/
+theorem mobius_jet_correct (a b c d : ℝ) (j : RealSecondJet) (x : ℝ)
+    (hj : j.CorrectAt x) (hden : c * j.value x + d ≠ 0) :
+    ((((RealSecondJet.constant a).mul j).add (RealSecondJet.constant b)).mul
+      (((RealSecondJet.constant c).mul j).add (RealSecondJet.constant d)).inv).CorrectAt x := by
+  have hnum := RealSecondJet.correct_add _ _ x
+    (RealSecondJet.correct_mul _ _ x (RealSecondJet.correct_constant a x) hj)
+    (RealSecondJet.correct_constant b x)
+  have hdenj := RealSecondJet.correct_add _ _ x
+    (RealSecondJet.correct_mul _ _ x (RealSecondJet.correct_constant c x) hj)
+    (RealSecondJet.correct_constant d x)
+  exact RealSecondJet.correct_mul _ _ x hnum
+    (RealSecondJet.correct_inv _ x hdenj (by
+      simpa [RealSecondJet.add, RealSecondJet.mul, RealSecondJet.constant] using hden))
+
+end MtlxSpec.Certified

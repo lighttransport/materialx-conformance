@@ -523,3 +523,37 @@ The three previously serial-only viewer tests (`lusdview-hip-bvh-refit`,
 `lusdview-camera-motion-hip`, `tool-lusdrender-materialx-openpbr-parity`) also passed.  The test
 and viewer code were **not** weakened or changed.  No P8 re-run, no `CERT_*` / shipped-table /
 `bsdf.c` change, no upstream draft, and no push.
+
+
+## Continuation 2026-11-21 (sixth) — certifier stack status and remaining implementation plan
+
+Commits `ab490e5` … `7b469be` completed every locally provable component of a tight integral
+certificate:
+
+| Piece | Module / theorem |
+|---|---|
+| literal-free Fl discharge | `GenericFlFacts.fl_mul_bounds` … `fl_div_bounds` |
+| rs numerator margin | `FresnelMargin.fresnel_float_num_margin` |
+| rp numerator granularity | `Binary32Granularity.finite_value_diff_ge` |
+| both `sub_Fl` conditions | `fresnel_sub_conditions` |
+| all 11 `fres_F` Fl facts | `FresnelFlChain.fresnel_fl_chain` |
+| real-direction encoding | `Binary32DirectionModel.roundRealNear_rel` |
+| O(h²) 1D integration | `TaylorIntegral.integral_le_taylor_mid` |
+| O(h²) 2D integration | `TaylorIntegral2D.rect_integral_le_mid` |
+| incidence jet | `JetComposition.dotJets_correct` |
+
+**Remaining implementation plan** (none of these exists yet):
+
+1. Build line jets (u and v) for the full sampling error integrand from `dotJets`,
+   the existing `HalfGeometryJetCertificate` components, and `RealSecondJet` composition of the
+   Fresnel/mask error factors.
+2. Wire the existing `SecondJetBox` machinery (`AnalyticCapRadiusJet`, `evaluateSecondJetBoxMemo`)
+   to those composed jets to obtain rational midpoint value and uniform second-derivative
+   enclosures per rectangle.
+3. Implement a partition certifier driving `rect_integral_le_mid` over dyadic UV rectangles and
+   prove the resulting upper bound at `α = 0.15, μ = 1/16` is at most `7/10000`.
+4. Replace the `herr` hypothesis of `sampling_energy_alpha015_measured` with that proved bound,
+   then re-run `lake build` and `Audit/Axioms.lean`.
+
+Until step 4 is done, `6.96e-4` remains a quadrature value and the Lean theorem keeps its
+explicit error-integral hypothesis. No gate was weakened and no axiom was introduced.

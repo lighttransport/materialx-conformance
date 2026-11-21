@@ -86,3 +86,74 @@ theorem fresnel_float_num_margin {η c t ηe ce te eη ec et : ℝ}
   nlinarith
 
 end MtlxSpec.LobeError
+
+namespace MtlxSpec.LobeError
+open Real
+
+theorem eRs2_le_variable {u ec et : ℝ}
+    (hu : 0 ≤ u) (hu1 : u ≤ 1 / 1000000)
+    (hec0 : 0 ≤ ec) (hec : ec ≤ 1 / 100000)
+    (het0 : 0 ≤ et) (het : et ≤ 1 / 100000) :
+    eRs2 u ec et (2 / 3) (5 / 9) ≤ (1 / 3000 : ℝ) := by
+  have hE0 : (0 : ℝ) ≤ eEtaC u ec := by unfold eEtaC; nlinarith [mul_nonneg hec0 hu]
+  have hE : eEtaC u ec ≤ (12 / 1000000 : ℝ) := by
+    unfold eEtaC
+    have hecu : ec * u ≤ (1 / 100000 : ℝ) * (1 / 1000000 : ℝ) :=
+      mul_le_mul hec hu1 hu (by norm_num)
+    nlinarith
+  have hD : eDen u ec et ≤ (14 / 1000000 : ℝ) := by
+    unfold eDen
+    have hm : max (eEtaC u ec) et ≤ (12 / 1000000 : ℝ) := by
+      exact max_le hE (by linarith)
+    have hm0 : (0 : ℝ) ≤ max (eEtaC u ec) et := le_trans hE0 (le_max_left _ _)
+    nlinarith [mul_nonneg hm0 hu]
+  have hD0 : (0 : ℝ) ≤ eDen u ec et := by unfold eDen; positivity
+  have hDpos : (0 : ℝ) < 1 - eDen u ec et := by nlinarith
+  have hN : errNum u ec et (2 / 3) ≤ (21 / 1000000 : ℝ) := by
+    unfold errNum eEtaC
+    have hEraw : (0 : ℝ) ≤ (1 + ec) * (1 + u) - 1 := by
+      nlinarith [mul_nonneg hec0 hu]
+    have h1 : (0 : ℝ) ≤ (2/3 : ℝ) * ((1 + ec) * (1 + u) - 1) :=
+      mul_nonneg (by norm_num) hEraw
+    have h2 : (0 : ℝ) ≤ et := het0
+    have hpart : (2/3 : ℝ) * ((1 + ec) * (1 + u) - 1) ≤ (2/3 : ℝ) * (12/1000000 : ℝ) :=
+      mul_le_mul_of_nonneg_left (by simpa [eEtaC] using hE) (by norm_num)
+    have hcoef : (0 : ℝ) ≤ 2/3 + 1 + (2/3) * ((1 + ec) * (1 + u) - 1) + et := by positivity
+    have hcoefU : 2/3 + 1 + (2/3) * ((1 + ec) * (1 + u) - 1) + et ≤ 3 := by nlinarith
+    have hut : u * (2/3 + 1 + (2/3) * ((1 + ec) * (1 + u) - 1) + et) ≤
+        (1/1000000 : ℝ) * 3 := mul_le_mul hu1 hcoefU hcoef (by norm_num)
+    nlinarith
+  have hN0 : (0 : ℝ) ≤ errNum u ec et (2 / 3) := by unfold errNum; positivity
+  have hF : errNum u ec et (2 / 3) / ((5/9 : ℝ) / ((2/3 : ℝ) + 1)) ≤ (63 / 1000000 : ℝ) := by
+    have hdiv : ((5/9 : ℝ) / ((2/3 : ℝ) + 1)) = (1/3 : ℝ) := by norm_num
+    rw [hdiv]
+    nlinarith
+  have hF0 : (0 : ℝ) ≤ errNum u ec et (2 / 3) / ((5/9 : ℝ) / ((2/3 : ℝ) + 1)) := by positivity
+  have hRs : eRs u ec et (2 / 3) (5 / 9) ≤ (1 / 10000 : ℝ) := by
+    unfold eRs
+    simp only [add_zero]
+    rw [div_le_iff₀ hDpos]
+    have hmul : (1 + errNum u ec et (2/3) / ((5/9:ℝ)/((2/3:ℝ)+1))) * (1 + u) ≤
+        (1 + 63/1000000 : ℝ) * (1 + 1/1000000 : ℝ) := by
+      gcongr
+    nlinarith
+  have hRs0 : (0 : ℝ) ≤ eRs u ec et (2 / 3) (5 / 9) := by
+    unfold eRs
+    simp only [add_zero]
+    rw [div_nonneg_iff]
+    left
+    constructor
+    · have hmuln : (1 : ℝ) ≤ (1 + errNum u ec et (2/3) / ((5/9:ℝ)/((2/3:ℝ)+1))) := by linarith [hF0]
+      have hu1p : (1 : ℝ) ≤ 1 + u := by linarith
+      have hprod : (1 : ℝ) ≤ (1 + errNum u ec et (2/3) / ((5/9:ℝ)/((2/3:ℝ)+1))) * (1 + u) := by
+        have := mul_le_mul hmuln hu1p (by norm_num : (0:ℝ) ≤ 1) (by linarith : (0:ℝ) ≤ 1 + errNum u ec et (2/3) / ((5/9:ℝ)/((2/3:ℝ)+1)))
+        simpa using this
+      nlinarith
+    · linarith
+  unfold eRs2
+  have hmul : (1 + eRs u ec et (2/3) (5/9)) * (1 + eRs u ec et (2/3) (5/9)) * (1 + u) ≤
+      (1 + 1/10000 : ℝ) * (1 + 1/10000 : ℝ) * (1 + 1/1000000 : ℝ) := by
+    gcongr
+  nlinarith
+
+end MtlxSpec.LobeError

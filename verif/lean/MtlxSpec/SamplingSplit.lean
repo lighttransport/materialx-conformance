@@ -17,10 +17,15 @@ On `G` the error is the proved absolute constant `1/1600` (`SamplingWeightErr.go
 off `G` the error is the coarse range bound `(1+u)·f` (both weights lie in `[0, 1+u]`).
 
 `integral_error_split_const` is the measure-theoretic step (it is the absolute-error analogue of
-`integral_float_error`); `sampling_energy_of_split_bound` is the final assembly.  The numeric
-value of `β_bad` is *measured*, not proved: `scripts/lobe-error/weighted_vndf.py` reports
-`6.96e-4` at `α = 0.15`, `μ = 1/16`, which fits the `7/10000` hypothesis below with ~0.5% slack
-against the `3/2000` reserve.
+`integral_float_error`); `sampling_energy_of_split_bound` is the final assembly.
+
+**Important distinction.**  The quadrature value `6.96e-4` reported by
+`scripts/lobe-error/domain_table.py` (`ABS=1`, `α = 0.15`, `μ = 1/16`) is the **total** absolute
+error integral `ρ̄R·R + ρ̄T·T + β`, not the bad-set mass `β`.  The lobe-weighted mass of
+`{oh < 1/2}` is larger than `0.5`, so `hbetaBadMass` below is *not* discharged by that quadrature
+value.  For the statement that matches the measurement, use
+`sampling_energy_alpha015_measured`, whose single hypothesis is a bound on the total absolute
+error integral.
 -/
 namespace MtlxSpec.LobeError
 
@@ -109,9 +114,11 @@ theorem sampling_budget_alpha015_split :
         (1 + (2 : ℝ)⁻¹ ^ 24) * (1 / 1600 + 7 / 10000) ≤ 3 / 2000 := by
   norm_num
 
-/-- **Concrete `α = 0.15` sampling-path energy.**  Given the good-set pointwise bound
-`1/1600` and the measured bad-set mass `7/10000`, the conservative-mode albedo is at most one.
-`hbetaBadMass` is the single remaining numeric hypothesis. -/
+/-- **Concrete `α = 0.15` sampling-path energy from a good/bad split.**  Given the good-set
+pointwise bound `1/1600` and a bad-set weighted mass `7/10000`, the conservative-mode albedo is
+at most one.  `hbetaBadMass` is the single non-structural hypothesis; unlike the quadrature value
+`6.96e-4` it is **not** measured by `domain_table.py` (which bounds the total error integral).
+-/
 theorem sampling_energy_alpha015_split {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
     [IsProbabilityMeasure μ] {f fh : Ω → ℝ} {G : Set Ω} {v : ℝ}
     (hG : MeasurableSet G)
@@ -126,5 +133,25 @@ theorem sampling_energy_alpha015_split {Ω : Type*} [MeasurableSpace Ω] (μ : M
   exact sampling_energy_of_split_bound μ hG (by positivity) (by norm_num) (by norm_num)
     hf0 hf hfh hgood hbad hbetaBadMass hE (by norm_num) (by norm_num) hv
     sampling_budget_alpha015_split
+
+
+/-- **Energy from the measured absolute-error integral.**  `6.96e-4` from
+`scripts/lobe-error/domain_table.py` (`ABS=1`, `α = 0.15`, `μ = 1/16`) is the *total* absolute
+error `ρ̄R·R + ρ̄T·T + β`, so the matching Lean hypothesis is a bound on the integral itself,
+rounded up to `7/10000`.  This theorem is the honest single-hypothesis statement of the
+`α = 0.15` energy result; the value remains numerical (quadrature), not proved in Lean. -/
+theorem sampling_energy_alpha015_measured {R T Rh Th v : ℝ}
+    (hR : 0 ≤ R) (hT : 0 ≤ T) (hE : R + T ≤ 1 - 3 / 2000)
+    (herr : |(Rh + Th) - (R + T)| ≤ (7 / 10000 : ℝ))
+    (hv : Fl ((2 : ℝ)⁻¹ ^ 24)
+      (AlbedoTableCert.scale (1 - 3 / 2000) (3 / 2000) * (Rh + Th)) v) :
+    v ≤ 1 := by
+  have hbudget : ((2 : ℝ)⁻¹ ^ 24) * (1 + 0) * (1 - 3 / 2000) +
+      (1 + (2 : ℝ)⁻¹ ^ 24) * (7 / 10000 : ℝ) ≤ 3 / 2000 := by
+    norm_num
+  exact MtlxSpec.LobeError.sampling_energy_of_error_integral (up := 1 - 3 / 2000) (δ := 3 / 2000)
+    (u := (2 : ℝ)⁻¹ ^ 24) (beta := 7 / 10000) (a := (2 : ℝ) / 3) (nv := (1 : ℝ) / 16)
+    (by norm_num) (by norm_num) (by positivity) (by norm_num) hR hT hE
+    (by norm_num) (by norm_num) herr hv hbudget
 
 end MtlxSpec.LobeError

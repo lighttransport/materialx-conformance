@@ -341,6 +341,10 @@ and the budget is not met.
   `double_layer_negligible`: 40 operations add `< 1e-14`); the repo has no binary64 semantics to bridge to.
 * The exiting side at albedo level (total internal reflection region, critical angle).
 * Subnormal results.
+* The lobe-weighted mass of the bad set (`∫_{Gᶜ}(1+u) f dμ`): its value `6.96e-4` is quadrature
+  (`scripts/lobe-error/weighted_vndf.py`), not a Lean theorem.  The final sampling-path theorem
+  `sampling_energy_alpha015_split` states it as one explicit hypothesis; see the fifth
+  continuation below.
 
 ## Continuation 2026-11-21 — Lean change-of-variables track (honest status)
 
@@ -452,3 +456,52 @@ albedo-error hypothesis; all constants and numeric ingredients are now proved.
 
 Background runs (P8 table re-run and hardware-RT furnace sweep) were stopped at the user's
 request on 2026-11-21; their partial outputs remain under `/mnt/nvme01/tmp/`, nothing shipped.
+
+
+## Continuation 2026-11-21 (fifth) — audit repair and the good/bad split
+
+**Audit regression found and repaired.**  At head `7f9d108` the earlier "140/140 including
+`lean_axioms`" claim was stale: `lake env lean Audit/Axioms.lean` **failed** (~490 s wall) because
+the numeric chain introduced 38 `native_decide` sites whose private axioms
+(`…_native.native_decide.ax_1_N`) are not on the audit allowlist.  The affected declarations were
+confined to the concrete `η=2/3, c=9/10` worked example.  `ecf6314` deleted
+`SharpFresnelConcrete.lean` (unused; its `1/1000` pointwise bound is *weaker* than the already
+proved `1/2000` `errF` bound) and moved the dead concrete island to
+`MtlxSpec/Concrete/FresnelWorkedExample.lean` — still compiled by `lake build`, but outside the
+umbrella `MtlxSpec` import graph and therefore outside the audited theorem set.  The live part of
+`SamplingErrorWeight.lean` was split into `SamplingErrorLeaf` and `SamplingGoodDomain` so edits
+no longer re-elaborate the numeric block.  The audit is green again: **6513 theorems in 297
+modules**, allowed dependencies only `propext`, `Classical.choice`, `Quot.sound`.  `6ffdeae`
+dropped the file-wide 3M heartbeat override.
+
+**Item 1 restated as one named inequality.**  `6dcf292` adds:
+- `SamplingWeightErr.goodSet_weight_err`: the proved per-factor bounds `1/2000` (Fresnel) and
+  `1/10000` (mask) compose to a product error at most `1/1600` on the good set;
+- `SamplingSplit.integral_error_split_const`: `|∫f̂ − ∫f| ≤ e_g·μ(G) + ∫_{Gᶜ}M`;
+- `SamplingSplit.sampling_energy_of_split_bound` and its `α = 0.15` instantiation
+  `sampling_energy_alpha015_split`, whose single non-structural hypothesis is
+
+  `∫_{Gᶜ} (1 + u)·f dμ ≤ 7/10000`   (measured: `6.96e-4`, ~0.5% slack).
+
+  The budget `u·up + (1+u)·(1/1600 + β_bad) ≤ 3/2000` is proved by `norm_num`.
+
+`0b212d4` adds `SamplingMaskMono`: `epsQ_mono`, `epsG_mono` and `epsG_small`, so the good-set mask
+error `≤ 1/10000` now follows for *any* input error `e ≤ 1/100000`.  This dominates the cutoff
+`dotErr u 0 / (1/16) = 5.72e-6`, closing the leaf-level mask obligation.  All new theorems are
+kernel-checked (no `native_decide`); `#print axioms` reports only `propext`, `Classical.choice`,
+`Quot.sound`.
+
+**What remains, precisely.**  The gap is no longer the pointwise chain.  It is the single
+lobe-weighted bad-set integral above.  UV-partition enclosures of the error-weighted integrand
+converge only as O(1/N) (upper bound ≈ `0.14` at depth 5 versus the target `7e-4`), so grinding the
+partition cannot close it at feasible cost; no adaptive refinement was relaunched.  Discharging
+that one inequality needs a different argument (an analytic cap-mass bound), and is not claimed
+here.  `sampling_energy_of_uniform_bound` is kept as the documentation trail; the new theorem has
+a strictly weaker, explicitly named hypothesis.
+
+**Other gates.**  `lusdview-mcp-live-reload-hip` could not be reproduced on the current tree:
+three serial runs and two concurrent runs all passed (25 s each) through `scripts/xctest.sh`.
+The three previously serial-only viewer tests (`lusdview-hip-bvh-refit`,
+`lusdview-camera-motion-hip`, `tool-lusdrender-materialx-openpbr-parity`) also passed.  The test
+and viewer code were **not** weakened or changed.  No P8 re-run, no `CERT_*` / shipped-table /
+`bsdf.c` change, no upstream draft, and no push.

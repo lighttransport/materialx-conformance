@@ -278,3 +278,73 @@ theorem errPn_le_variable {u ec et : ℝ}
   nlinarith
 
 end MtlxSpec.LobeError
+
+namespace MtlxSpec.LobeError
+open Real
+
+/-- Bound on ePd for small input errors. -/
+theorem ePd_le_variable {u ec et : ℝ}
+    (hu : 0 ≤ u) (hu1 : u ≤ 1 / 1000000)
+    (hec0 : 0 ≤ ec) (hec : ec ≤ 1 / 100000)
+    (het0 : 0 ≤ et) (het : et ≤ 1 / 100000) :
+    ePd u ec et ≤ (14 / 1000000 : ℝ) := by
+  unfold ePd eEtaT
+  norm_num
+  have hE : (1 + et) * (1 + u) - 1 ≤ (12 / 1000000 : ℝ) := by
+    have hetu : et * u ≤ (1 / 100000 : ℝ) * (1 / 1000000 : ℝ) :=
+      mul_le_mul het hu1 hu (by norm_num)
+    nlinarith
+  have hm : max ec ((1 + et) * (1 + u) - 1) ≤ (12 / 1000000 : ℝ) := by
+    apply max_le (by linarith : ec ≤ (12 / 1000000 : ℝ)) hE
+  have hm0 : (0 : ℝ) ≤ max ec ((1 + et) * (1 + u) - 1) := le_trans hec0 (le_max_left _ _)
+  have hmul : u * (1 + max ec ((1 + et) * (1 + u) - 1)) ≤
+      (1 / 1000000 : ℝ) * (1 + 12 / 1000000) := by
+    have hone : (0 : ℝ) ≤ 1 + max ec ((1 + et) * (1 + u) - 1) := by linarith
+    have hupper : 1 + max ec ((1 + et) * (1 + u) - 1) ≤ 1 + 12 / 1000000 := by linarith
+    exact mul_le_mul hu1 hupper hone (by norm_num)
+  nlinarith
+
+/-- errRp is small when cmin is bounded below. -/
+theorem errRp_le_variable {u ec et cmin : ℝ}
+    (hu : 0 ≤ u) (hu1 : u ≤ 1 / 1000000)
+    (hec0 : 0 ≤ ec) (hec : ec ≤ 1 / 100000)
+    (het0 : 0 ≤ et) (het : et ≤ 1 / 100000)
+    (hcmin : (1 / 2 : ℝ) ≤ cmin) :
+    errRp u ec et (2 / 3) cmin ≤ (1 / 5000 : ℝ) := by
+  unfold errRp kP
+  have hPn := errPn_le_variable hu hu1 hec0 hec het0 het
+  have hPd := ePd_le_variable hu hu1 hec0 hec het0 het
+  have hPd1 : ePd u ec et < 1 := by linarith
+  have hnum : errPn u ec et (2/3) / cmin + ePd u ec et ≤
+      (21 / 1000000 : ℝ) / (1/2 : ℝ) + 14 / 1000000 := by
+    have hcminpos : (0 : ℝ) < cmin := by linarith
+    have hdiv : errPn u ec et (2/3) / cmin ≤ (21 / 1000000 : ℝ) / (1/2 : ℝ) := by
+      rw [div_le_iff₀ hcminpos]
+      nlinarith [hPn, hcmin]
+    nlinarith
+  have hkP : (errPn u ec et (2/3) / cmin + ePd u ec et) / (1 - ePd u ec et) ≤
+      (1 / 10000 : ℝ) := by
+    rw [div_le_iff₀ (by linarith)]
+    nlinarith [mul_nonneg (by norm_num : (0:ℝ) ≤ 1/10000) (by linarith : (0:ℝ) ≤ 1 - ePd u ec et)]
+  have hkP0 : 0 ≤ (errPn u ec et (2/3) / cmin + ePd u ec et) / (1 - ePd u ec et) := by
+    apply div_nonneg
+    · have hdiv0 : (0 : ℝ) ≤ errPn u ec et (2/3) / cmin := by
+        have hepn0 : (0 : ℝ) ≤ errPn u ec et (2/3) := by
+          unfold errPn eEtaT
+          have hE0 : (0 : ℝ) ≤ (1 + et) * (1 + u) - 1 := by nlinarith [mul_nonneg het0 hu]
+          have h1 : (0 : ℝ) ≤ (2/3 : ℝ) * ((1 + et) * (1 + u) - 1) :=
+            mul_nonneg (by norm_num) hE0
+          have hcoef : (0 : ℝ) ≤ (2/3 + 1) + ((2/3 : ℝ) * ((1 + et) * (1 + u) - 1) + et) := by nlinarith
+          nlinarith [mul_nonneg hu hcoef]
+        exact div_nonneg hepn0 (by linarith)
+      have hPd0 : (0 : ℝ) ≤ ePd u ec et := by
+        unfold ePd eEtaT
+        norm_num
+        have hx : (0 : ℝ) ≤ max ec ((1 + et) * (1 + u) - 1) :=
+          le_trans hec0 (le_max_left _ _)
+        nlinarith [mul_nonneg hx hu]
+      nlinarith
+    · linarith
+  nlinarith [mul_nonneg hu (by linarith : (0 : ℝ) ≤ 1 + (errPn u ec et (2/3) / cmin + ePd u ec et) / (1 - ePd u ec et))]
+
+end MtlxSpec.LobeError

@@ -1,3 +1,4 @@
+import MtlxSpec.JetBoxBounds
 import MtlxSpec.HalfExpressionJetBounds
 
 /-
@@ -504,5 +505,29 @@ theorem JetCode.box_sound (c : JetCode) (envBox : Nat → SecondJetBox)
       dsimp [JetCode.box] at h
       obtain ⟨ao, ha, h'⟩ := bindSome_exists (a.box envBox) secondJetSqrtBounds out h
       exact secondJetSqrtBounds_sound ao out h' (a.jet env) x (ih ao ha)
+
+end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Binary32 Real
+
+/-- Uniform second-derivative bound for a compiled jet from its rational box. -/
+theorem compiled_second_bound (code : JetCode) (envBox : Nat → SecondJetBox)
+    (env : Nat → RealSecondJet) (x : ℝ)
+    (henv : ∀ n, (envBox n).ContainsAt (env n) x)
+    (hfinlit : ∀ v : Bits, exponent v < 255)
+    (out : SecondJetBox) (h : code.box envBox = some out) :
+    |(code.jet env).second x| ≤
+      max |((value out.second.lower : Rat) : ℝ)| |((value out.second.upper : Rat) : ℝ)| := by
+  exact second_abs_le_of_box out (code.jet env) x (JetCode.box_sound code envBox env x henv hfinlit out h)
+
+/-- Upper value bound for a compiled jet from its rational box. -/
+theorem compiled_value_bound (code : JetCode) (envBox : Nat → SecondJetBox)
+    (env : Nat → RealSecondJet) (x : ℝ)
+    (henv : ∀ n, (envBox n).ContainsAt (env n) x)
+    (hfinlit : ∀ v : Bits, exponent v < 255)
+    (out : SecondJetBox) (h : code.box envBox = some out) :
+    (code.jet env).value x ≤ ((value out.value.upper : Rat) : ℝ) := by
+  exact value_le_box_upper out (code.jet env) x (JetCode.box_sound code envBox env x henv hfinlit out h)
 
 end MtlxSpec.Certified

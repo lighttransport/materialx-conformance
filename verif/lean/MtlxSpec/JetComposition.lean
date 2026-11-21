@@ -128,3 +128,54 @@ theorem snellTJet_correct (η : ℝ) (j : RealSecondJet) (x : ℝ)
     nlinarith
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Binary32 Real MtlxSpec.Transport
+
+/-- Jet for the exact Fresnel reflectance F(c) = ½(rs² + rp²). -/
+noncomputable def fresnelReflectanceJet (η : ℝ) (j : RealSecondJet) : RealSecondJet :=
+  let t := snellTJet η j
+  let ηj := (RealSecondJet.constant η).mul j
+  let ηt := (RealSecondJet.constant η).mul t
+  let rs := ηj.add t.neg |>.mul (ηj.add t).inv
+  let rp := j.add ηt.neg |>.mul (j.add ηt).inv
+  (RealSecondJet.mul rs rs).add (RealSecondJet.mul rp rp) |>.mul (RealSecondJet.constant (1/2))
+
+theorem fresnelReflectanceJet_correct (η : ℝ) (j : RealSecondJet) (x : ℝ)
+    (hj : j.CorrectAt x) (hη : 0 < η) (hc : 0 < j.value x)
+    (hpos : 0 < 1 - η * η * (1 - j.value x * j.value x)) :
+    (fresnelReflectanceJet η j).CorrectAt x := by
+  dsimp [fresnelReflectanceJet]
+  let t := snellTJet η j
+  have ht : t.CorrectAt x := snellTJet_correct η j x hj hpos
+  have hηj : ((RealSecondJet.constant η).mul j).CorrectAt x :=
+    RealSecondJet.correct_mul _ _ x (RealSecondJet.correct_constant η x) hj
+  have hηt : ((RealSecondJet.constant η).mul t).CorrectAt x :=
+    RealSecondJet.correct_mul _ _ x (RealSecondJet.correct_constant η x) ht
+  have htpos : 0 < t.value x := by
+    dsimp [t, snellTJet]
+    simp [RealSecondJet.add, RealSecondJet.neg, RealSecondJet.mul, RealSecondJet.constant, RealSecondJet.sqrt]
+    nlinarith
+  have hden1 : (((RealSecondJet.constant η).mul j).add t).value x ≠ 0 := by
+    dsimp [RealSecondJet.add, RealSecondJet.mul, RealSecondJet.constant]
+    have : 0 < η * j.value x + t.value x := by nlinarith
+    positivity
+  have hden2 : (j.add ((RealSecondJet.constant η).mul t)).value x ≠ 0 := by
+    dsimp [RealSecondJet.add, RealSecondJet.mul, RealSecondJet.constant]
+    nlinarith
+  have hrs : (((RealSecondJet.constant η).mul j).add t.neg |>.mul
+      (((RealSecondJet.constant η).mul j).add t).inv).CorrectAt x := by
+    apply RealSecondJet.correct_mul
+    · exact RealSecondJet.correct_add _ _ x hηj (RealSecondJet.correct_neg _ x ht)
+    · exact RealSecondJet.correct_inv _ x (RealSecondJet.correct_add _ _ x hηj ht) hden1
+  have hrp : (j.add ((RealSecondJet.constant η).mul t).neg |>.mul
+      (j.add ((RealSecondJet.constant η).mul t)).inv).CorrectAt x := by
+    apply RealSecondJet.correct_mul
+    · exact RealSecondJet.correct_add _ _ x hj (RealSecondJet.correct_neg _ x hηt)
+    · exact RealSecondJet.correct_inv _ x (RealSecondJet.correct_add _ _ x hj hηt) hden2
+  apply RealSecondJet.correct_mul
+  · exact RealSecondJet.correct_add _ _ x
+      (RealSecondJet.correct_mul _ _ x hrs hrs) (RealSecondJet.correct_mul _ _ x hrp hrp)
+  · exact RealSecondJet.correct_constant (1/2) x
+
+end MtlxSpec.Certified

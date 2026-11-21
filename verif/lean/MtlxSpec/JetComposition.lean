@@ -258,3 +258,26 @@ theorem JetCode.jet_correct (c : JetCode) (env : Nat → RealSecondJet) (x : ℝ
   | sqrt a ih => exact RealSecondJet.correct_sqrt _ x ih (hsqrt a)
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Binary32 Real MtlxSpec.Transport
+
+/-- JetCode for the leading incidence-error envelope C/oh² of the Fresnel error chain. -/
+def leadingErrorJetCode (C : Bits) : JetCode :=
+  .mul (.lit C) (.mul (.inv (.var 0)) (.inv (.var 0)))
+
+/-- The compiled jet has the intended value. -/
+theorem leadingErrorJetCode_value (C : Bits) (env : Nat → RealSecondJet) (x : ℝ) :
+    ((leadingErrorJetCode C).jet env).value x = (value C : ℝ) / (env 0).value x ^ 2 := by
+  simp [leadingErrorJetCode, JetCode.jet, RealSecondJet.mul, RealSecondJet.inv,
+    RealSecondJet.constant, div_eq_mul_inv, pow_two]
+
+/-- Its compiled jet is correct under the compiled-expression domain hypotheses. -/
+theorem leadingErrorJetCode_correct (C : Bits) (env : Nat → RealSecondJet) (x : ℝ)
+    (henv : ∀ n, (env n).CorrectAt x)
+    (hinv : ∀ a : JetCode, (a.jet env).value x ≠ 0)
+    (hsqrt : ∀ a : JetCode, 0 < (a.jet env).value x) :
+    ((leadingErrorJetCode C).jet env).CorrectAt x :=
+  JetCode.jet_correct _ env x henv hinv hsqrt
+
+end MtlxSpec.Certified

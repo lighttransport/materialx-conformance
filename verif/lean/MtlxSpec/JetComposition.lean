@@ -237,3 +237,24 @@ theorem maskG2Jet_correct (a : ℝ) (jv jl : RealSecondJet) (x : ℝ)
   exact RealSecondJet.correct_mul _ _ x hnum (RealSecondJet.correct_inv _ x hden hdennz)
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Binary32 Real
+
+/-- Correctness transfer for compiled jet expressions, assuming all reciprocal/sqrt
+    subexpressions stay in their domains. -/
+theorem JetCode.jet_correct (c : JetCode) (env : Nat → RealSecondJet) (x : ℝ)
+    (henv : ∀ n, (env n).CorrectAt x)
+    (hinv : ∀ a : JetCode, (a.jet env).value x ≠ 0)
+    (hsqrt : ∀ a : JetCode, 0 < (a.jet env).value x) :
+    (c.jet env).CorrectAt x := by
+  induction c with
+  | var n => exact henv n
+  | lit v => exact RealSecondJet.correct_constant (value v) x
+  | neg a ih => exact RealSecondJet.correct_neg _ x ih
+  | add a b iha ihb => exact RealSecondJet.correct_add _ _ x iha ihb
+  | mul a b iha ihb => exact RealSecondJet.correct_mul _ _ x iha ihb
+  | inv a ih => exact RealSecondJet.correct_inv _ x ih (hinv a)
+  | sqrt a ih => exact RealSecondJet.correct_sqrt _ x ih (hsqrt a)
+
+end MtlxSpec.Certified

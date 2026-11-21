@@ -363,6 +363,11 @@ import MtlxSpec.AlbedoCertificates.Cell2_23_29
 import MtlxSpec.AlbedoCertificates.Cell2_29_35
 import MtlxSpec.AlbedoCertificates.Cell2_8_35
 import MtlxSpec.AlbedoCertificates.Cell3_19_26
+import MtlxSpec.AlbedoCertificates.Cell1_23_51
+import MtlxSpec.AlbedoCertificates.Cell1_29_21
+import MtlxSpec.AlbedoCertificates.Cell3_20_39
+import MtlxSpec.AlbedoCertificates.Cell3_23_58
+import MtlxSpec.AlbedoCertificates.Cell3_35_8
 import MtlxSpec.AlbedoCertificates.Cell1_32_32
 
 import MtlxSpec.AlbedoRegionOracle

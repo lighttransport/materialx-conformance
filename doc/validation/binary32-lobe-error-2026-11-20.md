@@ -438,7 +438,7 @@ factored into standalone lemmas.
 
 **Phase 4 gated prep**: pre-push audit clean on materialx-conformance (56 commits),
 LightUSD (1 commit), usdspec-conformance (0 unpushed). Evidence memos at
-`/home/syoyo/.opencode/plan/phase4-gated-prep.md`. No push, no drafts, no C/table change.
+the maintainer-decision memo in the local plan directory. No push, no drafts, no C/table change.
 
 ## Continuation 2026-11-21 (fourth) — sharp_F_abs pointwise bound COMPLETE
 

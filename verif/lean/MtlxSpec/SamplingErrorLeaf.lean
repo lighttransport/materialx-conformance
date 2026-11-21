@@ -26,7 +26,6 @@ open Binary32 Real MtlxSpec.Transport MeasureTheory Set
 set_option linter.style.haveILetI false
 set_option linter.unusedTactic false
 set_option linter.unnecessarySeqFocus false
-set_option maxHeartbeats 3000000
 set_option maxRecDepth 20000
 
 /-- The proved relative-error constant used in the budget (α ≥ 0.15, sampling path). -/

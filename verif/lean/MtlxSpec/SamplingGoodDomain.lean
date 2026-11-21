@@ -20,7 +20,6 @@ open Real
 set_option linter.style.haveILetI false
 set_option linter.unusedTactic false
 set_option linter.unnecessarySeqFocus false
-set_option maxHeartbeats 3000000
 set_option maxRecDepth 20000
 
 /-- Concrete bound on the Smith-mask relative error at the good-set cutoff `nl = 1/16`.

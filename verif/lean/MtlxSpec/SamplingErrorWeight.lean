@@ -394,4 +394,14 @@ theorem epsFsharp_good_domain :
 theorem sharpF_side_condition : (2 : ℝ) ≤ 10 ^ 2 * (1 / 50 : ℝ) := by
   norm_num
 
+/-- Composition of the proved per-factor bounds: Fresnel relative error `≤ 1/32`
+    (`epsFsharp_good_domain`), mask error `≤ 1/10000` (`epsG` cutoff), and one final
+    binary32 rounding by `u = 2⁻²⁴` (`sampling_weight_rel`) give a sample-weight relative
+    error at most `1/30` on the good domain. -/
+theorem samplingWeightRel_bound :
+    (1 + (1 / 32 : ℝ)) *
+        (1 + ((1 + (1 / 10000 : ℝ)) * (1 + ((2 : ℝ)⁻¹ ^ 24)) - 1)) *
+        (1 + ((2 : ℝ)⁻¹ ^ 24)) - 1 ≤ 1 / 30 := by
+  norm_num
+
 end MtlxSpec.Certified

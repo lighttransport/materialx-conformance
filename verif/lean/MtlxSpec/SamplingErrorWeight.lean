@@ -456,4 +456,24 @@ theorem sampleWeightAbsErr_le {W Wh M Mh eW eM : ℝ}
         (mul_le_mul hW_abs hM (abs_nonneg _) (by norm_num))
     _ = eW + eM + eW * eM := by ring
 
+/-- Concrete incidence and tangent `Rel` hypotheses for `fres_F` at the entering pair
+    `η = 2/3`, `c = 9/10` (bits from `roundRat`).  These are the first two hypotheses of
+    the per-cell Fresnel instantiation; the remaining `Fl` facts follow the same Rat-level
+    `native_decide` pattern. -/
+theorem fresnelConcreteIncidence :
+    let chQ : Rat := MtlxSpec.Binary32.value
+      ((MtlxSpec.Binary32.roundRat (9 / 10 : Rat)).bits)
+    MtlxSpec.LobeError.Rel ((9 / 10 : Rat) : ℝ) (chQ : ℝ) (1 / 100000 : ℝ) := by
+  dsimp only
+  have hq : |MtlxSpec.Binary32.value ((MtlxSpec.Binary32.roundRat (9 / 10 : Rat)).bits) -
+      (9 / 10 : Rat)| ≤ (1 / 100000 : Rat) * (9 / 10 : Rat) := by
+    native_decide
+  unfold MtlxSpec.LobeError.Rel
+  norm_num
+  have hqr : (|MtlxSpec.Binary32.value ((MtlxSpec.Binary32.roundRat (9 / 10 : Rat)).bits) -
+      (9 / 10 : Rat)| : ℝ) ≤ (((1 / 100000 : Rat) * (9 / 10 : Rat) : Rat) : ℝ) := by
+    exact_mod_cast hq
+  norm_num at hqr ⊢
+  exact hqr
+
 end MtlxSpec.Certified

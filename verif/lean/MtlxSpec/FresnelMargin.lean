@@ -252,3 +252,29 @@ theorem rs2_rel_variable {η c t ch th etaCh numh denh rsh rs2h ec et : ℝ}
   exact hr2.trans (mul_le_mul_of_nonneg_right (by simpa [hη] using hbound) (abs_nonneg _))
 
 end MtlxSpec.LobeError
+
+namespace MtlxSpec.LobeError
+open Real
+
+/-- errPn is small for small incidence/tangent errors. -/
+theorem errPn_le_variable {u ec et : ℝ}
+    (hu : 0 ≤ u) (hu1 : u ≤ 1 / 1000000)
+    (hec0 : 0 ≤ ec) (hec : ec ≤ 1 / 100000)
+    (het0 : 0 ≤ et) (het : et ≤ 1 / 100000) :
+    errPn u ec et (2 / 3) ≤ (21 / 1000000 : ℝ) := by
+  unfold errPn eEtaT
+  have hE : (1 + et) * (1 + u) - 1 ≤ (12 / 1000000 : ℝ) := by
+    have hetu : et * u ≤ (1 / 100000 : ℝ) * (1 / 1000000 : ℝ) :=
+      mul_le_mul het hu1 hu (by norm_num)
+    nlinarith
+  have hterm : (2/3 : ℝ) * ((1 + et) * (1 + u) - 1) ≤ (2/3 : ℝ) * (12/1000000 : ℝ) :=
+    mul_le_mul_of_nonneg_left hE (by norm_num)
+  have hE0 : (0 : ℝ) ≤ (1 + et) * (1 + u) - 1 := by nlinarith [mul_nonneg het0 hu]
+  have hcoef : (0 : ℝ) ≤ (2/3 + 1) + ((2/3 : ℝ) * ((1 + et) * (1 + u) - 1) + et) := by
+    nlinarith [mul_nonneg (by norm_num : (0:ℝ) ≤ 2/3) hE0]
+  have hcoefU : (2/3 + 1) + ((2/3 : ℝ) * ((1 + et) * (1 + u) - 1) + et) ≤ 3 := by nlinarith
+  have hut : u * ((2/3 + 1) + ((2/3 : ℝ) * ((1 + et) * (1 + u) - 1) + et)) ≤
+      (1 / 1000000 : ℝ) * 3 := mul_le_mul hu1 hcoefU hcoef (by norm_num)
+  nlinarith
+
+end MtlxSpec.LobeError

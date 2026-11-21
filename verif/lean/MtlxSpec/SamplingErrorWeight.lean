@@ -356,4 +356,32 @@ theorem halfEdot_bound :
     MtlxSpec.LobeError.errComp, MtlxSpec.LobeError.hEIv, MtlxSpec.LobeError.hEH2,
     MtlxSpec.LobeError.hE1, MtlxSpec.LobeError.hESum]
 
+/-- `dotErr` is monotone in its input error. -/
+theorem dotErr_mono (e : ℝ) (he0 : 0 ≤ e) (he : e ≤ 1 / 100000) :
+    MtlxSpec.LobeError.dotErr ((2 : ℝ)⁻¹ ^ 24) e ≤
+      MtlxSpec.LobeError.dotErr ((2 : ℝ)⁻¹ ^ 24) (1 / 100000) := by
+  unfold MtlxSpec.LobeError.dotErr
+  gcongr <;> nlinarith
+
+/-- Concrete bound on `dotErr` at the half-vector error cutoff. -/
+theorem dotErr_cutoff :
+    MtlxSpec.LobeError.dotErr ((2 : ℝ)⁻¹ ^ 24) (1 / 100000) ≤ 1 / 10000 := by
+  unfold MtlxSpec.LobeError.dotErr
+  norm_num
+
+/-- Per-cell incidence error bound: `ec = dotErr(eh)/oh ≤ dotErr(1/100000)/ohLo`. -/
+theorem incidenceErr_le (oh ohLo : ℝ) (hohLo : 0 < ohLo) (hle : ohLo ≤ oh) :
+    MtlxSpec.LobeError.dotErr ((2 : ℝ)⁻¹ ^ 24) (1 / 100000) / oh ≤
+      (1 / 10000 : ℝ) / ohLo := by
+  have hdiv : (1 : ℝ) / oh ≤ 1 / ohLo := by
+    exact one_div_le_one_div_of_le hohLo hle
+  calc
+    MtlxSpec.LobeError.dotErr ((2 : ℝ)⁻¹ ^ 24) (1 / 100000) / oh ≤
+        (1 / 10000 : ℝ) / oh := by
+      apply div_le_div_of_nonneg_right dotErr_cutoff
+      exact le_trans hohLo.le hle
+    _ ≤ (1 / 10000 : ℝ) / ohLo := by
+      have hpos : 0 ≤ (1 / 10000 : ℝ) := by norm_num
+      gcongr
+
 end MtlxSpec.Certified

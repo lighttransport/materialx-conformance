@@ -86,6 +86,7 @@ import MtlxSpec.VndfUvBridge
 import MtlxSpec.SamplingMassBound
 import MtlxSpec.SamplingErrorWeight
 import MtlxSpec.SamplingEnergy
+import MtlxSpec.SharpFresnelConcrete
 import MtlxSpec.ConstLeafEnergy
 import MtlxSpec.AlbedoTableData
 import MtlxSpec.AlbedoTableLookup

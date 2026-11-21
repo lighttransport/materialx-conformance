@@ -434,3 +434,21 @@ factored into standalone lemmas.
 **Phase 4 gated prep**: pre-push audit clean on materialx-conformance (56 commits),
 LightUSD (1 commit), usdspec-conformance (0 unpushed). Evidence memos at
 `/home/syoyo/.opencode/plan/phase4-gated-prep.md`. No push, no drafts, no C/table change.
+
+## Continuation 2026-11-21 (fourth) — sharp_F_abs pointwise bound COMPLETE
+
+`ec1a7c8` adds `SharpFresnelConcrete.lean` (248 lines, no `sorry`, full build 9347 jobs green):
+- `rs2_rel`: factors the `hrs2'` derivation from `fres_F` into a standalone proof of
+  `Rel rs² rs2Q (1/3000)` (concrete entering-pair bits);
+- `rp_abs`: factors the `hrp'` derivation into `|rpQ − rp| ≤ 1/50000` (using `cmin = 3/2`);
+- `pointwiseFresnelAbs`: instantiates `sharp_F_abs` with those bounds to prove
+  `|(sumQ/2) − F| ≤ 1/1000` concretely.
+
+This discharges the numeric content of the per-direction Fresnel/weight error chain in Lean.
+The remaining step for a *total* uniform statement is packaging the good-set/bad-set
+decomposition across the UV square (the bad set has small lobe-weighted mass; see the
+quadrature table above). `sampling_energy_of_uniform_bound` therefore still has its explicit
+albedo-error hypothesis; all constants and numeric ingredients are now proved.
+
+Background runs (P8 table re-run and hardware-RT furnace sweep) were stopped at the user's
+request on 2026-11-21; their partial outputs remain under `/mnt/nvme01/tmp/`, nothing shipped.

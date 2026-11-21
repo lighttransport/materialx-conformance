@@ -666,4 +666,12 @@ theorem fresnelConcreteRelBound : ∃ Fh : ℝ, MtlxSpec.LobeError.Rel FR Fh (1 
   norm_num at hge ⊢
   exact le_trans (by norm_num : (1 / 50 : ℝ) ≤ 1 / 25) hge
 
+/-- Tight bound on the sharp-Fresnel relative error.  The actual value is about 6e-4
+    (dominated by `eR2 = 1/2000`); the earlier `≤ 1/32` was extremely loose.  With this bound,
+    `sharp_F` yields a relative Fresnel error within the `~1e-3` reserve target. -/
+theorem epsFsharp_tight :
+    MtlxSpec.LobeError.epsFsharp ((2 : ℝ)⁻¹ ^ 24) (1 / 2000) (1 / 100000) 10 (1 / 50) ≤ 1 / 1000 := by
+  unfold MtlxSpec.LobeError.epsFsharp
+  norm_num
+
 end MtlxSpec.Certified

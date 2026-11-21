@@ -157,3 +157,27 @@ theorem eRs2_le_variable {u ec et : ℝ}
   nlinarith
 
 end MtlxSpec.LobeError
+
+namespace MtlxSpec.LobeError
+open Real
+
+/-- eDen is strictly below one for small error inputs. -/
+theorem eDen_lt_one_small {u ec et : ℝ}
+    (hu : 0 ≤ u) (hu1 : u ≤ 1 / 1000000)
+    (hec0 : 0 ≤ ec) (hec : ec ≤ 1 / 100000)
+    (het0 : 0 ≤ et) (het : et ≤ 1 / 100000) :
+    eDen u ec et < 1 := by
+  have hE : eEtaC u ec ≤ (12 / 1000000 : ℝ) := by
+    unfold eEtaC
+    have hecu : ec * u ≤ (1 / 100000 : ℝ) * (1 / 1000000 : ℝ) :=
+      mul_le_mul hec hu1 hu (by norm_num)
+    nlinarith
+  have hD : eDen u ec et ≤ (14 / 1000000 : ℝ) := by
+    unfold eDen
+    have hm : max (eEtaC u ec) et ≤ (12 / 1000000 : ℝ) := by
+      exact max_le hE (by linarith)
+    have hm0 : (0 : ℝ) ≤ max (eEtaC u ec) et := le_trans (by unfold eEtaC; nlinarith [mul_nonneg hec0 hu]) (le_max_left _ _)
+    nlinarith [mul_nonneg hm0 hu]
+  linarith
+
+end MtlxSpec.LobeError

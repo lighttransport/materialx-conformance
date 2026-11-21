@@ -1,3 +1,4 @@
+import MtlxSpec.LobeErrorBridge
 import MtlxSpec.LobeErrorFresnel
 
 /-
@@ -179,5 +180,75 @@ theorem eDen_lt_one_small {u ec et : ℝ}
     have hm0 : (0 : ℝ) ≤ max (eEtaC u ec) et := le_trans (by unfold eEtaC; nlinarith [mul_nonneg hec0 hu]) (le_max_left _ _)
     nlinarith [mul_nonneg hm0 hu]
   linarith
+
+end MtlxSpec.LobeError
+
+namespace MtlxSpec.LobeError
+open Real
+
+theorem rs2_rel_variable {η c t ch th etaCh numh denh rsh rs2h ec et : ℝ}
+    (hη : η = (2 / 3 : ℝ)) (hc0 : 0 < c) (hc1 : c ≤ 1)
+    (ht0 : 0 < t) (ht1 : t ≤ 1) (ht : t * t = 1 - η * η * (1 - c * c))
+    (hec0 : 0 ≤ ec) (hec : ec ≤ 1 / 100000)
+    (het0 : 0 ≤ et) (het : et ≤ 1 / 100000)
+    (hch : Rel c ch ec) (hth : Rel t th et)
+    (hetaChFl : Fl u24 (η * ch) etaCh)
+    (hnumFl : Fl u24 (etaCh - th) numh)
+    (hdenFl : Fl u24 (etaCh + th) denh)
+    (hrsFl : Fl u24 (numh / denh) rsh)
+    (hrs2Fl : Fl u24 (rsh * rsh) rs2h) :
+    Rel ((((η * c - t) / (η * c + t)) ^ 2)) rs2h (1 / 3000 : ℝ) := by
+  have hu : (0 : ℝ) ≤ u24 := by norm_num [u24]
+  have hu1 : u24 ≤ (1 / 1000000 : ℝ) := by norm_num [u24]
+  have hηpos : 0 < η := by rw [hη]; norm_num
+  have hκ : (5 / 9 : ℝ) ≤ |η * η - 1| := by rw [hη]; norm_num
+  have hkpos : (0 : ℝ) < (5/9 : ℝ) / (η + 1) := by rw [hη]; norm_num
+  have hηrel : Rel η η 0 := by unfold Rel; simp
+  have hηc : Rel (η * c) etaCh (eEtaC u24 ec) := by
+    unfold eEtaC
+    exact rel_mul hu le_rfl hec0 hηrel hch hetaChFl
+  have heηc : 0 ≤ eEtaC u24 ec := by unfold eEtaC; nlinarith [mul_nonneg hu hec0]
+  have hnum : Rel (η * c - t) numh (errNum u24 ec et η / ((5/9 : ℝ) / (η + 1))) := by
+    have h := abs_sub_round hu hηc hth hnumFl
+    have hxa : |η * c| ≤ η := by rw [abs_of_pos (by positivity)]; nlinarith
+    have hyb : |t| ≤ 1 := by rw [abs_of_pos ht0]; exact ht1
+    have hxy : |η * c - t| ≤ η + 1 := by
+      calc |η * c - t| ≤ |η * c| + |t| := abs_sub _ _
+           _ ≤ η + 1 := by linarith
+    apply rel_of_abs hkpos (fres_num_lower hηpos hc0 hc1 ht0.le ht1 ht hκ)
+    unfold errNum
+    have e1 : eEtaC u24 ec * |η * c| ≤ eEtaC u24 ec * η := mul_le_mul_of_nonneg_left hxa heηc
+    have e2 : et * |t| ≤ et * 1 := mul_le_mul_of_nonneg_left hyb het0
+    nlinarith [mul_le_mul_of_nonneg_left
+      (show |η * c - t| + (eEtaC u24 ec * |η * c| + et * |t|) ≤
+        (η + 1) + (eEtaC u24 ec * η + et) by nlinarith) hu]
+  have hden1 : eDen u24 ec et < 1 := eDen_lt_one_small hu hu1 hec0 hec het0 het
+  have hden' : Rel (η * c + t) denh (eDen u24 ec et) :=
+    rel_add_nonneg hu heηc het0 (by positivity) ht0.le hηc hth hdenFl
+  have hApos : 0 < η * c + t := by positivity
+  have hrs' := rel_div hu (by unfold errNum; positivity : 0 ≤ errNum u24 ec et η / ((5/9:ℝ)/(η+1)))
+    (by unfold eDen; positivity : 0 ≤ eDen u24 ec et) hden1 hApos.ne' hnum hden' hrsFl
+  have hRs0 : (0 : ℝ) ≤ eRs u24 ec et η (5/9) := by
+    unfold eRs
+    have hnn : 0 ≤ errNum u24 ec et η / ((5/9:ℝ)/(η+1)) := by unfold errNum; positivity
+    have hd : 0 ≤ eDen u24 ec et := by unfold eDen; positivity
+    have hprod : (1 + errNum u24 ec et η / ((5/9:ℝ)/(η+1))) * (1 + u24) - 1 =
+        errNum u24 ec et η / ((5/9:ℝ)/(η+1)) + u24 +
+          errNum u24 ec et η / ((5/9:ℝ)/(η+1)) * u24 := by ring
+    have htmp : 0 ≤ (1 + errNum u24 ec et η / ((5/9:ℝ)/(η+1))) * (1 + u24) - 1 := by
+      rw [hprod]
+      nlinarith [mul_nonneg hnn hu, add_nonneg hnn hu]
+    have hnumpos : 0 ≤ (1 + errNum u24 ec et η / ((5/9:ℝ)/(η+1))) * (1 + u24) + eDen u24 ec et - 1 := by
+      have hid : (1 + errNum u24 ec et η / ((5/9:ℝ)/(η+1))) * (1 + u24) + eDen u24 ec et - 1 =
+          ((1 + errNum u24 ec et η / ((5/9:ℝ)/(η+1))) * (1 + u24) - 1) + eDen u24 ec et := by ring
+      rw [hid]
+      exact add_nonneg htmp hd
+    simpa only [add_zero] using div_nonneg hnumpos (le_of_lt (sub_pos.mpr hden1))
+  have hr2 := rel_mul hu hRs0 hRs0 hrs' hrs' hrs2Fl
+  have hbound := eRs2_le_variable hu hu1 hec0 hec het0 het
+  rw [eRs2] at hbound
+  unfold Rel at hr2 ⊢
+  rw [← sq] at hr2
+  exact hr2.trans (mul_le_mul_of_nonneg_right (by simpa [hη] using hbound) (abs_nonneg _))
 
 end MtlxSpec.LobeError

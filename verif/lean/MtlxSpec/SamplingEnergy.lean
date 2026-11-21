@@ -54,4 +54,27 @@ theorem sampling_albedo_error_of_integral {a nv beta : ℝ}
   rw [hzero, zero_add] at hgen
   linarith
 
+/-- Concrete budget at `α = 0.15`, reserve `δ = 3/2000`, with `up ≤ 1` and `beta ≤ 4e-4`.
+    The numeric bound `beta` is still an explicit hypothesis (to be discharged by the UV
+    partition certificate); this pins all the constants for the IOR 2/3 ↔ 3/2 sampling path. -/
+theorem sampling_budget_alpha015 {up beta : ℝ} (hup : 0 < up) (hup1 : up ≤ 1 - 3 / 2000)
+    (hbeta : beta ≤ 4 / 10000) :
+    ((2 : ℝ)⁻¹ ^ 24) * (1 + 0) * up + (1 + ((2 : ℝ)⁻¹ ^ 24)) * beta ≤ 3 / 2000 := by
+  have hu : 0 ≤ (2 : ℝ)⁻¹ ^ 24 := by positivity
+  nlinarith [mul_le_mul_of_nonneg_left hup1 hu,
+    mul_le_mul_of_nonneg_left hbeta (show 0 ≤ 1 + (2 : ℝ)⁻¹ ^ 24 by positivity)]
+
+/-- The α = 0.15 conservative-mode conclusion, assuming the certified error bound is at most
+    `4e-4`.  This is the final theorem shape for the entering IOR 2/3 sampling path. -/
+theorem sampling_energy_alpha015 {up beta R T Rh Th v : ℝ}
+    (hup : 0 < up) (hup1 : up ≤ 1 - 3 / 2000) (hbeta0 : 0 ≤ beta) (hbeta : beta ≤ 4 / 10000)
+    (hR : 0 ≤ R) (hT : 0 ≤ T) (hE : R + T ≤ up)
+    (herr : |(Rh + Th) - (R + T)| ≤ beta)
+    (hv : Fl ((2 : ℝ)⁻¹ ^ 24) (AlbedoTableCert.scale up (3 / 2000) * (Rh + Th)) v) :
+    v ≤ 1 := by
+  have hcap : up + 3 / 2000 ≤ 1 := by nlinarith
+  exact sampling_energy_of_error_integral (a := (2 : ℝ) / 3) (nv := (1 : ℝ) / 16)
+    (by norm_num) (by norm_num) (by positivity) hbeta0 hR hT hE (by nlinarith) hcap
+    herr hv (sampling_budget_alpha015 hup hup1 hbeta)
+
 end MtlxSpec.LobeError

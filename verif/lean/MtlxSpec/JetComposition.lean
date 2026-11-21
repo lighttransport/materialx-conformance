@@ -338,3 +338,54 @@ theorem leadingEnvelopeValueBox_sound (C : Rat) (box : Nat → Enclosure) (env :
     RealSecondJet.constant, hx, hC, mul_assoc] using hs.1
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Binary32 Real
+
+private def rlit2 (q : Rat) : Expr := .lit (roundRat q).bits
+
+/-- Second-jet expressions for C/o² with env 0=o, 1=o', 2=o''. -/
+def leadingEnvelopeExpressions2 (C : Rat) : SecondJetExpressions :=
+  let io := Expr.inv (Expr.var 0)
+  let io2 := Expr.mul io io
+  let io3 := Expr.mul io2 io
+  let io4 := Expr.mul io3 io
+  ⟨Expr.mul (rlit2 C) io2,
+   Expr.mul (Expr.mul (Expr.mul (rlit2 C) (rlit2 (-2))) (Expr.var 1)) io3,
+   Expr.mul (rlit2 C)
+     (Expr.add (Expr.mul (Expr.mul (rlit2 6) (Expr.mul (Expr.var 1) (Expr.var 1))) io4)
+       (Expr.mul (Expr.mul (rlit2 (-2)) (Expr.var 2)) io3))⟩
+
+/-- The evaluated rational box contains all three components of the analytic jet. -/
+theorem leadingEnvelopeBox_sound2 (C : Rat) (box : Nat → Enclosure) (env : Nat → ℝ)
+    (he : ∀ i, (box i).Contains (env i)) (out : SecondJetBox)
+    (h : evaluateSecondJetBox (leadingEnvelopeExpressions2 C) box = some out)
+    (hC : ((value (roundRat C).bits : Rat) : ℝ) = (C : ℝ))
+    (hm2 : ((value (roundRat (-2 : Rat)).bits : Rat) : ℝ) = -2)
+    (h6 : ((value (roundRat (6 : Rat)).bits : Rat) : ℝ) = 6)
+    (hnz : env 0 ≠ 0)
+    (j : RealSecondJet) (x : ℝ)
+    (h0 : j.value x = env 0) (h1 : j.first x = env 1) (h2 : j.second x = env 2) :
+    out.ContainsAt (RealSecondJet.mul (RealSecondJet.constant (C : ℝ))
+      (RealSecondJet.mul j.inv j.inv)) x := by
+  have hs := evaluateSecondJetBox_sound (leadingEnvelopeExpressions2 C) box env he out h
+  refine ⟨?_, ?_, ?_⟩
+  · simpa [leadingEnvelopeExpressions2, rlit2, Expr.real, RealSecondJet.mul, RealSecondJet.inv,
+      RealSecondJet.constant, h0, h1, h2, hC, hm2, h6, mul_assoc] using hs.1
+  · have heq : ((RealSecondJet.mul (RealSecondJet.constant (C : ℝ))
+        (RealSecondJet.mul j.inv j.inv)).first) x =
+        (C : ℝ) * ((-2 : ℝ) * env 1 * ((env 0)⁻¹ * ((env 0)⁻¹ * (env 0)⁻¹))) := by
+      simp [RealSecondJet.mul, RealSecondJet.inv, RealSecondJet.constant, h0, h1]
+      field_simp [hnz] <;> ring
+    rw [heq]
+    simpa [leadingEnvelopeExpressions2, rlit2, Expr.real, hm2, hC, mul_assoc] using hs.2.1
+  · have heq : ((RealSecondJet.mul (RealSecondJet.constant (C : ℝ))
+        (RealSecondJet.mul j.inv j.inv)).second) x =
+        (C : ℝ) * ((6 : ℝ) * (env 1 * env 1) * ((env 0)⁻¹ * ((env 0)⁻¹ * ((env 0)⁻¹ * (env 0)⁻¹))) +
+          ((-2 : ℝ) * env 2) * ((env 0)⁻¹ * ((env 0)⁻¹ * (env 0)⁻¹))) := by
+      simp [RealSecondJet.mul, RealSecondJet.inv, RealSecondJet.constant, h0, h1, h2]
+      field_simp [hnz] <;> ring_nf <;> simp
+    rw [heq]
+    simpa [leadingEnvelopeExpressions2, rlit2, Expr.real, hm2, h6, hC, mul_assoc] using hs.2.2
+
+end MtlxSpec.Certified

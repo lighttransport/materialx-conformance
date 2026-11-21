@@ -437,3 +437,72 @@ theorem fullErrorIntegrandCode_correct (C eta a : Rat) (env : Nat → RealSecond
   JetCode.jet_correct _ env x henv hinv hsqrt
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Binary32 Real
+
+/-- Constant second-jet box for a literal. -/
+noncomputable def constSecondJetBox (v : Bits) : SecondJetBox :=
+  let z : Bits := (roundRat (0 : Rat)).bits
+  ⟨⟨v, v⟩, ⟨z, z⟩, ⟨z, z⟩⟩
+
+/-- Outward rational enclosure of a compiled jet expression. -/
+noncomputable def JetCode.box (c : JetCode) (envBox : Nat → SecondJetBox) : Option SecondJetBox :=
+  match c with
+  | .var n => some (envBox n)
+  | .lit v => some (constSecondJetBox v)
+  | .neg a => do let x ← a.box envBox; secondJetNegBounds x
+  | .add a b => do let x ← a.box envBox; let y ← b.box envBox; secondJetAddBounds x y
+  | .mul a b => do let x ← a.box envBox; let y ← b.box envBox; secondJetMulBounds x y
+  | .inv a => do let x ← a.box envBox; secondJetInvBounds x
+  | .sqrt a => do let x ← a.box envBox; secondJetSqrtBounds x
+
+end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Binary32 Real
+
+theorem JetCode.box_sound (c : JetCode) (envBox : Nat → SecondJetBox)
+    (env : Nat → RealSecondJet) (x : ℝ)
+    (henv : ∀ n, (envBox n).ContainsAt (env n) x)
+    (hfinlit : ∀ v : Bits, exponent v < 255)
+    (out : SecondJetBox) (h : c.box envBox = some out) :
+    out.ContainsAt (c.jet env) x := by
+  induction c generalizing out with
+  | var n =>
+      dsimp [JetCode.box] at h
+      cases h
+      exact henv n
+  | lit v =>
+      dsimp [JetCode.box] at h
+      cases h
+      simp [constSecondJetBox, JetCode.jet, SecondJetBox.ContainsAt, Enclosure.Contains,
+        RealSecondJet.constant, roundRat_value_zero, hfinlit, Enclosure.Finite]
+  | neg a ih =>
+      dsimp [JetCode.box] at h
+      obtain ⟨ao, ha, h'⟩ := bindSome_exists (a.box envBox) secondJetNegBounds out h
+      exact secondJetNegBounds_sound ao out h' (a.jet env) x (ih ao ha)
+  | add a b iha ihb =>
+      dsimp [JetCode.box] at h
+      obtain ⟨ao, ha, h'⟩ := bindSome_exists (a.box envBox)
+        (fun ao => do let bo ← b.box envBox; secondJetAddBounds ao bo) out h
+      obtain ⟨bo, hb, h''⟩ := bindSome_exists (b.box envBox)
+        (fun bo => secondJetAddBounds ao bo) out h'
+      exact secondJetAddBounds_sound ao bo out h'' (a.jet env) (b.jet env) x (iha ao ha) (ihb bo hb)
+  | mul a b iha ihb =>
+      dsimp [JetCode.box] at h
+      obtain ⟨ao, ha, h'⟩ := bindSome_exists (a.box envBox)
+        (fun ao => do let bo ← b.box envBox; secondJetMulBounds ao bo) out h
+      obtain ⟨bo, hb, h''⟩ := bindSome_exists (b.box envBox)
+        (fun bo => secondJetMulBounds ao bo) out h'
+      exact secondJetMulBounds_sound ao bo out h'' (a.jet env) (b.jet env) x (iha ao ha) (ihb bo hb)
+  | inv a ih =>
+      dsimp [JetCode.box] at h
+      obtain ⟨ao, ha, h'⟩ := bindSome_exists (a.box envBox) secondJetInvBounds out h
+      exact secondJetInvBounds_sound ao out h' (a.jet env) x (ih ao ha)
+  | sqrt a ih =>
+      dsimp [JetCode.box] at h
+      obtain ⟨ao, ha, h'⟩ := bindSome_exists (a.box envBox) secondJetSqrtBounds out h
+      exact secondJetSqrtBounds_sound ao out h' (a.jet env) x (ih ao ha)
+
+end MtlxSpec.Certified

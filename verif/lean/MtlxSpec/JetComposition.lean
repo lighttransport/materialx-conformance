@@ -179,3 +179,61 @@ theorem fresnelReflectanceJet_correct (η : ℝ) (j : RealSecondJet) (x : ℝ)
   · exact RealSecondJet.correct_constant (1/2) x
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Binary32 Real MtlxSpec.Transport
+
+/-- Jet for the Smith masking term G2(v,l) = 2 v l / (v sqrt(q_l) + l sqrt(q_v)). -/
+noncomputable def maskG2Jet (a : ℝ) (jv jl : RealSecondJet) : RealSecondJet :=
+  let a2 := a * a
+  let qv := (RealSecondJet.constant a2).add
+    (((RealSecondJet.constant 1).add (RealSecondJet.constant (-a2))).mul (RealSecondJet.mul jv jv))
+  let ql := (RealSecondJet.constant a2).add
+    (((RealSecondJet.constant 1).add (RealSecondJet.constant (-a2))).mul (RealSecondJet.mul jl jl))
+  let num := RealSecondJet.mul (RealSecondJet.constant 2) (RealSecondJet.mul jv jl)
+  let den := RealSecondJet.add (RealSecondJet.mul jv ql.sqrt) (RealSecondJet.mul jl qv.sqrt)
+  num.mul den.inv
+
+theorem maskG2Jet_correct (a : ℝ) (jv jl : RealSecondJet) (x : ℝ)
+    (hv : jv.CorrectAt x) (hl : jl.CorrectAt x)
+    (hvpos : 0 < jv.value x) (hlpos : 0 < jl.value x)
+    (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (ha : a ≠ 0) :
+    (maskG2Jet a jv jl).CorrectAt x := by
+  dsimp [maskG2Jet]
+  let a2 := a * a
+  let c1ma2 := (RealSecondJet.constant 1).add (RealSecondJet.constant (-a2))
+  let qv := (RealSecondJet.constant a2).add (RealSecondJet.mul c1ma2 (RealSecondJet.mul jv jv))
+  let ql := (RealSecondJet.constant a2).add (RealSecondJet.mul c1ma2 (RealSecondJet.mul jl jl))
+  have hc1 : c1ma2.CorrectAt x := RealSecondJet.correct_add _ _ x
+    (RealSecondJet.correct_constant 1 x) (RealSecondJet.correct_constant (-a2) x)
+  have hqv : qv.CorrectAt x := RealSecondJet.correct_add _ _ x
+    (RealSecondJet.correct_constant a2 x) (RealSecondJet.correct_mul _ _ x hc1 (RealSecondJet.correct_mul _ _ x hv hv))
+  have hql : ql.CorrectAt x := RealSecondJet.correct_add _ _ x
+    (RealSecondJet.correct_constant a2 x) (RealSecondJet.correct_mul _ _ x hc1 (RealSecondJet.correct_mul _ _ x hl hl))
+  have hqvp : 0 < qv.value x := by
+    dsimp [qv, c1ma2, a2]
+    simp [RealSecondJet.add, RealSecondJet.mul, RealSecondJet.constant]
+    have ha2pos : 0 < a * a := mul_pos (lt_of_le_of_ne ha0 (Ne.symm ha)) (lt_of_le_of_ne ha0 (Ne.symm ha))
+    have ha2le : a * a ≤ 1 := by nlinarith [mul_self_le_mul_self ha0 ha1]
+    nlinarith [ha2pos, ha2le, sq_nonneg (jv.value x)]
+  have hqlp : 0 < ql.value x := by
+    dsimp [ql, c1ma2, a2]
+    simp [RealSecondJet.add, RealSecondJet.mul, RealSecondJet.constant]
+    have ha2pos : 0 < a * a := mul_pos (lt_of_le_of_ne ha0 (Ne.symm ha)) (lt_of_le_of_ne ha0 (Ne.symm ha))
+    have ha2le : a * a ≤ 1 := by nlinarith [mul_self_le_mul_self ha0 ha1]
+    nlinarith [ha2pos, ha2le, sq_nonneg (jl.value x)]
+  have hsqrtqv : qv.sqrt.CorrectAt x := RealSecondJet.correct_sqrt _ x hqv hqvp
+  have hsqrtql : ql.sqrt.CorrectAt x := RealSecondJet.correct_sqrt _ x hql hqlp
+  have hnum : ((RealSecondJet.constant 2).mul (RealSecondJet.mul jv jl)).CorrectAt x :=
+    RealSecondJet.correct_mul _ _ x (RealSecondJet.correct_constant 2 x) (RealSecondJet.correct_mul _ _ x hv hl)
+  have hden : ((RealSecondJet.mul jv ql.sqrt).add (RealSecondJet.mul jl qv.sqrt)).CorrectAt x :=
+    RealSecondJet.correct_add _ _ x (RealSecondJet.correct_mul _ _ x hv hsqrtql)
+      (RealSecondJet.correct_mul _ _ x hl hsqrtqv)
+  have hdennz : ((RealSecondJet.mul jv ql.sqrt).add (RealSecondJet.mul jl qv.sqrt)).value x ≠ 0 := by
+    dsimp [RealSecondJet.add, RealSecondJet.mul, RealSecondJet.constant]
+    have hs1 : 0 < ql.sqrt.value x := by simpa [RealSecondJet.sqrt] using (Real.sqrt_pos.2 hqlp)
+    have hs2 : 0 < qv.sqrt.value x := by simpa [RealSecondJet.sqrt] using (Real.sqrt_pos.2 hqvp)
+    nlinarith
+  exact RealSecondJet.correct_mul _ _ x hnum (RealSecondJet.correct_inv _ x hden hdennz)
+
+end MtlxSpec.Certified

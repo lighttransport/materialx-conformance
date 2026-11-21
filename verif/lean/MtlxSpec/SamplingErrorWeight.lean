@@ -5,6 +5,7 @@ import MtlxSpec.VndfUnitFallback
 import MtlxSpec.LobeErrorG
 import MtlxSpec.LobeErrorK
 import MtlxSpec.LobeErrorHalf
+import MtlxSpec.LobeErrorBridge
 
 /-
 # Error-weighted sampling-path leaf certificate
@@ -415,5 +416,20 @@ theorem fresnelRel_of_abs_bound {F Fh : ℝ}
   have hmul : (1 / 2000 : ℝ) ≤ (1 / 40) * F := by
     nlinarith
   linarith
+
+/-- Proof-of-concept for the per-cell Fl discharge: for concrete entering-pair bits,
+    `mul_Fl` plus decidable finite/underflow side conditions prove the `Fl` fact for the
+    `η * ch` product used by `fres_F`.  The general per-cell chain follows this pattern. -/
+theorem fresnelEtaMulFl_concrete :
+    let eta : MtlxSpec.Binary32.Bits := (MtlxSpec.Binary32.roundRat (2 / 3 : Rat)).bits
+    let ch : MtlxSpec.Binary32.Bits := (MtlxSpec.Binary32.roundRat (9 / 10 : Rat)).bits
+    MtlxSpec.LobeError.Fl ((2 : ℝ)⁻¹ ^ 24)
+      ((MtlxSpec.Binary32.value eta : ℝ) * (MtlxSpec.Binary32.value ch : ℝ))
+      ((MtlxSpec.Binary32.value (MtlxSpec.Binary32.mul eta ch).bits : Rat) : ℝ) := by
+  dsimp only
+  exact (MtlxSpec.LobeError.mul_Fl
+    (MtlxSpec.Binary32.roundRat (2 / 3 : Rat)).bits
+    (MtlxSpec.Binary32.roundRat (9 / 10 : Rat)).bits
+    (by native_decide) (by native_decide) (by native_decide) (by native_decide)).2
 
 end MtlxSpec.Certified

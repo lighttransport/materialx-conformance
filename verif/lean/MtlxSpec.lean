@@ -85,6 +85,7 @@ import MtlxSpec.SamplingBadSet
 import MtlxSpec.VndfUvBridge
 import MtlxSpec.SamplingMassBound
 import MtlxSpec.SamplingErrorWeight
+import MtlxSpec.SamplingEnergy
 import MtlxSpec.AlbedoTableData
 import MtlxSpec.AlbedoTableLookup
 import MtlxSpec.AlbedoTableConcrete

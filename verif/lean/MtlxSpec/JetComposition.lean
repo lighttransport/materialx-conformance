@@ -281,3 +281,34 @@ theorem leadingErrorJetCode_correct (C : Bits) (env : Nat → RealSecondJet) (x 
   JetCode.jet_correct _ env x henv hinv hsqrt
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Binary32 Real MtlxSpec.Transport
+
+private def ratLit (q : Rat) : JetCode := .lit (roundRat q).bits
+
+/-- JetCode for the error weight C/oh² · G2(v,l), with env 0=oh, 1=v, 2=l. -/
+def errorWeightCode (C a : Rat) : JetCode :=
+  let o := JetCode.var 0
+  let v := JetCode.var 1
+  let l := JetCode.var 2
+  let c1 := ratLit 1
+  let c2 := ratLit 2
+  let ca2 := ratLit (a * a)
+  let cC := ratLit C
+  let qv := JetCode.add c1 (JetCode.mul (JetCode.add c1 (JetCode.neg ca2)) (JetCode.mul v v))
+  let ql := JetCode.add c1 (JetCode.mul (JetCode.add c1 (JetCode.neg ca2)) (JetCode.mul l l))
+  let num := JetCode.mul c2 (JetCode.mul v l)
+  let den := JetCode.add (JetCode.mul v (JetCode.sqrt ql)) (JetCode.mul l (JetCode.sqrt qv))
+  JetCode.mul (JetCode.mul cC (JetCode.mul (JetCode.inv o) (JetCode.inv o)))
+    (JetCode.mul num (JetCode.inv den))
+
+/-- Correctness of the compiled error weight under domain conditions. -/
+theorem errorWeightCode_correct (C a : Rat) (env : Nat → RealSecondJet) (x : ℝ)
+    (henv : ∀ n, (env n).CorrectAt x)
+    (hinv : ∀ c : JetCode, (c.jet env).value x ≠ 0)
+    (hsqrt : ∀ c : JetCode, 0 < (c.jet env).value x) :
+    (errorWeightCode C a |>.jet env).CorrectAt x :=
+  JetCode.jet_correct _ env x henv hinv hsqrt
+
+end MtlxSpec.Certified

@@ -389,3 +389,33 @@ theorem leadingEnvelopeBox_sound2 (C : Rat) (box : Nat → Enclosure) (env : Nat
     simpa [leadingEnvelopeExpressions2, rlit2, Expr.real, hm2, h6, hC, mul_assoc] using hs.2.2
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Binary32 Real MtlxSpec.Transport
+
+private def jlit (q : Rat) : JetCode := .lit (roundRat q).bits
+
+/-- JetCode for the exact Fresnel reflectance F(c) = (rs²+rp²)/2, var 0 = c. -/
+def fresnelReflectanceCode (eta : Rat) : JetCode :=
+  let c := JetCode.var 0
+  let et := jlit eta
+  let one := jlit 1
+  let half := jlit (1/2 : Rat)
+  let t := JetCode.sqrt (JetCode.add one
+    (JetCode.neg (JetCode.mul (JetCode.mul et et)
+      (JetCode.add one (JetCode.neg (JetCode.mul c c))))))
+  let etc := JetCode.mul et c
+  let rs := JetCode.mul (JetCode.add etc (JetCode.neg t)) (JetCode.inv (JetCode.add etc t))
+  let rp := JetCode.mul (JetCode.add c (JetCode.neg (JetCode.mul et t)))
+    (JetCode.inv (JetCode.add c (JetCode.mul et t)))
+  JetCode.mul half (JetCode.add (JetCode.mul rs rs) (JetCode.mul rp rp))
+
+/-- Correctness under the compiled-expression domain hypotheses. -/
+theorem fresnelReflectanceCode_correct (eta : Rat) (env : Nat → RealSecondJet) (x : ℝ)
+    (henv : ∀ n, (env n).CorrectAt x)
+    (hinv : ∀ c : JetCode, (c.jet env).value x ≠ 0)
+    (hsqrt : ∀ c : JetCode, 0 < (c.jet env).value x) :
+    (fresnelReflectanceCode eta |>.jet env).CorrectAt x :=
+  JetCode.jet_correct _ env x henv hinv hsqrt
+
+end MtlxSpec.Certified

@@ -623,4 +623,28 @@ theorem fresnelConcreteBound : ∃ Fh : ℝ, |Fh - FR| ≤ MtlxSpec.LobeError.er
     norm_num
 
 
+/-- Concrete numeric bound on errF for the instantiated entering-pair error parameters.
+    Proved by norm_num over the fully-unrolled errF chain. -/
+theorem eDisc_value : eDisc = (71/3456106496:Rat) := by native_decide
+
+theorem etR_le : etR ≤ (1/100000:ℝ) := by
+  rw [etR, eDisc_value]
+  norm_num [MtlxSpec.LobeError.u24]
+
+theorem errF_concrete_le :
+    MtlxSpec.LobeError.errF MtlxSpec.LobeError.u24 (1 / 100000) etR (etaQ : ℝ) (5 / 9) (1 / 4)
+      ≤ 1 / 2000 := by
+  rw [etR, eDisc_value]
+  unfold MtlxSpec.LobeError.errF MtlxSpec.LobeError.errSum MtlxSpec.LobeError.eRs2
+    MtlxSpec.LobeError.eRs MtlxSpec.LobeError.eDen MtlxSpec.LobeError.errRp2
+    MtlxSpec.LobeError.errRp MtlxSpec.LobeError.kP MtlxSpec.LobeError.ePd
+    MtlxSpec.LobeError.errPn MtlxSpec.LobeError.eEtaT MtlxSpec.LobeError.errNum
+    MtlxSpec.LobeError.eEtaC
+  norm_num [etaQ, MtlxSpec.LobeError.u24]
+
+/-- The concrete Fresnel absolute-error conclusion for the entering pair: bounded by 1/2000. -/
+theorem fresnelConcreteAbsBound : ∃ Fh : ℝ, |Fh - FR| ≤ 1 / 2000 := by
+  obtain ⟨Fh, h⟩ := fresnelConcreteBound
+  exact ⟨Fh, h.trans errF_concrete_le⟩
+
 end MtlxSpec.Certified

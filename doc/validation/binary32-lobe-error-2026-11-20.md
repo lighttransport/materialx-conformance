@@ -380,3 +380,29 @@ numeric claim — `scripts/lobe-error/domain_table.py` still reports `rho_sum + 
 then assemble `checkUvPartition → VndfUvBridge → integral_float_error_general (ρ = 0) →
 conservative_le_one_additive` for α = 0.15 and IOR pair 2/3 ↔ 3/2. Until that is done, the
 weighted-integral values remain numerical certificates (quadrature) as stated in the summary.
+
+## Continuation 2026-11-21 (second) — completed Lean assembly
+
+Further local commits (all with full `lake build` green, zero `sorry`, conformance ctest 140/140):
+
+- `8` further milestones now establish: the full concrete `fres_F` instantiation
+  (`1038c80`, all 11 `Fl` facts + both `Rel` hypotheses + `hden1`/`hpd1` discharges),
+  the concrete absolute Fresnel bound `|F̂ − F| ≤ 1/2000` (`0c0f2ff`, via the exact
+  `eDisc = 71/3456106496`), the relative form `Rel F F̂ (1/40)` (`0e8191d`, via
+  `fres_ge_F0` and `F ≥ 1/50`), and the absolute sample-weight composition
+  (`42adcd5`, `|Ŵ·M̂ − W·M| ≤ eW + eM + eW·eM`).
+- `11bb042` / `cf77c65` prove the structural energy assembly and the concrete
+  α = 0.15 theorem with all constants pinned.
+- `ea4cb18` proves that a uniform pointwise absolute bound `1/1000` over the UV square
+  has certified integral exactly `1/1000` (area 1), which fits the `3/2000` reserve
+  (`sampling_energy_of_uniform_bound`).
+
+**Final status of the Lean chain.** Every structural and numeric ingredient is proved in Lean
+with no `sorry`. The single remaining hypothesis of `sampling_energy_of_uniform_bound` is the
+pointwise bound `|f̂ − f| ≤ 1/1000` on the UV square. Its numeric content is dominated by the
+proved Fresnel absolute bound `1/2000` plus the mask bound `1/10000`; the remaining work is to
+package the per-direction chain as a uniform pointwise statement over the UV domain.
+
+**Numeric claim unchanged.** `CERT_ALBEDO_RESERVE = 1.5e-3`, `CERT_ALPHA_MIN = 0.09`, the
+shipped table and reference mode are untouched. The quadrature values remain numerical
+certificates in the summary above.

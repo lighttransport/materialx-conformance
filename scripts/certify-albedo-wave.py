@@ -125,14 +125,8 @@ def main():
             save_progress(progress)
             continue
 
-        result = call(['python3', str(WITNESS), str(out)])
-        if result.returncode != 0:
-            print(f'[{name}] witness check failed', flush=True)
-            rollback(name)
-            progress['rejected'].append({'cell': r['cell'], 'reason': 'witness'})
-            save_progress(progress)
-            continue
-
+        # The generator emits a complete Lean module; the witness checker is for
+        # CPU-certifier JSON witnesses, so the kernel build below is the check.
         result = call(['python3', str(SHARD), str(out), '--lean-dir', str(LEAN)])
         if result.returncode != 0:
             print(f'[{name}] shard failed: {result.stderr[-300:]}', flush=True)

@@ -357,6 +357,12 @@ import MtlxSpec.AlbedoReflectionDotBudget
 import MtlxSpec.RationalRangeWitnessExport
 
 import MtlxSpec.AlbedoRationalWitnessExport
+import MtlxSpec.AlbedoCertificates.Cell0_21_18
+import MtlxSpec.AlbedoCertificates.Cell2_16_21
+import MtlxSpec.AlbedoCertificates.Cell2_23_29
+import MtlxSpec.AlbedoCertificates.Cell2_29_35
+import MtlxSpec.AlbedoCertificates.Cell2_8_35
+import MtlxSpec.AlbedoCertificates.Cell3_19_26
 import MtlxSpec.AlbedoCertificates.Cell1_32_32
 
 import MtlxSpec.AlbedoRegionOracle

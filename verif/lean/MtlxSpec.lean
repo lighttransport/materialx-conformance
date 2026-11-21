@@ -85,6 +85,7 @@ import MtlxSpec.SamplingBadSet
 import MtlxSpec.VndfUvBridge
 import MtlxSpec.SamplingMassBound
 import MtlxSpec.SamplingErrorWeight
+import MtlxSpec.FresnelFlChain
 import MtlxSpec.Binary32Granularity
 import MtlxSpec.FresnelMargin
 import MtlxSpec.GenericFlFacts

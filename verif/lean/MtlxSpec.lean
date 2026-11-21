@@ -85,6 +85,7 @@ import MtlxSpec.SamplingBadSet
 import MtlxSpec.VndfUvBridge
 import MtlxSpec.SamplingMassBound
 import MtlxSpec.SamplingErrorWeight
+import MtlxSpec.SamplingMaskMono
 import MtlxSpec.SamplingWeightErr
 import MtlxSpec.SamplingSplit
 import MtlxSpec.SamplingEnergy

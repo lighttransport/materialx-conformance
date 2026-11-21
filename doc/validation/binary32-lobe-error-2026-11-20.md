@@ -568,3 +568,13 @@ handled by a certified mass bound.  Establishing such an envelope is the remaini
 gap; it is not a missing Lean lemma.  The compiled-jet and rational-box machinery added since
 then (`JetCode.box`, `compiled_second_bound`) is agnostic to this choice and will accept the
 correct envelope once proved.
+
+
+**Bad-set cap mass at the actual grazing view (measured, 2026-11-21).**  At `μ = 1/16` the
+isotropic closed form `P(oh<ε) = α²(1-α²)ε²/(1-(1-α²)ε²)` does **not** apply (it assumes a
+normal view).  Direct quadrature of the VNDF mass gives:
+`ε=1/16 → 5.59e-2`, `ε=1/32 → 1.26e-2`, `ε=0.01 → 1.47e-3`, `ε=0.005 → 2.52e-4`.
+A cutoff small enough for the mass budget (`ε ≲ 0.005`) puts the incidence error
+`dotErr(eh)/oh ≳ 1.6e-3`, where the analytic `errF` chain is already too loose.  Only the tight
+per-direction `fres_F` instantiation remains viable there, so the bad-set split alone does not
+remove the analytic gap.  These numbers are quadrature, not Lean certificates.

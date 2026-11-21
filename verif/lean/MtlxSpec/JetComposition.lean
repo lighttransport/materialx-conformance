@@ -41,3 +41,16 @@ theorem dotJets_correct (w : Vec) (j : Fin 3 → RealSecondJet) (x : ℝ)
     (RealSecondJet.correct_const_mul _ _ _ (hj 2))
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Binary32 Real MtlxSpec.Transport
+
+/-- Jet for `x ↦ c / (wo·h(x))`, the per-direction incidence error `ec = dotErr(eh)/oh`
+    fed into the Fresnel error chain.  Correct whenever the incidence is nonzero. -/
+theorem incidence_error_jet_correct (w : Vec) (j : Fin 3 → RealSecondJet) (c x : ℝ)
+    (hj : ∀ k, (j k).CorrectAt x) (hx : (dotJets w j).value x ≠ 0) :
+    ((RealSecondJet.constant c).mul (dotJets w j).inv).CorrectAt x := by
+  exact RealSecondJet.correct_mul _ _ x (RealSecondJet.correct_constant c x)
+    (RealSecondJet.correct_inv _ x (dotJets_correct w j x hj) hx)
+
+end MtlxSpec.Certified

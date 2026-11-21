@@ -312,3 +312,29 @@ theorem errorWeightCode_correct (C a : Rat) (env : Nat → RealSecondJet) (x : �
   JetCode.jet_correct _ env x henv hinv hsqrt
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Binary32 Real
+
+private def rlit (q : Rat) : Expr := .lit (roundRat q).bits
+
+/-- Second-jet expressions for the leading envelope C/o² (var 0 = o). -/
+def leadingEnvelopeExpressions (C : Rat) : SecondJetExpressions :=
+  let io := Expr.inv (Expr.var 0)
+  ⟨Expr.mul (Expr.mul (rlit C) io) io,
+   Expr.mul (Expr.mul (Expr.mul (rlit C) (rlit (-2))) io) (Expr.mul io io),
+   Expr.mul (Expr.mul (Expr.mul (rlit C) (rlit 6)) (Expr.mul io io)) (Expr.mul io io)⟩
+
+/-- The compiled rational box contains the analytic second jet of C/o². -/
+theorem leadingEnvelopeValueBox_sound (C : Rat) (box : Nat → Enclosure) (env : Nat → ℝ)
+    (he : ∀ i, (box i).Contains (env i)) (out : SecondJetBox)
+    (h : evaluateSecondJetBox (leadingEnvelopeExpressions C) box = some out)
+    (hC : ((value (roundRat C).bits : Rat) : ℝ) = (C : ℝ))
+    (j : RealSecondJet) (x : ℝ) (hx : j.value x = env 0) :
+    out.value.Contains (((RealSecondJet.mul (RealSecondJet.constant (C : ℝ))
+      (RealSecondJet.mul j.inv j.inv)).value) x) := by
+  have hs := evaluateSecondJetBox_sound (leadingEnvelopeExpressions C) box env he out h
+  simpa [leadingEnvelopeExpressions, rlit, Expr.real, RealSecondJet.mul, RealSecondJet.inv,
+    RealSecondJet.constant, hx, hC, mul_assoc] using hs.1
+
+end MtlxSpec.Certified

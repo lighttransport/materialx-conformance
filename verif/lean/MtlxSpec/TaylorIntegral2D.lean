@@ -162,3 +162,50 @@ theorem rect_partition_eq_sum (f : ℝ → ℝ → ℝ) (ux vy : ℕ → ℝ) (n
     exact IntervalIntegrable.trans_iterate_Ico (by omega : 0 ≤ n) hcell_ij
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Real MeasureTheory Set intervalIntegral MtlxSpec.Transport
+
+/-- 2D partition certifier: sum second-order rectangle bounds over a product partition. -/
+theorem rect_integral_le_partition (f : ℝ → ℝ → ℝ) (ux vy : ℕ → ℝ) (n : ℕ)
+    (uj vj : ℕ → ℕ → ℝ → RealSecondJet) (Cu Cv : ℕ → ℕ → ℝ)
+    (hux : ∀ i ∈ Set.Ico 0 n, ux i < ux (i + 1))
+    (hvy : ∀ j ∈ Set.Ico 0 n, vy j < vy (j + 1))
+    (hslice : ∀ i ∈ Set.Ico 0 n, ∀ y : ℝ,
+      IntervalIntegrable (fun x => f x y) volume (ux i) (ux (i + 1)))
+    (hcell : ∀ i ∈ Finset.Ico 0 n, ∀ j ∈ Finset.Ico 0 n,
+      IntervalIntegrable (fun y => ∫ x in ux i..ux (i + 1), f x y) volume (vy j) (vy (j + 1)))
+    (huj_val : ∀ i j v u, ((uj i j) v).value u = f u v)
+    (hvj_val : ∀ i j u v, ((vj i j) u).value v = f u v)
+    (huj_corr : ∀ i ∈ Finset.Ico 0 n, ∀ j ∈ Finset.Ico 0 n, ∀ v ∈ Icc (vy j) (vy (j+1)),
+      ∀ u ∈ Icc (ux i) (ux (i+1)), ((uj i j) v).CorrectAt u)
+    (huj_sec : ∀ i ∈ Finset.Ico 0 n, ∀ j ∈ Finset.Ico 0 n, ∀ v ∈ Icc (vy j) (vy (j+1)),
+      ∀ u ∈ Icc (ux i) (ux (i+1)), |((uj i j) v).second u| ≤ Cu i j)
+    (hvj_corr : ∀ i ∈ Finset.Ico 0 n, ∀ j ∈ Finset.Ico 0 n, ∀ u ∈ Icc (ux i) (ux (i+1)),
+      ∀ v ∈ Icc (vy j) (vy (j+1)), ((vj i j) u).CorrectAt v)
+    (hvj_sec : ∀ i ∈ Finset.Ico 0 n, ∀ j ∈ Finset.Ico 0 n, ∀ u ∈ Icc (ux i) (ux (i+1)),
+      ∀ v ∈ Icc (vy j) (vy (j+1)), |((vj i j) u).second v| ≤ Cv i j)
+    (hfmble : Measurable (fun p : ℝ × ℝ => f p.1 p.2))
+    (hbnd : ∀ x y, Lo ≤ f x y ∧ f x y ≤ Hi) :
+    (∫ y in vy 0..vy n, ∫ x in ux 0..ux n, f x y) ≤
+      ∑ i ∈ Finset.Ico 0 n, ∑ j ∈ Finset.Ico 0 n,
+        ((ux (i+1) - ux i) * (vy (j+1) - vy j) * f ((ux i + ux (i+1))/2) ((vy j + vy (j+1))/2) +
+          Cu i j * (ux (i+1) - ux i)^3 / 24 * (vy (j+1) - vy j) +
+          (ux (i+1) - ux i) * (Cv i j * (vy (j+1) - vy j)^3 / 24)) := by
+  rw [rect_partition_eq_sum f ux vy n hux hslice hcell]
+  apply Finset.sum_le_sum
+  intro i hi
+  apply Finset.sum_le_sum
+  intro j hj
+  have huxij : ux i < ux (i + 1) := hux i (by simpa using hi)
+  have hvyij : vy j < vy (j + 1) := hvy j (by simpa using hj)
+  have hrect := rect_integral_le_mid f (uj i j) (vj i j) (ux i) (ux (i+1)) (vy j) (vy (j+1))
+    (Cu i j) (Cv i j) Lo Hi huxij hvyij
+    (by intro v u; exact huj_val i j v u)
+    (by intro u v; exact hvj_val i j u v)
+    (huj_corr i hi j hj) (huj_sec i hi j hj)
+    (hvj_corr i hi j hj) (hvj_sec i hi j hj)
+    hfmble (by intro u hu v hv; exact hbnd u v)
+  simpa using hrect
+
+end MtlxSpec.Certified

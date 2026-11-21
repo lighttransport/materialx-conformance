@@ -419,3 +419,21 @@ theorem fresnelReflectanceCode_correct (eta : Rat) (env : Nat → RealSecondJet)
   JetCode.jet_correct _ env x henv hinv hsqrt
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Binary32 Real MtlxSpec.Transport
+
+/-- Complete compiled error integrand: (C/oh² · G2(v,l)) · F(oh), with
+    env 0 = oh, 1 = v, 2 = l. -/
+def fullErrorIntegrandCode (C eta a : Rat) : JetCode :=
+  JetCode.mul (errorWeightCode C a) (fresnelReflectanceCode eta)
+
+/-- Correctness of the complete compiled integrand under domain hypotheses. -/
+theorem fullErrorIntegrandCode_correct (C eta a : Rat) (env : Nat → RealSecondJet) (x : ℝ)
+    (henv : ∀ n, (env n).CorrectAt x)
+    (hinv : ∀ c : JetCode, (c.jet env).value x ≠ 0)
+    (hsqrt : ∀ c : JetCode, 0 < (c.jet env).value x) :
+    (fullErrorIntegrandCode C eta a |>.jet env).CorrectAt x :=
+  JetCode.jet_correct _ env x henv hinv hsqrt
+
+end MtlxSpec.Certified

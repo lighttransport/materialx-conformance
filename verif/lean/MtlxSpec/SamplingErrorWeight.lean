@@ -4,6 +4,7 @@ import MtlxSpec.HalfCellResponse
 import MtlxSpec.VndfUnitFallback
 import MtlxSpec.LobeErrorG
 import MtlxSpec.LobeErrorK
+import MtlxSpec.LobeErrorHalf
 
 /-
 # Error-weighted sampling-path leaf certificate
@@ -346,5 +347,13 @@ theorem epsG_at_nl_cutoff :
     error on certified cells. -/
 theorem enteringFmin : (1 / 2 : ℝ) * (((5 / 9 : ℝ) / ((2 / 3 : ℝ) + 1) ^ 2)) ^ 2 = 1 / 50 := by
   norm_num
+
+/-- Concrete half-vector dot-error bound for the sampling domain (`B = 1`, `m = 0.499`).
+    This is the `eh` used by `dotErr eh / oh` to bound the per-cell incidence error `ec`. -/
+theorem halfEdot_bound :
+    MtlxSpec.LobeError.hEdot ((2 : ℝ)⁻¹ ^ 24) 1 (499 / 1000) ≤ 1 / 100000 := by
+  norm_num [MtlxSpec.LobeError.hEdot, MtlxSpec.LobeError.hES, MtlxSpec.LobeError.hEh,
+    MtlxSpec.LobeError.errComp, MtlxSpec.LobeError.hEIv, MtlxSpec.LobeError.hEH2,
+    MtlxSpec.LobeError.hE1, MtlxSpec.LobeError.hESum]
 
 end MtlxSpec.Certified

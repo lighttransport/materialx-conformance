@@ -647,4 +647,23 @@ theorem fresnelConcreteAbsBound : ∃ Fh : ℝ, |Fh - FR| ≤ 1 / 2000 := by
   obtain ⟨Fh, h⟩ := fresnelConcreteBound
   exact ⟨Fh, h.trans errF_concrete_le⟩
 
+/-- Concrete relative Fresnel bound: `Rel FR Fh (1/40)`, composed from the absolute bound
+    `fresnelConcreteAbsBound` and the lower bound `F ≥ Fmin = 1/50` (via `fres_ge_F0`). -/
+theorem fresnelConcreteRelBound : ∃ Fh : ℝ, MtlxSpec.LobeError.Rel FR Fh (1 / 40) := by
+  obtain ⟨Fh, h⟩ := fresnelConcreteAbsBound
+  refine ⟨Fh, ?_⟩
+  apply fresnelRel_of_abs_bound h
+  have hF0 : (((2 / 3 : ℝ) - 1) / ((2 / 3 : ℝ) + 1)) ^ 2 = (1 / 25 : ℝ) := by norm_num
+  have htpos : 0 < tR := by unfold tR; exact Real.sqrt_pos.2 (by norm_num [Delta])
+  have hge := MtlxSpec.LobeError.fres_ge_F0 (η := (2 / 3 : ℝ)) (c := (9 / 10 : ℝ)) (t := tR)
+    (by norm_num) (by norm_num) htpos (by norm_num [MtlxSpec.LobeError.kEta])
+  rw [hF0] at hge
+  have hFR : FR = ((((3 / 5 : ℝ) - tR) / ((3 / 5 : ℝ) + tR)) ^ 2 +
+      (((9 / 10 : ℝ) - (2 / 3 : ℝ) * tR) / ((9 / 10 : ℝ) + (2 / 3 : ℝ) * tR)) ^ 2) / 2 := by
+    unfold FR etaQ
+    norm_num
+  rw [hFR]
+  norm_num at hge ⊢
+  exact le_trans (by norm_num : (1 / 50 : ℝ) ≤ 1 / 25) hge
+
 end MtlxSpec.Certified

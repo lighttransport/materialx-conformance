@@ -82,3 +82,34 @@ theorem integral_le_taylor_mid (j : RealSecondJet) (a b M : ℝ) (hab : a < b)
   exact hint.trans_eq hcalc
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Real MeasureTheory Set intervalIntegral MtlxSpec.Transport
+
+/-- Partition certifier in 1D: sum second-order midpoint bounds over adjacent intervals. -/
+theorem integral_le_partition_mid (f : ℝ → ℝ) (a : ℕ → ℝ) (j : ℕ → RealSecondJet)
+    (n : ℕ) (M : ℝ)
+    (hmono : ∀ k ∈ Finset.Ico 0 n, a k < a (k + 1))
+    (hval : ∀ k ∈ Finset.Ico 0 n, ∀ x ∈ Icc (a k) (a (k + 1)), (j k).value x = f x)
+    (hcorr : ∀ k ∈ Finset.Ico 0 n, ∀ x ∈ Icc (a k) (a (k + 1)), (j k).CorrectAt x)
+    (hsec : ∀ k ∈ Finset.Ico 0 n, ∀ x ∈ Icc (a k) (a (k + 1)), |(j k).second x| ≤ M)
+    (hint : ∀ k ∈ Set.Ico 0 n, IntervalIntegrable f volume (a k) (a (k + 1))) :
+    ∫ x in a 0..a n, f x ≤
+      ∑ k ∈ Finset.Ico 0 n, ((a (k + 1) - a k) * f ((a k + a (k + 1)) / 2) +
+        M * (a (k + 1) - a k) ^ 3 / 24) := by
+  have hsumint : (∑ k ∈ Finset.Ico 0 n, ∫ x in a k..a (k + 1), f x) = ∫ x in a 0..a n, f x :=
+    sum_integral_adjacent_intervals_Ico (by omega : 0 ≤ n) hint
+  rw [← hsumint]
+  apply Finset.sum_le_sum
+  intro k hk
+  have h := integral_le_taylor_mid (j k) (a k) (a (k + 1)) M (hmono k hk)
+    (hcorr k hk) (hsec k hk)
+  rw [hval k hk ((a k + a (k + 1)) / 2) (by constructor <;> linarith [(hmono k hk).le])] at h
+  have hcongr : (∫ x in a k..a (k + 1), (j k).value x) = ∫ x in a k..a (k + 1), f x := by
+    apply intervalIntegral.integral_congr
+    intro x hx
+    exact hval k hk x (by simpa [uIcc_of_le (hmono k hk).le] using hx)
+  rw [hcongr] at h
+  simpa using h
+
+end MtlxSpec.Certified

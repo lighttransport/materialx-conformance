@@ -75,3 +75,25 @@ theorem mobius_jet_correct (a b c d : ℝ) (j : RealSecondJet) (x : ℝ)
       simpa [RealSecondJet.add, RealSecondJet.mul, RealSecondJet.constant] using hden))
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Binary32 Real MtlxSpec.Transport
+
+/-- Composition of the incidence-error jet with a Möbius error factor: the Fresnel error term
+    of the sampling error integrand has exactly this two-stage shape. -/
+theorem fresnel_error_factor_jet_correct (w : Vec) (half : Fin 3 → RealSecondJet)
+    (c a b dd : ℝ) (x : ℝ)
+    (hhalf : ∀ k, (half k).CorrectAt x)
+    (hinc : (dotJets w half).value x ≠ 0)
+    (hden : dd * (c / (dotJets w half).value x) + b ≠ 0) :
+    ((((RealSecondJet.constant a).mul
+        ((RealSecondJet.constant c).mul (dotJets w half).inv)).add (RealSecondJet.constant b)).mul
+      (((RealSecondJet.constant dd).mul
+        ((RealSecondJet.constant c).mul (dotJets w half).inv)).add (RealSecondJet.constant b)).inv).CorrectAt x := by
+  have hincjet : (((RealSecondJet.constant c).mul (dotJets w half).inv).CorrectAt x) := by
+    exact RealSecondJet.correct_mul _ _ x (RealSecondJet.correct_constant c x)
+      (RealSecondJet.correct_inv _ x (dotJets_correct w half x hhalf) hinc)
+  exact mobius_jet_correct a b dd b
+    (((RealSecondJet.constant c).mul (dotJets w half).inv)) x hincjet (by simpa [RealSecondJet.mul, RealSecondJet.inv, RealSecondJet.constant, div_eq_mul_inv] using hden)
+
+end MtlxSpec.Certified

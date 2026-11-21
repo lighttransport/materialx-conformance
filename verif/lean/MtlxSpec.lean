@@ -86,6 +86,7 @@ import MtlxSpec.VndfUvBridge
 import MtlxSpec.SamplingMassBound
 import MtlxSpec.SamplingErrorWeight
 import MtlxSpec.TaylorIntegral
+import MtlxSpec.TaylorIntegral2D
 import MtlxSpec.Binary32DirectionModel
 import MtlxSpec.FresnelFlChain
 import MtlxSpec.Binary32Granularity

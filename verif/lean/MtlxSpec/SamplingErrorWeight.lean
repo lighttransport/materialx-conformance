@@ -382,12 +382,16 @@ theorem errF_good_domain :
   norm_num
 
 /-- Concrete relative-error bound from `sharp_F`/`sharp_F_abs` on the good domain:
-    with `eR2 ≤ 1/2000`, `A ≤ 1/100000`, `S = 3/2` and `Fmin = 1/50`, the Fresnel
+    with `eR2 ≤ 1/2000`, `A ≤ 1/100000`, `S = 10` (so `2 ≤ S²·Fmin`) and `Fmin = 1/50`, the Fresnel
     reflectance has relative error at most `1/32`. -/
 theorem epsFsharp_good_domain :
-    MtlxSpec.LobeError.epsFsharp ((2 : ℝ)⁻¹ ^ 24) (1 / 2000) (1 / 100000) (3 / 2) (1 / 50)
+    MtlxSpec.LobeError.epsFsharp ((2 : ℝ)⁻¹ ^ 24) (1 / 2000) (1 / 100000) 10 (1 / 50)
       ≤ 1 / 32 := by
   unfold MtlxSpec.LobeError.epsFsharp
+  norm_num
+
+/-- The `sharp_F` side condition `2 ≤ S²·Fmin` for `S = 10`, `Fmin = 1/50`. -/
+theorem sharpF_side_condition : (2 : ℝ) ≤ 10 ^ 2 * (1 / 50 : ℝ) := by
   norm_num
 
 end MtlxSpec.Certified

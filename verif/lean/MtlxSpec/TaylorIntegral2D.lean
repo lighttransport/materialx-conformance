@@ -117,3 +117,48 @@ theorem rect_integral_le_mid
         (b - a) * (Cv * (d - c) ^ 3 / 24) := by ring
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Real MeasureTheory Set intervalIntegral MtlxSpec.Transport
+
+/-- Split a rectangle integral over a product partition into a double sum of cell integrals. -/
+theorem rect_partition_eq_sum (f : ℝ → ℝ → ℝ) (ux vy : ℕ → ℝ) (n : ℕ)
+    (hux : ∀ i ∈ Set.Ico 0 n, ux i < ux (i + 1))
+    (hslice : ∀ i ∈ Set.Ico 0 n, ∀ y : ℝ,
+      IntervalIntegrable (fun x => f x y) volume (ux i) (ux (i + 1)))
+    (hcell : ∀ i ∈ Finset.Ico 0 n, ∀ j ∈ Finset.Ico 0 n,
+      IntervalIntegrable (fun y => ∫ x in ux i..ux (i + 1), f x y) volume (vy j) (vy (j + 1))) :
+    (∫ y in vy 0..vy n, ∫ x in ux 0..ux n, f x y) =
+      ∑ i ∈ Finset.Ico 0 n, ∑ j ∈ Finset.Ico 0 n,
+        ∫ y in vy j..vy (j + 1), ∫ x in ux i..ux (i + 1), f x y := by
+  have hin : ∀ y : ℝ, (∫ x in ux 0..ux n, f x y) =
+      ∑ i ∈ Finset.Ico 0 n, ∫ x in ux i..ux (i + 1), f x y := by
+    intro y
+    rw [sum_integral_adjacent_intervals_Ico (by omega : 0 ≤ n)]
+    intro i hi
+    exact hslice i (by simpa using hi) y
+  rw [show (∫ y in vy 0..vy n, ∫ x in ux 0..ux n, f x y) =
+      ∫ y in vy 0..vy n, (∑ i ∈ Finset.Ico 0 n, ∫ x in ux i..ux (i + 1), f x y) by
+    apply intervalIntegral.integral_congr
+    intro y hy
+    exact hin y]
+  rw [intervalIntegral.integral_finsetSum]
+  · apply Finset.sum_congr rfl
+    intro i hi
+    rw [sum_integral_adjacent_intervals_Ico (by omega : 0 ≤ n)]
+    intro j hj
+    have hj' : j ∈ Finset.Ico 0 n := by
+      rw [Finset.mem_Ico]
+      simpa only [Set.mem_Ico] using hj
+    exact hcell i hi j hj'
+  · intro i hi
+    have hcell_ij : ∀ j ∈ Set.Ico 0 n,
+        IntervalIntegrable (fun y => ∫ x in ux i..ux (i + 1), f x y) volume (vy j) (vy (j + 1)) := by
+      intro j hj
+      have hj' : j ∈ Finset.Ico 0 n := by
+        rw [Finset.mem_Ico]
+        simpa only [Set.mem_Ico] using hj
+      exact hcell i hi j hj'
+    exact IntervalIntegrable.trans_iterate_Ico (by omega : 0 ≤ n) hcell_ij
+
+end MtlxSpec.Certified

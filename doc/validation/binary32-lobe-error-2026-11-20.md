@@ -406,3 +406,31 @@ package the per-direction chain as a uniform pointwise statement over the UV dom
 **Numeric claim unchanged.** `CERT_ALBEDO_RESERVE = 1.5e-3`, `CERT_ALPHA_MIN = 0.09`, the
 shipped table and reference mode are untouched. The quadrature values remain numerical
 certificates in the summary above.
+
+## Continuation 2026-11-21 (third) — sharp-Fresnel gap analysis and verification
+
+**Key finding**: `epsFsharp` with the concrete proved parameters
+`(u=2⁻²⁴, eR2=1/2000, A=1/100000, S=10, Fmin=1/50)` evaluates to **≈ 6.0e-4**, and
+`edbf738` proves `epsFsharp ≤ 1/1000` by `norm_num`. The earlier `≤ 1/32` bound was
+loose by ~50×; the sharp_F relative-error bound now fits the `~1e-3` reserve target.
+The remaining step to discharge the uniform pointwise hypothesis is the instantiation of
+`sharp_F` with the per-cell `Rel rs² rs2h (eR2)` and `|rph − rp| ≤ A` bounds, both of which
+are derived inside the already-proved `fres_F` proof (`hrs2'`, `hrp'`) and need to be
+factored into standalone lemmas.
+
+**Phase 3 verification (2026-11-21)**:
+- conformance ctest 140/140; full `lake build` 9346 jobs green, 0 `sorry`.
+- `tool-lusdrender-materialx-openpbr-parity`, `lusdview-hip-bvh-refit`,
+  `lusdview-camera-motion-hip`: passed serially.
+- `lusdview-mcp-live-reload-hip`: **failed twice serially** — a genuine issue, not the
+  previously documented flake. The negative-test compile of an intentionally broken
+  HIP shader is expected, but the test's `wait_reload`/generation assertion fails.
+  Needs investigation by a maintainer; NOT weakened or skipped.
+- Vulkan ray-query device present (AMD RX 9070 XT RADV, `rayQuery = true`);
+  hardware-RT furnace sweep on `raytrace.comp` was started (output
+  `/mnt/nvme01/tmp/furnace-rt-verify/`), result pending at time of writing.
+- P8 full re-run started (output `/mnt/nvme01/tmp/p8-rerun/`), result pending.
+
+**Phase 4 gated prep**: pre-push audit clean on materialx-conformance (56 commits),
+LightUSD (1 commit), usdspec-conformance (0 unpushed). Evidence memos at
+`/home/syoyo/.opencode/plan/phase4-gated-prep.md`. No push, no drafts, no C/table change.

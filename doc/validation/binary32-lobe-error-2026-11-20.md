@@ -557,3 +557,14 @@ certificate:
 
 Until step 4 is done, `6.96e-4` remains a quadrature value and the Lean theorem keeps its
 explicit error-integral hypothesis. No gate was weakened and no axiom was introduced.
+
+
+**Analytic blocker identified while wiring the certifier.**  The envelope currently compiled
+into `fullErrorIntegrandCode`, `C/oh² · G2 · F`, is **not integrable** against the visible-normal
+measure: near grazing the measure density scales like `oh`, so `C/oh²` gives a logarithmic
+divergence.  Any usable pointwise envelope must include the vanishing density factor (i.e. behave
+like `C/oh` times the density, or be truncated on `{oh < ε}`), and the excluded sliver must be
+handled by a certified mass bound.  Establishing such an envelope is the remaining mathematical
+gap; it is not a missing Lean lemma.  The compiled-jet and rational-box machinery added since
+then (`JetCode.box`, `compiled_second_bound`) is agnostic to this choice and will accept the
+correct envelope once proved.

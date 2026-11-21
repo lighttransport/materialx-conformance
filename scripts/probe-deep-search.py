@@ -284,7 +284,7 @@ def summarise(measurements, selected, pool_sizes):
             'mean_seconds': statistics.fmean([m['elapsed_seconds'] for m in at]) if at else None,
         })
 
-    closed = sum(1 for cell in selected
+    closed = sum(1 for _bucket, cell in selected
                  if any(m['success'] for m in by_cell.get(tuple(cell), [])))
     return {
         'by_cell': by_cell,

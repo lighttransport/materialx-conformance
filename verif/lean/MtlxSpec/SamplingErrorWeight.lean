@@ -432,4 +432,28 @@ theorem fresnelEtaMulFl_concrete :
     (MtlxSpec.Binary32.roundRat (9 / 10 : Rat)).bits
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)).2
 
+/-- Absolute error of a sample weight `Ŵ·M̂` against `W·M`, from absolute errors on each
+    factor.  This is the bad-set bound `M` in `integral_float_error_general`: it is a small
+    constant (Fresnel error + mask error + rounding), not the coarse `1+u` times the lobe. -/
+theorem sampleWeightAbsErr_le {W Wh M Mh eW eM : ℝ}
+    (hW : |Wh - W| ≤ eW) (hM : |Mh - M| ≤ eM)
+    (hW0 : 0 ≤ W) (hW1 : W ≤ 1) (hM0 : 0 ≤ M) (hM1 : M ≤ 1)
+    (heW : 0 ≤ eW) (heM : 0 ≤ eM) :
+    |Wh * Mh - W * M| ≤ eW + eM + eW * eM := by
+  have hsplit : Wh * Mh - W * M = (Wh - W) * Mh + W * (Mh - M) := by ring
+  rw [hsplit]
+  have hMh_abs : |Mh| ≤ 1 + eM := by
+    calc
+      |Mh| = |M + (Mh - M)| := by ring_nf
+      _ ≤ |M| + |Mh - M| := abs_add_le _ _
+      _ ≤ 1 + eM := by rw [abs_of_nonneg hM0]; linarith
+  have hW_abs : |W| ≤ 1 := by rw [abs_of_nonneg hW0]; exact hW1
+  calc
+    |(Wh - W) * Mh + W * (Mh - M)| ≤ |(Wh - W) * Mh| + |W * (Mh - M)| := abs_add_le _ _
+    _ = |Wh - W| * |Mh| + |W| * |Mh - M| := by rw [abs_mul, abs_mul]
+    _ ≤ eW * (1 + eM) + 1 * eM := by
+      exact add_le_add (mul_le_mul hW hMh_abs (abs_nonneg _) heW)
+        (mul_le_mul hW_abs hM (abs_nonneg _) (by norm_num))
+    _ = eW + eM + eW * eM := by ring
+
 end MtlxSpec.Certified

@@ -102,3 +102,95 @@ theorem fl_div_bounded (x y : Bits) (hx : exponent x < 255) (hy : exponent y < 2
   exact hi.trans_lt hb
 
 end MtlxSpec.LobeError
+
+namespace MtlxSpec.LobeError
+open Binary32 Real LobeError
+
+/-- Parameterized multiplication Fl fact: explicit lower/upper bounds on both operands. -/
+theorem fl_mul_bounds (x y : Bits) (hx : exponent x < 255) (hy : exponent y < 255)
+    {lx ux ly uy : Rat}
+    (hlx : (0 : Rat) ≤ lx) (hly : (0 : Rat) ≤ ly)
+    (hxlo : lx ≤ |value x|) (hxhi : |value x| ≤ ux)
+    (hylo : ly ≤ |value y|) (hyhi : |value y| ≤ uy)
+    (hnorm : pow2 (-126) ≤ lx * ly)
+    (hfin : ux * uy < magnitudeRat maxFinite + pow2 103) :
+    exponent (mul x y).bits < 255 ∧
+      Fl u24 ((value x : ℝ) * (value y : ℝ)) ((value (mul x y).bits : Rat) : ℝ) := by
+  apply mul_Fl x y hx hy
+  · right
+    rw [abs_mul]
+    have hprod : lx * ly ≤ |value x| * |value y| := by
+      nlinarith [mul_nonneg (by linarith : (0 : Rat) ≤ |value x| - lx)
+        (by linarith : (0 : Rat) ≤ |value y| - ly)]
+    exact hnorm.trans hprod
+  · rw [abs_mul]
+    have hprod : |value x| * |value y| ≤ ux * uy := by
+      nlinarith [mul_nonneg (by linarith : (0 : Rat) ≤ ux - |value x|)
+        (by linarith : (0 : Rat) ≤ uy - |value y|)]
+    exact hprod.trans_lt hfin
+
+/-- Parameterized addition Fl fact for nonnegative operands. -/
+theorem fl_add_bounds (x y : Bits) (hx : exponent x < 255) (hy : exponent y < 255)
+    {lx ux ly uy : Rat}
+    (hlx : (0 : Rat) ≤ lx) (hly : (0 : Rat) ≤ ly)
+    (hxlo : lx ≤ value x) (hxhi : value x ≤ ux)
+    (hylo : ly ≤ value y) (hyhi : value y ≤ uy)
+    (hnorm : pow2 (-126) ≤ lx + ly)
+    (hfin : ux + uy < magnitudeRat maxFinite + pow2 103) :
+    exponent (add x y).bits < 255 ∧
+      Fl u24 ((value x : ℝ) + (value y : ℝ)) ((value (add x y).bits : Rat) : ℝ) := by
+  apply add_Fl x y hx hy
+  · right
+    rw [abs_of_nonneg (by linarith : (0 : Rat) ≤ value x + value y)]
+    linarith
+  · rw [abs_of_nonneg (by linarith : (0 : Rat) ≤ value x + value y)]
+    linarith
+
+/-- Parameterized subtraction Fl fact; the difference itself is assumed zero or normal. -/
+theorem fl_sub_bounds (x y : Bits) (hx : exponent x < 255) (hy : exponent y < 255)
+    {ux uy : Rat}
+    (hxhi : |value x| ≤ ux) (hyhi : |value y| ≤ uy)
+    (hn : value x - value y = 0 ∨ pow2 (-126) ≤ |value x - value y|)
+    (hfin : ux + uy < magnitudeRat maxFinite + pow2 103) :
+    exponent (sub x y).bits < 255 ∧
+      Fl u24 ((value x : ℝ) - (value y : ℝ)) ((value (sub x y).bits : Rat) : ℝ) := by
+  apply sub_Fl x y hx hy hn
+  have hi : |value x - value y| ≤ ux + uy := by
+    have := abs_sub (value x) (value y)
+    linarith
+  exact hi.trans_lt hfin
+
+/-- Parameterized division Fl fact; denominator bounded away from zero, difference normal. -/
+theorem fl_div_bounds (x y : Bits) (hx : exponent x < 255) (hy : exponent y < 255)
+    {ux ly : Rat}
+    (hly : (0 : Rat) < ly)
+    (hxhi : |value x| ≤ ux)
+    (hylo : ly ≤ |value y|)
+    (hn : value x / value y = 0 ∨ pow2 (-126) ≤ |value x / value y|)
+    (hfin : ux / ly < magnitudeRat maxFinite + pow2 103) :
+    exponent (div x y).bits < 255 ∧
+      Fl u24 ((value x : ℝ) / (value y : ℝ)) ((value (div x y).bits : Rat) : ℝ) := by
+  have hyexp : exponent y ≠ 255 := by omega
+  have hv_eq : value y = (if sign y then -magnitudeRat (magnitude y) else magnitudeRat (magnitude y)) := by
+    simp [value, toRat, hyexp]
+  have hmag : magnitude y ≠ 0 := by
+    intro hm
+    have hv0 : value y = 0 := by rw [hv_eq, hm]; simp [magnitudeRat]
+    have hypos : (0 : Rat) < |value y| := by linarith
+    rw [hv0] at hypos
+    norm_num at hypos
+  have hynz : isZero y = false := by
+    unfold isZero
+    simp [hmag]
+  apply div_Fl x y hx hy hynz hn
+  rw [abs_div]
+  have hden : (0 : Rat) < |value y| := lt_of_lt_of_le hly hylo
+  rw [div_lt_iff₀ hden]
+  have hM := hfin
+  rw [div_lt_iff₀ hly] at hM
+  have hM0 : (0 : Rat) ≤ magnitudeRat maxFinite + pow2 103 := by norm_num [magnitudeRat, maxFinite, pow2]
+  have := mul_le_mul_of_nonneg_left hylo hM0
+  nlinarith [hxhi, hM, this]
+
+end MtlxSpec.LobeError
+namespace MtlxSpec.LobeError

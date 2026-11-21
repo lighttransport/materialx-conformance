@@ -9,6 +9,128 @@ set_option Elab.async false
 private noncomputable def leaf0Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node2,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((8388609 : Rat) / 536870912)⟩),
+  (node3,⟨((16515071 : Rat) / 16777216),((8388609 : Rat) / 8388608)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
+  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
+  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
+  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
+  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
+  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
+  (node14,⟨((14723873 : Rat) / 8388608),((3841955 : Rat) / 2097152)⟩),
+  (node15,⟨((7744665 : Rat) / 8388608),((8798841 : Rat) / 8388608)⟩),
+  (node16,⟨((7150153 : Rat) / 8388608),((9229137 : Rat) / 8388608)⟩),
+  (node17,⟨((-13448465 : Rat) / 134217728),((9907641 : Rat) / 67108864)⟩),
+  (node18,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((12892737 : Rat) / 33554432)⟩),
+  (node19,⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩),
+  (node20,⟨((-4637117 : Rat) / 2147483648),((10701507 : Rat) / 268435456)⟩),
+  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
+  (node22,⟨((9492565 : Rat) / 16777216),((10961975 : Rat) / 16777216)⟩),
+  (node23,⟨((2373141 : Rat) / 8388608),((5652269 : Rat) / 16777216)⟩),
+  (node24,⟨((5370901 : Rat) / 67108864),((952129 : Rat) / 8388608)⟩),
+  (node25,⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩),
+  (node26,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((6791141 : Rat) / 16777216)⟩),
+  (node27,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((14006729 : Rat) / 67108864)⟩),
+  (node28,⟨((0 : Rat) / 1),((730859 : Rat) / 16777216)⟩),
+  (node29,⟨((10741801 : Rat) / 134217728),((10540469 : Rat) / 67108864)⟩),
+  (node31,⟨((14723873 : Rat) / 8388608),((3841955 : Rat) / 2097152)⟩),
+  (node32,⟨((12921835 : Rat) / 4194304),((14076823 : Rat) / 4194304)⟩),
+  (node33,⟨((13257515 : Rat) / 4194304),((14735603 : Rat) / 4194304)⟩),
+  (node34,⟨((3728473 : Rat) / 2097152),((3930827 : Rat) / 2097152)⟩),
+  (node35,⟨((10128833 : Rat) / 67108864),((3179229 : Rat) / 16777216)⟩),
+  (node36,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((3939179 : Rat) / 33554432)⟩),
+  (node37,⟨((3927697 : Rat) / 4194304),((8643931 : Rat) / 8388608)⟩),
+]
+private noncomputable def leaf0F : RationalExpressionWitness := [
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
+  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((10128833 : Rat) / 67108864),((3179229 : Rat) / 16777216)⟩),
+  (node40,⟨((4132301 : Rat) / 33554432),((5257157 : Rat) / 33554432)⟩),
+  (node25,⟨((3927697 : Rat) / 4194304),((8643931 : Rat) / 8388608)⟩),
+  (node41,⟨((8837317 : Rat) / 16777216),((4997273 : Rat) / 8388608)⟩),
+  (node42,⟨((10903467 : Rat) / 16777216),((12623125 : Rat) / 16777216)⟩),
+  (node43,⟨((7086133 : Rat) / 16777216),((9497601 : Rat) / 16777216)⟩),
+  (node44,⟨((14559229 : Rat) / 33554432),((2422771 : Rat) / 4194304)⟩),
+  (node45,⟨((16161467 : Rat) / 16777216),((2762081 : Rat) / 2097152)⟩),
+  (node46,⟨((-10638865 : Rat) / 33554432),((9851985 : Rat) / 268435456)⟩),
+  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
+  (node48,⟨((4061541 : Rat) / 4194304),((9530461 : Rat) / 8388608)⟩),
+  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((12856473 : Rat) / 67108864)⟩),
+  (node50,⟨((13032045 : Rat) / 16777216),((4765231 : Rat) / 4194304)⟩),
+  (node51,⟨((16246163 : Rat) / 16777216),((11137521 : Rat) / 8388608)⟩),
+  (node52,⟨((2453883 : Rat) / 4194304),((9841995 : Rat) / 8388608)⟩),
+  (node53,⟨((5742589 : Rat) / 16777216),((11547193 : Rat) / 8388608)⟩),
+  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((9706639 : Rat) / 33554432)⟩),
+  (node55,⟨((6050147 : Rat) / 16777216),((6311563 : Rat) / 8388608)⟩),
+  (node56,⟨((5451733 : Rat) / 8388608),((8738223 : Rat) / 8388608)⟩),
+  (node57,⟨((11616161 : Rat) / 33554432),((4855817 : Rat) / 4194304)⟩),
+  (node58,⟨((2010691 : Rat) / 16777216),((11243325 : Rat) / 8388608)⟩),
+  (node59,⟨((15506559 : Rat) / 33554432),((2848815 : Rat) / 1048576)⟩),
+  (node60,⟨((7753279 : Rat) / 33554432),((11395261 : Rat) / 8388608)⟩),
+  (node61,⟨((7753279 : Rat) / 33554432),((11395261 : Rat) / 8388608)⟩),
+]
+private noncomputable def leaf0R : RationalExpressionWitness := [
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((10128833 : Rat) / 67108864),((3179229 : Rat) / 16777216)⟩),
+  (node40,⟨((4132301 : Rat) / 33554432),((5257157 : Rat) / 33554432)⟩),
+  (node25,⟨((3927697 : Rat) / 4194304),((8643931 : Rat) / 8388608)⟩),
+  (node41,⟨((8837317 : Rat) / 16777216),((4997273 : Rat) / 8388608)⟩),
+  (node42,⟨((10903467 : Rat) / 16777216),((12623125 : Rat) / 16777216)⟩),
+  (node63,⟨((5451733 : Rat) / 4194304),((6311563 : Rat) / 4194304)⟩),
+  (node64,⟨((2552599 : Rat) / 2097152),((13007335 : Rat) / 8388608)⟩),
+  (node65,⟨((10721463 : Rat) / 16777216),((16577487 : Rat) / 16777216)⟩),
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
+  (node82,⟨((13703079 : Rat) / 33554432),((16380137 : Rat) / 16777216)⟩),
+  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
+  (node133,⟨((-12111507 : Rat) / 33554432),((-12782655 : Rat) / 1073741824)⟩),
+  (node134,⟨((8591959 : Rat) / 8388608),((5135251 : Rat) / 2097152)⟩),
+  (node135,⟨((13014463 : Rat) / 536870912),((12152397 : Rat) / 8388608)⟩),
+  (node136,⟨((13014461 : Rat) / 2147483648),((807737 : Rat) / 2097152)⟩),
+  (node137,⟨((8439445 : Rat) / 8388608),((11619557 : Rat) / 8388608)⟩),
+  (node138,⟨((8413987 : Rat) / 8388608),((9872787 : Rat) / 8388608)⟩),
+  (node139,⟨((12994047 : Rat) / 4294967296),((11873433 : Rat) / 67108864)⟩),
+  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
+  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
+  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
+  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
+  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
+  (node145,⟨((9340503 : Rat) / 4194304),((10199217 : Rat) / 4194304)⟩),
+  (node146,⟨((5343643 : Rat) / 4294967296),((666463 : Rat) / 8388608)⟩),
+  (node147,⟨((15444289 : Rat) / 16777216),((16756343 : Rat) / 16777216)⟩),
+  (node148,⟨((15444289 : Rat) / 16777216),((16756343 : Rat) / 16777216)⟩),
+  (node149,⟨((15444289 : Rat) / 16777216),((16756343 : Rat) / 16777216)⟩),
+  (node150,⟨((15444289 : Rat) / 16777216),((16756343 : Rat) / 16777216)⟩),
+  (node151,⟨((15444289 : Rat) / 16777216),((16756343 : Rat) / 16777216)⟩),
+]
+private noncomputable def leaf0 : RationalAlbedoRangeWitness := {
+  sine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
+  cosine := ⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩
+  half := fun _ => leaf0Half
+  fresnel := (some leaf0F)
+  reflection := (some leaf0R)
+  transmission := none }
+private noncomputable def leaf0Bounds : UvPartitionBounds := ⟨⟨((119743881573631 : Rat) / 562949953421312),((562788119228745 : Rat) / 562949953421312)⟩,⟨((119743881573631 : Rat) / 2305843009213693952),((562788119228745 : Rat) / 2305843009213693952)⟩⟩
+private theorem leaf0_accepted : numericalAlbedoLeaf params true (some leaf0) ((15 : Rat) / 64) ((1 : Rat) / 4) ((0 : Rat) / 1) ((1 : Rat) / 64) = some leaf0Bounds := by
+  decide +kernel
+noncomputable def checkedLeaf0 : ValidatedAlbedoLeaf params true := ⟨leaf0,((15 : Rat) / 64),((1 : Rat) / 4),((0 : Rat) / 1),((1 : Rat) / 64),leaf0Bounds,leaf0_accepted⟩
+private noncomputable def leaf1Half : RationalExpressionWitness := [
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((13631487 : Rat) / 33554432),((14155777 : Rat) / 33554432)⟩),
   (node3,⟨((9699327 : Rat) / 16777216),((9961473 : Rat) / 16777216)⟩),
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
@@ -45,7 +167,7 @@ private noncomputable def leaf0Half : RationalExpressionWitness := [
   (node36,⟨((-4820111 : Rat) / 2147483648),((11123821 : Rat) / 268435456)⟩),
   (node37,⟨((12526399 : Rat) / 16777216),((14423727 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf0F : RationalExpressionWitness := [
+private noncomputable def leaf1F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -78,7 +200,7 @@ private noncomputable def leaf0F : RationalExpressionWitness := [
   (node60,⟨((7296053 : Rat) / 4294967296),((8097899 : Rat) / 33554432)⟩),
   (node61,⟨((7296053 : Rat) / 4294967296),((8097899 : Rat) / 33554432)⟩),
 ]
-private noncomputable def leaf0R : RationalExpressionWitness := [
+private noncomputable def leaf1R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -131,7 +253,7 @@ private noncomputable def leaf0R : RationalExpressionWitness := [
   (node150,⟨((1157055 : Rat) / 2097152),((14705695 : Rat) / 8388608)⟩),
   (node151,⟨((1157055 : Rat) / 2097152),((14705695 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf0T : RationalExpressionWitness := [
+private noncomputable def leaf1T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -181,18 +303,18 @@ private noncomputable def leaf0T : RationalExpressionWitness := [
   (node174,⟨((-4021857 : Rat) / 65536),((16766913 : Rat) / 16777216)⟩),
   (node175,⟨((-4021857 : Rat) / 65536),((16766913 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf0 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf1 : RationalAlbedoRangeWitness := {
   sine := ⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩
   cosine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
-  half := fun _ => leaf0Half
-  fresnel := (some leaf0F)
-  reflection := (some leaf0R)
-  transmission := (some leaf0T) }
-private noncomputable def leaf0Bounds : UvPartitionBounds := ⟨⟨((18463568733448304587361422673791338639291 : Rat) / 1756211560315784735966167499113240324997120),((562687674761813 : Rat) / 562949953421312)⟩,⟨((18463568733448304587361422673791338639291 : Rat) / 7193442551053454278517422076367832371188203520),((562687674761813 : Rat) / 2305843009213693952)⟩⟩
-private theorem leaf0_accepted : numericalAlbedoLeaf params true (some leaf0) ((0 : Rat) / 1) ((1 : Rat) / 64) ((13 : Rat) / 32) ((27 : Rat) / 64) = some leaf0Bounds := by
+  half := fun _ => leaf1Half
+  fresnel := (some leaf1F)
+  reflection := (some leaf1R)
+  transmission := (some leaf1T) }
+private noncomputable def leaf1Bounds : UvPartitionBounds := ⟨⟨((18463568733448304587361422673791338639291 : Rat) / 1756211560315784735966167499113240324997120),((562687674761813 : Rat) / 562949953421312)⟩,⟨((18463568733448304587361422673791338639291 : Rat) / 7193442551053454278517422076367832371188203520),((562687674761813 : Rat) / 2305843009213693952)⟩⟩
+private theorem leaf1_accepted : numericalAlbedoLeaf params true (some leaf1) ((0 : Rat) / 1) ((1 : Rat) / 64) ((13 : Rat) / 32) ((27 : Rat) / 64) = some leaf1Bounds := by
   decide +kernel
-noncomputable def checkedLeaf0 : ValidatedAlbedoLeaf params true := ⟨leaf0,((0 : Rat) / 1),((1 : Rat) / 64),((13 : Rat) / 32),((27 : Rat) / 64),leaf0Bounds,leaf0_accepted⟩
-private noncomputable def leaf1Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf1 : ValidatedAlbedoLeaf params true := ⟨leaf1,((0 : Rat) / 1),((1 : Rat) / 64),((13 : Rat) / 32),((27 : Rat) / 64),leaf1Bounds,leaf1_accepted⟩
+private noncomputable def leaf2Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((14155775 : Rat) / 33554432),((14680065 : Rat) / 33554432)⟩),
@@ -231,7 +353,7 @@ private noncomputable def leaf1Half : RationalExpressionWitness := [
   (node36,⟨((-307775 : Rat) / 134217728),((5682249 : Rat) / 134217728)⟩),
   (node37,⟨((12372861 : Rat) / 16777216),((14271665 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf1F : RationalExpressionWitness := [
+private noncomputable def leaf2F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -264,7 +386,7 @@ private noncomputable def leaf1F : RationalExpressionWitness := [
   (node60,⟨((13246425 : Rat) / 8589934592),((8017451 : Rat) / 33554432)⟩),
   (node61,⟨((13246425 : Rat) / 8589934592),((8017451 : Rat) / 33554432)⟩),
 ]
-private noncomputable def leaf1R : RationalExpressionWitness := [
+private noncomputable def leaf2R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -317,7 +439,7 @@ private noncomputable def leaf1R : RationalExpressionWitness := [
   (node150,⟨((9189339 : Rat) / 16777216),((1845255 : Rat) / 1048576)⟩),
   (node151,⟨((9189339 : Rat) / 16777216),((1845255 : Rat) / 1048576)⟩),
 ]
-private noncomputable def leaf1T : RationalExpressionWitness := [
+private noncomputable def leaf2T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -367,18 +489,18 @@ private noncomputable def leaf1T : RationalExpressionWitness := [
   (node174,⟨((-6812733 : Rat) / 524288),((8367555 : Rat) / 8388608)⟩),
   (node175,⟨((-6812733 : Rat) / 524288),((8367555 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf1 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf2 : RationalAlbedoRangeWitness := {
   sine := ⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩
   cosine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
-  half := fun _ => leaf1Half
-  fresnel := (some leaf1F)
-  reflection := (some leaf1R)
-  transmission := (some leaf1T) }
-private noncomputable def leaf1Bounds : UvPartitionBounds := ⟨⟨((733188967860028736008743009069383158191459 : Rat) / 70248462412631389438646699964529612999884800),((280937346649663 : Rat) / 281474976710656)⟩,⟨((733188967860028736008743009069383158191459 : Rat) / 287737702042138171140696883054713294847528140800),((280937346649663 : Rat) / 1152921504606846976)⟩⟩
-private theorem leaf1_accepted : numericalAlbedoLeaf params true (some leaf1) ((0 : Rat) / 1) ((1 : Rat) / 64) ((27 : Rat) / 64) ((7 : Rat) / 16) = some leaf1Bounds := by
+  half := fun _ => leaf2Half
+  fresnel := (some leaf2F)
+  reflection := (some leaf2R)
+  transmission := (some leaf2T) }
+private noncomputable def leaf2Bounds : UvPartitionBounds := ⟨⟨((733188967860028736008743009069383158191459 : Rat) / 70248462412631389438646699964529612999884800),((280937346649663 : Rat) / 281474976710656)⟩,⟨((733188967860028736008743009069383158191459 : Rat) / 287737702042138171140696883054713294847528140800),((280937346649663 : Rat) / 1152921504606846976)⟩⟩
+private theorem leaf2_accepted : numericalAlbedoLeaf params true (some leaf2) ((0 : Rat) / 1) ((1 : Rat) / 64) ((27 : Rat) / 64) ((7 : Rat) / 16) = some leaf2Bounds := by
   decide +kernel
-noncomputable def checkedLeaf1 : ValidatedAlbedoLeaf params true := ⟨leaf1,((0 : Rat) / 1),((1 : Rat) / 64),((27 : Rat) / 64),((7 : Rat) / 16),leaf1Bounds,leaf1_accepted⟩
-private noncomputable def leaf2Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf2 : ValidatedAlbedoLeaf params true := ⟨leaf2,((0 : Rat) / 1),((1 : Rat) / 64),((27 : Rat) / 64),((7 : Rat) / 16),leaf2Bounds,leaf2_accepted⟩
+private noncomputable def leaf3Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((14155775 : Rat) / 33554432),((14680065 : Rat) / 33554432)⟩),
@@ -417,7 +539,7 @@ private noncomputable def leaf2Half : RationalExpressionWitness := [
   (node36,⟨((2183021 : Rat) / 67108864),((690507 : Rat) / 8388608)⟩),
   (node37,⟨((12374889 : Rat) / 16777216),((14294007 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf2F : RationalExpressionWitness := [
+private noncomputable def leaf3F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -450,7 +572,7 @@ private noncomputable def leaf2F : RationalExpressionWitness := [
   (node60,⟨((13214251 : Rat) / 8589934592),((4082633 : Rat) / 16777216)⟩),
   (node61,⟨((13214251 : Rat) / 8589934592),((4082633 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf2R : RationalExpressionWitness := [
+private noncomputable def leaf3R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -503,7 +625,7 @@ private noncomputable def leaf2R : RationalExpressionWitness := [
   (node150,⟨((4569725 : Rat) / 8388608),((14826725 : Rat) / 8388608)⟩),
   (node151,⟨((4569725 : Rat) / 8388608),((14826725 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf2T : RationalExpressionWitness := [
+private noncomputable def leaf3T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -553,18 +675,18 @@ private noncomputable def leaf2T : RationalExpressionWitness := [
   (node174,⟨((-2980713 : Rat) / 131072),((16751767 : Rat) / 16777216)⟩),
   (node175,⟨((-2980713 : Rat) / 131072),((16751767 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf2 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf3 : RationalAlbedoRangeWitness := {
   sine := ⟨((6176899 : Rat) / 67108864),((3379233 : Rat) / 16777216)⟩
   cosine := ⟨((15678123 : Rat) / 16777216),((8756567 : Rat) / 8388608)⟩
-  half := fun _ => leaf2Half
-  fresnel := (some leaf2F)
-  reflection := (some leaf2R)
-  transmission := (some leaf2T) }
-private noncomputable def leaf2Bounds : UvPartitionBounds := ⟨⟨((14584169573694777461828552182565413910909 : Rat) / 1404969248252627788772933999290592259997696),((281151912267889 : Rat) / 281474976710656)⟩,⟨((14584169573694777461828552182565413910909 : Rat) / 5754754040842763422813937661094265896950562816),((281151912267889 : Rat) / 1152921504606846976)⟩⟩
-private theorem leaf2_accepted : numericalAlbedoLeaf params true (some leaf2) ((1 : Rat) / 64) ((1 : Rat) / 32) ((27 : Rat) / 64) ((7 : Rat) / 16) = some leaf2Bounds := by
+  half := fun _ => leaf3Half
+  fresnel := (some leaf3F)
+  reflection := (some leaf3R)
+  transmission := (some leaf3T) }
+private noncomputable def leaf3Bounds : UvPartitionBounds := ⟨⟨((14584169573694777461828552182565413910909 : Rat) / 1404969248252627788772933999290592259997696),((281151912267889 : Rat) / 281474976710656)⟩,⟨((14584169573694777461828552182565413910909 : Rat) / 5754754040842763422813937661094265896950562816),((281151912267889 : Rat) / 1152921504606846976)⟩⟩
+private theorem leaf3_accepted : numericalAlbedoLeaf params true (some leaf3) ((1 : Rat) / 64) ((1 : Rat) / 32) ((27 : Rat) / 64) ((7 : Rat) / 16) = some leaf3Bounds := by
   decide +kernel
-noncomputable def checkedLeaf2 : ValidatedAlbedoLeaf params true := ⟨leaf2,((1 : Rat) / 64),((1 : Rat) / 32),((27 : Rat) / 64),((7 : Rat) / 16),leaf2Bounds,leaf2_accepted⟩
-private noncomputable def leaf3Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf3 : ValidatedAlbedoLeaf params true := ⟨leaf3,((1 : Rat) / 64),((1 : Rat) / 32),((27 : Rat) / 64),((7 : Rat) / 16),leaf3Bounds,leaf3_accepted⟩
+private noncomputable def leaf4Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((14680063 : Rat) / 33554432),((15204353 : Rat) / 33554432)⟩),
@@ -603,7 +725,7 @@ private noncomputable def leaf3Half : RationalExpressionWitness := [
   (node36,⟨((-5027789 : Rat) / 2147483648),((11603097 : Rat) / 268435456)⟩),
   (node37,⟨((12214435 : Rat) / 16777216),((7057001 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf3F : RationalExpressionWitness := [
+private noncomputable def leaf4F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -636,7 +758,7 @@ private noncomputable def leaf3F : RationalExpressionWitness := [
   (node60,⟨((3004399 : Rat) / 2147483648),((7948301 : Rat) / 33554432)⟩),
   (node61,⟨((3004399 : Rat) / 2147483648),((7948301 : Rat) / 33554432)⟩),
 ]
-private noncomputable def leaf3R : RationalExpressionWitness := [
+private noncomputable def leaf4R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -689,7 +811,7 @@ private noncomputable def leaf3R : RationalExpressionWitness := [
   (node150,⟨((4558759 : Rat) / 8388608),((14820315 : Rat) / 8388608)⟩),
   (node151,⟨((4558759 : Rat) / 8388608),((14820315 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf3T : RationalExpressionWitness := [
+private noncomputable def leaf4T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -739,18 +861,18 @@ private noncomputable def leaf3T : RationalExpressionWitness := [
   (node174,⟨((-14177045 : Rat) / 2097152),((1044219 : Rat) / 1048576)⟩),
   (node175,⟨((-14177045 : Rat) / 2097152),((1044219 : Rat) / 1048576)⟩),
 ]
-private noncomputable def leaf3 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf4 : RationalAlbedoRangeWitness := {
   sine := ⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩
   cosine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
-  half := fun _ => leaf3Half
-  fresnel := (some leaf3F)
-  reflection := (some leaf3R)
-  transmission := (some leaf3T) }
-private noncomputable def leaf3Bounds : UvPartitionBounds := ⟨⟨((363729296082407748864034863800555415014479 : Rat) / 35124231206315694719323349982264806499942400),((35072806176065 : Rat) / 35184372088832)⟩,⟨((363729296082407748864034863800555415014479 : Rat) / 143868851021069085570348441527356647423764070400),((35072806176065 : Rat) / 144115188075855872)⟩⟩
-private theorem leaf3_accepted : numericalAlbedoLeaf params true (some leaf3) ((0 : Rat) / 1) ((1 : Rat) / 64) ((7 : Rat) / 16) ((29 : Rat) / 64) = some leaf3Bounds := by
+  half := fun _ => leaf4Half
+  fresnel := (some leaf4F)
+  reflection := (some leaf4R)
+  transmission := (some leaf4T) }
+private noncomputable def leaf4Bounds : UvPartitionBounds := ⟨⟨((363729296082407748864034863800555415014479 : Rat) / 35124231206315694719323349982264806499942400),((35072806176065 : Rat) / 35184372088832)⟩,⟨((363729296082407748864034863800555415014479 : Rat) / 143868851021069085570348441527356647423764070400),((35072806176065 : Rat) / 144115188075855872)⟩⟩
+private theorem leaf4_accepted : numericalAlbedoLeaf params true (some leaf4) ((0 : Rat) / 1) ((1 : Rat) / 64) ((7 : Rat) / 16) ((29 : Rat) / 64) = some leaf4Bounds := by
   decide +kernel
-noncomputable def checkedLeaf3 : ValidatedAlbedoLeaf params true := ⟨leaf3,((0 : Rat) / 1),((1 : Rat) / 64),((7 : Rat) / 16),((29 : Rat) / 64),leaf3Bounds,leaf3_accepted⟩
-private noncomputable def leaf4Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf4 : ValidatedAlbedoLeaf params true := ⟨leaf4,((0 : Rat) / 1),((1 : Rat) / 64),((7 : Rat) / 16),((29 : Rat) / 64),leaf4Bounds,leaf4_accepted⟩
+private noncomputable def leaf5Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((15204351 : Rat) / 33554432),((15728641 : Rat) / 33554432)⟩),
@@ -789,7 +911,7 @@ private noncomputable def leaf4Half : RationalExpressionWitness := [
   (node36,⟨((-5130253 : Rat) / 2147483648),((11839563 : Rat) / 268435456)⟩),
   (node37,⟨((12050881 : Rat) / 16777216),((6975209 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf4F : RationalExpressionWitness := [
+private noncomputable def leaf5F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -822,7 +944,7 @@ private noncomputable def leaf4F : RationalExpressionWitness := [
   (node60,⟨((10897531 : Rat) / 8589934592),((3944561 : Rat) / 16777216)⟩),
   (node61,⟨((10897531 : Rat) / 8589934592),((3944561 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf4R : RationalExpressionWitness := [
+private noncomputable def leaf5R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -875,7 +997,7 @@ private noncomputable def leaf4R : RationalExpressionWitness := [
   (node150,⟨((9040705 : Rat) / 16777216),((14880397 : Rat) / 8388608)⟩),
   (node151,⟨((9040705 : Rat) / 16777216),((14880397 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf4T : RationalExpressionWitness := [
+private noncomputable def leaf5T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -925,18 +1047,18 @@ private noncomputable def leaf4T : RationalExpressionWitness := [
   (node174,⟨((-563923 : Rat) / 131072),((16683451 : Rat) / 16777216)⟩),
   (node175,⟨((-563923 : Rat) / 131072),((16683451 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf4 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf5 : RationalAlbedoRangeWitness := {
   sine := ⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩
   cosine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
-  half := fun _ => leaf4Half
-  fresnel := (some leaf4F)
-  reflection := (some leaf4R)
-  transmission := (some leaf4T) }
-private noncomputable def leaf4Bounds : UvPartitionBounds := ⟨⟨((144265984042530177497596355207020171204421 : Rat) / 14049692482526277887729339992905922599976960),((280271722814581 : Rat) / 281474976710656)⟩,⟨((144265984042530177497596355207020171204421 : Rat) / 57547540408427634228139376610942658969505628160),((280271722814581 : Rat) / 1152921504606846976)⟩⟩
-private theorem leaf4_accepted : numericalAlbedoLeaf params true (some leaf4) ((0 : Rat) / 1) ((1 : Rat) / 64) ((29 : Rat) / 64) ((15 : Rat) / 32) = some leaf4Bounds := by
+  half := fun _ => leaf5Half
+  fresnel := (some leaf5F)
+  reflection := (some leaf5R)
+  transmission := (some leaf5T) }
+private noncomputable def leaf5Bounds : UvPartitionBounds := ⟨⟨((144265984042530177497596355207020171204421 : Rat) / 14049692482526277887729339992905922599976960),((280271722814581 : Rat) / 281474976710656)⟩,⟨((144265984042530177497596355207020171204421 : Rat) / 57547540408427634228139376610942658969505628160),((280271722814581 : Rat) / 1152921504606846976)⟩⟩
+private theorem leaf5_accepted : numericalAlbedoLeaf params true (some leaf5) ((0 : Rat) / 1) ((1 : Rat) / 64) ((29 : Rat) / 64) ((15 : Rat) / 32) = some leaf5Bounds := by
   decide +kernel
-noncomputable def checkedLeaf4 : ValidatedAlbedoLeaf params true := ⟨leaf4,((0 : Rat) / 1),((1 : Rat) / 64),((29 : Rat) / 64),((15 : Rat) / 32),leaf4Bounds,leaf4_accepted⟩
-private noncomputable def leaf5Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf5 : ValidatedAlbedoLeaf params true := ⟨leaf5,((0 : Rat) / 1),((1 : Rat) / 64),((29 : Rat) / 64),((15 : Rat) / 32),leaf5Bounds,leaf5_accepted⟩
+private noncomputable def leaf6Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((14680063 : Rat) / 33554432),((15204353 : Rat) / 33554432)⟩),
@@ -975,7 +1097,7 @@ private noncomputable def leaf5Half : RationalExpressionWitness := [
   (node36,⟨((4469105 : Rat) / 134217728),((11280869 : Rat) / 134217728)⟩),
   (node37,⟨((12216471 : Rat) / 16777216),((3534275 : Rat) / 4194304)⟩),
 ]
-private noncomputable def leaf5F : RationalExpressionWitness := [
+private noncomputable def leaf6F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -1008,7 +1130,7 @@ private noncomputable def leaf5F : RationalExpressionWitness := [
   (node60,⟨((11960111 : Rat) / 8589934592),((8096869 : Rat) / 33554432)⟩),
   (node61,⟨((11960111 : Rat) / 8589934592),((8096869 : Rat) / 33554432)⟩),
 ]
-private noncomputable def leaf5R : RationalExpressionWitness := [
+private noncomputable def leaf6R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -1061,7 +1183,7 @@ private noncomputable def leaf5R : RationalExpressionWitness := [
   (node150,⟨((4532789 : Rat) / 8388608),((14888643 : Rat) / 8388608)⟩),
   (node151,⟨((4532789 : Rat) / 8388608),((14888643 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf5T : RationalExpressionWitness := [
+private noncomputable def leaf6T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -1111,18 +1233,18 @@ private noncomputable def leaf5T : RationalExpressionWitness := [
   (node174,⟨((-2417055 : Rat) / 262144),((16722967 : Rat) / 16777216)⟩),
   (node175,⟨((-2417055 : Rat) / 262144),((16722967 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf5 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf6 : RationalAlbedoRangeWitness := {
   sine := ⟨((6176899 : Rat) / 67108864),((3379233 : Rat) / 16777216)⟩
   cosine := ⟨((15678123 : Rat) / 16777216),((8756567 : Rat) / 8388608)⟩
-  half := fun _ => leaf5Half
-  fresnel := (some leaf5F)
-  reflection := (some leaf5R)
-  transmission := (some leaf5T) }
-private noncomputable def leaf5Bounds : UvPartitionBounds := ⟨⟨((361657230018099429596006221485201516260909 : Rat) / 35124231206315694719323349982264806499942400),((561568906086125 : Rat) / 562949953421312)⟩,⟨((361657230018099429596006221485201516260909 : Rat) / 143868851021069085570348441527356647423764070400),((561568906086125 : Rat) / 2305843009213693952)⟩⟩
-private theorem leaf5_accepted : numericalAlbedoLeaf params true (some leaf5) ((1 : Rat) / 64) ((1 : Rat) / 32) ((7 : Rat) / 16) ((29 : Rat) / 64) = some leaf5Bounds := by
+  half := fun _ => leaf6Half
+  fresnel := (some leaf6F)
+  reflection := (some leaf6R)
+  transmission := (some leaf6T) }
+private noncomputable def leaf6Bounds : UvPartitionBounds := ⟨⟨((361657230018099429596006221485201516260909 : Rat) / 35124231206315694719323349982264806499942400),((561568906086125 : Rat) / 562949953421312)⟩,⟨((361657230018099429596006221485201516260909 : Rat) / 143868851021069085570348441527356647423764070400),((561568906086125 : Rat) / 2305843009213693952)⟩⟩
+private theorem leaf6_accepted : numericalAlbedoLeaf params true (some leaf6) ((1 : Rat) / 64) ((1 : Rat) / 32) ((7 : Rat) / 16) ((29 : Rat) / 64) = some leaf6Bounds := by
   decide +kernel
-noncomputable def checkedLeaf5 : ValidatedAlbedoLeaf params true := ⟨leaf5,((1 : Rat) / 64),((1 : Rat) / 32),((7 : Rat) / 16),((29 : Rat) / 64),leaf5Bounds,leaf5_accepted⟩
-private noncomputable def leaf6Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf6 : ValidatedAlbedoLeaf params true := ⟨leaf6,((1 : Rat) / 64),((1 : Rat) / 32),((7 : Rat) / 16),((29 : Rat) / 64),leaf6Bounds,leaf6_accepted⟩
+private noncomputable def leaf7Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((15204351 : Rat) / 33554432),((15728641 : Rat) / 33554432)⟩),
@@ -1161,7 +1283,7 @@ private noncomputable def leaf6Half : RationalExpressionWitness := [
   (node36,⟨((9142215 : Rat) / 268435456),((11511603 : Rat) / 134217728)⟩),
   (node37,⟨((188327 : Rat) / 262144),((13974263 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf6F : RationalExpressionWitness := [
+private noncomputable def leaf7F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -1194,7 +1316,7 @@ private noncomputable def leaf6F : RationalExpressionWitness := [
   (node60,⟨((5408603 : Rat) / 4294967296),((1004847 : Rat) / 4194304)⟩),
   (node61,⟨((5408603 : Rat) / 4294967296),((1004847 : Rat) / 4194304)⟩),
 ]
-private noncomputable def leaf6R : RationalExpressionWitness := [
+private noncomputable def leaf7R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -1247,7 +1369,7 @@ private noncomputable def leaf6R : RationalExpressionWitness := [
   (node150,⟨((4493349 : Rat) / 8388608),((3738121 : Rat) / 2097152)⟩),
   (node151,⟨((4493349 : Rat) / 8388608),((3738121 : Rat) / 2097152)⟩),
 ]
-private noncomputable def leaf6T : RationalExpressionWitness := [
+private noncomputable def leaf7T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -1297,18 +1419,18 @@ private noncomputable def leaf6T : RationalExpressionWitness := [
   (node174,⟨((-11363585 : Rat) / 2097152),((8348933 : Rat) / 8388608)⟩),
   (node175,⟨((-11363585 : Rat) / 2097152),((8348933 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf6 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf7 : RationalAlbedoRangeWitness := {
   sine := ⟨((6176899 : Rat) / 67108864),((3379233 : Rat) / 16777216)⟩
   cosine := ⟨((15678123 : Rat) / 16777216),((8756567 : Rat) / 8388608)⟩
-  half := fun _ => leaf6Half
-  fresnel := (some leaf6F)
-  reflection := (some leaf6R)
-  transmission := (some leaf6T) }
-private noncomputable def leaf6Bounds : UvPartitionBounds := ⟨⟨((358510434270070160749989677283524282266269 : Rat) / 35124231206315694719323349982264806499942400),((35057830382357 : Rat) / 35184372088832)⟩,⟨((358510434270070160749989677283524282266269 : Rat) / 143868851021069085570348441527356647423764070400),((35057830382357 : Rat) / 144115188075855872)⟩⟩
-private theorem leaf6_accepted : numericalAlbedoLeaf params true (some leaf6) ((1 : Rat) / 64) ((1 : Rat) / 32) ((29 : Rat) / 64) ((15 : Rat) / 32) = some leaf6Bounds := by
+  half := fun _ => leaf7Half
+  fresnel := (some leaf7F)
+  reflection := (some leaf7R)
+  transmission := (some leaf7T) }
+private noncomputable def leaf7Bounds : UvPartitionBounds := ⟨⟨((358510434270070160749989677283524282266269 : Rat) / 35124231206315694719323349982264806499942400),((35057830382357 : Rat) / 35184372088832)⟩,⟨((358510434270070160749989677283524282266269 : Rat) / 143868851021069085570348441527356647423764070400),((35057830382357 : Rat) / 144115188075855872)⟩⟩
+private theorem leaf7_accepted : numericalAlbedoLeaf params true (some leaf7) ((1 : Rat) / 64) ((1 : Rat) / 32) ((29 : Rat) / 64) ((15 : Rat) / 32) = some leaf7Bounds := by
   decide +kernel
-noncomputable def checkedLeaf6 : ValidatedAlbedoLeaf params true := ⟨leaf6,((1 : Rat) / 64),((1 : Rat) / 32),((29 : Rat) / 64),((15 : Rat) / 32),leaf6Bounds,leaf6_accepted⟩
-private noncomputable def leaf7Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf7 : ValidatedAlbedoLeaf params true := ⟨leaf7,((1 : Rat) / 64),((1 : Rat) / 32),((29 : Rat) / 64),((15 : Rat) / 32),leaf7Bounds,leaf7_accepted⟩
+private noncomputable def leaf8Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((15728639 : Rat) / 33554432),((16252929 : Rat) / 33554432)⟩),
@@ -1347,7 +1469,7 @@ private noncomputable def leaf7Half : RationalExpressionWitness := [
   (node36,⟨((-2615877 : Rat) / 1073741824),((754613 : Rat) / 16777216)⟩),
   (node37,⟨((5940971 : Rat) / 8388608),((13780577 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf7F : RationalExpressionWitness := [
+private noncomputable def leaf8F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -1380,7 +1502,7 @@ private noncomputable def leaf7F : RationalExpressionWitness := [
   (node60,⟨((9878867 : Rat) / 8589934592),((15677575 : Rat) / 67108864)⟩),
   (node61,⟨((9878867 : Rat) / 8589934592),((15677575 : Rat) / 67108864)⟩),
 ]
-private noncomputable def leaf7R : RationalExpressionWitness := [
+private noncomputable def leaf8R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -1433,7 +1555,7 @@ private noncomputable def leaf7R : RationalExpressionWitness := [
   (node150,⟨((8958557 : Rat) / 16777216),((7471079 : Rat) / 4194304)⟩),
   (node151,⟨((8958557 : Rat) / 16777216),((7471079 : Rat) / 4194304)⟩),
 ]
-private noncomputable def leaf7T : RationalExpressionWitness := [
+private noncomputable def leaf8T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -1483,18 +1605,18 @@ private noncomputable def leaf7T : RationalExpressionWitness := [
   (node174,⟨((-6257091 : Rat) / 2097152),((8331207 : Rat) / 8388608)⟩),
   (node175,⟨((-6257091 : Rat) / 2097152),((8331207 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf7 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf8 : RationalAlbedoRangeWitness := {
   sine := ⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩
   cosine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
-  half := fun _ => leaf7Half
-  fresnel := (some leaf7F)
-  reflection := (some leaf7R)
-  transmission := (some leaf7T) }
-private noncomputable def leaf7Bounds : UvPartitionBounds := ⟨⟨((714775585093251587864184436453980637508117 : Rat) / 70248462412631389438646699964529612999884800),((559997746001423 : Rat) / 562949953421312)⟩,⟨((714775585093251587864184436453980637508117 : Rat) / 287737702042138171140696883054713294847528140800),((559997746001423 : Rat) / 2305843009213693952)⟩⟩
-private theorem leaf7_accepted : numericalAlbedoLeaf params true (some leaf7) ((0 : Rat) / 1) ((1 : Rat) / 64) ((15 : Rat) / 32) ((31 : Rat) / 64) = some leaf7Bounds := by
+  half := fun _ => leaf8Half
+  fresnel := (some leaf8F)
+  reflection := (some leaf8R)
+  transmission := (some leaf8T) }
+private noncomputable def leaf8Bounds : UvPartitionBounds := ⟨⟨((714775585093251587864184436453980637508117 : Rat) / 70248462412631389438646699964529612999884800),((559997746001423 : Rat) / 562949953421312)⟩,⟨((714775585093251587864184436453980637508117 : Rat) / 287737702042138171140696883054713294847528140800),((559997746001423 : Rat) / 2305843009213693952)⟩⟩
+private theorem leaf8_accepted : numericalAlbedoLeaf params true (some leaf8) ((0 : Rat) / 1) ((1 : Rat) / 64) ((15 : Rat) / 32) ((31 : Rat) / 64) = some leaf8Bounds := by
   decide +kernel
-noncomputable def checkedLeaf7 : ValidatedAlbedoLeaf params true := ⟨leaf7,((0 : Rat) / 1),((1 : Rat) / 64),((15 : Rat) / 32),((31 : Rat) / 64),leaf7Bounds,leaf7_accepted⟩
-private noncomputable def leaf8Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf8 : ValidatedAlbedoLeaf params true := ⟨leaf8,((0 : Rat) / 1),((1 : Rat) / 64),((15 : Rat) / 32),((31 : Rat) / 64),leaf8Bounds,leaf8_accepted⟩
+private noncomputable def leaf9Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((16252927 : Rat) / 33554432),((8388609 : Rat) / 16777216)⟩),
@@ -1533,7 +1655,7 @@ private noncomputable def leaf8Half : RationalExpressionWitness := [
   (node36,⟨((-10664485 : Rat) / 4294967296),((6152857 : Rat) / 134217728)⟩),
   (node37,⟨((5853673 : Rat) / 8388608),((13604131 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf8F : RationalExpressionWitness := [
+private noncomputable def leaf9F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -1566,7 +1688,7 @@ private noncomputable def leaf8F : RationalExpressionWitness := [
   (node60,⟨((8954663 : Rat) / 8589934592),((15592777 : Rat) / 67108864)⟩),
   (node61,⟨((8954663 : Rat) / 8589934592),((15592777 : Rat) / 67108864)⟩),
 ]
-private noncomputable def leaf8R : RationalExpressionWitness := [
+private noncomputable def leaf9R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -1619,7 +1741,7 @@ private noncomputable def leaf8R : RationalExpressionWitness := [
   (node150,⟨((8870629 : Rat) / 16777216),((15005491 : Rat) / 8388608)⟩),
   (node151,⟨((8870629 : Rat) / 16777216),((15005491 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf8T : RationalExpressionWitness := [
+private noncomputable def leaf9T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -1669,18 +1791,18 @@ private noncomputable def leaf8T : RationalExpressionWitness := [
   (node174,⟨((-4527449 : Rat) / 2097152),((16643947 : Rat) / 16777216)⟩),
   (node175,⟨((-4527449 : Rat) / 2097152),((16643947 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf8 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf9 : RationalAlbedoRangeWitness := {
   sine := ⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩
   cosine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
-  half := fun _ => leaf8Half
-  fresnel := (some leaf8F)
-  reflection := (some leaf8R)
-  transmission := (some leaf8T) }
-private noncomputable def leaf8Bounds : UvPartitionBounds := ⟨⟨((707760081631468688495712258498476686425949 : Rat) / 70248462412631389438646699964529612999884800),((1119034409444221 : Rat) / 1125899906842624)⟩,⟨((707760081631468688495712258498476686425949 : Rat) / 287737702042138171140696883054713294847528140800),((1119034409444221 : Rat) / 4611686018427387904)⟩⟩
-private theorem leaf8_accepted : numericalAlbedoLeaf params true (some leaf8) ((0 : Rat) / 1) ((1 : Rat) / 64) ((31 : Rat) / 64) ((1 : Rat) / 2) = some leaf8Bounds := by
+  half := fun _ => leaf9Half
+  fresnel := (some leaf9F)
+  reflection := (some leaf9R)
+  transmission := (some leaf9T) }
+private noncomputable def leaf9Bounds : UvPartitionBounds := ⟨⟨((707760081631468688495712258498476686425949 : Rat) / 70248462412631389438646699964529612999884800),((1119034409444221 : Rat) / 1125899906842624)⟩,⟨((707760081631468688495712258498476686425949 : Rat) / 287737702042138171140696883054713294847528140800),((1119034409444221 : Rat) / 4611686018427387904)⟩⟩
+private theorem leaf9_accepted : numericalAlbedoLeaf params true (some leaf9) ((0 : Rat) / 1) ((1 : Rat) / 64) ((31 : Rat) / 64) ((1 : Rat) / 2) = some leaf9Bounds := by
   decide +kernel
-noncomputable def checkedLeaf8 : ValidatedAlbedoLeaf params true := ⟨leaf8,((0 : Rat) / 1),((1 : Rat) / 64),((31 : Rat) / 64),((1 : Rat) / 2),leaf8Bounds,leaf8_accepted⟩
-private noncomputable def leaf9Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf9 : ValidatedAlbedoLeaf params true := ⟨leaf9,((0 : Rat) / 1),((1 : Rat) / 64),((31 : Rat) / 64),((1 : Rat) / 2),leaf9Bounds,leaf9_accepted⟩
+private noncomputable def leaf10Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((15728639 : Rat) / 33554432),((16252929 : Rat) / 33554432)⟩),
@@ -1719,7 +1841,7 @@ private noncomputable def leaf9Half : RationalExpressionWitness := [
   (node36,⟨((9344157 : Rat) / 268435456),((11740229 : Rat) / 134217728)⟩),
   (node37,⟨((11884005 : Rat) / 16777216),((13805155 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf9F : RationalExpressionWitness := [
+private noncomputable def leaf10F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -1752,7 +1874,7 @@ private noncomputable def leaf9F : RationalExpressionWitness := [
   (node60,⟨((9778037 : Rat) / 8589934592),((15979661 : Rat) / 67108864)⟩),
   (node61,⟨((9778037 : Rat) / 8589934592),((15979661 : Rat) / 67108864)⟩),
 ]
-private noncomputable def leaf9R : RationalExpressionWitness := [
+private noncomputable def leaf10R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -1805,7 +1927,7 @@ private noncomputable def leaf9R : RationalExpressionWitness := [
   (node150,⟨((4451237 : Rat) / 8388608),((7509057 : Rat) / 4194304)⟩),
   (node151,⟨((4451237 : Rat) / 8388608),((7509057 : Rat) / 4194304)⟩),
 ]
-private noncomputable def leaf9T : RationalExpressionWitness := [
+private noncomputable def leaf10T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -1855,18 +1977,18 @@ private noncomputable def leaf9T : RationalExpressionWitness := [
   (node174,⟨((-15191999 : Rat) / 4194304),((16675905 : Rat) / 16777216)⟩),
   (node175,⟨((-15191999 : Rat) / 4194304),((16675905 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf9 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf10 : RationalAlbedoRangeWitness := {
   sine := ⟨((6176899 : Rat) / 67108864),((3379233 : Rat) / 16777216)⟩
   cosine := ⟨((15678123 : Rat) / 16777216),((8756567 : Rat) / 8388608)⟩
-  half := fun _ => leaf9Half
-  fresnel := (some leaf9F)
-  reflection := (some leaf9R)
-  transmission := (some leaf9T) }
-private noncomputable def leaf9Bounds : UvPartitionBounds := ⟨⟨((355150447897326535759030024407737475015197 : Rat) / 35124231206315694719323349982264806499942400),((1120719956157491 : Rat) / 1125899906842624)⟩,⟨((355150447897326535759030024407737475015197 : Rat) / 143868851021069085570348441527356647423764070400),((1120719956157491 : Rat) / 4611686018427387904)⟩⟩
-private theorem leaf9_accepted : numericalAlbedoLeaf params true (some leaf9) ((1 : Rat) / 64) ((1 : Rat) / 32) ((15 : Rat) / 32) ((31 : Rat) / 64) = some leaf9Bounds := by
+  half := fun _ => leaf10Half
+  fresnel := (some leaf10F)
+  reflection := (some leaf10R)
+  transmission := (some leaf10T) }
+private noncomputable def leaf10Bounds : UvPartitionBounds := ⟨⟨((355150447897326535759030024407737475015197 : Rat) / 35124231206315694719323349982264806499942400),((1120719956157491 : Rat) / 1125899906842624)⟩,⟨((355150447897326535759030024407737475015197 : Rat) / 143868851021069085570348441527356647423764070400),((1120719956157491 : Rat) / 4611686018427387904)⟩⟩
+private theorem leaf10_accepted : numericalAlbedoLeaf params true (some leaf10) ((1 : Rat) / 64) ((1 : Rat) / 32) ((15 : Rat) / 32) ((31 : Rat) / 64) = some leaf10Bounds := by
   decide +kernel
-noncomputable def checkedLeaf9 : ValidatedAlbedoLeaf params true := ⟨leaf9,((1 : Rat) / 64),((1 : Rat) / 32),((15 : Rat) / 32),((31 : Rat) / 64),leaf9Bounds,leaf9_accepted⟩
-private noncomputable def leaf10Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf10 : ValidatedAlbedoLeaf params true := ⟨leaf10,((1 : Rat) / 64),((1 : Rat) / 32),((15 : Rat) / 32),((31 : Rat) / 64),leaf10Bounds,leaf10_accepted⟩
+private noncomputable def leaf11Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((16252927 : Rat) / 33554432),((8388609 : Rat) / 16777216)⟩),
@@ -1905,7 +2027,7 @@ private noncomputable def leaf10Half : RationalExpressionWitness := [
   (node36,⟨((74563 : Rat) / 2097152),((11966633 : Rat) / 134217728)⟩),
   (node37,⟨((5854715 : Rat) / 8388608),((13629425 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf10F : RationalExpressionWitness := [
+private noncomputable def leaf11F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -1938,7 +2060,7 @@ private noncomputable def leaf10F : RationalExpressionWitness := [
   (node60,⟨((8835549 : Rat) / 8589934592),((3974537 : Rat) / 16777216)⟩),
   (node61,⟨((8835549 : Rat) / 8589934592),((3974537 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf10R : RationalExpressionWitness := [
+private noncomputable def leaf11R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -1991,7 +2113,7 @@ private noncomputable def leaf10R : RationalExpressionWitness := [
   (node150,⟨((8812469 : Rat) / 16777216),((7542711 : Rat) / 4194304)⟩),
   (node151,⟨((8812469 : Rat) / 16777216),((7542711 : Rat) / 4194304)⟩),
 ]
-private noncomputable def leaf10T : RationalExpressionWitness := [
+private noncomputable def leaf11T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -2041,18 +2163,18 @@ private noncomputable def leaf10T : RationalExpressionWitness := [
   (node174,⟨((-10789811 : Rat) / 4194304),((4164155 : Rat) / 4194304)⟩),
   (node175,⟨((-10789811 : Rat) / 4194304),((4164155 : Rat) / 4194304)⟩),
 ]
-private noncomputable def leaf10 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf11 : RationalAlbedoRangeWitness := {
   sine := ⟨((6176899 : Rat) / 67108864),((3379233 : Rat) / 16777216)⟩
   cosine := ⟨((15678123 : Rat) / 16777216),((8756567 : Rat) / 8388608)⟩
-  half := fun _ => leaf10Half
-  fresnel := (some leaf10F)
-  reflection := (some leaf10R)
-  transmission := (some leaf10T) }
-private noncomputable def leaf10Bounds : UvPartitionBounds := ⟨⟨((703119674919871774801890701430283280514989 : Rat) / 70248462412631389438646699964529612999884800),((69982756208493 : Rat) / 70368744177664)⟩,⟨((703119674919871774801890701430283280514989 : Rat) / 287737702042138171140696883054713294847528140800),((69982756208493 : Rat) / 288230376151711744)⟩⟩
-private theorem leaf10_accepted : numericalAlbedoLeaf params true (some leaf10) ((1 : Rat) / 64) ((1 : Rat) / 32) ((31 : Rat) / 64) ((1 : Rat) / 2) = some leaf10Bounds := by
+  half := fun _ => leaf11Half
+  fresnel := (some leaf11F)
+  reflection := (some leaf11R)
+  transmission := (some leaf11T) }
+private noncomputable def leaf11Bounds : UvPartitionBounds := ⟨⟨((703119674919871774801890701430283280514989 : Rat) / 70248462412631389438646699964529612999884800),((69982756208493 : Rat) / 70368744177664)⟩,⟨((703119674919871774801890701430283280514989 : Rat) / 287737702042138171140696883054713294847528140800),((69982756208493 : Rat) / 288230376151711744)⟩⟩
+private theorem leaf11_accepted : numericalAlbedoLeaf params true (some leaf11) ((1 : Rat) / 64) ((1 : Rat) / 32) ((31 : Rat) / 64) ((1 : Rat) / 2) = some leaf11Bounds := by
   decide +kernel
-noncomputable def checkedLeaf10 : ValidatedAlbedoLeaf params true := ⟨leaf10,((1 : Rat) / 64),((1 : Rat) / 32),((31 : Rat) / 64),((1 : Rat) / 2),leaf10Bounds,leaf10_accepted⟩
-private noncomputable def leaf11Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf11 : ValidatedAlbedoLeaf params true := ⟨leaf11,((1 : Rat) / 64),((1 : Rat) / 32),((31 : Rat) / 64),((1 : Rat) / 2),leaf11Bounds,leaf11_accepted⟩
+private noncomputable def leaf12Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((14680063 : Rat) / 33554432),((15204353 : Rat) / 33554432)⟩),
@@ -2091,7 +2213,7 @@ private noncomputable def leaf11Half : RationalExpressionWitness := [
   (node36,⟨((9152641 : Rat) / 134217728),((4178023 : Rat) / 33554432)⟩),
   (node37,⟨((12230067 : Rat) / 16777216),((14171477 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf11F : RationalExpressionWitness := [
+private noncomputable def leaf12F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -2124,7 +2246,7 @@ private noncomputable def leaf11F : RationalExpressionWitness := [
   (node60,⟨((6181943 : Rat) / 4294967296),((8313475 : Rat) / 33554432)⟩),
   (node61,⟨((6181943 : Rat) / 4294967296),((8313475 : Rat) / 33554432)⟩),
 ]
-private noncomputable def leaf11R : RationalExpressionWitness := [
+private noncomputable def leaf12R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -2177,7 +2299,7 @@ private noncomputable def leaf11R : RationalExpressionWitness := [
   (node150,⟨((2252141 : Rat) / 4194304),((7477523 : Rat) / 4194304)⟩),
   (node151,⟨((2252141 : Rat) / 4194304),((7477523 : Rat) / 4194304)⟩),
 ]
-private noncomputable def leaf11T : RationalExpressionWitness := [
+private noncomputable def leaf12T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -2227,18 +2349,18 @@ private noncomputable def leaf11T : RationalExpressionWitness := [
   (node174,⟨((-9213699 : Rat) / 524288),((16745907 : Rat) / 16777216)⟩),
   (node175,⟨((-9213699 : Rat) / 524288),((16745907 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf11 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf12 : RationalAlbedoRangeWitness := {
   sine := ⟨((12636107 : Rat) / 67108864),((9988071 : Rat) / 33554432)⟩
   cosine := ⟨((15356919 : Rat) / 16777216),((8595965 : Rat) / 8388608)⟩
-  half := fun _ => leaf11Half
-  fresnel := (some leaf11F)
-  reflection := (some leaf11R)
-  transmission := (some leaf11T) }
-private noncomputable def leaf11Bounds : UvPartitionBounds := ⟨⟨((179691372280993548887843455246185787168421 : Rat) / 17562115603157847359661674991132403249971200),((562159684298599 : Rat) / 562949953421312)⟩,⟨((179691372280993548887843455246185787168421 : Rat) / 71934425510534542785174220763678323711882035200),((562159684298599 : Rat) / 2305843009213693952)⟩⟩
-private theorem leaf11_accepted : numericalAlbedoLeaf params true (some leaf11) ((1 : Rat) / 32) ((3 : Rat) / 64) ((7 : Rat) / 16) ((29 : Rat) / 64) = some leaf11Bounds := by
+  half := fun _ => leaf12Half
+  fresnel := (some leaf12F)
+  reflection := (some leaf12R)
+  transmission := (some leaf12T) }
+private noncomputable def leaf12Bounds : UvPartitionBounds := ⟨⟨((179691372280993548887843455246185787168421 : Rat) / 17562115603157847359661674991132403249971200),((562159684298599 : Rat) / 562949953421312)⟩,⟨((179691372280993548887843455246185787168421 : Rat) / 71934425510534542785174220763678323711882035200),((562159684298599 : Rat) / 2305843009213693952)⟩⟩
+private theorem leaf12_accepted : numericalAlbedoLeaf params true (some leaf12) ((1 : Rat) / 32) ((3 : Rat) / 64) ((7 : Rat) / 16) ((29 : Rat) / 64) = some leaf12Bounds := by
   decide +kernel
-noncomputable def checkedLeaf11 : ValidatedAlbedoLeaf params true := ⟨leaf11,((1 : Rat) / 32),((3 : Rat) / 64),((7 : Rat) / 16),((29 : Rat) / 64),leaf11Bounds,leaf11_accepted⟩
-private noncomputable def leaf12Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf12 : ValidatedAlbedoLeaf params true := ⟨leaf12,((1 : Rat) / 32),((3 : Rat) / 64),((7 : Rat) / 16),((29 : Rat) / 64),leaf12Bounds,leaf12_accepted⟩
+private noncomputable def leaf13Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((15204351 : Rat) / 33554432),((15728641 : Rat) / 33554432)⟩),
@@ -2277,7 +2399,7 @@ private noncomputable def leaf12Half : RationalExpressionWitness := [
   (node36,⟨((4680943 : Rat) / 67108864),((2131963 : Rat) / 16777216)⟩),
   (node37,⟨((12066789 : Rat) / 16777216),((14009713 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf12F : RationalExpressionWitness := [
+private noncomputable def leaf13F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -2310,7 +2432,7 @@ private noncomputable def leaf12F : RationalExpressionWitness := [
   (node60,⟨((5583587 : Rat) / 4294967296),((1031887 : Rat) / 4194304)⟩),
   (node61,⟨((5583587 : Rat) / 4294967296),((1031887 : Rat) / 4194304)⟩),
 ]
-private noncomputable def leaf12R : RationalExpressionWitness := [
+private noncomputable def leaf13R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -2363,7 +2485,7 @@ private noncomputable def leaf12R : RationalExpressionWitness := [
   (node150,⟨((8927417 : Rat) / 16777216),((3755715 : Rat) / 2097152)⟩),
   (node151,⟨((8927417 : Rat) / 16777216),((3755715 : Rat) / 2097152)⟩),
 ]
-private noncomputable def leaf12T : RationalExpressionWitness := [
+private noncomputable def leaf13T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -2413,18 +2535,18 @@ private noncomputable def leaf12T : RationalExpressionWitness := [
   (node174,⟨((-8516553 : Rat) / 1048576),((2089837 : Rat) / 2097152)⟩),
   (node175,⟨((-8516553 : Rat) / 1048576),((2089837 : Rat) / 2097152)⟩),
 ]
-private noncomputable def leaf12 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf13 : RationalAlbedoRangeWitness := {
   sine := ⟨((12636107 : Rat) / 67108864),((9988071 : Rat) / 33554432)⟩
   cosine := ⟨((15356919 : Rat) / 16777216),((8595965 : Rat) / 8388608)⟩
-  half := fun _ => leaf12Half
-  fresnel := (some leaf12F)
-  reflection := (some leaf12R)
-  transmission := (some leaf12T) }
-private noncomputable def leaf12Bounds : UvPartitionBounds := ⟨⟨((712291020701932332492354943897179697685777 : Rat) / 70248462412631389438646699964529612999884800),((8772959941853 : Rat) / 8796093022208)⟩,⟨((712291020701932332492354943897179697685777 : Rat) / 287737702042138171140696883054713294847528140800),((8772959941853 : Rat) / 36028797018963968)⟩⟩
-private theorem leaf12_accepted : numericalAlbedoLeaf params true (some leaf12) ((1 : Rat) / 32) ((3 : Rat) / 64) ((29 : Rat) / 64) ((15 : Rat) / 32) = some leaf12Bounds := by
+  half := fun _ => leaf13Half
+  fresnel := (some leaf13F)
+  reflection := (some leaf13R)
+  transmission := (some leaf13T) }
+private noncomputable def leaf13Bounds : UvPartitionBounds := ⟨⟨((712291020701932332492354943897179697685777 : Rat) / 70248462412631389438646699964529612999884800),((8772959941853 : Rat) / 8796093022208)⟩,⟨((712291020701932332492354943897179697685777 : Rat) / 287737702042138171140696883054713294847528140800),((8772959941853 : Rat) / 36028797018963968)⟩⟩
+private theorem leaf13_accepted : numericalAlbedoLeaf params true (some leaf13) ((1 : Rat) / 32) ((3 : Rat) / 64) ((29 : Rat) / 64) ((15 : Rat) / 32) = some leaf13Bounds := by
   decide +kernel
-noncomputable def checkedLeaf12 : ValidatedAlbedoLeaf params true := ⟨leaf12,((1 : Rat) / 32),((3 : Rat) / 64),((29 : Rat) / 64),((15 : Rat) / 32),leaf12Bounds,leaf12_accepted⟩
-private noncomputable def leaf13Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf13 : ValidatedAlbedoLeaf params true := ⟨leaf13,((1 : Rat) / 32),((3 : Rat) / 64),((29 : Rat) / 64),((15 : Rat) / 32),leaf13Bounds,leaf13_accepted⟩
+private noncomputable def leaf14Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((15204351 : Rat) / 33554432),((15728641 : Rat) / 33554432)⟩),
@@ -2463,7 +2585,7 @@ private noncomputable def leaf13Half : RationalExpressionWitness := [
   (node36,⟨((7030451 : Rat) / 67108864),((2813961 : Rat) / 16777216)⟩),
   (node37,⟨((12092451 : Rat) / 16777216),((14056649 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf13F : RationalExpressionWitness := [
+private noncomputable def leaf14F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -2496,7 +2618,7 @@ private noncomputable def leaf13F : RationalExpressionWitness := [
   (node60,⟨((2997793 : Rat) / 2147483648),((8552869 : Rat) / 33554432)⟩),
   (node61,⟨((2997793 : Rat) / 2147483648),((8552869 : Rat) / 33554432)⟩),
 ]
-private noncomputable def leaf13R : RationalExpressionWitness := [
+private noncomputable def leaf14R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -2549,7 +2671,7 @@ private noncomputable def leaf13R : RationalExpressionWitness := [
   (node150,⟨((4431425 : Rat) / 8388608),((15091151 : Rat) / 8388608)⟩),
   (node151,⟨((4431425 : Rat) / 8388608),((15091151 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf13T : RationalExpressionWitness := [
+private noncomputable def leaf14T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -2599,18 +2721,18 @@ private noncomputable def leaf13T : RationalExpressionWitness := [
   (node174,⟨((-309747 : Rat) / 16384),((4187103 : Rat) / 4194304)⟩),
   (node175,⟨((-309747 : Rat) / 16384),((4187103 : Rat) / 4194304)⟩),
 ]
-private noncomputable def leaf13 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf14 : RationalAlbedoRangeWitness := {
   sine := ⟨((9469139 : Rat) / 33554432),((13139157 : Rat) / 33554432)⟩
   cosine := ⟨((14878983 : Rat) / 16777216),((16713993 : Rat) / 16777216)⟩
-  half := fun _ => leaf13Half
-  fresnel := (some leaf13F)
-  reflection := (some leaf13R)
-  transmission := (some leaf13T) }
-private noncomputable def leaf13Bounds : UvPartitionBounds := ⟨⟨((14142788385102031131804122098293647722817 : Rat) / 1404969248252627788772933999290592259997696),((140557452100165 : Rat) / 140737488355328)⟩,⟨((14142788385102031131804122098293647722817 : Rat) / 5754754040842763422813937661094265896950562816),((140557452100165 : Rat) / 576460752303423488)⟩⟩
-private theorem leaf13_accepted : numericalAlbedoLeaf params true (some leaf13) ((3 : Rat) / 64) ((1 : Rat) / 16) ((29 : Rat) / 64) ((15 : Rat) / 32) = some leaf13Bounds := by
+  half := fun _ => leaf14Half
+  fresnel := (some leaf14F)
+  reflection := (some leaf14R)
+  transmission := (some leaf14T) }
+private noncomputable def leaf14Bounds : UvPartitionBounds := ⟨⟨((14142788385102031131804122098293647722817 : Rat) / 1404969248252627788772933999290592259997696),((140557452100165 : Rat) / 140737488355328)⟩,⟨((14142788385102031131804122098293647722817 : Rat) / 5754754040842763422813937661094265896950562816),((140557452100165 : Rat) / 576460752303423488)⟩⟩
+private theorem leaf14_accepted : numericalAlbedoLeaf params true (some leaf14) ((3 : Rat) / 64) ((1 : Rat) / 16) ((29 : Rat) / 64) ((15 : Rat) / 32) = some leaf14Bounds := by
   decide +kernel
-noncomputable def checkedLeaf13 : ValidatedAlbedoLeaf params true := ⟨leaf13,((3 : Rat) / 64),((1 : Rat) / 16),((29 : Rat) / 64),((15 : Rat) / 32),leaf13Bounds,leaf13_accepted⟩
-private noncomputable def leaf14Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf14 : ValidatedAlbedoLeaf params true := ⟨leaf14,((3 : Rat) / 64),((1 : Rat) / 16),((29 : Rat) / 64),((15 : Rat) / 32),leaf14Bounds,leaf14_accepted⟩
+private noncomputable def leaf15Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((15728639 : Rat) / 33554432),((16252929 : Rat) / 33554432)⟩),
@@ -2649,7 +2771,7 @@ private noncomputable def leaf14Half : RationalExpressionWitness := [
   (node36,⟨((4784523 : Rat) / 67108864),((4349077 : Rat) / 33554432)⟩),
   (node37,⟨((11898127 : Rat) / 16777216),((6920831 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf14F : RationalExpressionWitness := [
+private noncomputable def leaf15F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -2682,7 +2804,7 @@ private noncomputable def leaf14F : RationalExpressionWitness := [
   (node60,⟨((1259815 : Rat) / 1073741824),((4103201 : Rat) / 16777216)⟩),
   (node61,⟨((1259815 : Rat) / 1073741824),((4103201 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf14R : RationalExpressionWitness := [
+private noncomputable def leaf15R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -2735,7 +2857,7 @@ private noncomputable def leaf14R : RationalExpressionWitness := [
   (node150,⟨((8840911 : Rat) / 16777216),((7546291 : Rat) / 4194304)⟩),
   (node151,⟨((8840911 : Rat) / 16777216),((7546291 : Rat) / 4194304)⟩),
 ]
-private noncomputable def leaf14T : RationalExpressionWitness := [
+private noncomputable def leaf15T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -2785,18 +2907,18 @@ private noncomputable def leaf14T : RationalExpressionWitness := [
   (node174,⟨((-10394301 : Rat) / 2097152),((4173719 : Rat) / 4194304)⟩),
   (node175,⟨((-10394301 : Rat) / 2097152),((4173719 : Rat) / 4194304)⟩),
 ]
-private noncomputable def leaf14 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf15 : RationalAlbedoRangeWitness := {
   sine := ⟨((12636107 : Rat) / 67108864),((9988071 : Rat) / 33554432)⟩
   cosine := ⟨((15356919 : Rat) / 16777216),((8595965 : Rat) / 8388608)⟩
-  half := fun _ => leaf14Half
-  fresnel := (some leaf14F)
-  reflection := (some leaf14R)
-  transmission := (some leaf14T) }
-private noncomputable def leaf14Bounds : UvPartitionBounds := ⟨⟨((705388974226805052299821800572882263508791 : Rat) / 70248462412631389438646699964529612999884800),((70107849578889 : Rat) / 70368744177664)⟩,⟨((705388974226805052299821800572882263508791 : Rat) / 287737702042138171140696883054713294847528140800),((70107849578889 : Rat) / 288230376151711744)⟩⟩
-private theorem leaf14_accepted : numericalAlbedoLeaf params true (some leaf14) ((1 : Rat) / 32) ((3 : Rat) / 64) ((15 : Rat) / 32) ((31 : Rat) / 64) = some leaf14Bounds := by
+  half := fun _ => leaf15Half
+  fresnel := (some leaf15F)
+  reflection := (some leaf15R)
+  transmission := (some leaf15T) }
+private noncomputable def leaf15Bounds : UvPartitionBounds := ⟨⟨((705388974226805052299821800572882263508791 : Rat) / 70248462412631389438646699964529612999884800),((70107849578889 : Rat) / 70368744177664)⟩,⟨((705388974226805052299821800572882263508791 : Rat) / 287737702042138171140696883054713294847528140800),((70107849578889 : Rat) / 288230376151711744)⟩⟩
+private theorem leaf15_accepted : numericalAlbedoLeaf params true (some leaf15) ((1 : Rat) / 32) ((3 : Rat) / 64) ((15 : Rat) / 32) ((31 : Rat) / 64) = some leaf15Bounds := by
   decide +kernel
-noncomputable def checkedLeaf14 : ValidatedAlbedoLeaf params true := ⟨leaf14,((1 : Rat) / 32),((3 : Rat) / 64),((15 : Rat) / 32),((31 : Rat) / 64),leaf14Bounds,leaf14_accepted⟩
-private noncomputable def leaf15Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf15 : ValidatedAlbedoLeaf params true := ⟨leaf15,((1 : Rat) / 32),((3 : Rat) / 64),((15 : Rat) / 32),((31 : Rat) / 64),leaf15Bounds,leaf15_accepted⟩
+private noncomputable def leaf16Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((16252927 : Rat) / 33554432),((8388609 : Rat) / 16777216)⟩),
@@ -2835,7 +2957,7 @@ private noncomputable def leaf15Half : RationalExpressionWitness := [
   (node36,⟨((9774153 : Rat) / 134217728),((8866869 : Rat) / 67108864)⟩),
   (node37,⟨((5861905 : Rat) / 8388608),((3416743 : Rat) / 4194304)⟩),
 ]
-private noncomputable def leaf15F : RationalExpressionWitness := [
+private noncomputable def leaf16F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -2868,7 +2990,7 @@ private noncomputable def leaf15F : RationalExpressionWitness := [
   (node60,⟨((4545315 : Rat) / 4294967296),((8166387 : Rat) / 33554432)⟩),
   (node61,⟨((4545315 : Rat) / 4294967296),((8166387 : Rat) / 33554432)⟩),
 ]
-private noncomputable def leaf15R : RationalExpressionWitness := [
+private noncomputable def leaf16R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -2921,7 +3043,7 @@ private noncomputable def leaf15R : RationalExpressionWitness := [
   (node150,⟨((8748619 : Rat) / 16777216),((3791025 : Rat) / 2097152)⟩),
   (node151,⟨((8748619 : Rat) / 16777216),((3791025 : Rat) / 2097152)⟩),
 ]
-private noncomputable def leaf15T : RationalExpressionWitness := [
+private noncomputable def leaf16T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -2971,18 +3093,18 @@ private noncomputable def leaf15T : RationalExpressionWitness := [
   (node174,⟨((-14119961 : Rat) / 4194304),((16673947 : Rat) / 16777216)⟩),
   (node175,⟨((-14119961 : Rat) / 4194304),((16673947 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf15 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf16 : RationalAlbedoRangeWitness := {
   sine := ⟨((12636107 : Rat) / 67108864),((9988071 : Rat) / 33554432)⟩
   cosine := ⟨((15356919 : Rat) / 16777216),((8595965 : Rat) / 8388608)⟩
-  half := fun _ => leaf15Half
-  fresnel := (some leaf15F)
-  reflection := (some leaf15R)
-  transmission := (some leaf15T) }
-private noncomputable def leaf15Bounds : UvPartitionBounds := ⟨⟨((63456843698893771856832963574435923826649 : Rat) / 6386223855693762676240609087684510272716800),((560328155402207 : Rat) / 562949953421312)⟩,⟨((63456843698893771856832963574435923826649 : Rat) / 26157972912921651921881534823155754077048012800),((560328155402207 : Rat) / 2305843009213693952)⟩⟩
-private theorem leaf15_accepted : numericalAlbedoLeaf params true (some leaf15) ((1 : Rat) / 32) ((3 : Rat) / 64) ((31 : Rat) / 64) ((1 : Rat) / 2) = some leaf15Bounds := by
+  half := fun _ => leaf16Half
+  fresnel := (some leaf16F)
+  reflection := (some leaf16R)
+  transmission := (some leaf16T) }
+private noncomputable def leaf16Bounds : UvPartitionBounds := ⟨⟨((63456843698893771856832963574435923826649 : Rat) / 6386223855693762676240609087684510272716800),((560328155402207 : Rat) / 562949953421312)⟩,⟨((63456843698893771856832963574435923826649 : Rat) / 26157972912921651921881534823155754077048012800),((560328155402207 : Rat) / 2305843009213693952)⟩⟩
+private theorem leaf16_accepted : numericalAlbedoLeaf params true (some leaf16) ((1 : Rat) / 32) ((3 : Rat) / 64) ((31 : Rat) / 64) ((1 : Rat) / 2) = some leaf16Bounds := by
   decide +kernel
-noncomputable def checkedLeaf15 : ValidatedAlbedoLeaf params true := ⟨leaf15,((1 : Rat) / 32),((3 : Rat) / 64),((31 : Rat) / 64),((1 : Rat) / 2),leaf15Bounds,leaf15_accepted⟩
-private noncomputable def leaf16Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf16 : ValidatedAlbedoLeaf params true := ⟨leaf16,((1 : Rat) / 32),((3 : Rat) / 64),((31 : Rat) / 64),((1 : Rat) / 2),leaf16Bounds,leaf16_accepted⟩
+private noncomputable def leaf17Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((15728639 : Rat) / 33554432),((16252929 : Rat) / 33554432)⟩),
@@ -3021,7 +3143,7 @@ private noncomputable def leaf16Half : RationalExpressionWitness := [
   (node36,⟨((7186545 : Rat) / 67108864),((11482239 : Rat) / 67108864)⟩),
   (node37,⟨((2981075 : Rat) / 4194304),((13889989 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf16F : RationalExpressionWitness := [
+private noncomputable def leaf17F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -3054,7 +3176,7 @@ private noncomputable def leaf16F : RationalExpressionWitness := [
   (node60,⟨((5410039 : Rat) / 4294967296),((8503035 : Rat) / 33554432)⟩),
   (node61,⟨((5410039 : Rat) / 4294967296),((8503035 : Rat) / 33554432)⟩),
 ]
-private noncomputable def leaf16R : RationalExpressionWitness := [
+private noncomputable def leaf17R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -3107,7 +3229,7 @@ private noncomputable def leaf16R : RationalExpressionWitness := [
   (node150,⟨((8773847 : Rat) / 16777216),((947825 : Rat) / 524288)⟩),
   (node151,⟨((8773847 : Rat) / 16777216),((947825 : Rat) / 524288)⟩),
 ]
-private noncomputable def leaf16T : RationalExpressionWitness := [
+private noncomputable def leaf17T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -3157,18 +3279,18 @@ private noncomputable def leaf16T : RationalExpressionWitness := [
   (node174,⟨((-2215301 : Rat) / 262144),((2090191 : Rat) / 2097152)⟩),
   (node175,⟨((-2215301 : Rat) / 262144),((2090191 : Rat) / 2097152)⟩),
 ]
-private noncomputable def leaf16 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf17 : RationalAlbedoRangeWitness := {
   sine := ⟨((9469139 : Rat) / 33554432),((13139157 : Rat) / 33554432)⟩
   cosine := ⟨((14878983 : Rat) / 16777216),((16713993 : Rat) / 16777216)⟩
-  half := fun _ => leaf16Half
-  fresnel := (some leaf16F)
-  reflection := (some leaf16R)
-  transmission := (some leaf16T) }
-private noncomputable def leaf16Bounds : UvPartitionBounds := ⟨⟨((700038144864588143428390423282281806596607 : Rat) / 70248462412631389438646699964529612999884800),((70194361403147 : Rat) / 70368744177664)⟩,⟨((700038144864588143428390423282281806596607 : Rat) / 287737702042138171140696883054713294847528140800),((70194361403147 : Rat) / 288230376151711744)⟩⟩
-private theorem leaf16_accepted : numericalAlbedoLeaf params true (some leaf16) ((3 : Rat) / 64) ((1 : Rat) / 16) ((15 : Rat) / 32) ((31 : Rat) / 64) = some leaf16Bounds := by
+  half := fun _ => leaf17Half
+  fresnel := (some leaf17F)
+  reflection := (some leaf17R)
+  transmission := (some leaf17T) }
+private noncomputable def leaf17Bounds : UvPartitionBounds := ⟨⟨((700038144864588143428390423282281806596607 : Rat) / 70248462412631389438646699964529612999884800),((70194361403147 : Rat) / 70368744177664)⟩,⟨((700038144864588143428390423282281806596607 : Rat) / 287737702042138171140696883054713294847528140800),((70194361403147 : Rat) / 288230376151711744)⟩⟩
+private theorem leaf17_accepted : numericalAlbedoLeaf params true (some leaf17) ((3 : Rat) / 64) ((1 : Rat) / 16) ((15 : Rat) / 32) ((31 : Rat) / 64) = some leaf17Bounds := by
   decide +kernel
-noncomputable def checkedLeaf16 : ValidatedAlbedoLeaf params true := ⟨leaf16,((3 : Rat) / 64),((1 : Rat) / 16),((15 : Rat) / 32),((31 : Rat) / 64),leaf16Bounds,leaf16_accepted⟩
-private noncomputable def leaf17Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf17 : ValidatedAlbedoLeaf params true := ⟨leaf17,((3 : Rat) / 64),((1 : Rat) / 16),((15 : Rat) / 32),((31 : Rat) / 64),leaf17Bounds,leaf17_accepted⟩
+private noncomputable def leaf18Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((16252927 : Rat) / 33554432),((8388609 : Rat) / 16777216)⟩),
@@ -3207,7 +3329,7 @@ private noncomputable def leaf17Half : RationalExpressionWitness := [
   (node36,⟨((14682273 : Rat) / 134217728),((5853323 : Rat) / 33554432)⟩),
   (node37,⟨((11750483 : Rat) / 16777216),((13716669 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf17F : RationalExpressionWitness := [
+private noncomputable def leaf18F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -3240,7 +3362,7 @@ private noncomputable def leaf17F : RationalExpressionWitness := [
   (node60,⟨((9755999 : Rat) / 8589934592),((8462625 : Rat) / 33554432)⟩),
   (node61,⟨((9755999 : Rat) / 8589934592),((8462625 : Rat) / 33554432)⟩),
 ]
-private noncomputable def leaf17R : RationalExpressionWitness := [
+private noncomputable def leaf18R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -3293,7 +3415,7 @@ private noncomputable def leaf17R : RationalExpressionWitness := [
   (node150,⟨((4339525 : Rat) / 8388608),((15241159 : Rat) / 8388608)⟩),
   (node151,⟨((4339525 : Rat) / 8388608),((15241159 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf17T : RationalExpressionWitness := [
+private noncomputable def leaf18T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -3343,18 +3465,18 @@ private noncomputable def leaf17T : RationalExpressionWitness := [
   (node174,⟨((-10683079 : Rat) / 2097152),((16697891 : Rat) / 16777216)⟩),
   (node175,⟨((-10683079 : Rat) / 2097152),((16697891 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf17 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf18 : RationalAlbedoRangeWitness := {
   sine := ⟨((9469139 : Rat) / 33554432),((13139157 : Rat) / 33554432)⟩
   cosine := ⟨((14878983 : Rat) / 16777216),((16713993 : Rat) / 16777216)⟩
-  half := fun _ => leaf17Half
-  fresnel := (some leaf17F)
-  reflection := (some leaf17R)
-  transmission := (some leaf17T) }
-private noncomputable def leaf17Bounds : UvPartitionBounds := ⟨⟨((13849491702298897453356941152924339605061 : Rat) / 1404969248252627788772933999290592259997696),((560959545831037 : Rat) / 562949953421312)⟩,⟨((13849491702298897453356941152924339605061 : Rat) / 5754754040842763422813937661094265896950562816),((560959545831037 : Rat) / 2305843009213693952)⟩⟩
-private theorem leaf17_accepted : numericalAlbedoLeaf params true (some leaf17) ((3 : Rat) / 64) ((1 : Rat) / 16) ((31 : Rat) / 64) ((1 : Rat) / 2) = some leaf17Bounds := by
+  half := fun _ => leaf18Half
+  fresnel := (some leaf18F)
+  reflection := (some leaf18R)
+  transmission := (some leaf18T) }
+private noncomputable def leaf18Bounds : UvPartitionBounds := ⟨⟨((13849491702298897453356941152924339605061 : Rat) / 1404969248252627788772933999290592259997696),((560959545831037 : Rat) / 562949953421312)⟩,⟨((13849491702298897453356941152924339605061 : Rat) / 5754754040842763422813937661094265896950562816),((560959545831037 : Rat) / 2305843009213693952)⟩⟩
+private theorem leaf18_accepted : numericalAlbedoLeaf params true (some leaf18) ((3 : Rat) / 64) ((1 : Rat) / 16) ((31 : Rat) / 64) ((1 : Rat) / 2) = some leaf18Bounds := by
   decide +kernel
-noncomputable def checkedLeaf17 : ValidatedAlbedoLeaf params true := ⟨leaf17,((3 : Rat) / 64),((1 : Rat) / 16),((31 : Rat) / 64),((1 : Rat) / 2),leaf17Bounds,leaf17_accepted⟩
-private noncomputable def leaf18Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf18 : ValidatedAlbedoLeaf params true := ⟨leaf18,((3 : Rat) / 64),((1 : Rat) / 16),((31 : Rat) / 64),((1 : Rat) / 2),leaf18Bounds,leaf18_accepted⟩
+private noncomputable def leaf19Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((15728639 : Rat) / 33554432),((16252929 : Rat) / 33554432)⟩),
@@ -3393,7 +3515,7 @@ private noncomputable def leaf18Half : RationalExpressionWitness := [
   (node36,⟨((9525845 : Rat) / 67108864),((14201945 : Rat) / 67108864)⟩),
   (node37,⟨((2990627 : Rat) / 4194304),((13950031 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf18F : RationalExpressionWitness := [
+private noncomputable def leaf19F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -3426,7 +3548,7 @@ private noncomputable def leaf18F : RationalExpressionWitness := [
   (node60,⟨((12084859 : Rat) / 8589934592),((278261 : Rat) / 1048576)⟩),
   (node61,⟨((12084859 : Rat) / 8589934592),((278261 : Rat) / 1048576)⟩),
 ]
-private noncomputable def leaf18R : RationalExpressionWitness := [
+private noncomputable def leaf19R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -3479,7 +3601,7 @@ private noncomputable def leaf18R : RationalExpressionWitness := [
   (node150,⟨((8701077 : Rat) / 16777216),((15235679 : Rat) / 8388608)⟩),
   (node151,⟨((8701077 : Rat) / 16777216),((15235679 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf18T : RationalExpressionWitness := [
+private noncomputable def leaf19T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -3529,18 +3651,18 @@ private noncomputable def leaf18T : RationalExpressionWitness := [
   (node174,⟨((-4226995 : Rat) / 131072),((4189943 : Rat) / 4194304)⟩),
   (node175,⟨((-4226995 : Rat) / 131072),((4189943 : Rat) / 4194304)⟩),
 ]
-private noncomputable def leaf18 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf19 : RationalAlbedoRangeWitness := {
   sine := ⟨((12511359 : Rat) / 33554432),((16181377 : Rat) / 33554432)⟩
   cosine := ⟨((14248919 : Rat) / 16777216),((16083929 : Rat) / 16777216)⟩
-  half := fun _ => leaf18Half
-  fresnel := (some leaf18F)
-  reflection := (some leaf18R)
-  transmission := (some leaf18T) }
-private noncomputable def leaf18Bounds : UvPartitionBounds := ⟨⟨((63112004671941882912804477163694316186567 : Rat) / 6386223855693762676240609087684510272716800),((4394687167389 : Rat) / 4398046511104)⟩,⟨((63112004671941882912804477163694316186567 : Rat) / 26157972912921651921881534823155754077048012800),((4394687167389 : Rat) / 18014398509481984)⟩⟩
-private theorem leaf18_accepted : numericalAlbedoLeaf params true (some leaf18) ((1 : Rat) / 16) ((5 : Rat) / 64) ((15 : Rat) / 32) ((31 : Rat) / 64) = some leaf18Bounds := by
+  half := fun _ => leaf19Half
+  fresnel := (some leaf19F)
+  reflection := (some leaf19R)
+  transmission := (some leaf19T) }
+private noncomputable def leaf19Bounds : UvPartitionBounds := ⟨⟨((63112004671941882912804477163694316186567 : Rat) / 6386223855693762676240609087684510272716800),((4394687167389 : Rat) / 4398046511104)⟩,⟨((63112004671941882912804477163694316186567 : Rat) / 26157972912921651921881534823155754077048012800),((4394687167389 : Rat) / 18014398509481984)⟩⟩
+private theorem leaf19_accepted : numericalAlbedoLeaf params true (some leaf19) ((1 : Rat) / 16) ((5 : Rat) / 64) ((15 : Rat) / 32) ((31 : Rat) / 64) = some leaf19Bounds := by
   decide +kernel
-noncomputable def checkedLeaf18 : ValidatedAlbedoLeaf params true := ⟨leaf18,((1 : Rat) / 16),((5 : Rat) / 64),((15 : Rat) / 32),((31 : Rat) / 64),leaf18Bounds,leaf18_accepted⟩
-private noncomputable def leaf19Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf19 : ValidatedAlbedoLeaf params true := ⟨leaf19,((1 : Rat) / 16),((5 : Rat) / 64),((15 : Rat) / 32),((31 : Rat) / 64),leaf19Bounds,leaf19_accepted⟩
+private noncomputable def leaf20Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((16252927 : Rat) / 33554432),((8388609 : Rat) / 16777216)⟩),
@@ -3579,7 +3701,7 @@ private noncomputable def leaf19Half : RationalExpressionWitness := [
   (node36,⟨((2432959 : Rat) / 16777216),((3620523 : Rat) / 16777216)⟩),
   (node37,⟨((11789441 : Rat) / 16777216),((13778423 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf19F : RationalExpressionWitness := [
+private noncomputable def leaf20F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -3612,7 +3734,7 @@ private noncomputable def leaf19F : RationalExpressionWitness := [
   (node60,⟨((10907919 : Rat) / 8589934592),((4431001 : Rat) / 16777216)⟩),
   (node61,⟨((10907919 : Rat) / 8589934592),((4431001 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf19R : RationalExpressionWitness := [
+private noncomputable def leaf20R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -3665,7 +3787,7 @@ private noncomputable def leaf19R : RationalExpressionWitness := [
   (node150,⟨((2150885 : Rat) / 4194304),((15316329 : Rat) / 8388608)⟩),
   (node151,⟨((2150885 : Rat) / 4194304),((15316329 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf19T : RationalExpressionWitness := [
+private noncomputable def leaf20T : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -3715,18 +3837,1116 @@ private noncomputable def leaf19T : RationalExpressionWitness := [
   (node174,⟨((-5636095 : Rat) / 524288),((16731931 : Rat) / 16777216)⟩),
   (node175,⟨((-5636095 : Rat) / 524288),((16731931 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf19 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf20 : RationalAlbedoRangeWitness := {
   sine := ⟨((12511359 : Rat) / 33554432),((16181377 : Rat) / 33554432)⟩
   cosine := ⟨((14248919 : Rat) / 16777216),((16083929 : Rat) / 16777216)⟩
-  half := fun _ => leaf19Half
-  fresnel := (some leaf19F)
-  reflection := (some leaf19R)
-  transmission := (some leaf19T) }
-private noncomputable def leaf19Bounds : UvPartitionBounds := ⟨⟨((3120226706850421317473858876647859782667 : Rat) / 319311192784688133812030454384225513635840),((280915878364381 : Rat) / 281474976710656)⟩,⟨((3120226706850421317473858876647859782667 : Rat) / 1307898645646082596094076741157787703852400640),((280915878364381 : Rat) / 1152921504606846976)⟩⟩
-private theorem leaf19_accepted : numericalAlbedoLeaf params true (some leaf19) ((1 : Rat) / 16) ((5 : Rat) / 64) ((31 : Rat) / 64) ((1 : Rat) / 2) = some leaf19Bounds := by
+  half := fun _ => leaf20Half
+  fresnel := (some leaf20F)
+  reflection := (some leaf20R)
+  transmission := (some leaf20T) }
+private noncomputable def leaf20Bounds : UvPartitionBounds := ⟨⟨((3120226706850421317473858876647859782667 : Rat) / 319311192784688133812030454384225513635840),((280915878364381 : Rat) / 281474976710656)⟩,⟨((3120226706850421317473858876647859782667 : Rat) / 1307898645646082596094076741157787703852400640),((280915878364381 : Rat) / 1152921504606846976)⟩⟩
+private theorem leaf20_accepted : numericalAlbedoLeaf params true (some leaf20) ((1 : Rat) / 16) ((5 : Rat) / 64) ((31 : Rat) / 64) ((1 : Rat) / 2) = some leaf20Bounds := by
   decide +kernel
-noncomputable def checkedLeaf19 : ValidatedAlbedoLeaf params true := ⟨leaf19,((1 : Rat) / 16),((5 : Rat) / 64),((31 : Rat) / 64),((1 : Rat) / 2),leaf19Bounds,leaf19_accepted⟩
-private noncomputable def leaf20Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf20 : ValidatedAlbedoLeaf params true := ⟨leaf20,((1 : Rat) / 16),((5 : Rat) / 64),((31 : Rat) / 64),((1 : Rat) / 2),leaf20Bounds,leaf20_accepted⟩
+private noncomputable def leaf21Half : RationalExpressionWitness := [
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node2,⟨((12058623 : Rat) / 33554432),((12582913 : Rat) / 33554432)⟩),
+  (node3,⟨((10485759 : Rat) / 16777216),((10747905 : Rat) / 16777216)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
+  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
+  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
+  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
+  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
+  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
+  (node14,⟨((4674245 : Rat) / 4194304),((4922505 : Rat) / 4194304)⟩),
+  (node15,⟨((9477129 : Rat) / 33554432),((13104123 : Rat) / 33554432)⟩),
+  (node16,⟨((10706897 : Rat) / 134217728),((5117597 : Rat) / 33554432)⟩),
+  (node17,⟨((14218417 : Rat) / 16777216),((15438855 : Rat) / 16777216)⟩),
+  (node18,⟨((3861229 : Rat) / 4194304),((16094131 : Rat) / 16777216)⟩),
+  (node19,⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩),
+  (node20,⟨((-11577117 : Rat) / 2147483648),((13358797 : Rat) / 134217728)⟩),
+  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
+  (node22,⟨((4719173 : Rat) / 8388608),((11962981 : Rat) / 16777216)⟩),
+  (node23,⟨((9438345 : Rat) / 33554432),((12336825 : Rat) / 33554432)⟩),
+  (node24,⟨((10619443 : Rat) / 134217728),((566979 : Rat) / 4194304)⟩),
+  (node25,⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩),
+  (node26,⟨((7290833 : Rat) / 8388608),((8477449 : Rat) / 8388608)⟩),
+  (node27,⟨((14581665 : Rat) / 33554432),((4371185 : Rat) / 8388608)⟩),
+  (node28,⟨((6336717 : Rat) / 33554432),((2277763 : Rat) / 8388608)⟩),
+  (node29,⟨((8991577 : Rat) / 33554432),((13646885 : Rat) / 33554432)⟩),
+  (node31,⟨((4674245 : Rat) / 4194304),((4922505 : Rat) / 4194304)⟩),
+  (node32,⟨((10418207 : Rat) / 8388608),((11554269 : Rat) / 8388608)⟩),
+  (node33,⟨((3166525 : Rat) / 2097152),((14965991 : Rat) / 8388608)⟩),
+  (node34,⟨((10307809 : Rat) / 8388608),((11204635 : Rat) / 8388608)⟩),
+  (node35,⟨((7066233 : Rat) / 33554432),((10039845 : Rat) / 33554432)⟩),
+  (node36,⟨((10916897 : Rat) / 33554432),((14229275 : Rat) / 33554432)⟩),
+  (node37,⟨((6998961 : Rat) / 8388608),((4005989 : Rat) / 4194304)⟩),
+]
+private noncomputable def leaf21F : RationalExpressionWitness := [
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
+  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((7066233 : Rat) / 33554432),((10039845 : Rat) / 33554432)⟩),
+  (node40,⟨((5765679 : Rat) / 33554432),((4150459 : Rat) / 16777216)⟩),
+  (node25,⟨((6998961 : Rat) / 8388608),((4005989 : Rat) / 4194304)⟩),
+  (node41,⟨((15747661 : Rat) / 33554432),((9263851 : Rat) / 16777216)⟩),
+  (node42,⟨((10756669 : Rat) / 16777216),((13414311 : Rat) / 16777216)⟩),
+  (node43,⟨((3448305 : Rat) / 8388608),((2681371 : Rat) / 4194304)⟩),
+  (node44,⟨((12103463 : Rat) / 33554432),((9880607 : Rat) / 16777216)⟩),
+  (node45,⟨((13435445 : Rat) / 16777216),((5632195 : Rat) / 4194304)⟩),
+  (node46,⟨((-11503129 : Rat) / 33554432),((13367085 : Rat) / 67108864)⟩),
+  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
+  (node48,⟨((16027435 : Rat) / 16777216),((10127807 : Rat) / 8388608)⟩),
+  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((14975397 : Rat) / 33554432)⟩),
+  (node50,⟨((8539735 : Rat) / 16777216),((158247 : Rat) / 131072)⟩),
+  (node51,⟨((8013717 : Rat) / 8388608),((13871657 : Rat) / 8388608)⟩),
+  (node52,⟨((10328467 : Rat) / 33554432),((10601601 : Rat) / 8388608)⟩),
+  (node53,⟨((3179229 : Rat) / 33554432),((13398403 : Rat) / 8388608)⟩),
+  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((11306427 : Rat) / 16777216)⟩),
+  (node55,⟨((-8796129 : Rat) / 268435456),((1676789 : Rat) / 2097152)⟩),
+  (node56,⟨((2689167 : Rat) / 4194304),((6180185 : Rat) / 4194304)⟩),
+  (node57,⟨((-6859679 : Rat) / 134217728),((10461179 : Rat) / 8388608)⟩),
+  (node58,⟨((0 : Rat) / 1),((13045821 : Rat) / 8388608)⟩),
+  (node59,⟨((12716915 : Rat) / 134217728),((13222113 : Rat) / 4194304)⟩),
+  (node60,⟨((6358457 : Rat) / 134217728),((6611057 : Rat) / 4194304)⟩),
+  (node61,⟨((6358457 : Rat) / 134217728),((6611057 : Rat) / 4194304)⟩),
+]
+private noncomputable def leaf21R : RationalExpressionWitness := [
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((7066233 : Rat) / 33554432),((10039845 : Rat) / 33554432)⟩),
+  (node40,⟨((5765679 : Rat) / 33554432),((4150459 : Rat) / 16777216)⟩),
+  (node25,⟨((6998961 : Rat) / 8388608),((4005989 : Rat) / 4194304)⟩),
+  (node41,⟨((15747661 : Rat) / 33554432),((9263851 : Rat) / 16777216)⟩),
+  (node42,⟨((10756669 : Rat) / 16777216),((13414311 : Rat) / 16777216)⟩),
+  (node63,⟨((2689167 : Rat) / 2097152),((1676789 : Rat) / 1048576)⟩),
+  (node64,⟨((4487365 : Rat) / 4194304),((1601505 : Rat) / 1048576)⟩),
+  (node65,⟨((16500263 : Rat) / 33554432),((16186897 : Rat) / 16777216)⟩),
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
+  (node82,⟨((16227881 : Rat) / 67108864),((7808675 : Rat) / 8388608)⟩),
+  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
+  (node133,⟨((-8527085 : Rat) / 16777216),((-9445103 : Rat) / 268435456)⟩),
+  (node134,⟨((4505805 : Rat) / 4194304),((4336287 : Rat) / 1048576)⟩),
+  (node135,⟨((9968031 : Rat) / 134217728),((13150845 : Rat) / 4194304)⟩),
+  (node136,⟨((9968029 : Rat) / 536870912),((6992809 : Rat) / 8388608)⟩),
+  (node137,⟨((8544357 : Rat) / 8388608),((7690709 : Rat) / 4194304)⟩),
+  (node138,⟨((8466123 : Rat) / 8388608),((1419885 : Rat) / 1048576)⟩),
+  (node139,⟨((9921919 : Rat) / 1073741824),((11881889 : Rat) / 33554432)⟩),
+  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
+  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
+  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
+  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
+  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
+  (node145,⟨((9366571 : Rat) / 4194304),((2735591 : Rat) / 1048576)⟩),
+  (node146,⟨((1901579 : Rat) / 536870912),((10641303 : Rat) / 67108864)⟩),
+  (node147,⟨((14116889 : Rat) / 16777216),((16717793 : Rat) / 16777216)⟩),
+  (node148,⟨((14116889 : Rat) / 16777216),((16717793 : Rat) / 16777216)⟩),
+  (node149,⟨((14116889 : Rat) / 16777216),((16717793 : Rat) / 16777216)⟩),
+  (node150,⟨((14116889 : Rat) / 16777216),((16717793 : Rat) / 16777216)⟩),
+  (node151,⟨((14116889 : Rat) / 16777216),((16717793 : Rat) / 16777216)⟩),
+]
+private noncomputable def leaf21 : RationalAlbedoRangeWitness := {
+  sine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
+  cosine := ⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩
+  half := fun _ => leaf21Half
+  fresnel := (some leaf21F)
+  reflection := (some leaf21R)
+  transmission := none }
+private noncomputable def leaf21Bounds : UvPartitionBounds := ⟨⟨((89761631680273 : Rat) / 2251799813685248),((2251421975094937 : Rat) / 2251799813685248)⟩,⟨((89761631680273 : Rat) / 9223372036854775808),((2251421975094937 : Rat) / 9223372036854775808)⟩⟩
+private theorem leaf21_accepted : numericalAlbedoLeaf params true (some leaf21) ((15 : Rat) / 64) ((1 : Rat) / 4) ((23 : Rat) / 64) ((3 : Rat) / 8) = some leaf21Bounds := by
+  decide +kernel
+noncomputable def checkedLeaf21 : ValidatedAlbedoLeaf params true := ⟨leaf21,((15 : Rat) / 64),((1 : Rat) / 4),((23 : Rat) / 64),((3 : Rat) / 8),leaf21Bounds,leaf21_accepted⟩
+private noncomputable def leaf22Half : RationalExpressionWitness := [
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node2,⟨((12582911 : Rat) / 33554432),((13107201 : Rat) / 33554432)⟩),
+  (node3,⟨((10223615 : Rat) / 16777216),((10485761 : Rat) / 16777216)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
+  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
+  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
+  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
+  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
+  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
+  (node14,⟨((4557389 : Rat) / 4194304),((1200611 : Rat) / 1048576)⟩),
+  (node15,⟨((8542281 : Rat) / 33554432),((12143635 : Rat) / 33554432)⟩),
+  (node16,⟨((543673 : Rat) / 8388608),((8789771 : Rat) / 67108864)⟩),
+  (node17,⟨((3644943 : Rat) / 4194304),((15689871 : Rat) / 16777216)⟩),
+  (node18,⟨((15639947 : Rat) / 16777216),((8112219 : Rat) / 8388608)⟩),
+  (node19,⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩),
+  (node20,⟨((-2917713 : Rat) / 536870912),((13466957 : Rat) / 134217728)⟩),
+  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
+  (node22,⟨((9437613 : Rat) / 16777216),((11976501 : Rat) / 16777216)⟩),
+  (node23,⟨((2359403 : Rat) / 8388608),((771923 : Rat) / 2097152)⟩),
+  (node24,⟨((5308897 : Rat) / 67108864),((9092181 : Rat) / 67108864)⟩),
+  (node25,⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩),
+  (node26,⟨((3691449 : Rat) / 4194304),((8546087 : Rat) / 8388608)⟩),
+  (node27,⟨((14765795 : Rat) / 33554432),((8813153 : Rat) / 16777216)⟩),
+  (node28,⟨((6497761 : Rat) / 33554432),((9259185 : Rat) / 33554432)⟩),
+  (node29,⟨((9152209 : Rat) / 33554432),((13805277 : Rat) / 33554432)⟩),
+  (node31,⟨((4557389 : Rat) / 4194304),((1200611 : Rat) / 1048576)⟩),
+  (node32,⟨((9903809 : Rat) / 8388608),((687345 : Rat) / 524288)⟩),
+  (node33,⟨((3047965 : Rat) / 2097152),((1806105 : Rat) / 1048576)⟩),
+  (node34,⟨((10112997 : Rat) / 8388608),((11009345 : Rat) / 8388608)⟩),
+  (node35,⟨((14382039 : Rat) / 67108864),((5122407 : Rat) / 16777216)⟩),
+  (node36,⟨((5625423 : Rat) / 16777216),((14620809 : Rat) / 33554432)⟩),
+  (node37,⟨((6945035 : Rat) / 8388608),((7967139 : Rat) / 8388608)⟩),
+]
+private noncomputable def leaf22F : RationalExpressionWitness := [
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
+  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((14382039 : Rat) / 67108864),((5122407 : Rat) / 16777216)⟩),
+  (node40,⟨((11734997 : Rat) / 67108864),((4235193 : Rat) / 16777216)⟩),
+  (node25,⟨((6945035 : Rat) / 8388608),((7967139 : Rat) / 8388608)⟩),
+  (node41,⟨((1953291 : Rat) / 4194304),((9212005 : Rat) / 16777216)⟩),
+  (node42,⟨((335841 : Rat) / 524288),((13447199 : Rat) / 16777216)⟩),
+  (node43,⟨((13768209 : Rat) / 33554432),((2694535 : Rat) / 4194304)⟩),
+  (node44,⟨((11998151 : Rat) / 33554432),((9893113 : Rat) / 16777216)⟩),
+  (node45,⟨((13318543 : Rat) / 16777216),((11278647 : Rat) / 8388608)⟩),
+  (node46,⟨((-11560157 : Rat) / 33554432),((13834693 : Rat) / 67108864)⟩),
+  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
+  (node48,⟨((16012897 : Rat) / 16777216),((10152637 : Rat) / 8388608)⟩),
+  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((1904385 : Rat) / 4194304)⟩),
+  (node50,⟨((2098839 : Rat) / 4194304),((5076319 : Rat) / 4194304)⟩),
+  (node51,⟨((500403 : Rat) / 524288),((218147 : Rat) / 131072)⟩),
+  (node52,⟨((2522143 : Rat) / 8388608),((10637241 : Rat) / 8388608)⟩),
+  (node53,⟨((12133035 : Rat) / 134217728),((13488639 : Rat) / 8388608)⟩),
+  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((11502487 : Rat) / 16777216)⟩),
+  (node55,⟨((-12089201 : Rat) / 268435456),((420225 : Rat) / 524288)⟩),
+  (node56,⟨((10746911 : Rat) / 16777216),((3118711 : Rat) / 2097152)⟩),
+  (node57,⟨((-9436347 : Rat) / 134217728),((10496347 : Rat) / 8388608)⟩),
+  (node58,⟨((0 : Rat) / 1),((6566841 : Rat) / 4194304)⟩),
+  (node59,⟨((6066517 : Rat) / 67108864),((13311161 : Rat) / 4194304)⟩),
+  (node60,⟨((12133033 : Rat) / 268435456),((6655581 : Rat) / 4194304)⟩),
+  (node61,⟨((12133033 : Rat) / 268435456),((6655581 : Rat) / 4194304)⟩),
+]
+private noncomputable def leaf22R : RationalExpressionWitness := [
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((14382039 : Rat) / 67108864),((5122407 : Rat) / 16777216)⟩),
+  (node40,⟨((11734997 : Rat) / 67108864),((4235193 : Rat) / 16777216)⟩),
+  (node25,⟨((6945035 : Rat) / 8388608),((7967139 : Rat) / 8388608)⟩),
+  (node41,⟨((1953291 : Rat) / 4194304),((9212005 : Rat) / 16777216)⟩),
+  (node42,⟨((335841 : Rat) / 524288),((13447199 : Rat) / 16777216)⟩),
+  (node63,⟨((10746911 : Rat) / 8388608),((420225 : Rat) / 262144)⟩),
+  (node64,⟨((8897503 : Rat) / 8388608),((12771573 : Rat) / 8388608)⟩),
+  (node65,⟨((16191355 : Rat) / 33554432),((16105963 : Rat) / 16777216)⟩),
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
+  (node82,⟨((15625951 : Rat) / 67108864),((241587 : Rat) / 262144)⟩),
+  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
+  (node133,⟨((-8681539 : Rat) / 16777216),((-10740047 : Rat) / 268435456)⟩),
+  (node134,⟨((4551203 : Rat) / 4194304),((2251663 : Rat) / 524288)⟩),
+  (node135,⟨((11420767 : Rat) / 134217728),((13819001 : Rat) / 4194304)⟩),
+  (node136,⟨((11420765 : Rat) / 536870912),((7348093 : Rat) / 8388608)⟩),
+  (node137,⟨((535441 : Rat) / 524288),((7868351 : Rat) / 4194304)⟩),
+  (node138,⟨((8477361 : Rat) / 8388608),((11489519 : Rat) / 8388608)⟩),
+  (node139,⟨((11360383 : Rat) / 1073741824),((12403645 : Rat) / 33554432)⟩),
+  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
+  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
+  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
+  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
+  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
+  (node145,⟨((4686095 : Rat) / 2097152),((11007583 : Rat) / 4194304)⟩),
+  (node146,⟨((4328733 : Rat) / 1073741824),((11101923 : Rat) / 67108864)⟩),
+  (node147,⟨((7000867 : Rat) / 8388608),((16709581 : Rat) / 16777216)⟩),
+  (node148,⟨((7000867 : Rat) / 8388608),((16709581 : Rat) / 16777216)⟩),
+  (node149,⟨((7000867 : Rat) / 8388608),((16709581 : Rat) / 16777216)⟩),
+  (node150,⟨((7000867 : Rat) / 8388608),((16709581 : Rat) / 16777216)⟩),
+  (node151,⟨((7000867 : Rat) / 8388608),((16709581 : Rat) / 16777216)⟩),
+]
+private noncomputable def leaf22 : RationalAlbedoRangeWitness := {
+  sine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
+  cosine := ⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩
+  half := fun _ => leaf22Half
+  fresnel := (some leaf22F)
+  reflection := (some leaf22R)
+  transmission := none }
+private noncomputable def leaf22Bounds : UvPartitionBounds := ⟨⟨((84941750339611 : Rat) / 2251799813685248),((4502779009683541 : Rat) / 4503599627370496)⟩,⟨((84941750339611 : Rat) / 9223372036854775808),((4502779009683541 : Rat) / 18446744073709551616)⟩⟩
+private theorem leaf22_accepted : numericalAlbedoLeaf params true (some leaf22) ((15 : Rat) / 64) ((1 : Rat) / 4) ((3 : Rat) / 8) ((25 : Rat) / 64) = some leaf22Bounds := by
+  decide +kernel
+noncomputable def checkedLeaf22 : ValidatedAlbedoLeaf params true := ⟨leaf22,((15 : Rat) / 64),((1 : Rat) / 4),((3 : Rat) / 8),((25 : Rat) / 64),leaf22Bounds,leaf22_accepted⟩
+private noncomputable def leaf23Half : RationalExpressionWitness := [
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node2,⟨((13107199 : Rat) / 33554432),((13631489 : Rat) / 33554432)⟩),
+  (node3,⟨((9961471 : Rat) / 16777216),((10223617 : Rat) / 16777216)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
+  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
+  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
+  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
+  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
+  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
+  (node14,⟨((8881065 : Rat) / 8388608),((9364765 : Rat) / 8388608)⟩),
+  (node15,⟨((15214859 : Rat) / 67108864),((11183143 : Rat) / 33554432)⟩),
+  (node16,⟨((6898997 : Rat) / 134217728),((14908635 : Rat) / 134217728)⟩),
+  (node17,⟨((3728409 : Rat) / 4194304),((7957421 : Rat) / 8388608)⟩),
+  (node18,⟨((3954501 : Rat) / 4194304),((8170171 : Rat) / 8388608)⟩),
+  (node19,⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩),
+  (node20,⟨((-5877113 : Rat) / 1073741824),((6781581 : Rat) / 67108864)⟩),
+  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
+  (node22,⟨((4718481 : Rat) / 8388608),((5994263 : Rat) / 8388608)⟩),
+  (node23,⟨((9436961 : Rat) / 33554432),((386349 : Rat) / 1048576)⟩),
+  (node24,⟨((10616329 : Rat) / 134217728),((9110447 : Rat) / 67108864)⟩),
+  (node25,⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩),
+  (node26,⟨((14933901 : Rat) / 16777216),((4303569 : Rat) / 4194304)⟩),
+  (node27,⟨((3733475 : Rat) / 8388608),((554757 : Rat) / 1048576)⟩),
+  (node28,⟨((3323277 : Rat) / 16777216),((2347987 : Rat) / 8388608)⟩),
+  (node29,⟨((9300635 : Rat) / 33554432),((13947173 : Rat) / 33554432)⟩),
+  (node31,⟨((8881065 : Rat) / 8388608),((9364765 : Rat) / 8388608)⟩),
+  (node32,⟨((9402431 : Rat) / 8388608),((10454515 : Rat) / 8388608)⟩),
+  (node33,⟨((11727589 : Rat) / 8388608),((13941309 : Rat) / 8388608)⟩),
+  (node34,⟨((9918575 : Rat) / 8388608),((10814259 : Rat) / 8388608)⟩),
+  (node35,⟨((14640477 : Rat) / 67108864),((5228059 : Rat) / 16777216)⟩),
+  (node36,⟨((11584207 : Rat) / 33554432),((15013897 : Rat) / 33554432)⟩),
+  (node37,⟨((6889031 : Rat) / 8388608),((15840451 : Rat) / 16777216)⟩),
+]
+private noncomputable def leaf23F : RationalExpressionWitness := [
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
+  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((14640477 : Rat) / 67108864),((5228059 : Rat) / 16777216)⟩),
+  (node40,⟨((11945869 : Rat) / 67108864),((2161273 : Rat) / 8388608)⟩),
+  (node25,⟨((6889031 : Rat) / 8388608),((15840451 : Rat) / 16777216)⟩),
+  (node41,⟨((15500319 : Rat) / 33554432),((4578881 : Rat) / 8388608)⟩),
+  (node42,⟨((5368313 : Rat) / 8388608),((13480309 : Rat) / 16777216)⟩),
+  (node43,⟨((6870933 : Rat) / 16777216),((10831281 : Rat) / 16777216)⟩),
+  (node44,⟨((11891869 : Rat) / 33554432),((2476571 : Rat) / 4194304)⟩),
+  (node45,⟨((13200565 : Rat) / 16777216),((11293663 : Rat) / 8388608)⟩),
+  (node46,⟨((-11620221 : Rat) / 33554432),((14306605 : Rat) / 67108864)⟩),
+  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
+  (node48,⟨((15997571 : Rat) / 16777216),((10177635 : Rat) / 8388608)⟩),
+  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((15492741 : Rat) / 33554432)⟩),
+  (node50,⟨((128925 : Rat) / 262144),((2544409 : Rat) / 2097152)⟩),
+  (node51,⟨((7998785 : Rat) / 8388608),((14050821 : Rat) / 8388608)⟩),
+  (node52,⟨((4926123 : Rat) / 16777216),((667103 : Rat) / 524288)⟩),
+  (node53,⟨((11571257 : Rat) / 134217728),((13581129 : Rat) / 8388608)⟩),
+  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((11697021 : Rat) / 16777216)⟩),
+  (node55,⟨((-15366321 : Rat) / 268435456),((6740155 : Rat) / 8388608)⟩),
+  (node56,⟨((10736625 : Rat) / 16777216),((6294333 : Rat) / 4194304)⟩),
+  (node57,⟨((-12005827 : Rat) / 134217728),((658267 : Rat) / 524288)⟩),
+  (node58,⟨((0 : Rat) / 1),((13223739 : Rat) / 8388608)⟩),
+  (node59,⟨((1446407 : Rat) / 16777216),((13402435 : Rat) / 4194304)⟩),
+  (node60,⟨((11571255 : Rat) / 268435456),((3350609 : Rat) / 2097152)⟩),
+  (node61,⟨((11571255 : Rat) / 268435456),((3350609 : Rat) / 2097152)⟩),
+]
+private noncomputable def leaf23R : RationalExpressionWitness := [
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((14640477 : Rat) / 67108864),((5228059 : Rat) / 16777216)⟩),
+  (node40,⟨((11945869 : Rat) / 67108864),((2161273 : Rat) / 8388608)⟩),
+  (node25,⟨((6889031 : Rat) / 8388608),((15840451 : Rat) / 16777216)⟩),
+  (node41,⟨((15500319 : Rat) / 33554432),((4578881 : Rat) / 8388608)⟩),
+  (node42,⟨((5368313 : Rat) / 8388608),((13480309 : Rat) / 16777216)⟩),
+  (node63,⟨((10736625 : Rat) / 8388608),((6740155 : Rat) / 4194304)⟩),
+  (node64,⟨((8817307 : Rat) / 8388608),((12727631 : Rat) / 8388608)⟩),
+  (node65,⟨((15870571 : Rat) / 33554432),((16018079 : Rat) / 16777216)⟩),
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
+  (node82,⟨((1876615 : Rat) / 8388608),((15293293 : Rat) / 16777216)⟩),
+  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
+  (node133,⟨((-8841931 : Rat) / 16777216),((-12146191 : Rat) / 268435456)⟩),
+  (node134,⟨((4601281 : Rat) / 4194304),((4687213 : Rat) / 1048576)⟩),
+  (node135,⟨((13023263 : Rat) / 134217728),((14554549 : Rat) / 4194304)⟩),
+  (node136,⟨((13023261 : Rat) / 536870912),((1934803 : Rat) / 2097152)⟩),
+  (node137,⟨((8592095 : Rat) / 8388608),((16127821 : Rat) / 8388608)⟩),
+  (node138,⟨((8489741 : Rat) / 8388608),((11631423 : Rat) / 8388608)⟩),
+  (node139,⟨((12945023 : Rat) / 1073741824),((12971261 : Rat) / 33554432)⟩),
+  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
+  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
+  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
+  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
+  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
+  (node145,⟨((2344595 : Rat) / 1048576),((11078535 : Rat) / 4194304)⟩),
+  (node146,⟨((9801901 : Rat) / 2147483648),((5801153 : Rat) / 33554432)⟩),
+  (node147,⟨((13876639 : Rat) / 16777216),((521895 : Rat) / 524288)⟩),
+  (node148,⟨((13876639 : Rat) / 16777216),((521895 : Rat) / 524288)⟩),
+  (node149,⟨((13876639 : Rat) / 16777216),((521895 : Rat) / 524288)⟩),
+  (node150,⟨((13876639 : Rat) / 16777216),((521895 : Rat) / 524288)⟩),
+  (node151,⟨((13876639 : Rat) / 16777216),((521895 : Rat) / 524288)⟩),
+]
+private noncomputable def leaf23 : RationalAlbedoRangeWitness := {
+  sine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
+  cosine := ⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩
+  half := fun _ => leaf23Half
+  fresnel := (some leaf23F)
+  reflection := (some leaf23R)
+  transmission := none }
+private noncomputable def leaf23Bounds : UvPartitionBounds := ⟨⟨((160570128411945 : Rat) / 4503599627370496),((140709798342113 : Rat) / 140737488355328)⟩,⟨((160570128411945 : Rat) / 18446744073709551616),((140709798342113 : Rat) / 576460752303423488)⟩⟩
+private theorem leaf23_accepted : numericalAlbedoLeaf params true (some leaf23) ((15 : Rat) / 64) ((1 : Rat) / 4) ((25 : Rat) / 64) ((13 : Rat) / 32) = some leaf23Bounds := by
+  decide +kernel
+noncomputable def checkedLeaf23 : ValidatedAlbedoLeaf params true := ⟨leaf23,((15 : Rat) / 64),((1 : Rat) / 4),((25 : Rat) / 64),((13 : Rat) / 32),leaf23Bounds,leaf23_accepted⟩
+private noncomputable def leaf24Half : RationalExpressionWitness := [
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node2,⟨((13631487 : Rat) / 33554432),((14155777 : Rat) / 33554432)⟩),
+  (node3,⟨((9699327 : Rat) / 16777216),((9961473 : Rat) / 16777216)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
+  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
+  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
+  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
+  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
+  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
+  (node14,⟨((8647353 : Rat) / 8388608),((9124643 : Rat) / 8388608)⟩),
+  (node15,⟨((13345163 : Rat) / 67108864),((10222655 : Rat) / 33554432)⟩),
+  (node16,⟨((10615191 : Rat) / 268435456),((12457691 : Rat) / 134217728)⟩),
+  (node17,⟨((3805001 : Rat) / 4194304),((2014221 : Rat) / 2097152)⟩),
+  (node18,⟨((3994913 : Rat) / 4194304),((16442147 : Rat) / 16777216)⟩),
+  (node19,⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩),
+  (node20,⟨((-5913729 : Rat) / 1073741824),((13647665 : Rat) / 134217728)⟩),
+  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
+  (node22,⟨((4718195 : Rat) / 8388608),((11999089 : Rat) / 16777216)⟩),
+  (node23,⟨((9436389 : Rat) / 33554432),((6187031 : Rat) / 16777216)⟩),
+  (node24,⟨((5307521 : Rat) / 67108864),((4563255 : Rat) / 33554432)⟩),
+  (node25,⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩),
+  (node26,⟨((15086515 : Rat) / 16777216),((8660763 : Rat) / 8388608)⟩),
+  (node27,⟨((7543257 : Rat) / 16777216),((8931413 : Rat) / 16777216)⟩),
+  (node28,⟨((13566189 : Rat) / 67108864),((4754671 : Rat) / 16777216)⟩),
+  (node29,⟨((4718427 : Rat) / 16777216),((7036299 : Rat) / 16777216)⟩),
+  (node31,⟨((8647353 : Rat) / 8388608),((9124643 : Rat) / 8388608)⟩),
+  (node32,⟨((4457039 : Rat) / 4194304),((2481315 : Rat) / 2097152)⟩),
+  (node33,⟨((11273291 : Rat) / 8388608),((13443411 : Rat) / 8388608)⟩),
+  (node34,⟨((9724567 : Rat) / 8388608),((5309697 : Rat) / 4194304)⟩),
+  (node35,⟨((14908225 : Rat) / 67108864),((5337059 : Rat) / 16777216)⟩),
+  (node36,⟨((11917331 : Rat) / 33554432),((15408837 : Rat) / 33554432)⟩),
+  (node37,⟨((6830827 : Rat) / 8388608),((15742205 : Rat) / 16777216)⟩),
+]
+private noncomputable def leaf24F : RationalExpressionWitness := [
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
+  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((14908225 : Rat) / 67108864),((5337059 : Rat) / 16777216)⟩),
+  (node40,⟨((12164337 : Rat) / 67108864),((4412667 : Rat) / 16777216)⟩),
+  (node25,⟨((6830827 : Rat) / 8388608),((15742205 : Rat) / 16777216)⟩),
+  (node41,⟨((960585 : Rat) / 2097152),((9100963 : Rat) / 16777216)⟩),
+  (node42,⟨((10725763 : Rat) / 16777216),((13513631 : Rat) / 16777216)⟩),
+  (node43,⟨((13714073 : Rat) / 33554432),((10884895 : Rat) / 16777216)⟩),
+  (node44,⟨((11784641 : Rat) / 33554432),((9920181 : Rat) / 16777216)⟩),
+  (node45,⟨((204399 : Rat) / 262144),((5654753 : Rat) / 4194304)⟩),
+  (node46,⟨((-11683593 : Rat) / 33554432),((14782721 : Rat) / 67108864)⟩),
+  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
+  (node48,⟨((15981385 : Rat) / 16777216),((10202793 : Rat) / 8388608)⟩),
+  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((7874213 : Rat) / 16777216)⟩),
+  (node50,⟨((16214343 : Rat) / 33554432),((5101397 : Rat) / 4194304)⟩),
+  (node51,⟨((1997673 : Rat) / 2097152),((14139901 : Rat) / 8388608)⟩),
+  (node52,⟨((9619285 : Rat) / 33554432),((10710869 : Rat) / 8388608)⟩),
+  (node53,⟨((11030511 : Rat) / 134217728),((6838007 : Rat) / 4194304)⟩),
+  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((11890063 : Rat) / 16777216)⟩),
+  (node55,⟨((-9314401 : Rat) / 134217728),((422301 : Rat) / 524288)⟩),
+  (node56,⟨((5362881 : Rat) / 8388608),((1587731 : Rat) / 1048576)⟩),
+  (node57,⟨((-7284785 : Rat) / 67108864),((1321125 : Rat) / 1048576)⟩),
+  (node58,⟨((0 : Rat) / 1),((13316127 : Rat) / 8388608)⟩),
+  (node59,⟨((5515255 : Rat) / 67108864),((13496071 : Rat) / 4194304)⟩),
+  (node60,⟨((11030509 : Rat) / 268435456),((1687009 : Rat) / 1048576)⟩),
+  (node61,⟨((11030509 : Rat) / 268435456),((1687009 : Rat) / 1048576)⟩),
+]
+private noncomputable def leaf24R : RationalExpressionWitness := [
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((14908225 : Rat) / 67108864),((5337059 : Rat) / 16777216)⟩),
+  (node40,⟨((12164337 : Rat) / 67108864),((4412667 : Rat) / 16777216)⟩),
+  (node25,⟨((6830827 : Rat) / 8388608),((15742205 : Rat) / 16777216)⟩),
+  (node41,⟨((960585 : Rat) / 2097152),((9100963 : Rat) / 16777216)⟩),
+  (node42,⟨((10725763 : Rat) / 16777216),((13513631 : Rat) / 16777216)⟩),
+  (node63,⟨((5362881 : Rat) / 4194304),((422301 : Rat) / 262144)⟩),
+  (node64,⟨((4366983 : Rat) / 4194304),((12679957 : Rat) / 8388608)⟩),
+  (node65,⟨((15537207 : Rat) / 33554432),((15922731 : Rat) / 16777216)⟩),
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
+  (node82,⟨((7194423 : Rat) / 33554432),((15111767 : Rat) / 16777216)⟩),
+  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
+  (node133,⟨((-9008613 : Rat) / 16777216),((-13671759 : Rat) / 268435456)⟩),
+  (node134,⟨((9313105 : Rat) / 8388608),((4890507 : Rat) / 1048576)⟩),
+  (node135,⟨((14791951 : Rat) / 134217728),((15367725 : Rat) / 4194304)⟩),
+  (node136,⟨((14791949 : Rat) / 536870912),((8171609 : Rat) / 8388608)⟩),
+  (node137,⟨((8619731 : Rat) / 8388608),((8280109 : Rat) / 4194304)⟩),
+  (node138,⟨((8503383 : Rat) / 8388608),((5893157 : Rat) / 4194304)⟩),
+  (node139,⟨((14691199 : Rat) / 1073741824),((13590825 : Rat) / 33554432)⟩),
+  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
+  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
+  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
+  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
+  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
+  (node145,⟨((9385201 : Rat) / 4194304),((11155981 : Rat) / 4194304)⟩),
+  (node146,⟨((11046871 : Rat) / 2147483648),((189807 : Rat) / 1048576)⟩),
+  (node147,⟨((13740303 : Rat) / 16777216),((16690913 : Rat) / 16777216)⟩),
+  (node148,⟨((13740303 : Rat) / 16777216),((16690913 : Rat) / 16777216)⟩),
+  (node149,⟨((13740303 : Rat) / 16777216),((16690913 : Rat) / 16777216)⟩),
+  (node150,⟨((13740303 : Rat) / 16777216),((16690913 : Rat) / 16777216)⟩),
+  (node151,⟨((13740303 : Rat) / 16777216),((16690913 : Rat) / 16777216)⟩),
+]
+private noncomputable def leaf24 : RationalAlbedoRangeWitness := {
+  sine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
+  cosine := ⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩
+  half := fun _ => leaf24Half
+  fresnel := (some leaf24F)
+  reflection := (some leaf24R)
+  transmission := none }
+private noncomputable def leaf24Bounds : UvPartitionBounds := ⟨⟨((151562535904227 : Rat) / 4503599627370496),((4502647661352269 : Rat) / 4503599627370496)⟩,⟨((151562535904227 : Rat) / 18446744073709551616),((4502647661352269 : Rat) / 18446744073709551616)⟩⟩
+private theorem leaf24_accepted : numericalAlbedoLeaf params true (some leaf24) ((15 : Rat) / 64) ((1 : Rat) / 4) ((13 : Rat) / 32) ((27 : Rat) / 64) = some leaf24Bounds := by
+  decide +kernel
+noncomputable def checkedLeaf24 : ValidatedAlbedoLeaf params true := ⟨leaf24,((15 : Rat) / 64),((1 : Rat) / 4),((13 : Rat) / 32),((27 : Rat) / 64),leaf24Bounds,leaf24_accepted⟩
+private noncomputable def leaf25Half : RationalExpressionWitness := [
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node2,⟨((14155775 : Rat) / 33554432),((14680065 : Rat) / 33554432)⟩),
+  (node3,⟨((9437183 : Rat) / 16777216),((9699329 : Rat) / 16777216)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
+  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
+  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
+  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
+  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
+  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
+  (node14,⟨((8413641 : Rat) / 8388608),((8884521 : Rat) / 8388608)⟩),
+  (node15,⟨((11475467 : Rat) / 67108864),((9262167 : Rat) / 33554432)⟩),
+  (node16,⟨((7849117 : Rat) / 268435456),((1278337 : Rat) / 16777216)⟩),
+  (node17,⟨((7749439 : Rat) / 8388608),((16286647 : Rat) / 16777216)⟩),
+  (node18,⟨((16125383 : Rat) / 16777216),((16530113 : Rat) / 16777216)⟩),
+  (node19,⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩),
+  (node20,⟨((-11890735 : Rat) / 2147483648),((1715085 : Rat) / 16777216)⟩),
+  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
+  (node22,⟨((1179487 : Rat) / 2097152),((1501027 : Rat) / 2097152)⟩),
+  (node23,⟨((9435895 : Rat) / 33554432),((6191737 : Rat) / 16777216)⟩),
+  (node24,⟨((10613931 : Rat) / 134217728),((9140399 : Rat) / 67108864)⟩),
+  (node25,⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩),
+  (node26,⟨((3806025 : Rat) / 4194304),((8707099 : Rat) / 8388608)⟩),
+  (node27,⟨((15224099 : Rat) / 33554432),((8979197 : Rat) / 16777216)⟩),
+  (node28,⟨((6907379 : Rat) / 33554432),((9611367 : Rat) / 33554432)⟩),
+  (node29,⟨((9560861 : Rat) / 33554432),((14181567 : Rat) / 33554432)⟩),
+  (node31,⟨((8413641 : Rat) / 8388608),((8884521 : Rat) / 8388608)⟩),
+  (node32,⟨((2109687 : Rat) / 2097152),((1176219 : Rat) / 1048576)⟩),
+  (node33,⟨((5414481 : Rat) / 4194304),((12955145 : Rat) / 8388608)⟩),
+  (node34,⟨((9530997 : Rat) / 8388608),((5212381 : Rat) / 4194304)⟩),
+  (node35,⟨((15185769 : Rat) / 67108864),((10899187 : Rat) / 33554432)⟩),
+  (node36,⟨((12250541 : Rat) / 33554432),((1975737 : Rat) / 4194304)⟩),
+  (node37,⟨((846287 : Rat) / 1048576),((15639239 : Rat) / 16777216)⟩),
+]
+private noncomputable def leaf25F : RationalExpressionWitness := [
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
+  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((15185769 : Rat) / 67108864),((10899187 : Rat) / 33554432)⟩),
+  (node40,⟨((12390799 : Rat) / 67108864),((2252855 : Rat) / 8388608)⟩),
+  (node25,⟨((846287 : Rat) / 1048576),((15639239 : Rat) / 16777216)⟩),
+  (node41,⟨((15233165 : Rat) / 33554432),((2260359 : Rat) / 4194304)⟩),
+  (node42,⟨((10714281 : Rat) / 16777216),((13547147 : Rat) / 16777216)⟩),
+  (node43,⟨((13684727 : Rat) / 33554432),((10938955 : Rat) / 16777216)⟩),
+  (node44,⟨((11676521 : Rat) / 33554432),((9934853 : Rat) / 16777216)⟩),
+  (node45,⟨((6480759 : Rat) / 8388608),((11326233 : Rat) / 8388608)⟩),
+  (node46,⟨((-11750501 : Rat) / 33554432),((15262793 : Rat) / 67108864)⟩),
+  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
+  (node48,⟨((15964277 : Rat) / 16777216),((5114049 : Rat) / 4194304)⟩),
+  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((4000525 : Rat) / 8388608)⟩),
+  (node50,⟨((15926453 : Rat) / 33554432),((10228099 : Rat) / 8388608)⟩),
+  (node51,⟨((3991069 : Rat) / 4194304),((889289 : Rat) / 524288)⟩),
+  (node52,⟨((9389575 : Rat) / 33554432),((10748941 : Rat) / 8388608)⟩),
+  (node53,⟨((10509981 : Rat) / 134217728),((6886705 : Rat) / 4194304)⟩),
+  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((12081587 : Rat) / 16777216)⟩),
+  (node55,⟨((-10938449 : Rat) / 134217728),((3386787 : Rat) / 4194304)⟩),
+  (node56,⟨((1339285 : Rat) / 2097152),((400449 : Rat) / 262144)⟩),
+  (node57,⟨((-1070515 : Rat) / 8388608),((1325821 : Rat) / 1048576)⟩),
+  (node58,⟨((0 : Rat) / 1),((13410961 : Rat) / 8388608)⟩),
+  (node59,⟨((2627495 : Rat) / 33554432),((13592187 : Rat) / 4194304)⟩),
+  (node60,⟨((10509979 : Rat) / 268435456),((3398047 : Rat) / 2097152)⟩),
+  (node61,⟨((10509979 : Rat) / 268435456),((3398047 : Rat) / 2097152)⟩),
+]
+private noncomputable def leaf25R : RationalExpressionWitness := [
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((15185769 : Rat) / 67108864),((10899187 : Rat) / 33554432)⟩),
+  (node40,⟨((12390799 : Rat) / 67108864),((2252855 : Rat) / 8388608)⟩),
+  (node25,⟨((846287 : Rat) / 1048576),((15639239 : Rat) / 16777216)⟩),
+  (node41,⟨((15233165 : Rat) / 33554432),((2260359 : Rat) / 4194304)⟩),
+  (node42,⟨((10714281 : Rat) / 16777216),((13547147 : Rat) / 16777216)⟩),
+  (node63,⟨((1339285 : Rat) / 1048576),((3386787 : Rat) / 2097152)⟩),
+  (node64,⟨((8647303 : Rat) / 8388608),((12628263 : Rat) / 8388608)⟩),
+  (node65,⟨((15190555 : Rat) / 33554432),((15819343 : Rat) / 16777216)⟩),
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
+  (node82,⟨((13753947 : Rat) / 67108864),((14916159 : Rat) / 16777216)⟩),
+  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
+  (node133,⟨((-9181939 : Rat) / 16777216),((-15325967 : Rat) / 268435456)⟩),
+  (node134,⟨((2358809 : Rat) / 2097152),((10232517 : Rat) / 2097152)⟩),
+  (node135,⟨((16746047 : Rat) / 134217728),((16270731 : Rat) / 4194304)⟩),
+  (node136,⟨((16746045 : Rat) / 536870912),((8651773 : Rat) / 8388608)⟩),
+  (node137,⟨((1081283 : Rat) / 1048576),((8520191 : Rat) / 4194304)⟩),
+  (node138,⟨((4259215 : Rat) / 4194304),((11955965 : Rat) / 8388608)⟩),
+  (node139,⟨((16617215 : Rat) / 1073741824),((14269429 : Rat) / 33554432)⟩),
+  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
+  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
+  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
+  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
+  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
+  (node145,⟨((9392725 : Rat) / 4194304),((11240807 : Rat) / 4194304)⟩),
+  (node146,⟨((12400825 : Rat) / 2147483648),((1592997 : Rat) / 8388608)⟩),
+  (node147,⟨((13591221 : Rat) / 16777216),((1042521 : Rat) / 1048576)⟩),
+  (node148,⟨((13591221 : Rat) / 16777216),((1042521 : Rat) / 1048576)⟩),
+  (node149,⟨((13591221 : Rat) / 16777216),((1042521 : Rat) / 1048576)⟩),
+  (node150,⟨((13591221 : Rat) / 16777216),((1042521 : Rat) / 1048576)⟩),
+  (node151,⟨((13591221 : Rat) / 16777216),((1042521 : Rat) / 1048576)⟩),
+]
+private noncomputable def leaf25 : RationalAlbedoRangeWitness := {
+  sine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
+  cosine := ⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩
+  half := fun _ => leaf25Half
+  fresnel := (some leaf25F)
+  reflection := (some leaf25R)
+  transmission := none }
+private noncomputable def leaf25Bounds : UvPartitionBounds := ⟨⟨((142843447294359 : Rat) / 4503599627370496),((281411338787811 : Rat) / 281474976710656)⟩,⟨((142843447294359 : Rat) / 18446744073709551616),((281411338787811 : Rat) / 1152921504606846976)⟩⟩
+private theorem leaf25_accepted : numericalAlbedoLeaf params true (some leaf25) ((15 : Rat) / 64) ((1 : Rat) / 4) ((27 : Rat) / 64) ((7 : Rat) / 16) = some leaf25Bounds := by
+  decide +kernel
+noncomputable def checkedLeaf25 : ValidatedAlbedoLeaf params true := ⟨leaf25,((15 : Rat) / 64),((1 : Rat) / 4),((27 : Rat) / 64),((7 : Rat) / 16),leaf25Bounds,leaf25_accepted⟩
+private noncomputable def leaf26Half : RationalExpressionWitness := [
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node2,⟨((14680063 : Rat) / 33554432),((15204353 : Rat) / 33554432)⟩),
+  (node3,⟨((9175039 : Rat) / 16777216),((9437185 : Rat) / 16777216)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
+  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
+  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
+  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
+  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
+  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
+  (node14,⟨((8179929 : Rat) / 8388608),((8644399 : Rat) / 8388608)⟩),
+  (node15,⟨((9605771 : Rat) / 67108864),((16603357 : Rat) / 67108864)⟩),
+  (node16,⟨((2749885 : Rat) / 134217728),((16431301 : Rat) / 268435456)⟩),
+  (node17,⟨((15750259 : Rat) / 16777216),((16433481 : Rat) / 16777216)⟩),
+  (node18,⟨((16255629 : Rat) / 16777216),((4151115 : Rat) / 4194304)⟩),
+  (node19,⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩),
+  (node20,⟨((-1493027 : Rat) / 268435456),((13782391 : Rat) / 134217728)⟩),
+  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
+  (node22,⟨((4717739 : Rat) / 8388608),((6007965 : Rat) / 8388608)⟩),
+  (node23,⟨((9435477 : Rat) / 33554432),((12391429 : Rat) / 33554432)⟩),
+  (node24,⟨((10612991 : Rat) / 134217728),((4576073 : Rat) / 33554432)⟩),
+  (node25,⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩),
+  (node26,⟨((15347067 : Rat) / 16777216),((2186565 : Rat) / 2097152)⟩),
+  (node27,⟨((7673533 : Rat) / 16777216),((4509791 : Rat) / 8388608)⟩),
+  (node28,⟨((7019413 : Rat) / 33554432),((4849009 : Rat) / 16777216)⟩),
+  (node29,⟨((2418165 : Rat) / 8388608),((3568523 : Rat) / 8388608)⟩),
+  (node31,⟨((8179929 : Rat) / 8388608),((8644399 : Rat) / 8388608)⟩),
+  (node32,⟨((15952881 : Rat) / 16777216),((8907991 : Rat) / 8388608)⟩),
+  (node33,⟨((10394605 : Rat) / 8388608),((12476515 : Rat) / 8388608)⟩),
+  (node34,⟨((9337893 : Rat) / 8388608),((10230377 : Rat) / 8388608)⟩),
+  (node35,⟨((1934203 : Rat) / 8388608),((11131725 : Rat) / 33554432)⟩),
+  (node36,⟨((3146035 : Rat) / 8388608),((16205315 : Rat) / 33554432)⟩),
+  (node37,⟨((1676825 : Rat) / 2097152),((15531231 : Rat) / 16777216)⟩),
+]
+private noncomputable def leaf26F : RationalExpressionWitness := [
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
+  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((1934203 : Rat) / 8388608),((11131725 : Rat) / 33554432)⟩),
+  (node40,⟨((6312837 : Rat) / 33554432),((4601841 : Rat) / 16777216)⟩),
+  (node25,⟨((1676825 : Rat) / 2097152),((15531231 : Rat) / 16777216)⟩),
+  (node41,⟨((471607 : Rat) / 1048576),((4489497 : Rat) / 8388608)⟩),
+  (node42,⟨((10702129 : Rat) / 16777216),((3395209 : Rat) / 4194304)⟩),
+  (node43,⟨((6826851 : Rat) / 16777216),((2748357 : Rat) / 4194304)⟩),
+  (node44,⟨((11567575 : Rat) / 33554432),((4975183 : Rat) / 8388608)⟩),
+  (node45,⟨((6420291 : Rat) / 8388608),((11343919 : Rat) / 8388608)⟩),
+  (node46,⟨((-11821245 : Rat) / 33554432),((15746537 : Rat) / 67108864)⟩),
+  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
+  (node48,⟨((7973085 : Rat) / 8388608),((10253533 : Rat) / 8388608)⟩),
+  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((8126855 : Rat) / 16777216)⟩),
+  (node50,⟨((15638629 : Rat) / 33554432),((5126767 : Rat) / 4194304)⟩),
+  (node51,⟨((15946169 : Rat) / 16777216),((14316961 : Rat) / 8388608)⟩),
+  (node52,⟨((9162999 : Rat) / 33554432),((10787907 : Rat) / 8388608)⟩),
+  (node53,⟨((10008877 : Rat) / 134217728),((13873451 : Rat) / 8388608)⟩),
+  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((12271553 : Rat) / 16777216)⟩),
+  (node55,⟨((-12555393 : Rat) / 134217728),((13580837 : Rat) / 16777216)⟩),
+  (node56,⟨((668883 : Rat) / 1048576),((12926195 : Rat) / 8388608)⟩),
+  (node57,⟨((-9841247 : Rat) / 67108864),((10645017 : Rat) / 8388608)⟩),
+  (node58,⟨((0 : Rat) / 1),((13508367 : Rat) / 8388608)⟩),
+  (node59,⟨((2502219 : Rat) / 33554432),((6845455 : Rat) / 2097152)⟩),
+  (node60,⟨((10008875 : Rat) / 268435456),((13690911 : Rat) / 8388608)⟩),
+  (node61,⟨((10008875 : Rat) / 268435456),((13690911 : Rat) / 8388608)⟩),
+]
+private noncomputable def leaf26R : RationalExpressionWitness := [
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((1934203 : Rat) / 8388608),((11131725 : Rat) / 33554432)⟩),
+  (node40,⟨((6312837 : Rat) / 33554432),((4601841 : Rat) / 16777216)⟩),
+  (node25,⟨((1676825 : Rat) / 2097152),((15531231 : Rat) / 16777216)⟩),
+  (node41,⟨((471607 : Rat) / 1048576),((4489497 : Rat) / 8388608)⟩),
+  (node42,⟨((10702129 : Rat) / 16777216),((3395209 : Rat) / 4194304)⟩),
+  (node63,⟨((668883 : Rat) / 524288),((13580837 : Rat) / 8388608)⟩),
+  (node64,⟨((4278563 : Rat) / 4194304),((12572237 : Rat) / 8388608)⟩),
+  (node65,⟨((14829847 : Rat) / 33554432),((15707291 : Rat) / 16777216)⟩),
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
+  (node82,⟨((409641 : Rat) / 2097152),((14705599 : Rat) / 16777216)⟩),
+  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
+  (node133,⟨((-9362293 : Rat) / 16777216),((-8559399 : Rat) / 134217728)⟩),
+  (node134,⟨((9570333 : Rat) / 8388608),((10736345 : Rat) / 2097152)⟩),
+  (node135,⟨((9453799 : Rat) / 67108864),((4319597 : Rat) / 1048576)⟩),
+  (node136,⟨((9453797 : Rat) / 268435456),((4593791 : Rat) / 4194304)⟩),
+  (node137,⟨((4342019 : Rat) / 4194304),((68657 : Rat) / 32768)⟩),
+  (node138,⟨((2133761 : Rat) / 2097152),((758905 : Rat) / 524288)⟩),
+  (node139,⟨((9371903 : Rat) / 536870912),((15015489 : Rat) / 33554432)⟩),
+  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
+  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
+  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
+  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
+  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
+  (node145,⟨((9401031 : Rat) / 4194304),((708379 : Rat) / 262144)⟩),
+  (node146,⟨((6936365 : Rat) / 1073741824),((13398431 : Rat) / 67108864)⟩),
+  (node147,⟨((13427607 : Rat) / 16777216),((4167209 : Rat) / 4194304)⟩),
+  (node148,⟨((13427607 : Rat) / 16777216),((4167209 : Rat) / 4194304)⟩),
+  (node149,⟨((13427607 : Rat) / 16777216),((4167209 : Rat) / 4194304)⟩),
+  (node150,⟨((13427607 : Rat) / 16777216),((4167209 : Rat) / 4194304)⟩),
+  (node151,⟨((13427607 : Rat) / 16777216),((4167209 : Rat) / 4194304)⟩),
+]
+private noncomputable def leaf26 : RationalAlbedoRangeWitness := {
+  sine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
+  cosine := ⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩
+  half := fun _ => leaf26Half
+  fresnel := (some leaf26F)
+  reflection := (some leaf26R)
+  transmission := none }
+private noncomputable def leaf26Bounds : UvPartitionBounds := ⟨⟨((134395240012125 : Rat) / 4503599627370496),((1125628716374499 : Rat) / 1125899906842624)⟩,⟨((134395240012125 : Rat) / 18446744073709551616),((1125628716374499 : Rat) / 4611686018427387904)⟩⟩
+private theorem leaf26_accepted : numericalAlbedoLeaf params true (some leaf26) ((15 : Rat) / 64) ((1 : Rat) / 4) ((7 : Rat) / 16) ((29 : Rat) / 64) = some leaf26Bounds := by
+  decide +kernel
+noncomputable def checkedLeaf26 : ValidatedAlbedoLeaf params true := ⟨leaf26,((15 : Rat) / 64),((1 : Rat) / 4),((7 : Rat) / 16),((29 : Rat) / 64),leaf26Bounds,leaf26_accepted⟩
+private noncomputable def leaf27Half : RationalExpressionWitness := [
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node2,⟨((15204351 : Rat) / 33554432),((15728641 : Rat) / 33554432)⟩),
+  (node3,⟨((8912895 : Rat) / 16777216),((9175041 : Rat) / 16777216)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
+  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
+  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
+  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
+  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
+  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
+  (node14,⟨((15892433 : Rat) / 16777216),((8404277 : Rat) / 8388608)⟩),
+  (node15,⟨((15472143 : Rat) / 134217728),((14682381 : Rat) / 67108864)⟩),
+  (node16,⟨((14268589 : Rat) / 1073741824),((1606139 : Rat) / 33554432)⟩),
+  (node17,⟨((15974145 : Rat) / 16777216),((8277135 : Rat) / 8388608)⟩),
+  (node18,⟨((4092689 : Rat) / 4194304),((16665371 : Rat) / 16777216)⟩),
+  (node19,⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩),
+  (node20,⟨((-187313 : Rat) / 33554432),((6916475 : Rat) / 67108864)⟩),
+  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
+  (node22,⟨((9435135 : Rat) / 16777216),((6011125 : Rat) / 8388608)⟩),
+  (node23,⟨((4717567 : Rat) / 16777216),((6198973 : Rat) / 16777216)⟩),
+  (node24,⟨((10612219 : Rat) / 134217728),((9161775 : Rat) / 67108864)⟩),
+  (node25,⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩),
+  (node26,⟨((15455759 : Rat) / 16777216),((8778345 : Rat) / 8388608)⟩),
+  (node27,⟨((7727879 : Rat) / 16777216),((9052669 : Rat) / 16777216)⟩),
+  (node28,⟨((889899 : Rat) / 4194304),((2442325 : Rat) / 8388608)⟩),
+  (node29,⟨((4886123 : Rat) / 16777216),((14350189 : Rat) / 33554432)⟩),
+  (node31,⟨((15892433 : Rat) / 16777216),((8404277 : Rat) / 8388608)⟩),
+  (node32,⟨((7527155 : Rat) / 8388608),((1052497 : Rat) / 1048576)⟩),
+  (node33,⟨((9970215 : Rat) / 8388608),((3001881 : Rat) / 2097152)⟩),
+  (node34,⟨((9145283 : Rat) / 8388608),((313633 : Rat) / 262144)⟩),
+  (node35,⟨((15772341 : Rat) / 67108864),((5686075 : Rat) / 16777216)⟩),
+  (node36,⟨((6459195 : Rat) / 16777216),((4151829 : Rat) / 8388608)⟩),
+  (node37,⟨((13283377 : Rat) / 16777216),((15417827 : Rat) / 16777216)⟩),
+]
+private noncomputable def leaf27F : RationalExpressionWitness := [
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
+  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((15772341 : Rat) / 67108864),((5686075 : Rat) / 16777216)⟩),
+  (node40,⟨((12869411 : Rat) / 67108864),((9402465 : Rat) / 33554432)⟩),
+  (node25,⟨((13283377 : Rat) / 16777216),((15417827 : Rat) / 16777216)⟩),
+  (node41,⟨((7471899 : Rat) / 16777216),((1114179 : Rat) / 2097152)⟩),
+  (node42,⟨((10689251 : Rat) / 16777216),((13614665 : Rat) / 16777216)⟩),
+  (node43,⟨((13620863 : Rat) / 33554432),((1381033 : Rat) / 2097152)⟩),
+  (node44,⟨((11457903 : Rat) / 33554432),((9966785 : Rat) / 16777216)⟩),
+  (node45,⟨((12718841 : Rat) / 16777216),((11362637 : Rat) / 8388608)⟩),
+  (node46,⟨((-11896117 : Rat) / 33554432),((16233501 : Rat) / 67108864)⟩),
+  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
+  (node48,⟨((7963491 : Rat) / 8388608),((5139537 : Rat) / 4194304)⟩),
+  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((1031445 : Rat) / 2097152)⟩),
+  (node50,⟨((15350843 : Rat) / 33554432),((10279075 : Rat) / 8388608)⟩),
+  (node51,⟨((15926981 : Rat) / 16777216),((14404855 : Rat) / 8388608)⟩),
+  (node52,⟨((8939499 : Rat) / 33554432),((10827809 : Rat) / 8388608)⟩),
+  (node53,⟨((9526567 : Rat) / 134217728),((13976271 : Rat) / 8388608)⟩),
+  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((6229929 : Rat) / 8388608)⟩),
+  (node55,⟨((-14164857 : Rat) / 134217728),((6807333 : Rat) / 8388608)⟩),
+  (node56,⟨((5344625 : Rat) / 8388608),((13037263 : Rat) / 8388608)⟩),
+  (node57,⟨((-2779041 : Rat) / 16777216),((5342195 : Rat) / 4194304)⟩),
+  (node58,⟨((0 : Rat) / 1),((13608479 : Rat) / 8388608)⟩),
+  (node59,⟨((4763283 : Rat) / 67108864),((1724047 : Rat) / 524288)⟩),
+  (node60,⟨((9526565 : Rat) / 268435456),((13792377 : Rat) / 8388608)⟩),
+  (node61,⟨((9526565 : Rat) / 268435456),((13792377 : Rat) / 8388608)⟩),
+]
+private noncomputable def leaf27R : RationalExpressionWitness := [
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((15772341 : Rat) / 67108864),((5686075 : Rat) / 16777216)⟩),
+  (node40,⟨((12869411 : Rat) / 67108864),((9402465 : Rat) / 33554432)⟩),
+  (node25,⟨((13283377 : Rat) / 16777216),((15417827 : Rat) / 16777216)⟩),
+  (node41,⟨((7471899 : Rat) / 16777216),((1114179 : Rat) / 2097152)⟩),
+  (node42,⟨((10689251 : Rat) / 16777216),((13614665 : Rat) / 16777216)⟩),
+  (node63,⟨((5344625 : Rat) / 4194304),((6807333 : Rat) / 4194304)⟩),
+  (node64,⟨((8463223 : Rat) / 8388608),((6255763 : Rat) / 4194304)⟩),
+  (node65,⟨((14454235 : Rat) / 33554432),((15585869 : Rat) / 16777216)⟩),
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
+  (node82,⟨((6226447 : Rat) / 33554432),((904945 : Rat) / 1048576)⟩),
+  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
+  (node133,⟨((-9550099 : Rat) / 16777216),((-9530775 : Rat) / 134217728)⟩),
+  (node134,⟨((4860015 : Rat) / 4194304),((5650795 : Rat) / 1048576)⟩),
+  (node135,⟨((10651375 : Rat) / 67108864),((9204439 : Rat) / 2097152)⟩),
+  (node136,⟨((10651373 : Rat) / 268435456),((9788707 : Rat) / 8388608)⟩),
+  (node137,⟨((4360731 : Rat) / 4194304),((9088659 : Rat) / 4194304)⟩),
+  (node138,⟨((8553415 : Rat) / 8388608),((12348377 : Rat) / 8388608)⟩),
+  (node139,⟨((10547647 : Rat) / 536870912),((15839077 : Rat) / 33554432)⟩),
+  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
+  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
+  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
+  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
+  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
+  (node145,⟨((9410217 : Rat) / 4194304),((11437013 : Rat) / 4194304)⟩),
+  (node146,⟨((7736291 : Rat) / 1073741824),((14119529 : Rat) / 67108864)⟩),
+  (node147,⟨((13247333 : Rat) / 16777216),((16656337 : Rat) / 16777216)⟩),
+  (node148,⟨((13247333 : Rat) / 16777216),((16656337 : Rat) / 16777216)⟩),
+  (node149,⟨((13247333 : Rat) / 16777216),((16656337 : Rat) / 16777216)⟩),
+  (node150,⟨((13247333 : Rat) / 16777216),((16656337 : Rat) / 16777216)⟩),
+  (node151,⟨((13247333 : Rat) / 16777216),((16656337 : Rat) / 16777216)⟩),
+]
+private noncomputable def leaf27 : RationalAlbedoRangeWitness := {
+  sine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
+  cosine := ⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩
+  half := fun _ => leaf27Half
+  fresnel := (some leaf27F)
+  reflection := (some leaf27R)
+  transmission := none }
+private noncomputable def leaf27Bounds : UvPartitionBounds := ⟨⟨((126201578901145 : Rat) / 4503599627370496),((4502448065719861 : Rat) / 4503599627370496)⟩,⟨((126201578901145 : Rat) / 18446744073709551616),((4502448065719861 : Rat) / 18446744073709551616)⟩⟩
+private theorem leaf27_accepted : numericalAlbedoLeaf params true (some leaf27) ((15 : Rat) / 64) ((1 : Rat) / 4) ((29 : Rat) / 64) ((15 : Rat) / 32) = some leaf27Bounds := by
+  decide +kernel
+noncomputable def checkedLeaf27 : ValidatedAlbedoLeaf params true := ⟨leaf27,((15 : Rat) / 64),((1 : Rat) / 4),((29 : Rat) / 64),((15 : Rat) / 32),leaf27Bounds,leaf27_accepted⟩
+private noncomputable def leaf28Half : RationalExpressionWitness := [
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node2,⟨((15728639 : Rat) / 33554432),((16252929 : Rat) / 33554432)⟩),
+  (node3,⟨((8650751 : Rat) / 16777216),((8912897 : Rat) / 16777216)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
+  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
+  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
+  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
+  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
+  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
+  (node14,⟨((15425009 : Rat) / 16777216),((4082077 : Rat) / 4194304)⟩),
+  (node15,⟨((11732751 : Rat) / 134217728),((12761397 : Rat) / 67108864)⟩),
+  (node16,⟨((16410045 : Rat) / 2147483648),((9706811 : Rat) / 268435456)⟩),
+  (node17,⟨((16170539 : Rat) / 16777216),((8324507 : Rat) / 8388608)⟩),
+  (node18,⟨((4117771 : Rat) / 4194304),((16712993 : Rat) / 16777216)⟩),
+  (node19,⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩),
+  (node20,⟨((-751393 : Rat) / 134217728),((6936239 : Rat) / 67108864)⟩),
+  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
+  (node22,⟨((2358717 : Rat) / 4194304),((12027191 : Rat) / 16777216)⟩),
+  (node23,⟨((9434867 : Rat) / 33554432),((6201521 : Rat) / 16777216)⟩),
+  (node24,⟨((5305809 : Rat) / 67108864),((2292327 : Rat) / 16777216)⟩),
+  (node25,⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩),
+  (node26,⟨((15550479 : Rat) / 16777216),((8803429 : Rat) / 8388608)⟩),
+  (node27,⟨((7775239 : Rat) / 16777216),((9078537 : Rat) / 16777216)⟩),
+  (node28,⟨((14413437 : Rat) / 67108864),((9825211 : Rat) / 33554432)⟩),
+  (node29,⟨((4929811 : Rat) / 16777216),((7204933 : Rat) / 16777216)⟩),
+  (node31,⟨((15425009 : Rat) / 16777216),((4082077 : Rat) / 4194304)⟩),
+  (node32,⟨((7090893 : Rat) / 8388608),((3972853 : Rat) / 4194304)⟩),
+  (node33,⟨((9555797 : Rat) / 8388608),((11548173 : Rat) / 8388608)⟩),
+  (node34,⟨((4476601 : Rat) / 4194304),((4921207 : Rat) / 4194304)⟩),
+  (node35,⟨((4020629 : Rat) / 16777216),((11620901 : Rat) / 33554432)⟩),
+  (node36,⟨((13253541 : Rat) / 33554432),((8506041 : Rat) / 16777216)⟩),
+  (node37,⟨((13146605 : Rat) / 16777216),((15298637 : Rat) / 16777216)⟩),
+]
+private noncomputable def leaf28F : RationalExpressionWitness := [
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
+  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((4020629 : Rat) / 16777216),((11620901 : Rat) / 33554432)⟩),
+  (node40,⟨((6561249 : Rat) / 33554432),((9608131 : Rat) / 33554432)⟩),
+  (node25,⟨((13146605 : Rat) / 16777216),((15298637 : Rat) / 16777216)⟩),
+  (node41,⟨((7394965 : Rat) / 16777216),((4422263 : Rat) / 8388608)⟩),
+  (node42,⟨((10675589 : Rat) / 16777216),((13648593 : Rat) / 16777216)⟩),
+  (node43,⟨((13586067 : Rat) / 33554432),((5551699 : Rat) / 8388608)⟩),
+  (node44,⟨((11347635 : Rat) / 33554432),((9984183 : Rat) / 16777216)⟩),
+  (node45,⟨((6298219 : Rat) / 8388608),((1422809 : Rat) / 1048576)⟩),
+  (node46,⟨((-11975457 : Rat) / 33554432),((16723113 : Rat) / 67108864)⟩),
+  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
+  (node48,⟨((15906625 : Rat) / 16777216),((10304689 : Rat) / 8388608)⟩),
+  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((261721 : Rat) / 524288)⟩),
+  (node50,⟨((15063105 : Rat) / 33554432),((5152345 : Rat) / 4194304)⟩),
+  (node51,⟨((248541 : Rat) / 262144),((7246113 : Rat) / 4194304)⟩),
+  (node52,⟨((8719051 : Rat) / 33554432),((5434341 : Rat) / 4194304)⟩),
+  (node53,⟨((4531255 : Rat) / 67108864),((7040993 : Rat) / 4194304)⟩),
+  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((12646361 : Rat) / 16777216)⟩),
+  (node55,⟨((-15766177 : Rat) / 134217728),((6824297 : Rat) / 8388608)⟩),
+  (node56,⟨((2668897 : Rat) / 4194304),((6573739 : Rat) / 4194304)⟩),
+  (node57,⟨((-12388667 : Rat) / 67108864),((10724723 : Rat) / 8388608)⟩),
+  (node58,⟨((0 : Rat) / 1),((1713927 : Rat) / 1048576)⟩),
+  (node59,⟨((9062509 : Rat) / 134217728),((6948351 : Rat) / 2097152)⟩),
+  (node60,⟨((2265627 : Rat) / 67108864),((13896703 : Rat) / 8388608)⟩),
+  (node61,⟨((2265627 : Rat) / 67108864),((13896703 : Rat) / 8388608)⟩),
+]
+private noncomputable def leaf28R : RationalExpressionWitness := [
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((4020629 : Rat) / 16777216),((11620901 : Rat) / 33554432)⟩),
+  (node40,⟨((6561249 : Rat) / 33554432),((9608131 : Rat) / 33554432)⟩),
+  (node25,⟨((13146605 : Rat) / 16777216),((15298637 : Rat) / 16777216)⟩),
+  (node41,⟨((7394965 : Rat) / 16777216),((4422263 : Rat) / 8388608)⟩),
+  (node42,⟨((10675589 : Rat) / 16777216),((13648593 : Rat) / 16777216)⟩),
+  (node63,⟨((2668897 : Rat) / 2097152),((6824297 : Rat) / 4194304)⟩),
+  (node64,⟨((16730753 : Rat) / 16777216),((6222871 : Rat) / 4194304)⟩),
+  (node65,⟨((14062849 : Rat) / 33554432),((15454301 : Rat) / 16777216)⟩),
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
+  (node82,⟨((11787635 : Rat) / 67108864),((14235701 : Rat) / 16777216)⟩),
+  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
+  (node133,⟨((-9745793 : Rat) / 16777216),((-10583319 : Rat) / 134217728)⟩),
+  (node134,⟨((4943117 : Rat) / 4194304),((5969709 : Rat) / 1048576)⟩),
+  (node135,⟨((11981007 : Rat) / 67108864),((9842267 : Rat) / 2097152)⟩),
+  (node136,⟨((11981005 : Rat) / 268435456),((5233511 : Rat) / 4194304)⟩),
+  (node137,⟨((8763013 : Rat) / 8388608),((1178477 : Rat) / 524288)⟩),
+  (node138,⟨((4286883 : Rat) / 4194304),((6288333 : Rat) / 4194304)⟩),
+  (node139,⟨((11850111 : Rat) / 536870912),((16752233 : Rat) / 33554432)⟩),
+  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
+  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
+  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
+  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
+  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
+  (node145,⟨((9420393 : Rat) / 4194304),((11551157 : Rat) / 4194304)⟩),
+  (node146,⟨((4302855 : Rat) / 536870912),((14917417 : Rat) / 67108864)⟩),
+  (node147,⟨((13047861 : Rat) / 16777216),((16642753 : Rat) / 16777216)⟩),
+  (node148,⟨((13047861 : Rat) / 16777216),((16642753 : Rat) / 16777216)⟩),
+  (node149,⟨((13047861 : Rat) / 16777216),((16642753 : Rat) / 16777216)⟩),
+  (node150,⟨((13047861 : Rat) / 16777216),((16642753 : Rat) / 16777216)⟩),
+  (node151,⟨((13047861 : Rat) / 16777216),((16642753 : Rat) / 16777216)⟩),
+]
+private noncomputable def leaf28 : RationalAlbedoRangeWitness := {
+  sine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
+  cosine := ⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩
+  half := fun _ => leaf28Half
+  fresnel := (some leaf28F)
+  reflection := (some leaf28R)
+  transmission := none }
+private noncomputable def leaf28Bounds : UvPartitionBounds := ⟨⟨((29561586173847 : Rat) / 1125899906842624),((1125595263839323 : Rat) / 1125899906842624)⟩,⟨((29561586173847 : Rat) / 4611686018427387904),((1125595263839323 : Rat) / 4611686018427387904)⟩⟩
+private theorem leaf28_accepted : numericalAlbedoLeaf params true (some leaf28) ((15 : Rat) / 64) ((1 : Rat) / 4) ((15 : Rat) / 32) ((31 : Rat) / 64) = some leaf28Bounds := by
+  decide +kernel
+noncomputable def checkedLeaf28 : ValidatedAlbedoLeaf params true := ⟨leaf28,((15 : Rat) / 64),((1 : Rat) / 4),((15 : Rat) / 32),((31 : Rat) / 64),leaf28Bounds,leaf28_accepted⟩
+private noncomputable def leaf29Half : RationalExpressionWitness := [
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node2,⟨((16252927 : Rat) / 33554432),((8388609 : Rat) / 16777216)⟩),
+  (node3,⟨((16777213 : Rat) / 33554432),((8650753 : Rat) / 16777216)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
+  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
+  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
+  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
+  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
+  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
+  (node14,⟨((14957583 : Rat) / 16777216),((123813 : Rat) / 131072)⟩),
+  (node15,⟨((15986687 : Rat) / 268435456),((10840421 : Rat) / 67108864)⟩),
+  (node16,⟨((7616703 : Rat) / 2147483648),((875553 : Rat) / 33554432)⟩),
+  (node17,⟨((16339439 : Rat) / 16777216),((1044857 : Rat) / 1048576)⟩),
+  (node18,⟨((1034805 : Rat) / 1048576),((16747439 : Rat) / 16777216)⟩),
+  (node19,⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩),
+  (node20,⟨((-6023533 : Rat) / 1073741824),((6950535 : Rat) / 67108864)⟩),
+  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
+  (node22,⟨((4717337 : Rat) / 8388608),((12030765 : Rat) / 16777216)⟩),
+  (node23,⟨((9434673 : Rat) / 33554432),((12406727 : Rat) / 33554432)⟩),
+  (node24,⟨((5305591 : Rat) / 67108864),((4587379 : Rat) / 33554432)⟩),
+  (node25,⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩),
+  (node26,⟨((1953935 : Rat) / 2097152),((8821573 : Rat) / 8388608)⟩),
+  (node27,⟨((15631479 : Rat) / 33554432),((284289 : Rat) / 524288)⟩),
+  (node28,⟨((14563985 : Rat) / 67108864),((1233219 : Rat) / 4194304)⟩),
+  (node29,⟨((9934787 : Rat) / 33554432),((3613283 : Rat) / 8388608)⟩),
+  (node31,⟨((14957583 : Rat) / 16777216),((123813 : Rat) / 131072)⟩),
+  (node32,⟨((1666913 : Rat) / 2097152),((14970371 : Rat) / 16777216)⟩),
+  (node33,⟨((2287837 : Rat) / 2097152),((11098469 : Rat) / 8388608)⟩),
+  (node34,⟨((8761681 : Rat) / 8388608),((1206109 : Rat) / 1048576)⟩),
+  (node35,⟨((8202385 : Rat) / 33554432),((11878449 : Rat) / 33554432)⟩),
+  (node36,⟨((6794905 : Rat) / 16777216),((34023 : Rat) / 65536)⟩),
+  (node37,⟨((13003933 : Rat) / 16777216),((7586627 : Rat) / 8388608)⟩),
+]
+private noncomputable def leaf29F : RationalExpressionWitness := [
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
+  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((8202385 : Rat) / 33554432),((11878449 : Rat) / 33554432)⟩),
+  (node40,⟨((418295 : Rat) / 2097152),((9821071 : Rat) / 33554432)⟩),
+  (node25,⟨((13003933 : Rat) / 16777216),((7586627 : Rat) / 8388608)⟩),
+  (node41,⟨((914339 : Rat) / 2097152),((4386019 : Rat) / 8388608)⟩),
+  (node42,⟨((10661071 : Rat) / 16777216),((13682575 : Rat) / 16777216)⟩),
+  (node43,⟨((3387285 : Rat) / 8388608),((11158757 : Rat) / 16777216)⟩),
+  (node44,⟨((11236917 : Rat) / 33554432),((10002647 : Rat) / 16777216)⟩),
+  (node45,⟨((194899 : Rat) / 262144),((5701761 : Rat) / 4194304)⟩),
+  (node46,⟨((-12059657 : Rat) / 33554432),((8607361 : Rat) / 33554432)⟩),
+  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
+  (node48,⟨((7942497 : Rat) / 8388608),((5165173 : Rat) / 4194304)⟩),
+  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((4248641 : Rat) / 8388608)⟩),
+  (node50,⟨((14775423 : Rat) / 33554432),((10330347 : Rat) / 8388608)⟩),
+  (node51,⟨((15884993 : Rat) / 16777216),((3644747 : Rat) / 2097152)⟩),
+  (node52,⟨((8501633 : Rat) / 33554432),((10910581 : Rat) / 8388608)⟩),
+  (node53,⟨((2154045 : Rat) / 33554432),((886923 : Rat) / 524288)⟩),
+  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((6415449 : Rat) / 8388608)⟩),
+  (node55,⟨((-8679309 : Rat) / 67108864),((855161 : Rat) / 1048576)⟩),
+  (node56,⟨((5330535 : Rat) / 8388608),((13256737 : Rat) / 8388608)⟩),
+  (node57,⟨((-13658541 : Rat) / 67108864),((5383033 : Rat) / 4194304)⟩),
+  (node58,⟨((0 : Rat) / 1),((3454333 : Rat) / 2097152)⟩),
+  (node59,⟨((8616179 : Rat) / 134217728),((14004051 : Rat) / 4194304)⟩),
+  (node60,⟨((4308089 : Rat) / 134217728),((3501013 : Rat) / 2097152)⟩),
+  (node61,⟨((4308089 : Rat) / 134217728),((3501013 : Rat) / 2097152)⟩),
+]
+private noncomputable def leaf29R : RationalExpressionWitness := [
+  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
+  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
+  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
+  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
+  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
+  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
+  (node2,⟨((8202385 : Rat) / 33554432),((11878449 : Rat) / 33554432)⟩),
+  (node40,⟨((418295 : Rat) / 2097152),((9821071 : Rat) / 33554432)⟩),
+  (node25,⟨((13003933 : Rat) / 16777216),((7586627 : Rat) / 8388608)⟩),
+  (node41,⟨((914339 : Rat) / 2097152),((4386019 : Rat) / 8388608)⟩),
+  (node42,⟨((10661071 : Rat) / 16777216),((13682575 : Rat) / 16777216)⟩),
+  (node63,⟨((5330535 : Rat) / 4194304),((855161 : Rat) / 524288)⟩),
+  (node64,⟨((16526679 : Rat) / 16777216),((6187237 : Rat) / 4194304)⟩),
+  (node65,⟨((13654701 : Rat) / 33554432),((15311765 : Rat) / 16777216)⟩),
+  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
+  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
+  (node82,⟨((1389167 : Rat) / 8388608),((13974319 : Rat) / 16777216)⟩),
+  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
+  (node133,⟨((-9949867 : Rat) / 16777216),((-11723607 : Rat) / 134217728)⟩),
+  (node134,⟨((10071151 : Rat) / 8388608),((12663839 : Rat) / 2097152)⟩),
+  (node135,⟨((13460343 : Rat) / 67108864),((330209 : Rat) / 65536)⟩),
+  (node136,⟨((13460341 : Rat) / 268435456),((11237427 : Rat) / 8388608)⟩),
+  (node137,⟨((8809243 : Rat) / 8388608),((9813019 : Rat) / 4194304)⟩),
+  (node138,⟨((67159 : Rat) / 65536),((801939 : Rat) / 524288)⟩),
+  (node139,⟨((13295615 : Rat) / 536870912),((8884833 : Rat) / 16777216)⟩),
+  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
+  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
+  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
+  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
+  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
+  (node145,⟨((9431685 : Rat) / 4194304),((91237 : Rat) / 32768)⟩),
+  (node146,⟨((4775153 : Rat) / 536870912),((7902235 : Rat) / 33554432)⟩),
+  (node147,⟨((12826097 : Rat) / 16777216),((16627993 : Rat) / 16777216)⟩),
+  (node148,⟨((12826097 : Rat) / 16777216),((16627993 : Rat) / 16777216)⟩),
+  (node149,⟨((12826097 : Rat) / 16777216),((16627993 : Rat) / 16777216)⟩),
+  (node150,⟨((12826097 : Rat) / 16777216),((16627993 : Rat) / 16777216)⟩),
+  (node151,⟨((12826097 : Rat) / 16777216),((16627993 : Rat) / 16777216)⟩),
+]
+private noncomputable def leaf29 : RationalAlbedoRangeWitness := {
+  sine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
+  cosine := ⟨((-12068485 : Rat) / 2147483648),((13925785 : Rat) / 134217728)⟩
+  half := fun _ => leaf29Half
+  fresnel := (some leaf29F)
+  reflection := (some leaf29R)
+  transmission := none }
+private noncomputable def leaf29Bounds : UvPartitionBounds := ⟨⟨((55255967398633 : Rat) / 2251799813685248),((2251156947720401 : Rat) / 2251799813685248)⟩,⟨((55255967398633 : Rat) / 9223372036854775808),((2251156947720401 : Rat) / 9223372036854775808)⟩⟩
+private theorem leaf29_accepted : numericalAlbedoLeaf params true (some leaf29) ((15 : Rat) / 64) ((1 : Rat) / 4) ((31 : Rat) / 64) ((1 : Rat) / 2) = some leaf29Bounds := by
+  decide +kernel
+noncomputable def checkedLeaf29 : ValidatedAlbedoLeaf params true := ⟨leaf29,((15 : Rat) / 64),((1 : Rat) / 4),((31 : Rat) / 64),((1 : Rat) / 2),leaf29Bounds,leaf29_accepted⟩
+private noncomputable def leaf30Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((8388609 : Rat) / 536870912)⟩),
@@ -3765,7 +4985,7 @@ private noncomputable def leaf20Half : RationalExpressionWitness := [
   (node36,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((7891241 : Rat) / 67108864)⟩),
   (node37,⟨((983707 : Rat) / 1048576),((8658065 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf20F : RationalExpressionWitness := [
+private noncomputable def leaf30F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -3798,7 +5018,7 @@ private noncomputable def leaf20F : RationalExpressionWitness := [
   (node60,⟨((101763 : Rat) / 262144),((1425659 : Rat) / 1048576)⟩),
   (node61,⟨((101763 : Rat) / 262144),((1425659 : Rat) / 1048576)⟩),
 ]
-private noncomputable def leaf20R : RationalExpressionWitness := [
+private noncomputable def leaf30R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -3837,18 +5057,18 @@ private noncomputable def leaf20R : RationalExpressionWitness := [
   (node150,⟨((15373201 : Rat) / 16777216),((4182945 : Rat) / 4194304)⟩),
   (node151,⟨((15373201 : Rat) / 16777216),((4182945 : Rat) / 4194304)⟩),
 ]
-private noncomputable def leaf20 : RationalAlbedoRangeWitness := {
+private noncomputable def leaf30 : RationalAlbedoRangeWitness := {
   sine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
   cosine := ⟨((-13925785 : Rat) / 134217728),((12068485 : Rat) / 2147483648)⟩
-  half := fun _ => leaf20Half
-  fresnel := (some leaf20F)
-  reflection := (some leaf20R)
+  half := fun _ => leaf30Half
+  fresnel := (some leaf30F)
+  reflection := (some leaf30R)
   transmission := none }
-private noncomputable def leaf20Bounds : UvPartitionBounds := ⟨⟨((1564423053363 : Rat) / 4398046511104),((1098355701859 : Rat) / 1099511627776)⟩,⟨((1564423053363 : Rat) / 18014398509481984),((1098355701859 : Rat) / 4503599627370496)⟩⟩
-private theorem leaf20_accepted : numericalAlbedoLeaf params true (some leaf20) ((1 : Rat) / 4) ((17 : Rat) / 64) ((0 : Rat) / 1) ((1 : Rat) / 64) = some leaf20Bounds := by
+private noncomputable def leaf30Bounds : UvPartitionBounds := ⟨⟨((1564423053363 : Rat) / 4398046511104),((1098355701859 : Rat) / 1099511627776)⟩,⟨((1564423053363 : Rat) / 18014398509481984),((1098355701859 : Rat) / 4503599627370496)⟩⟩
+private theorem leaf30_accepted : numericalAlbedoLeaf params true (some leaf30) ((1 : Rat) / 4) ((17 : Rat) / 64) ((0 : Rat) / 1) ((1 : Rat) / 64) = some leaf30Bounds := by
   decide +kernel
-noncomputable def checkedLeaf20 : ValidatedAlbedoLeaf params true := ⟨leaf20,((1 : Rat) / 4),((17 : Rat) / 64),((0 : Rat) / 1),((1 : Rat) / 64),leaf20Bounds,leaf20_accepted⟩
-private noncomputable def leaf21Half : RationalExpressionWitness := [
+noncomputable def checkedLeaf30 : ValidatedAlbedoLeaf params true := ⟨leaf30,((1 : Rat) / 4),((17 : Rat) / 64),((0 : Rat) / 1),((1 : Rat) / 64),leaf30Bounds,leaf30_accepted⟩
+private noncomputable def leaf31Half : RationalExpressionWitness := [
   (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node2,⟨((16777215 : Rat) / 1073741824),((8388609 : Rat) / 268435456)⟩),
@@ -3887,7 +5107,7 @@ private noncomputable def leaf21Half : RationalExpressionWitness := [
   (node36,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((9292353 : Rat) / 67108864)⟩),
   (node37,⟨((7845111 : Rat) / 8388608),((8659491 : Rat) / 8388608)⟩),
 ]
-private noncomputable def leaf21F : RationalExpressionWitness := [
+private noncomputable def leaf31F : RationalExpressionWitness := [
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
   (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
   (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
@@ -3920,7 +5140,7 @@ private noncomputable def leaf21F : RationalExpressionWitness := [
   (node60,⟨((5207287 : Rat) / 16777216),((2884835 : Rat) / 2097152)⟩),
   (node61,⟨((5207287 : Rat) / 16777216),((2884835 : Rat) / 2097152)⟩),
 ]
-private noncomputable def leaf21R : RationalExpressionWitness := [
+private noncomputable def leaf31R : RationalExpressionWitness := [
   (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
   (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
   (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
@@ -3959,1222 +5179,16 @@ private noncomputable def leaf21R : RationalExpressionWitness := [
   (node150,⟨((15326277 : Rat) / 16777216),((16741981 : Rat) / 16777216)⟩),
   (node151,⟨((15326277 : Rat) / 16777216),((16741981 : Rat) / 16777216)⟩),
 ]
-private noncomputable def leaf21 : RationalAlbedoRangeWitness := {
-  sine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
-  cosine := ⟨((-13925785 : Rat) / 134217728),((12068485 : Rat) / 2147483648)⟩
-  half := fun _ => leaf21Half
-  fresnel := (some leaf21F)
-  reflection := (some leaf21R)
-  transmission := none }
-private noncomputable def leaf21Bounds : UvPartitionBounds := ⟨⟨((79808322980499 : Rat) / 281474976710656),((281291497953211 : Rat) / 281474976710656)⟩,⟨((79808322980499 : Rat) / 1152921504606846976),((281291497953211 : Rat) / 1152921504606846976)⟩⟩
-private theorem leaf21_accepted : numericalAlbedoLeaf params true (some leaf21) ((1 : Rat) / 4) ((17 : Rat) / 64) ((1 : Rat) / 64) ((1 : Rat) / 32) = some leaf21Bounds := by
-  decide +kernel
-noncomputable def checkedLeaf21 : ValidatedAlbedoLeaf params true := ⟨leaf21,((1 : Rat) / 4),((17 : Rat) / 64),((1 : Rat) / 64),((1 : Rat) / 32),leaf21Bounds,leaf21_accepted⟩
-private noncomputable def leaf22Half : RationalExpressionWitness := [
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node2,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((8388609 : Rat) / 536870912)⟩),
-  (node3,⟨((16515071 : Rat) / 16777216),((8388609 : Rat) / 8388608)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
-  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
-  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
-  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
-  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
-  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
-  (node14,⟨((14723873 : Rat) / 8388608),((3841955 : Rat) / 2097152)⟩),
-  (node15,⟨((7744665 : Rat) / 8388608),((8798841 : Rat) / 8388608)⟩),
-  (node16,⟨((7150153 : Rat) / 8388608),((9229137 : Rat) / 8388608)⟩),
-  (node17,⟨((-13448465 : Rat) / 134217728),((9907641 : Rat) / 67108864)⟩),
-  (node18,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((12892737 : Rat) / 33554432)⟩),
-  (node19,⟨((-3379233 : Rat) / 16777216),((-6176899 : Rat) / 67108864)⟩),
-  (node20,⟨((-10387317 : Rat) / 134217728),((1 : Rat) / 713623846352979940529142984724747568191373312)⟩),
-  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
-  (node22,⟨((4115189 : Rat) / 8388608),((10293131 : Rat) / 16777216)⟩),
-  (node23,⟨((16460755 : Rat) / 67108864),((1326849 : Rat) / 4194304)⟩),
-  (node24,⟨((8075131 : Rat) / 134217728),((6715883 : Rat) / 67108864)⟩),
-  (node25,⟨((15678123 : Rat) / 16777216),((8756567 : Rat) / 8388608)⟩),
-  (node26,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((13458267 : Rat) / 33554432)⟩),
-  (node27,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((13878839 : Rat) / 67108864)⟩),
-  (node28,⟨((0 : Rat) / 1),((11481177 : Rat) / 268435456)⟩),
-  (node29,⟨((16150261 : Rat) / 268435456),((4793089 : Rat) / 33554432)⟩),
-  (node31,⟨((14723873 : Rat) / 8388608),((3841955 : Rat) / 2097152)⟩),
-  (node32,⟨((12921835 : Rat) / 4194304),((14076823 : Rat) / 4194304)⟩),
-  (node33,⟨((6587091 : Rat) / 2097152),((1834495 : Rat) / 524288)⟩),
-  (node34,⟨((14866945 : Rat) / 8388608),((245179 : Rat) / 131072)⟩),
-  (node35,⟨((8799871 : Rat) / 67108864),((11978701 : Rat) / 67108864)⟩),
-  (node36,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((7831075 : Rat) / 67108864)⟩),
-  (node37,⟨((15742679 : Rat) / 16777216),((4335613 : Rat) / 4194304)⟩),
-]
-private noncomputable def leaf22F : RationalExpressionWitness := [
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
-  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((8799871 : Rat) / 67108864),((11978701 : Rat) / 67108864)⟩),
-  (node40,⟨((3590119 : Rat) / 33554432),((9903959 : Rat) / 67108864)⟩),
-  (node25,⟨((15742679 : Rat) / 16777216),((4335613 : Rat) / 4194304)⟩),
-  (node41,⟨((1106907 : Rat) / 2097152),((5013053 : Rat) / 8388608)⟩),
-  (node42,⟨((10650315 : Rat) / 16777216),((12502097 : Rat) / 16777216)⟩),
-  (node43,⟨((6760907 : Rat) / 16777216),((4549 : Rat) / 8192)⟩),
-  (node44,⟨((14921727 : Rat) / 33554432),((5008155 : Rat) / 8388608)⟩),
-  (node45,⟨((8281929 : Rat) / 8388608),((5709549 : Rat) / 4194304)⟩),
-  (node46,⟨((-12121961 : Rat) / 33554432),((13654913 : Rat) / 1073741824)⟩),
-  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
-  (node48,⟨((15868967 : Rat) / 16777216),((9439085 : Rat) / 8388608)⟩),
-  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((15135767 : Rat) / 134217728)⟩),
-  (node50,⟨((13976995 : Rat) / 16777216),((4719543 : Rat) / 4194304)⟩),
-  (node51,⟨((7934483 : Rat) / 8388608),((10385071 : Rat) / 8388608)⟩),
-  (node52,⟨((5645003 : Rat) / 8388608),((9979329 : Rat) / 8388608)⟩),
-  (node53,⟨((1899365 : Rat) / 4194304),((11871697 : Rat) / 8388608)⟩),
-  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((5713753 : Rat) / 33554432)⟩),
-  (node55,⟨((3896719 : Rat) / 8388608),((6251049 : Rat) / 8388608)⟩),
-  (node56,⟨((5325157 : Rat) / 8388608),((15358975 : Rat) / 16777216)⟩),
-  (node57,⟨((4256539 : Rat) / 8388608),((2461787 : Rat) / 2097152)⟩),
-  (node58,⟨((4319697 : Rat) / 16777216),((1444911 : Rat) / 1048576)⟩),
-  (node59,⟨((2979289 : Rat) / 4194304),((11715493 : Rat) / 4194304)⟩),
-  (node60,⟨((11917155 : Rat) / 33554432),((5857747 : Rat) / 4194304)⟩),
-  (node61,⟨((11917155 : Rat) / 33554432),((5857747 : Rat) / 4194304)⟩),
-]
-private noncomputable def leaf22R : RationalExpressionWitness := [
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((8799871 : Rat) / 67108864),((11978701 : Rat) / 67108864)⟩),
-  (node40,⟨((3590119 : Rat) / 33554432),((9903959 : Rat) / 67108864)⟩),
-  (node25,⟨((15742679 : Rat) / 16777216),((4335613 : Rat) / 4194304)⟩),
-  (node41,⟨((1106907 : Rat) / 2097152),((5013053 : Rat) / 8388608)⟩),
-  (node42,⟨((10650315 : Rat) / 16777216),((12502097 : Rat) / 16777216)⟩),
-  (node63,⟨((5325157 : Rat) / 4194304),((6251049 : Rat) / 4194304)⟩),
-  (node64,⟨((2498395 : Rat) / 2097152),((12923303 : Rat) / 8388608)⟩),
-  (node65,⟨((10287831 : Rat) / 16777216),((16409423 : Rat) / 16777216)⟩),
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
-  (node82,⟨((12617047 : Rat) / 33554432),((8024847 : Rat) / 8388608)⟩),
-  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
-  (node133,⟨((-12978771 : Rat) / 33554432),((-11769375 : Rat) / 536870912)⟩),
-  (node134,⟨((8768857 : Rat) / 8388608),((1394319 : Rat) / 524288)⟩),
-  (node135,⟨((12167967 : Rat) / 268435456),((13920497 : Rat) / 8388608)⟩),
-  (node136,⟨((12167965 : Rat) / 1073741824),((14804125 : Rat) / 33554432)⟩),
-  (node137,⟨((8483669 : Rat) / 8388608),((1511205 : Rat) / 1048576)⟩),
-  (node138,⟨((2109001 : Rat) / 2097152),((10070515 : Rat) / 8388608)⟩),
-  (node139,⟨((12133375 : Rat) / 2147483648),((13455257 : Rat) / 67108864)⟩),
-  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
-  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
-  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
-  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
-  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
-  (node145,⟨((9351511 : Rat) / 4194304),((10298081 : Rat) / 4194304)⟩),
-  (node146,⟨((617725 : Rat) / 268435456),((12069803 : Rat) / 134217728)⟩),
-  (node147,⟨((7634245 : Rat) / 8388608),((16738609 : Rat) / 16777216)⟩),
-  (node148,⟨((7634245 : Rat) / 8388608),((16738609 : Rat) / 16777216)⟩),
-  (node149,⟨((7634245 : Rat) / 8388608),((16738609 : Rat) / 16777216)⟩),
-  (node150,⟨((7634245 : Rat) / 8388608),((16738609 : Rat) / 16777216)⟩),
-  (node151,⟨((7634245 : Rat) / 8388608),((16738609 : Rat) / 16777216)⟩),
-]
-private noncomputable def leaf22 : RationalAlbedoRangeWitness := {
-  sine := ⟨((15678123 : Rat) / 16777216),((8756567 : Rat) / 8388608)⟩
-  cosine := ⟨((-3379233 : Rat) / 16777216),((-6176899 : Rat) / 67108864)⟩
-  half := fun _ => leaf22Half
-  fresnel := (some leaf22F)
-  reflection := (some leaf22R)
-  transmission := none }
-private noncomputable def leaf22Bounds : UvPartitionBounds := ⟨⟨((90978480972975 : Rat) / 281474976710656),((562489867818227 : Rat) / 562949953421312)⟩,⟨((90978480972975 : Rat) / 1152921504606846976),((562489867818227 : Rat) / 2305843009213693952)⟩⟩
-private theorem leaf22_accepted : numericalAlbedoLeaf params true (some leaf22) ((17 : Rat) / 64) ((9 : Rat) / 32) ((0 : Rat) / 1) ((1 : Rat) / 64) = some leaf22Bounds := by
-  decide +kernel
-noncomputable def checkedLeaf22 : ValidatedAlbedoLeaf params true := ⟨leaf22,((17 : Rat) / 64),((9 : Rat) / 32),((0 : Rat) / 1),((1 : Rat) / 64),leaf22Bounds,leaf22_accepted⟩
-private noncomputable def leaf23Half : RationalExpressionWitness := [
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node2,⟨((16777215 : Rat) / 1073741824),((8388609 : Rat) / 268435456)⟩),
-  (node3,⟨((16252927 : Rat) / 16777216),((16515073 : Rat) / 16777216)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
-  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
-  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
-  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
-  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
-  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
-  (node14,⟨((14490161 : Rat) / 8388608),((15127697 : Rat) / 8388608)⟩),
-  (node15,⟨((7510953 : Rat) / 8388608),((8558719 : Rat) / 8388608)⟩),
-  (node16,⟨((3362561 : Rat) / 4194304),((8732281 : Rat) / 8388608)⟩),
-  (node17,⟨((-10997537 : Rat) / 268435456),((13307889 : Rat) / 67108864)⟩),
-  (node18,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((14942201 : Rat) / 33554432)⟩),
-  (node19,⟨((-3379233 : Rat) / 16777216),((-6176899 : Rat) / 67108864)⟩),
-  (node20,⟨((-12038513 : Rat) / 134217728),((1 : Rat) / 713623846352979940529142984724747568191373312)⟩),
-  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
-  (node22,⟨((16047957 : Rat) / 33554432),((10293131 : Rat) / 16777216)⟩),
-  (node23,⟨((4011989 : Rat) / 16777216),((1326849 : Rat) / 4194304)⟩),
-  (node24,⟨((7675197 : Rat) / 134217728),((6715883 : Rat) / 67108864)⟩),
-  (node25,⟨((15678123 : Rat) / 16777216),((8756567 : Rat) / 8388608)⟩),
-  (node26,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((15597629 : Rat) / 33554432)⟩),
-  (node27,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((251329 : Rat) / 1048576)⟩),
-  (node28,⟨((0 : Rat) / 1),((15421453 : Rat) / 268435456)⟩),
-  (node29,⟨((15350393 : Rat) / 268435456),((10571247 : Rat) / 67108864)⟩),
-  (node31,⟨((14490161 : Rat) / 8388608),((15127697 : Rat) / 8388608)⟩),
-  (node32,⟨((6257437 : Rat) / 2097152),((6820179 : Rat) / 2097152)⟩),
-  (node33,⟨((12754723 : Rat) / 4194304),((7150531 : Rat) / 2097152)⟩),
-  (node34,⟨((14628353 : Rat) / 8388608),((3872435 : Rat) / 2097152)⟩),
-  (node35,⟨((8690913 : Rat) / 67108864),((3043519 : Rat) / 16777216)⟩),
-  (node36,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((4611977 : Rat) / 33554432)⟩),
-  (node37,⟨((15694551 : Rat) / 16777216),((4337479 : Rat) / 4194304)⟩),
-]
-private noncomputable def leaf23F : RationalExpressionWitness := [
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
-  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((8690913 : Rat) / 67108864),((3043519 : Rat) / 16777216)⟩),
-  (node40,⟨((14182667 : Rat) / 134217728),((10065495 : Rat) / 67108864)⟩),
-  (node25,⟨((15694551 : Rat) / 16777216),((4337479 : Rat) / 4194304)⟩),
-  (node41,⟨((1103523 : Rat) / 2097152),((10030421 : Rat) / 16777216)⟩),
-  (node42,⟨((1325127 : Rat) / 2097152),((3136699 : Rat) / 4194304)⟩),
-  (node43,⟨((13396923 : Rat) / 33554432),((9383089 : Rat) / 16777216)⟩),
-  (node44,⟨((14788253 : Rat) / 33554432),((10078755 : Rat) / 16777216)⟩),
-  (node45,⟨((16415695 : Rat) / 16777216),((11490289 : Rat) / 8388608)⟩),
-  (node46,⟨((-12406725 : Rat) / 33554432),((11568673 : Rat) / 536870912)⟩),
-  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
-  (node48,⟨((1974439 : Rat) / 2097152),((9472833 : Rat) / 8388608)⟩),
-  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((4925573 : Rat) / 33554432)⟩),
-  (node50,⟨((13332725 : Rat) / 16777216),((4736417 : Rat) / 4194304)⟩),
-  (node51,⟨((15795511 : Rat) / 16777216),((10704227 : Rat) / 8388608)⟩),
-  (node52,⟨((10448487 : Rat) / 16777216),((10061581 : Rat) / 8388608)⟩),
-  (node53,⟨((6507091 : Rat) / 16777216),((12068203 : Rat) / 8388608)⟩),
-  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((14875233 : Rat) / 67108864)⟩),
-  (node55,⟨((13764415 : Rat) / 33554432),((12546797 : Rat) / 16777216)⟩),
-  (node56,⟨((10601015 : Rat) / 16777216),((16265605 : Rat) / 16777216)⟩),
-  (node57,⟨((14197351 : Rat) / 33554432),((9928311 : Rat) / 8388608)⟩),
-  (node58,⟨((3003549 : Rat) / 16777216),((11750623 : Rat) / 8388608)⟩),
-  (node59,⟨((9510639 : Rat) / 16777216),((5954707 : Rat) / 2097152)⟩),
-  (node60,⟨((4755319 : Rat) / 16777216),((11909415 : Rat) / 8388608)⟩),
-  (node61,⟨((4755319 : Rat) / 16777216),((11909415 : Rat) / 8388608)⟩),
-]
-private noncomputable def leaf23R : RationalExpressionWitness := [
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((8690913 : Rat) / 67108864),((3043519 : Rat) / 16777216)⟩),
-  (node40,⟨((14182667 : Rat) / 134217728),((10065495 : Rat) / 67108864)⟩),
-  (node25,⟨((15694551 : Rat) / 16777216),((4337479 : Rat) / 4194304)⟩),
-  (node41,⟨((1103523 : Rat) / 2097152),((10030421 : Rat) / 16777216)⟩),
-  (node42,⟨((1325127 : Rat) / 2097152),((3136699 : Rat) / 4194304)⟩),
-  (node63,⟨((10601015 : Rat) / 8388608),((12546797 : Rat) / 8388608)⟩),
-  (node64,⟨((9916911 : Rat) / 8388608),((6487545 : Rat) / 4194304)⟩),
-  (node65,⟨((10134493 : Rat) / 16777216),((16512997 : Rat) / 16777216)⟩),
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
-  (node82,⟨((12243741 : Rat) / 33554432),((4063235 : Rat) / 4194304)⟩),
-  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
-  (node133,⟨((-13285447 : Rat) / 33554432),((-8455007 : Rat) / 536870912)⟩),
-  (node134,⟨((8659201 : Rat) / 8388608),((11494649 : Rat) / 4194304)⟩),
-  (node135,⟨((8658975 : Rat) / 268435456),((14600691 : Rat) / 8388608)⟩),
-  (node136,⟨((8658973 : Rat) / 1073741824),((15527495 : Rat) / 33554432)⟩),
-  (node137,⟨((8456255 : Rat) / 8388608),((12270483 : Rat) / 8388608)⟩),
-  (node138,⟨((8422363 : Rat) / 8388608),((10145555 : Rat) / 8388608)⟩),
-  (node139,⟨((8641279 : Rat) / 2147483648),((14055577 : Rat) / 67108864)⟩),
-  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
-  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
-  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
-  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
-  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
-  (node145,⟨((9344691 : Rat) / 4194304),((10335601 : Rat) / 4194304)⟩),
-  (node146,⟨((7013457 : Rat) / 4294967296),((12617511 : Rat) / 134217728)⟩),
-  (node147,⟨((7600013 : Rat) / 8388608),((16749821 : Rat) / 16777216)⟩),
-  (node148,⟨((7600013 : Rat) / 8388608),((16749821 : Rat) / 16777216)⟩),
-  (node149,⟨((7600013 : Rat) / 8388608),((16749821 : Rat) / 16777216)⟩),
-  (node150,⟨((7600013 : Rat) / 8388608),((16749821 : Rat) / 16777216)⟩),
-  (node151,⟨((7600013 : Rat) / 8388608),((16749821 : Rat) / 16777216)⟩),
-]
-private noncomputable def leaf23 : RationalAlbedoRangeWitness := {
-  sine := ⟨((15678123 : Rat) / 16777216),((8756567 : Rat) / 8388608)⟩
-  cosine := ⟨((-3379233 : Rat) / 16777216),((-6176899 : Rat) / 67108864)⟩
-  half := fun _ => leaf23Half
-  fresnel := (some leaf23F)
-  reflection := (some leaf23R)
-  transmission := none }
-private noncomputable def leaf23Bounds : UvPartitionBounds := ⟨⟨((36140486219147 : Rat) / 140737488355328),((281344704746651 : Rat) / 281474976710656)⟩,⟨((36140486219147 : Rat) / 576460752303423488),((281344704746651 : Rat) / 1152921504606846976)⟩⟩
-private theorem leaf23_accepted : numericalAlbedoLeaf params true (some leaf23) ((17 : Rat) / 64) ((9 : Rat) / 32) ((1 : Rat) / 64) ((1 : Rat) / 32) = some leaf23Bounds := by
-  decide +kernel
-noncomputable def checkedLeaf23 : ValidatedAlbedoLeaf params true := ⟨leaf23,((17 : Rat) / 64),((9 : Rat) / 32),((1 : Rat) / 64),((1 : Rat) / 32),leaf23Bounds,leaf23_accepted⟩
-private noncomputable def leaf24Half : RationalExpressionWitness := [
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node2,⟨((16777215 : Rat) / 536870912),((12582913 : Rat) / 268435456)⟩),
-  (node3,⟨((15990783 : Rat) / 16777216),((16252929 : Rat) / 16777216)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
-  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
-  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
-  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
-  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
-  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
-  (node14,⟨((222757 : Rat) / 131072),((14887575 : Rat) / 8388608)⟩),
-  (node15,⟨((909655 : Rat) / 1048576),((2079649 : Rat) / 2097152)⟩),
-  (node16,⟨((12626223 : Rat) / 16777216),((8249169 : Rat) / 8388608)⟩),
-  (node17,⟨((8924095 : Rat) / 536870912),((16603973 : Rat) / 67108864)⟩),
-  (node18,⟨((8652209 : Rat) / 67108864),((16690371 : Rat) / 33554432)⟩),
-  (node19,⟨((-13925785 : Rat) / 134217728),((12068485 : Rat) / 2147483648)⟩),
-  (node20,⟨((-13853701 : Rat) / 268435456),((12006015 : Rat) / 4294967296)⟩),
-  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
-  (node22,⟨((1082867 : Rat) / 2097152),((10340029 : Rat) / 16777216)⟩),
-  (node23,⟨((8662935 : Rat) / 33554432),((2665789 : Rat) / 8388608)⟩),
-  (node24,⟨((1118279 : Rat) / 16777216),((6777221 : Rat) / 67108864)⟩),
-  (node25,⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩),
-  (node26,⟨((16337237 : Rat) / 134217728),((8791513 : Rat) / 16777216)⟩),
-  (node27,⟨((4084309 : Rat) / 67108864),((9066249 : Rat) / 33554432)⟩),
-  (node28,⟨((15908793 : Rat) / 4294967296),((1224829 : Rat) / 16777216)⟩),
-  (node29,⟨((9443381 : Rat) / 134217728),((5838269 : Rat) / 33554432)⟩),
-  (node31,⟨((222757 : Rat) / 131072),((14887575 : Rat) / 8388608)⟩),
-  (node32,⟨((12114423 : Rat) / 4194304),((825673 : Rat) / 262144)⟩),
-  (node33,⟨((1551191 : Rat) / 524288),((13940553 : Rat) / 4194304)⟩),
-  (node34,⟨((3607261 : Rat) / 2097152),((15293257 : Rat) / 8388608)⟩),
-  (node35,⟨((1187941 : Rat) / 8388608),((12398473 : Rat) / 67108864)⟩),
-  (node36,⟨((4480623 : Rat) / 134217728),((5270843 : Rat) / 33554432)⟩),
-  (node37,⟨((7819899 : Rat) / 8388608),((4327593 : Rat) / 4194304)⟩),
-]
-private noncomputable def leaf24F : RationalExpressionWitness := [
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
-  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((1187941 : Rat) / 8388608),((12398473 : Rat) / 67108864)⟩),
-  (node40,⟨((15508771 : Rat) / 134217728),((5125513 : Rat) / 33554432)⟩),
-  (node25,⟨((7819899 : Rat) / 8388608),((4327593 : Rat) / 4194304)⟩),
-  (node41,⟨((8797385 : Rat) / 16777216),((1250945 : Rat) / 2097152)⟩),
-  (node42,⟨((2683995 : Rat) / 4194304),((12570317 : Rat) / 16777216)⟩),
-  (node43,⟨((13740213 : Rat) / 33554432),((4709151 : Rat) / 8388608)⟩),
-  (node44,⟨((14717827 : Rat) / 33554432),((9907111 : Rat) / 16777216)⟩),
-  (node45,⟨((16337519 : Rat) / 16777216),((5647303 : Rat) / 4194304)⟩),
-  (node46,⟨((-11623993 : Rat) / 33554432),((14070305 : Rat) / 536870912)⟩),
-  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
-  (node48,⟨((249947 : Rat) / 262144),((9490591 : Rat) / 8388608)⟩),
-  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((10864175 : Rat) / 67108864)⟩),
-  (node50,⟨((13280563 : Rat) / 16777216),((296581 : Rat) / 262144)⟩),
-  (node51,⟨((15996607 : Rat) / 16777216),((5424307 : Rat) / 4194304)⟩),
-  (node52,⟨((2567273 : Rat) / 4194304),((1244215 : Rat) / 1048576)⟩),
-  (node53,⟨((12571125 : Rat) / 33554432),((11810845 : Rat) / 8388608)⟩),
-  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((8202453 : Rat) / 33554432)⟩),
-  (node55,⟨((6634753 : Rat) / 16777216),((6285159 : Rat) / 8388608)⟩),
-  (node56,⟨((10735979 : Rat) / 16777216),((16671545 : Rat) / 16777216)⟩),
-  (node57,⟨((6676805 : Rat) / 16777216),((9821879 : Rat) / 8388608)⟩),
-  (node58,⟨((5314317 : Rat) / 33554432),((11500039 : Rat) / 8388608)⟩),
-  (node59,⟨((69865 : Rat) / 131072),((11655443 : Rat) / 4194304)⟩),
-  (node60,⟨((8942719 : Rat) / 33554432),((2913861 : Rat) / 2097152)⟩),
-  (node61,⟨((8942719 : Rat) / 33554432),((2913861 : Rat) / 2097152)⟩),
-]
-private noncomputable def leaf24R : RationalExpressionWitness := [
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((1187941 : Rat) / 8388608),((12398473 : Rat) / 67108864)⟩),
-  (node40,⟨((15508771 : Rat) / 134217728),((5125513 : Rat) / 33554432)⟩),
-  (node25,⟨((7819899 : Rat) / 8388608),((4327593 : Rat) / 4194304)⟩),
-  (node41,⟨((8797385 : Rat) / 16777216),((1250945 : Rat) / 2097152)⟩),
-  (node42,⟨((2683995 : Rat) / 4194304),((12570317 : Rat) / 16777216)⟩),
-  (node63,⟨((10735979 : Rat) / 8388608),((6285159 : Rat) / 4194304)⟩),
-  (node64,⟨((156377 : Rat) / 131072),((6484893 : Rat) / 4194304)⟩),
-  (node65,⟨((10316927 : Rat) / 16777216),((16502389 : Rat) / 16777216)⟩),
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
-  (node82,⟨((12688515 : Rat) / 33554432),((16232065 : Rat) / 16777216)⟩),
-  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
-  (node133,⟨((-12920579 : Rat) / 33554432),((-8794463 : Rat) / 536870912)⟩),
-  (node134,⟨((8670337 : Rat) / 8388608),((2772931 : Rat) / 1048576)⟩),
-  (node135,⟨((9015327 : Rat) / 268435456),((13794841 : Rat) / 8388608)⟩),
-  (node136,⟨((9015325 : Rat) / 1073741824),((14670493 : Rat) / 33554432)⟩),
-  (node137,⟨((8459039 : Rat) / 8388608),((1507029 : Rat) / 1048576)⟩),
-  (node138,⟨((8423749 : Rat) / 8388608),((10056591 : Rat) / 8388608)⟩),
-  (node139,⟨((8996095 : Rat) / 2147483648),((13343865 : Rat) / 67108864)⟩),
-  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
-  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
-  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
-  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
-  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
-  (node145,⟨((1168173 : Rat) / 524288),((10291119 : Rat) / 4194304)⟩),
-  (node146,⟨((7332993 : Rat) / 4294967296),((11977729 : Rat) / 134217728)⟩),
-  (node147,⟨((15279999 : Rat) / 16777216),((4187143 : Rat) / 4194304)⟩),
-  (node148,⟨((15279999 : Rat) / 16777216),((4187143 : Rat) / 4194304)⟩),
-  (node149,⟨((15279999 : Rat) / 16777216),((4187143 : Rat) / 4194304)⟩),
-  (node150,⟨((15279999 : Rat) / 16777216),((4187143 : Rat) / 4194304)⟩),
-  (node151,⟨((15279999 : Rat) / 16777216),((4187143 : Rat) / 4194304)⟩),
-]
-private noncomputable def leaf24 : RationalAlbedoRangeWitness := {
-  sine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
-  cosine := ⟨((-13925785 : Rat) / 134217728),((12068485 : Rat) / 2147483648)⟩
-  half := fun _ => leaf24Half
-  fresnel := (some leaf24F)
-  reflection := (some leaf24R)
-  transmission := none }
-private noncomputable def leaf24Bounds : UvPartitionBounds := ⟨⟨((136644737377281 : Rat) / 562949953421312),((140673449544569 : Rat) / 140737488355328)⟩,⟨((136644737377281 : Rat) / 2305843009213693952),((140673449544569 : Rat) / 576460752303423488)⟩⟩
-private theorem leaf24_accepted : numericalAlbedoLeaf params true (some leaf24) ((1 : Rat) / 4) ((17 : Rat) / 64) ((1 : Rat) / 32) ((3 : Rat) / 64) = some leaf24Bounds := by
-  decide +kernel
-noncomputable def checkedLeaf24 : ValidatedAlbedoLeaf params true := ⟨leaf24,((1 : Rat) / 4),((17 : Rat) / 64),((1 : Rat) / 32),((3 : Rat) / 64),leaf24Bounds,leaf24_accepted⟩
-private noncomputable def leaf25Half : RationalExpressionWitness := [
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node2,⟨((12582911 : Rat) / 268435456),((8388609 : Rat) / 134217728)⟩),
-  (node3,⟨((15728639 : Rat) / 16777216),((15990785 : Rat) / 16777216)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
-  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
-  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
-  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
-  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
-  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
-  (node14,⟨((876421 : Rat) / 524288),((3661863 : Rat) / 2097152)⟩),
-  (node15,⟨((880441 : Rat) / 1048576),((8078473 : Rat) / 8388608)⟩),
-  (node16,⟨((11828251 : Rat) / 16777216),((15559609 : Rat) / 16777216)⟩),
-  (node17,⟨((9740855 : Rat) / 134217728),((9897931 : Rat) / 33554432)⟩),
-  (node18,⟨((1129935 : Rat) / 4194304),((9112073 : Rat) / 16777216)⟩),
-  (node19,⟨((-13925785 : Rat) / 134217728),((12068485 : Rat) / 2147483648)⟩),
-  (node20,⟨((-7563399 : Rat) / 134217728),((13109317 : Rat) / 4294967296)⟩),
-  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
-  (node22,⟨((8583367 : Rat) / 16777216),((10344339 : Rat) / 16777216)⟩),
-  (node23,⟨((4291683 : Rat) / 16777216),((10667601 : Rat) / 33554432)⟩),
-  (node24,⟨((8782645 : Rat) / 134217728),((13565745 : Rat) / 134217728)⟩),
-  (node25,⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩),
-  (node26,⟨((8534243 : Rat) / 33554432),((1199927 : Rat) / 2097152)⟩),
-  (node27,⟨((4267121 : Rat) / 33554432),((9899399 : Rat) / 33554432)⟩),
-  (node28,⟨((8682403 : Rat) / 536870912),((11682285 : Rat) / 134217728)⟩),
-  (node29,⟨((10953245 : Rat) / 134217728),((789001 : Rat) / 4194304)⟩),
-  (node31,⟨((876421 : Rat) / 524288),((3661863 : Rat) / 2097152)⟩),
-  (node32,⟨((11720485 : Rat) / 4194304),((12788049 : Rat) / 4194304)⟩),
-  (node33,⟨((12062773 : Rat) / 4194304),((13577051 : Rat) / 4194304)⟩),
-  (node34,⟨((14226023 : Rat) / 8388608),((15092553 : Rat) / 8388608)⟩),
-  (node35,⟨((9541457 : Rat) / 67108864),((12580655 : Rat) / 67108864)⟩),
-  (node36,⟨((4743425 : Rat) / 67108864),((11674689 : Rat) / 67108864)⟩),
-  (node37,⟨((3896995 : Rat) / 4194304),((8637113 : Rat) / 8388608)⟩),
-]
-private noncomputable def leaf25F : RationalExpressionWitness := [
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
-  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((9541457 : Rat) / 67108864),((12580655 : Rat) / 67108864)⟩),
-  (node40,⟨((15570667 : Rat) / 134217728),((10401653 : Rat) / 67108864)⟩),
-  (node25,⟨((3896995 : Rat) / 4194304),((8637113 : Rat) / 8388608)⟩),
-  (node41,⟨((4384119 : Rat) / 8388608),((9986663 : Rat) / 16777216)⟩),
-  (node42,⟨((5357285 : Rat) / 8388608),((12587077 : Rat) / 16777216)⟩),
-  (node43,⟨((13685465 : Rat) / 33554432),((4721717 : Rat) / 8388608)⟩),
-  (node44,⟨((14667563 : Rat) / 33554432),((9934485 : Rat) / 16777216)⟩),
-  (node45,⟨((16281723 : Rat) / 16777216),((5662907 : Rat) / 4194304)⟩),
-  (node46,⟨((-11748825 : Rat) / 33554432),((15855777 : Rat) / 536870912)⟩),
-  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
-  (node48,⟨((15964707 : Rat) / 16777216),((9503245 : Rat) / 8388608)⟩),
-  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((5766453 : Rat) / 33554432)⟩),
-  (node50,⟨((13081479 : Rat) / 16777216),((4751623 : Rat) / 4194304)⟩),
-  (node51,⟨((7982353 : Rat) / 8388608),((10944859 : Rat) / 8388608)⟩),
-  (node52,⟨((10026203 : Rat) / 16777216),((2496727 : Rat) / 2097152)⟩),
-  (node53,⟨((11983483 : Rat) / 33554432),((11889737 : Rat) / 8388608)⟩),
-  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((4353673 : Rat) / 16777216)⟩),
-  (node55,⟨((12721793 : Rat) / 33554432),((6293539 : Rat) / 8388608)⟩),
-  (node56,⟨((10714569 : Rat) / 16777216),((1058797 : Rat) / 1048576)⟩),
-  (node57,⟨((12598983 : Rat) / 33554432),((9854627 : Rat) / 8388608)⟩),
-  (node58,⟨((9461305 : Rat) / 67108864),((11576853 : Rat) / 8388608)⟩),
-  (node59,⟨((16714135 : Rat) / 33554432),((733331 : Rat) / 262144)⟩),
-  (node60,⟨((8357067 : Rat) / 33554432),((11733297 : Rat) / 8388608)⟩),
-  (node61,⟨((8357067 : Rat) / 33554432),((11733297 : Rat) / 8388608)⟩),
-]
-private noncomputable def leaf25R : RationalExpressionWitness := [
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((9541457 : Rat) / 67108864),((12580655 : Rat) / 67108864)⟩),
-  (node40,⟨((15570667 : Rat) / 134217728),((10401653 : Rat) / 67108864)⟩),
-  (node25,⟨((3896995 : Rat) / 4194304),((8637113 : Rat) / 8388608)⟩),
-  (node41,⟨((4384119 : Rat) / 8388608),((9986663 : Rat) / 16777216)⟩),
-  (node42,⟨((5357285 : Rat) / 8388608),((12587077 : Rat) / 16777216)⟩),
-  (node63,⟨((10714569 : Rat) / 8388608),((6293539 : Rat) / 4194304)⟩),
-  (node64,⟨((9955077 : Rat) / 8388608),((1619995 : Rat) / 1048576)⟩),
-  (node65,⟨((10210825 : Rat) / 16777216),((16482737 : Rat) / 16777216)⟩),
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
-  (node82,⟨((1553609 : Rat) / 4194304),((4048357 : Rat) / 4194304)⟩),
-  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
-  (node133,⟨((-13132783 : Rat) / 33554432),((-9423327 : Rat) / 536870912)⟩),
-  (node134,⟨((543189 : Rat) / 524288),((11323433 : Rat) / 4194304)⟩),
-  (node135,⟨((9677311 : Rat) / 268435456),((14258259 : Rat) / 8388608)⟩),
-  (node136,⟨((9677309 : Rat) / 1073741824),((15163327 : Rat) / 33554432)⟩),
-  (node137,⟨((8464211 : Rat) / 8388608),((12179441 : Rat) / 8388608)⟩),
-  (node138,⟨((2106581 : Rat) / 2097152),((10107847 : Rat) / 8388608)⟩),
-  (node139,⟨((9655295 : Rat) / 2147483648),((13753913 : Rat) / 67108864)⟩),
-  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
-  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
-  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
-  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
-  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
-  (node145,⟨((9346671 : Rat) / 4194304),((10316747 : Rat) / 4194304)⟩),
-  (node146,⟨((15701553 : Rat) / 8589934592),((385753 : Rat) / 4194304)⟩),
-  (node147,⟨((15234203 : Rat) / 16777216),((8373275 : Rat) / 8388608)⟩),
-  (node148,⟨((15234203 : Rat) / 16777216),((8373275 : Rat) / 8388608)⟩),
-  (node149,⟨((15234203 : Rat) / 16777216),((8373275 : Rat) / 8388608)⟩),
-  (node150,⟨((15234203 : Rat) / 16777216),((8373275 : Rat) / 8388608)⟩),
-  (node151,⟨((15234203 : Rat) / 16777216),((8373275 : Rat) / 8388608)⟩),
-]
-private noncomputable def leaf25 : RationalAlbedoRangeWitness := {
-  sine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
-  cosine := ⟨((-13925785 : Rat) / 134217728),((12068485 : Rat) / 2147483648)⟩
-  half := fun _ => leaf25Half
-  fresnel := (some leaf25F)
-  reflection := (some leaf25R)
-  transmission := none }
-private noncomputable def leaf25Bounds : UvPartitionBounds := ⟨⟨((127313255162601 : Rat) / 562949953421312),((281346837802345 : Rat) / 281474976710656)⟩,⟨((127313255162601 : Rat) / 2305843009213693952),((281346837802345 : Rat) / 1152921504606846976)⟩⟩
-private theorem leaf25_accepted : numericalAlbedoLeaf params true (some leaf25) ((1 : Rat) / 4) ((17 : Rat) / 64) ((3 : Rat) / 64) ((1 : Rat) / 16) = some leaf25Bounds := by
-  decide +kernel
-noncomputable def checkedLeaf25 : ValidatedAlbedoLeaf params true := ⟨leaf25,((1 : Rat) / 4),((17 : Rat) / 64),((3 : Rat) / 64),((1 : Rat) / 16),leaf25Bounds,leaf25_accepted⟩
-private noncomputable def leaf26Half : RationalExpressionWitness := [
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node2,⟨((16777215 : Rat) / 536870912),((12582913 : Rat) / 268435456)⟩),
-  (node3,⟨((15990783 : Rat) / 16777216),((16252929 : Rat) / 16777216)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
-  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
-  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
-  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
-  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
-  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
-  (node14,⟨((222757 : Rat) / 131072),((14887575 : Rat) / 8388608)⟩),
-  (node15,⟨((909655 : Rat) / 1048576),((2079649 : Rat) / 2097152)⟩),
-  (node16,⟨((12626223 : Rat) / 16777216),((8249169 : Rat) / 8388608)⟩),
-  (node17,⟨((8924095 : Rat) / 536870912),((16603973 : Rat) / 67108864)⟩),
-  (node18,⟨((8652209 : Rat) / 67108864),((16690371 : Rat) / 33554432)⟩),
-  (node19,⟨((-3379233 : Rat) / 16777216),((-6176899 : Rat) / 67108864)⟩),
-  (node20,⟨((-3361741 : Rat) / 33554432),((-12741999 : Rat) / 1073741824)⟩),
-  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
-  (node22,⟨((3923961 : Rat) / 8388608),((10094037 : Rat) / 16777216)⟩),
-  (node23,⟨((15695843 : Rat) / 67108864),((10409477 : Rat) / 33554432)⟩),
-  (node24,⟨((14684169 : Rat) / 268435456),((12917187 : Rat) / 134217728)⟩),
-  (node25,⟨((15678123 : Rat) / 16777216),((8756567 : Rat) / 8388608)⟩),
-  (node26,⟨((8085393 : Rat) / 67108864),((8711241 : Rat) / 16777216)⟩),
-  (node27,⟨((16170785 : Rat) / 268435456),((2245867 : Rat) / 8388608)⟩),
-  (node28,⟨((15586273 : Rat) / 4294967296),((300641 : Rat) / 4194304)⟩),
-  (node29,⟨((7829155 : Rat) / 134217728),((11268851 : Rat) / 67108864)⟩),
-  (node31,⟨((222757 : Rat) / 131072),((14887575 : Rat) / 8388608)⟩),
-  (node32,⟨((12114423 : Rat) / 4194304),((825673 : Rat) / 262144)⟩),
-  (node33,⟨((12359083 : Rat) / 4194304),((217423 : Rat) / 65536)⟩),
-  (node34,⟨((14399687 : Rat) / 8388608),((7639637 : Rat) / 4194304)⟩),
-  (node35,⟨((4308655 : Rat) / 33554432),((12128185 : Rat) / 67108864)⟩),
-  (node36,⟨((4439031 : Rat) / 134217728),((1308341 : Rat) / 8388608)⟩),
-  (node37,⟨((489191 : Rat) / 524288),((8672831 : Rat) / 8388608)⟩),
-]
-private noncomputable def leaf26F : RationalExpressionWitness := [
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
-  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((4308655 : Rat) / 33554432),((12128185 : Rat) / 67108864)⟩),
-  (node40,⟨((14062555 : Rat) / 134217728),((313361 : Rat) / 2097152)⟩),
-  (node25,⟨((489191 : Rat) / 524288),((8672831 : Rat) / 8388608)⟩),
-  (node41,⟨((8805437 : Rat) / 16777216),((5013981 : Rat) / 8388608)⟩),
-  (node42,⟨((10563255 : Rat) / 16777216),((12534851 : Rat) / 16777216)⟩),
-  (node43,⟨((3325413 : Rat) / 8388608),((9365231 : Rat) / 16777216)⟩),
-  (node44,⟨((14823969 : Rat) / 33554432),((10126391 : Rat) / 16777216)⟩),
-  (node45,⟨((8227671 : Rat) / 8388608),((2886149 : Rat) / 2097152)⟩),
-  (node46,⟨((-12623953 : Rat) / 33554432),((10299969 : Rat) / 536870912)⟩),
-  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
-  (node48,⟨((983703 : Rat) / 1048576),((4731907 : Rat) / 4194304)⟩),
-  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((4647645 : Rat) / 33554432)⟩),
-  (node50,⟨((13415425 : Rat) / 16777216),((9463815 : Rat) / 8388608)⟩),
-  (node51,⟨((15739247 : Rat) / 16777216),((5312863 : Rat) / 4194304)⟩),
-  (node52,⟨((1323871 : Rat) / 2097152),((10087935 : Rat) / 8388608)⟩),
-  (node53,⟨((6685769 : Rat) / 16777216),((12131505 : Rat) / 8388608)⟩),
-  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((7017945 : Rat) / 33554432)⟩),
-  (node55,⟨((3527141 : Rat) / 8388608),((3133713 : Rat) / 4194304)⟩),
-  (node56,⟨((5281627 : Rat) / 8388608),((16043825 : Rat) / 16777216)⟩),
-  (node57,⟨((14753489 : Rat) / 33554432),((9954317 : Rat) / 8388608)⟩),
-  (node58,⟨((6486935 : Rat) / 33554432),((5906131 : Rat) / 4194304)⟩),
-  (node59,⟨((9929235 : Rat) / 16777216),((11971885 : Rat) / 4194304)⟩),
-  (node60,⟨((4964617 : Rat) / 16777216),((5985943 : Rat) / 4194304)⟩),
-  (node61,⟨((4964617 : Rat) / 16777216),((5985943 : Rat) / 4194304)⟩),
-]
-private noncomputable def leaf26R : RationalExpressionWitness := [
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((4308655 : Rat) / 33554432),((12128185 : Rat) / 67108864)⟩),
-  (node40,⟨((14062555 : Rat) / 134217728),((313361 : Rat) / 2097152)⟩),
-  (node25,⟨((489191 : Rat) / 524288),((8672831 : Rat) / 8388608)⟩),
-  (node41,⟨((8805437 : Rat) / 16777216),((5013981 : Rat) / 8388608)⟩),
-  (node42,⟨((10563255 : Rat) / 16777216),((12534851 : Rat) / 16777216)⟩),
-  (node63,⟨((5281627 : Rat) / 4194304),((3133713 : Rat) / 2097152)⟩),
-  (node64,⟨((9856125 : Rat) / 8388608),((12959559 : Rat) / 8388608)⟩),
-  (node65,⟨((10012921 : Rat) / 16777216),((16481935 : Rat) / 16777216)⟩),
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
-  (node82,⟨((5975877 : Rat) / 16777216),((4047963 : Rat) / 4194304)⟩),
-  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
-  (node133,⟨((-13528591 : Rat) / 33554432),((-9448991 : Rat) / 536870912)⟩),
-  (node134,⟨((4345935 : Rat) / 4194304),((2943867 : Rat) / 1048576)⟩),
-  (node135,⟨((9704383 : Rat) / 268435456),((15162329 : Rat) / 8388608)⟩),
-  (node136,⟨((9704381 : Rat) / 1073741824),((1007799 : Rat) / 2097152)⟩),
-  (node137,⟨((4232211 : Rat) / 4194304),((12419805 : Rat) / 8388608)⟩),
-  (node138,⟨((8426429 : Rat) / 8388608),((2551775 : Rat) / 2097152)⟩),
-  (node139,⟨((9682175 : Rat) / 2147483648),((14547937 : Rat) / 67108864)⟩),
-  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
-  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
-  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
-  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
-  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
-  (node145,⟨((2336681 : Rat) / 1048576),((5183187 : Rat) / 2097152)⟩),
-  (node146,⟨((122421 : Rat) / 67108864),((816041 : Rat) / 8388608)⟩),
-  (node147,⟨((15145133 : Rat) / 16777216),((4186653 : Rat) / 4194304)⟩),
-  (node148,⟨((15145133 : Rat) / 16777216),((4186653 : Rat) / 4194304)⟩),
-  (node149,⟨((15145133 : Rat) / 16777216),((4186653 : Rat) / 4194304)⟩),
-  (node150,⟨((15145133 : Rat) / 16777216),((4186653 : Rat) / 4194304)⟩),
-  (node151,⟨((15145133 : Rat) / 16777216),((4186653 : Rat) / 4194304)⟩),
-]
-private noncomputable def leaf26 : RationalAlbedoRangeWitness := {
-  sine := ⟨((15678123 : Rat) / 16777216),((8756567 : Rat) / 8388608)⟩
-  cosine := ⟨((-3379233 : Rat) / 16777216),((-6176899 : Rat) / 67108864)⟩
-  half := fun _ => leaf26Half
-  fresnel := (some leaf26F)
-  reflection := (some leaf26R)
-  transmission := none }
-private noncomputable def leaf26Bounds : UvPartitionBounds := ⟨⟨((75189784759061 : Rat) / 281474976710656),((70330759892997 : Rat) / 70368744177664)⟩,⟨((75189784759061 : Rat) / 1152921504606846976),((70330759892997 : Rat) / 288230376151711744)⟩⟩
-private theorem leaf26_accepted : numericalAlbedoLeaf params true (some leaf26) ((17 : Rat) / 64) ((9 : Rat) / 32) ((1 : Rat) / 32) ((3 : Rat) / 64) = some leaf26Bounds := by
-  decide +kernel
-noncomputable def checkedLeaf26 : ValidatedAlbedoLeaf params true := ⟨leaf26,((17 : Rat) / 64),((9 : Rat) / 32),((1 : Rat) / 32),((3 : Rat) / 64),leaf26Bounds,leaf26_accepted⟩
-private noncomputable def leaf27Half : RationalExpressionWitness := [
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node2,⟨((12582911 : Rat) / 268435456),((8388609 : Rat) / 134217728)⟩),
-  (node3,⟨((15728639 : Rat) / 16777216),((15990785 : Rat) / 16777216)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
-  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
-  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
-  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
-  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
-  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
-  (node14,⟨((876421 : Rat) / 524288),((3661863 : Rat) / 2097152)⟩),
-  (node15,⟨((880441 : Rat) / 1048576),((8078473 : Rat) / 8388608)⟩),
-  (node16,⟨((11828251 : Rat) / 16777216),((15559609 : Rat) / 16777216)⟩),
-  (node17,⟨((9740855 : Rat) / 134217728),((9897931 : Rat) / 33554432)⟩),
-  (node18,⟨((1129935 : Rat) / 4194304),((9112073 : Rat) / 16777216)⟩),
-  (node19,⟨((-3379233 : Rat) / 16777216),((-6176899 : Rat) / 67108864)⟩),
-  (node20,⟨((-3670671 : Rat) / 33554432),((-1664041 : Rat) / 67108864)⟩),
-  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
-  (node22,⟨((7693457 : Rat) / 16777216),((9877121 : Rat) / 16777216)⟩),
-  (node23,⟨((15386913 : Rat) / 67108864),((5092891 : Rat) / 16777216)⟩),
-  (node24,⟨((14111821 : Rat) / 268435456),((12367983 : Rat) / 134217728)⟩),
-  (node25,⟨((15678123 : Rat) / 16777216),((8756567 : Rat) / 8388608)⟩),
-  (node26,⟨((8447293 : Rat) / 33554432),((9511767 : Rat) / 16777216)⟩),
-  (node27,⟨((2111823 : Rat) / 16777216),((9809011 : Rat) / 33554432)⟩),
-  (node28,⟨((4253193 : Rat) / 268435456),((11469925 : Rat) / 134217728)⟩),
-  (node29,⟨((4591253 : Rat) / 67108864),((11918955 : Rat) / 67108864)⟩),
-  (node31,⟨((876421 : Rat) / 524288),((3661863 : Rat) / 2097152)⟩),
-  (node32,⟨((11720485 : Rat) / 4194304),((12788049 : Rat) / 4194304)⟩),
-  (node33,⟨((12007437 : Rat) / 4194304),((13532985 : Rat) / 4194304)⟩),
-  (node34,⟨((14193355 : Rat) / 8388608),((1883505 : Rat) / 1048576)⟩),
-  (node35,⟨((8566127 : Rat) / 67108864),((6020039 : Rat) / 33554432)⟩),
-  (node36,⟨((9405471 : Rat) / 134217728),((11594717 : Rat) / 67108864)⟩),
-  (node37,⟨((15613339 : Rat) / 16777216),((270531 : Rat) / 262144)⟩),
-]
-private noncomputable def leaf27F : RationalExpressionWitness := [
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
-  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((8566127 : Rat) / 67108864),((6020039 : Rat) / 33554432)⟩),
-  (node40,⟨((6989515 : Rat) / 67108864),((4977353 : Rat) / 33554432)⟩),
-  (node25,⟨((15613339 : Rat) / 16777216),((270531 : Rat) / 262144)⟩),
-  (node41,⟨((4391251 : Rat) / 8388608),((625603 : Rat) / 1048576)⟩),
-  (node42,⟨((1316235 : Rat) / 2097152),((12498325 : Rat) / 16777216)⟩),
-  (node43,⟨((13217731 : Rat) / 33554432),((9310731 : Rat) / 16777216)⟩),
-  (node44,⟨((14932969 : Rat) / 33554432),((10168351 : Rat) / 16777216)⟩),
-  (node45,⟨((16576337 : Rat) / 16777216),((11592433 : Rat) / 8388608)⟩),
-  (node46,⟨((-12815301 : Rat) / 33554432),((12856257 : Rat) / 1073741824)⟩),
-  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
-  (node48,⟨((15689519 : Rat) / 16777216),((9436237 : Rat) / 8388608)⟩),
-  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((57369 : Rat) / 524288)⟩),
-  (node50,⟨((6926855 : Rat) / 8388608),((4718119 : Rat) / 4194304)⟩),
-  (node51,⟨((7844759 : Rat) / 8388608),((5177071 : Rat) / 4194304)⟩),
-  (node52,⟨((1402981 : Rat) / 2097152),((10090421 : Rat) / 8388608)⟩),
-  (node53,⟨((15017361 : Rat) / 33554432),((12137485 : Rat) / 8388608)⟩),
-  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((5544141 : Rat) / 33554432)⟩),
-  (node55,⟨((7757809 : Rat) / 16777216),((6249163 : Rat) / 8388608)⟩),
-  (node56,⟨((10529879 : Rat) / 16777216),((15270397 : Rat) / 16777216)⟩),
-  (node57,⟨((8523315 : Rat) / 16777216),((9956769 : Rat) / 8388608)⟩),
-  (node58,⟨((1082523 : Rat) / 4194304),((5909041 : Rat) / 4194304)⟩),
-  (node59,⟨((11838771 : Rat) / 16777216),((11977785 : Rat) / 4194304)⟩),
-  (node60,⟨((5919385 : Rat) / 16777216),((5988893 : Rat) / 4194304)⟩),
-  (node61,⟨((5919385 : Rat) / 16777216),((5988893 : Rat) / 4194304)⟩),
-]
-private noncomputable def leaf27R : RationalExpressionWitness := [
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((8566127 : Rat) / 67108864),((6020039 : Rat) / 33554432)⟩),
-  (node40,⟨((6989515 : Rat) / 67108864),((4977353 : Rat) / 33554432)⟩),
-  (node25,⟨((15613339 : Rat) / 16777216),((270531 : Rat) / 262144)⟩),
-  (node41,⟨((4391251 : Rat) / 8388608),((625603 : Rat) / 1048576)⟩),
-  (node42,⟨((1316235 : Rat) / 2097152),((12498325 : Rat) / 16777216)⟩),
-  (node63,⟨((10529879 : Rat) / 8388608),((6249163 : Rat) / 4194304)⟩),
-  (node64,⟨((4899697 : Rat) / 4194304),((12898197 : Rat) / 8388608)⟩),
-  (node65,⟨((9899459 : Rat) / 16777216),((16359211 : Rat) / 16777216)⟩),
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
-  (node82,⟨((11682425 : Rat) / 33554432),((7975811 : Rat) / 8388608)⟩),
-  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
-  (node133,⟨((-13755515 : Rat) / 33554432),((-13376159 : Rat) / 536870912)⟩),
-  (node134,⟨((8822769 : Rat) / 8388608),((6023471 : Rat) / 2097152)⟩),
-  (node135,⟨((13893151 : Rat) / 268435456),((15705277 : Rat) / 8388608)⟩),
-  (node136,⟨((13893149 : Rat) / 1073741824),((16702197 : Rat) / 33554432)⟩),
-  (node137,⟨((8497147 : Rat) / 8388608),((6282079 : Rat) / 4194304)⟩),
-  (node138,⟨((4221351 : Rat) / 4194304),((5133123 : Rat) / 4194304)⟩),
-  (node139,⟨((13848063 : Rat) / 2147483648),((15021105 : Rat) / 67108864)⟩),
-  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
-  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
-  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
-  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
-  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
-  (node145,⟨((9354861 : Rat) / 4194304),((10395947 : Rat) / 4194304)⟩),
-  (node146,⟨((5587079 : Rat) / 2147483648),((6734797 : Rat) / 67108864)⟩),
-  (node147,⟨((3773379 : Rat) / 4194304),((130731 : Rat) / 131072)⟩),
-  (node148,⟨((3773379 : Rat) / 4194304),((130731 : Rat) / 131072)⟩),
-  (node149,⟨((3773379 : Rat) / 4194304),((130731 : Rat) / 131072)⟩),
-  (node150,⟨((3773379 : Rat) / 4194304),((130731 : Rat) / 131072)⟩),
-  (node151,⟨((3773379 : Rat) / 4194304),((130731 : Rat) / 131072)⟩),
-]
-private noncomputable def leaf27 : RationalAlbedoRangeWitness := {
-  sine := ⟨((15678123 : Rat) / 16777216),((8756567 : Rat) / 8388608)⟩
-  cosine := ⟨((-3379233 : Rat) / 16777216),((-6176899 : Rat) / 67108864)⟩
-  half := fun _ => leaf27Half
-  fresnel := (some leaf27F)
-  reflection := (some leaf27R)
-  transmission := none }
-private noncomputable def leaf27Bounds : UvPartitionBounds := ⟨⟨((22336083051915 : Rat) / 70368744177664),((2197004745267 : Rat) / 2199023255552)⟩,⟨((22336083051915 : Rat) / 288230376151711744),((2197004745267 : Rat) / 9007199254740992)⟩⟩
-private theorem leaf27_accepted : numericalAlbedoLeaf params true (some leaf27) ((17 : Rat) / 64) ((9 : Rat) / 32) ((3 : Rat) / 64) ((1 : Rat) / 16) = some leaf27Bounds := by
-  decide +kernel
-noncomputable def checkedLeaf27 : ValidatedAlbedoLeaf params true := ⟨leaf27,((17 : Rat) / 64),((9 : Rat) / 32),((3 : Rat) / 64),((1 : Rat) / 16),leaf27Bounds,leaf27_accepted⟩
-private noncomputable def leaf28Half : RationalExpressionWitness := [
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node2,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((8388609 : Rat) / 536870912)⟩),
-  (node3,⟨((16515071 : Rat) / 16777216),((8388609 : Rat) / 8388608)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
-  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
-  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
-  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
-  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
-  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
-  (node14,⟨((14723873 : Rat) / 8388608),((3841955 : Rat) / 2097152)⟩),
-  (node15,⟨((7744665 : Rat) / 8388608),((8798841 : Rat) / 8388608)⟩),
-  (node16,⟨((7150153 : Rat) / 8388608),((9229137 : Rat) / 8388608)⟩),
-  (node17,⟨((-13448465 : Rat) / 134217728),((9907641 : Rat) / 67108864)⟩),
-  (node18,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((12892737 : Rat) / 33554432)⟩),
-  (node19,⟨((-9988071 : Rat) / 33554432),((-12636107 : Rat) / 67108864)⟩),
-  (node20,⟨((-15351007 : Rat) / 134217728),((1 : Rat) / 713623846352979940529142984724747568191373312)⟩),
-  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
-  (node22,⟨((15219833 : Rat) / 33554432),((10293131 : Rat) / 16777216)⟩),
-  (node23,⟨((1902479 : Rat) / 8388608),((1326849 : Rat) / 4194304)⟩),
-  (node24,⟨((13807015 : Rat) / 268435456),((6715883 : Rat) / 67108864)⟩),
-  (node25,⟨((15356919 : Rat) / 16777216),((8595965 : Rat) / 8388608)⟩),
-  (node26,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((1651429 : Rat) / 4194304)⟩),
-  (node27,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((6812145 : Rat) / 33554432)⟩),
-  (node28,⟨((0 : Rat) / 1),((11063891 : Rat) / 268435456)⟩),
-  (node29,⟨((6903507 : Rat) / 134217728),((9481857 : Rat) / 67108864)⟩),
-  (node31,⟨((14723873 : Rat) / 8388608),((3841955 : Rat) / 2097152)⟩),
-  (node32,⟨((12921835 : Rat) / 4194304),((14076823 : Rat) / 4194304)⟩),
-  (node33,⟨((13137569 : Rat) / 4194304),((114605 : Rat) / 32768)⟩),
-  (node34,⟨((231973 : Rat) / 131072),((7843985 : Rat) / 4194304)⟩),
-  (node35,⟨((16276571 : Rat) / 134217728),((5997691 : Rat) / 33554432)⟩),
-  (node36,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((15396303 : Rat) / 134217728)⟩),
-  (node37,⟨((15746177 : Rat) / 16777216),((8683301 : Rat) / 8388608)⟩),
-]
-private noncomputable def leaf28F : RationalExpressionWitness := [
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
-  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((16276571 : Rat) / 134217728),((5997691 : Rat) / 33554432)⟩),
-  (node40,⟨((13280837 : Rat) / 134217728),((9917751 : Rat) / 67108864)⟩),
-  (node25,⟨((15746177 : Rat) / 16777216),((8683301 : Rat) / 8388608)⟩),
-  (node41,⟨((1107153 : Rat) / 2097152),((2510017 : Rat) / 4194304)⟩),
-  (node42,⟨((657333 : Rat) / 1048576),((12519507 : Rat) / 16777216)⟩),
-  (node43,⟨((6593119 : Rat) / 16777216),((9342317 : Rat) / 16777216)⟩),
-  (node44,⟨((14869797 : Rat) / 33554432),((5092049 : Rat) / 8388608)⟩),
-  (node45,⟨((16506213 : Rat) / 16777216),((11610385 : Rat) / 8388608)⟩),
-  (node46,⟨((-12887109 : Rat) / 33554432),((8672097 : Rat) / 536870912)⟩),
-  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
-  (node48,⟨((15670817 : Rat) / 16777216),((9452229 : Rat) / 8388608)⟩),
-  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((1066147 : Rat) / 8388608)⟩),
-  (node50,⟨((6769261 : Rat) / 8388608),((4726115 : Rat) / 4194304)⟩),
-  (node51,⟨((489713 : Rat) / 524288),((10518377 : Rat) / 8388608)⟩),
-  (node52,⟨((5398615 : Rat) / 8388608),((316237 : Rat) / 262144)⟩),
-  (node53,⟨((13897439 : Rat) / 33554432),((12207745 : Rat) / 8388608)⟩),
-  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((6439529 : Rat) / 33554432)⟩),
-  (node55,⟨((7297563 : Rat) / 16777216),((3129877 : Rat) / 4194304)⟩),
-  (node56,⟨((10517327 : Rat) / 16777216),((15739273 : Rat) / 16777216)⟩),
-  (node57,⟨((15557615 : Rat) / 33554432),((9985547 : Rat) / 8388608)⟩),
-  (node58,⟨((14426671 : Rat) / 67108864),((371453 : Rat) / 262144)⟩),
-  (node59,⟨((5277693 : Rat) / 8388608),((12047121 : Rat) / 4194304)⟩),
-  (node60,⟨((10555385 : Rat) / 33554432),((6023561 : Rat) / 4194304)⟩),
-  (node61,⟨((10555385 : Rat) / 33554432),((6023561 : Rat) / 4194304)⟩),
-]
-private noncomputable def leaf28R : RationalExpressionWitness := [
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((16276571 : Rat) / 134217728),((5997691 : Rat) / 33554432)⟩),
-  (node40,⟨((13280837 : Rat) / 134217728),((9917751 : Rat) / 67108864)⟩),
-  (node25,⟨((15746177 : Rat) / 16777216),((8683301 : Rat) / 8388608)⟩),
-  (node41,⟨((1107153 : Rat) / 2097152),((2510017 : Rat) / 4194304)⟩),
-  (node42,⟨((657333 : Rat) / 1048576),((12519507 : Rat) / 16777216)⟩),
-  (node63,⟨((10517327 : Rat) / 8388608),((3129877 : Rat) / 2097152)⟩),
-  (node64,⟨((9870987 : Rat) / 8388608),((12959321 : Rat) / 8388608)⟩),
-  (node65,⟨((10042645 : Rat) / 16777216),((16481459 : Rat) / 16777216)⟩),
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
-  (node82,⟨((6011409 : Rat) / 16777216),((16190917 : Rat) / 16777216)⟩),
-  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
-  (node133,⟨((-13469143 : Rat) / 33554432),((-9464223 : Rat) / 536870912)⟩),
-  (node134,⟨((2173093 : Rat) / 2097152),((5852933 : Rat) / 2097152)⟩),
-  (node135,⟨((9720447 : Rat) / 268435456),((15023125 : Rat) / 8388608)⟩),
-  (node136,⟨((9720445 : Rat) / 1073741824),((1997093 : Rat) / 4194304)⟩),
-  (node137,⟨((2116137 : Rat) / 2097152),((12382795 : Rat) / 8388608)⟩),
-  (node138,⟨((8426491 : Rat) / 8388608),((10191881 : Rat) / 8388608)⟩),
-  (node139,⟨((9698047 : Rat) / 2147483648),((14426185 : Rat) / 67108864)⟩),
-  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
-  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
-  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
-  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
-  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
-  (node145,⟨((9346755 : Rat) / 4194304),((10358765 : Rat) / 4194304)⟩),
-  (node146,⟨((490847 : Rat) / 268435456),((6473671 : Rat) / 67108864)⟩),
-  (node147,⟨((15158797 : Rat) / 16777216),((16746539 : Rat) / 16777216)⟩),
-  (node148,⟨((15158797 : Rat) / 16777216),((16746539 : Rat) / 16777216)⟩),
-  (node149,⟨((15158797 : Rat) / 16777216),((16746539 : Rat) / 16777216)⟩),
-  (node150,⟨((15158797 : Rat) / 16777216),((16746539 : Rat) / 16777216)⟩),
-  (node151,⟨((15158797 : Rat) / 16777216),((16746539 : Rat) / 16777216)⟩),
-]
-private noncomputable def leaf28 : RationalAlbedoRangeWitness := {
-  sine := ⟨((15356919 : Rat) / 16777216),((8595965 : Rat) / 8388608)⟩
-  cosine := ⟨((-9988071 : Rat) / 33554432),((-12636107 : Rat) / 67108864)⟩
-  half := fun _ => leaf28Half
-  fresnel := (some leaf28F)
-  reflection := (some leaf28R)
-  transmission := none }
-private noncomputable def leaf28Bounds : UvPartitionBounds := ⟨⟨((160006938471845 : Rat) / 562949953421312),((562626145875667 : Rat) / 562949953421312)⟩,⟨((160006938471845 : Rat) / 2305843009213693952),((562626145875667 : Rat) / 2305843009213693952)⟩⟩
-private theorem leaf28_accepted : numericalAlbedoLeaf params true (some leaf28) ((9 : Rat) / 32) ((19 : Rat) / 64) ((0 : Rat) / 1) ((1 : Rat) / 64) = some leaf28Bounds := by
-  decide +kernel
-noncomputable def checkedLeaf28 : ValidatedAlbedoLeaf params true := ⟨leaf28,((9 : Rat) / 32),((19 : Rat) / 64),((0 : Rat) / 1),((1 : Rat) / 64),leaf28Bounds,leaf28_accepted⟩
-private noncomputable def leaf29Half : RationalExpressionWitness := [
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node2,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((8388609 : Rat) / 536870912)⟩),
-  (node3,⟨((16515071 : Rat) / 16777216),((8388609 : Rat) / 8388608)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
-  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
-  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
-  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
-  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
-  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
-  (node14,⟨((14723873 : Rat) / 8388608),((3841955 : Rat) / 2097152)⟩),
-  (node15,⟨((7744665 : Rat) / 8388608),((8798841 : Rat) / 8388608)⟩),
-  (node16,⟨((7150153 : Rat) / 8388608),((9229137 : Rat) / 8388608)⟩),
-  (node17,⟨((-13448465 : Rat) / 134217728),((9907641 : Rat) / 67108864)⟩),
-  (node18,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((12892737 : Rat) / 33554432)⟩),
-  (node19,⟨((-13139157 : Rat) / 33554432),((-9469139 : Rat) / 33554432)⟩),
-  (node20,⟨((-5048505 : Rat) / 33554432),((1 : Rat) / 713623846352979940529142984724747568191373312)⟩),
-  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
-  (node22,⟨((1751135 : Rat) / 4194304),((10293131 : Rat) / 16777216)⟩),
-  (node23,⟨((14009079 : Rat) / 67108864),((1326849 : Rat) / 4194304)⟩),
-  (node24,⟨((11697667 : Rat) / 268435456),((6715883 : Rat) / 67108864)⟩),
-  (node25,⟨((14878983 : Rat) / 16777216),((16713993 : Rat) / 16777216)⟩),
-  (node26,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((12844153 : Rat) / 33554432)⟩),
-  (node27,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((6622767 : Rat) / 33554432)⟩),
-  (node28,⟨((0 : Rat) / 1),((1307161 : Rat) / 33554432)⟩),
-  (node29,⟨((5848833 : Rat) / 134217728),((4665103 : Rat) / 33554432)⟩),
-  (node31,⟨((14723873 : Rat) / 8388608),((3841955 : Rat) / 2097152)⟩),
-  (node32,⟨((12921835 : Rat) / 4194304),((14076823 : Rat) / 4194304)⟩),
-  (node33,⟨((6552305 : Rat) / 2097152),((7329981 : Rat) / 2097152)⟩),
-  (node34,⟨((7413819 : Rat) / 4194304),((15682901 : Rat) / 8388608)⟩),
-  (node35,⟨((3746649 : Rat) / 33554432),((1501307 : Rat) / 8388608)⟩),
-  (node36,⟨((-1 : Rat) / 356811923176489970264571492362373784095686656),((14987095 : Rat) / 134217728)⟩),
-  (node37,⟨((15751267 : Rat) / 16777216),((8694213 : Rat) / 8388608)⟩),
-]
-private noncomputable def leaf29F : RationalExpressionWitness := [
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
-  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((3746649 : Rat) / 33554432),((1501307 : Rat) / 8388608)⟩),
-  (node40,⟨((3057071 : Rat) / 33554432),((4965107 : Rat) / 33554432)⟩),
-  (node25,⟨((15751267 : Rat) / 16777216),((8694213 : Rat) / 8388608)⟩),
-  (node41,⟨((8860087 : Rat) / 16777216),((10052685 : Rat) / 16777216)⟩),
-  (node42,⟨((10388621 : Rat) / 16777216),((12535239 : Rat) / 16777216)⟩),
-  (node43,⟨((3216369 : Rat) / 8388608),((9365811 : Rat) / 16777216)⟩),
-  (node44,⟨((14822809 : Rat) / 33554432),((10344479 : Rat) / 16777216)⟩),
-  (node45,⟨((8227027 : Rat) / 8388608),((11793227 : Rat) / 8388608)⟩),
-  (node46,⟨((-13618477 : Rat) / 33554432),((10341185 : Rat) / 536870912)⟩),
-  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
-  (node48,⟨((15479043 : Rat) / 16777216),((9464107 : Rat) / 8388608)⟩),
-  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((4656935 : Rat) / 33554432)⟩),
-  (node50,⟨((13150575 : Rat) / 16777216),((2366027 : Rat) / 2097152)⟩),
-  (node51,⟨((7739521 : Rat) / 8388608),((5314171 : Rat) / 4194304)⟩),
-  (node52,⟨((10379323 : Rat) / 16777216),((10257833 : Rat) / 8388608)⟩),
-  (node53,⟨((12842457 : Rat) / 33554432),((12543577 : Rat) / 8388608)⟩),
-  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((7031973 : Rat) / 33554432)⟩),
-  (node55,⟨((3436317 : Rat) / 8388608),((1566905 : Rat) / 2097152)⟩),
-  (node56,⟨((2597155 : Rat) / 4194304),((16051227 : Rat) / 16777216)⟩),
-  (node57,⟨((7183479 : Rat) / 16777216),((2530491 : Rat) / 2097152)⟩),
-  (node58,⟨((12302963 : Rat) / 67108864),((763343 : Rat) / 524288)⟩),
-  (node59,⟨((1187121 : Rat) / 2097152),((12378533 : Rat) / 4194304)⟩),
-  (node60,⟨((9496967 : Rat) / 33554432),((6189267 : Rat) / 4194304)⟩),
-  (node61,⟨((9496967 : Rat) / 33554432),((6189267 : Rat) / 4194304)⟩),
-]
-private noncomputable def leaf29R : RationalExpressionWitness := [
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((3746649 : Rat) / 33554432),((1501307 : Rat) / 8388608)⟩),
-  (node40,⟨((3057071 : Rat) / 33554432),((4965107 : Rat) / 33554432)⟩),
-  (node25,⟨((15751267 : Rat) / 16777216),((8694213 : Rat) / 8388608)⟩),
-  (node41,⟨((8860087 : Rat) / 16777216),((10052685 : Rat) / 16777216)⟩),
-  (node42,⟨((10388621 : Rat) / 16777216),((12535239 : Rat) / 16777216)⟩),
-  (node63,⟨((2597155 : Rat) / 2097152),((1566905 : Rat) / 1048576)⟩),
-  (node64,⟨((9753341 : Rat) / 8388608),((1623989 : Rat) / 1048576)⟩),
-  (node65,⟨((9807353 : Rat) / 16777216),((16546641 : Rat) / 16777216)⟩),
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
-  (node82,⟨((5733023 : Rat) / 16777216),((4079809 : Rat) / 4194304)⟩),
-  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
-  (node133,⟨((-13939727 : Rat) / 33554432),((-14756799 : Rat) / 1073741824)⟩),
-  (node134,⟨((8624023 : Rat) / 8388608),((3068571 : Rat) / 1048576)⟩),
-  (node135,⟨((15066559 : Rat) / 536870912),((16159961 : Rat) / 8388608)⟩),
-  (node136,⟨((15066557 : Rat) / 2147483648),((1074109 : Rat) / 2097152)⟩),
-  (node137,⟨((8447461 : Rat) / 8388608),((12685045 : Rat) / 8388608)⟩),
-  (node138,⟨((4208991 : Rat) / 4194304),((10315517 : Rat) / 8388608)⟩),
-  (node139,⟨((15039487 : Rat) / 4294967296),((15415273 : Rat) / 67108864)⟩),
-  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
-  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
-  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
-  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
-  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
-  (node145,⟨((9342501 : Rat) / 4194304),((10420583 : Rat) / 4194304)⟩),
-  (node146,⟨((12106841 : Rat) / 8589934592),((13841337 : Rat) / 134217728)⟩),
-  (node147,⟨((1880881 : Rat) / 2097152),((16753571 : Rat) / 16777216)⟩),
-  (node148,⟨((1880881 : Rat) / 2097152),((16753571 : Rat) / 16777216)⟩),
-  (node149,⟨((1880881 : Rat) / 2097152),((16753571 : Rat) / 16777216)⟩),
-  (node150,⟨((1880881 : Rat) / 2097152),((16753571 : Rat) / 16777216)⟩),
-  (node151,⟨((1880881 : Rat) / 2097152),((16753571 : Rat) / 16777216)⟩),
-]
-private noncomputable def leaf29 : RationalAlbedoRangeWitness := {
-  sine := ⟨((14878983 : Rat) / 16777216),((16713993 : Rat) / 16777216)⟩
-  cosine := ⟨((-13139157 : Rat) / 33554432),((-9469139 : Rat) / 33554432)⟩
-  half := fun _ => leaf29Half
-  fresnel := (some leaf29F)
-  reflection := (some leaf29R)
-  transmission := none }
-private noncomputable def leaf29Bounds : UvPartitionBounds := ⟨⟨((17862664787927 : Rat) / 70368744177664),((562725397636597 : Rat) / 562949953421312)⟩,⟨((17862664787927 : Rat) / 288230376151711744),((562725397636597 : Rat) / 2305843009213693952)⟩⟩
-private theorem leaf29_accepted : numericalAlbedoLeaf params true (some leaf29) ((19 : Rat) / 64) ((5 : Rat) / 16) ((0 : Rat) / 1) ((1 : Rat) / 64) = some leaf29Bounds := by
-  decide +kernel
-noncomputable def checkedLeaf29 : ValidatedAlbedoLeaf params true := ⟨leaf29,((19 : Rat) / 64),((5 : Rat) / 16),((0 : Rat) / 1),((1 : Rat) / 64),leaf29Bounds,leaf29_accepted⟩
-private noncomputable def leaf30Half : RationalExpressionWitness := [
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node2,⟨((16777215 : Rat) / 536870912),((12582913 : Rat) / 268435456)⟩),
-  (node3,⟨((15990783 : Rat) / 16777216),((16252929 : Rat) / 16777216)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
-  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
-  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
-  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
-  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
-  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
-  (node14,⟨((222757 : Rat) / 131072),((14887575 : Rat) / 8388608)⟩),
-  (node15,⟨((909655 : Rat) / 1048576),((2079649 : Rat) / 2097152)⟩),
-  (node16,⟨((12626223 : Rat) / 16777216),((8249169 : Rat) / 8388608)⟩),
-  (node17,⟨((8924095 : Rat) / 536870912),((16603973 : Rat) / 67108864)⟩),
-  (node18,⟨((8652209 : Rat) / 67108864),((16690371 : Rat) / 33554432)⟩),
-  (node19,⟨((-9988071 : Rat) / 33554432),((-12636107 : Rat) / 67108864)⟩),
-  (node20,⟨((-4968185 : Rat) / 33554432),((-13033179 : Rat) / 536870912)⟩),
-  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
-  (node22,⟨((1761175 : Rat) / 4194304),((2471461 : Rat) / 4194304)⟩),
-  (node23,⟨((14089399 : Rat) / 67108864),((5097389 : Rat) / 16777216)⟩),
-  (node24,⟨((5916093 : Rat) / 134217728),((774365 : Rat) / 8388608)⟩),
-  (node25,⟨((15356919 : Rat) / 16777216),((8595965 : Rat) / 8388608)⟩),
-  (node26,⟨((15839489 : Rat) / 134217728),((4275735 : Rat) / 8388608)⟩),
-  (node27,⟨((61873 : Rat) / 1048576),((551169 : Rat) / 2097152)⟩),
-  (node28,⟨((14954171 : Rat) / 4294967296),((9270853 : Rat) / 134217728)⟩),
-  (node29,⟨((12766821 : Rat) / 268435456),((10830347 : Rat) / 67108864)⟩),
-  (node31,⟨((222757 : Rat) / 131072),((14887575 : Rat) / 8388608)⟩),
-  (node32,⟨((12114423 : Rat) / 4194304),((825673 : Rat) / 262144)⟩),
-  (node33,⟨((769619 : Rat) / 262144),((6943833 : Rat) / 2097152)⟩),
-  (node34,⟨((14373343 : Rat) / 8388608),((3816055 : Rat) / 2097152)⟩),
-  (node35,⟨((15485943 : Rat) / 134217728),((11899809 : Rat) / 67108864)⟩),
-  (node36,⟨((4352375 : Rat) / 134217728),((10293593 : Rat) / 67108864)⟩),
-  (node37,⟨((7834775 : Rat) / 8388608),((1086091 : Rat) / 1048576)⟩),
-]
-private noncomputable def leaf30F : RationalExpressionWitness := [
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
-  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((15485943 : Rat) / 134217728),((11899809 : Rat) / 67108864)⟩),
-  (node40,⟨((12635725 : Rat) / 134217728),((2459683 : Rat) / 16777216)⟩),
-  (node25,⟨((7834775 : Rat) / 8388608),((1086091 : Rat) / 1048576)⟩),
-  (node41,⟨((8814121 : Rat) / 16777216),((10046343 : Rat) / 16777216)⟩),
-  (node42,⟨((5196793 : Rat) / 8388608),((12506027 : Rat) / 16777216)⟩),
-  (node43,⟨((12877777 : Rat) / 33554432),((4661105 : Rat) / 8388608)⟩),
-  (node44,⟨((14910011 : Rat) / 33554432),((10338329 : Rat) / 16777216)⟩),
-  (node45,⟨((16550853 : Rat) / 16777216),((1473277 : Rat) / 1048576)⟩),
-  (node46,⟨((-13590433 : Rat) / 33554432),((14487233 : Rat) / 1073741824)⟩),
-  (node47,⟨((1 : Rat) / 2),((1 : Rat) / 2)⟩),
-  (node48,⟨((15486441 : Rat) / 16777216),((2360513 : Rat) / 2097152)⟩),
-  (node49,⟨((-1 : Rat) / 713623846352979940529142984724747568191373312),((3897559 : Rat) / 33554432)⟩),
-  (node50,⟨((13537661 : Rat) / 16777216),((9442053 : Rat) / 8388608)⟩),
-  (node51,⟨((1935805 : Rat) / 2097152),((10416443 : Rat) / 8388608)⟩),
-  (node52,⟨((10902197 : Rat) / 16777216),((5114519 : Rat) / 4194304)⟩),
-  (node53,⟨((14168965 : Rat) / 33554432),((12473253 : Rat) / 8388608)⟩),
-  (node54,⟨((-3 : Rat) / 713623846352979940529142984724747568191373312),((5885315 : Rat) / 33554432)⟩),
-  (node55,⟨((465683 : Rat) / 1048576),((3126507 : Rat) / 4194304)⟩),
-  (node56,⟨((10393585 : Rat) / 16777216),((15448685 : Rat) / 16777216)⟩),
-  (node57,⟨((16183359 : Rat) / 33554432),((10093551 : Rat) / 8388608)⟩),
-  (node58,⟨((7805261 : Rat) / 33554432),((1518127 : Rat) / 1048576)⟩),
-  (node59,⟨((1373389 : Rat) / 2097152),((12309135 : Rat) / 4194304)⟩),
-  (node60,⟨((10987111 : Rat) / 33554432),((769321 : Rat) / 524288)⟩),
-  (node61,⟨((10987111 : Rat) / 33554432),((769321 : Rat) / 524288)⟩),
-]
-private noncomputable def leaf30R : RationalExpressionWitness := [
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((15485943 : Rat) / 134217728),((11899809 : Rat) / 67108864)⟩),
-  (node40,⟨((12635725 : Rat) / 134217728),((2459683 : Rat) / 16777216)⟩),
-  (node25,⟨((7834775 : Rat) / 8388608),((1086091 : Rat) / 1048576)⟩),
-  (node41,⟨((8814121 : Rat) / 16777216),((10046343 : Rat) / 16777216)⟩),
-  (node42,⟨((5196793 : Rat) / 8388608),((12506027 : Rat) / 16777216)⟩),
-  (node63,⟨((10393585 : Rat) / 8388608),((3126507 : Rat) / 2097152)⟩),
-  (node64,⟨((4853689 : Rat) / 4194304),((6476729 : Rat) / 4194304)⟩),
-  (node65,⟨((9715427 : Rat) / 16777216),((16469733 : Rat) / 16777216)⟩),
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
-  (node82,⟨((11252107 : Rat) / 33554432),((8083943 : Rat) / 8388608)⟩),
-  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
-  (node133,⟨((-14123579 : Rat) / 33554432),((-9839455 : Rat) / 536870912)⟩),
-  (node134,⟨((4352377 : Rat) / 4194304),((12507657 : Rat) / 4194304)⟩),
-  (node135,⟨((10116671 : Rat) / 268435456),((16626707 : Rat) / 8388608)⟩),
-  (node136,⟨((10116669 : Rat) / 1073741824),((8841059 : Rat) / 16777216)⟩),
-  (node137,⟨((8467643 : Rat) / 8388608),((12809139 : Rat) / 8388608)⟩),
-  (node138,⟨((16461 : Rat) / 16384),((10365851 : Rat) / 8388608)⟩),
-  (node139,⟨((10092543 : Rat) / 2147483648),((15817945 : Rat) / 67108864)⟩),
-  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
-  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
-  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
-  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
-  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
-  (node145,⟨((9347525 : Rat) / 4194304),((10445749 : Rat) / 4194304)⟩),
-  (node146,⟨((16209919 : Rat) / 8589934592),((14195261 : Rat) / 134217728)⟩),
-  (node147,⟨((15002807 : Rat) / 16777216),((16745557 : Rat) / 16777216)⟩),
-  (node148,⟨((15002807 : Rat) / 16777216),((16745557 : Rat) / 16777216)⟩),
-  (node149,⟨((15002807 : Rat) / 16777216),((16745557 : Rat) / 16777216)⟩),
-  (node150,⟨((15002807 : Rat) / 16777216),((16745557 : Rat) / 16777216)⟩),
-  (node151,⟨((15002807 : Rat) / 16777216),((16745557 : Rat) / 16777216)⟩),
-]
-private noncomputable def leaf30 : RationalAlbedoRangeWitness := {
-  sine := ⟨((15356919 : Rat) / 16777216),((8595965 : Rat) / 8388608)⟩
-  cosine := ⟨((-9988071 : Rat) / 33554432),((-12636107 : Rat) / 67108864)⟩
-  half := fun _ => leaf30Half
-  fresnel := (some leaf30F)
-  reflection := (some leaf30R)
-  transmission := none }
-private noncomputable def leaf30Bounds : UvPartitionBounds := ⟨⟨((164837505820577 : Rat) / 562949953421312),((562602112474163 : Rat) / 562949953421312)⟩,⟨((164837505820577 : Rat) / 2305843009213693952),((562602112474163 : Rat) / 2305843009213693952)⟩⟩
-private theorem leaf30_accepted : numericalAlbedoLeaf params true (some leaf30) ((9 : Rat) / 32) ((19 : Rat) / 64) ((1 : Rat) / 32) ((3 : Rat) / 64) = some leaf30Bounds := by
-  decide +kernel
-noncomputable def checkedLeaf30 : ValidatedAlbedoLeaf params true := ⟨leaf30,((9 : Rat) / 32),((19 : Rat) / 64),((1 : Rat) / 32),((3 : Rat) / 64),leaf30Bounds,leaf30_accepted⟩
-private noncomputable def leaf31Half : RationalExpressionWitness := [
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node2,⟨((12582911 : Rat) / 268435456),((8388609 : Rat) / 134217728)⟩),
-  (node3,⟨((15728639 : Rat) / 16777216),((15990785 : Rat) / 16777216)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node8,⟨((13689337 : Rat) / 33554432),((14304839 : Rat) / 33554432)⟩),
-  (node9,⟨((11169787 : Rat) / 67108864),((12196805 : Rat) / 67108864)⟩),
-  (node10,⟨((16201723 : Rat) / 33554432),((8656627 : Rat) / 16777216)⟩),
-  (node11,⟨((11658039 : Rat) / 16777216),((753207 : Rat) / 1048576)⟩),
-  (node12,⟨((13137959 : Rat) / 16777216),((13958415 : Rat) / 16777216)⟩),
-  (node13,⟨((14957587 : Rat) / 8388608),((15367817 : Rat) / 8388608)⟩),
-  (node14,⟨((876421 : Rat) / 524288),((3661863 : Rat) / 2097152)⟩),
-  (node15,⟨((880441 : Rat) / 1048576),((8078473 : Rat) / 8388608)⟩),
-  (node16,⟨((11828251 : Rat) / 16777216),((15559609 : Rat) / 16777216)⟩),
-  (node17,⟨((9740855 : Rat) / 134217728),((9897931 : Rat) / 33554432)⟩),
-  (node18,⟨((1129935 : Rat) / 4194304),((9112073 : Rat) / 16777216)⟩),
-  (node19,⟨((-9988071 : Rat) / 33554432),((-12636107 : Rat) / 67108864)⟩),
-  (node20,⟨((-10849481 : Rat) / 67108864),((-13616541 : Rat) / 268435456)⟩),
-  (node21,⟨((9528793 : Rat) / 16777216),((5146565 : Rat) / 8388608)⟩),
-  (node22,⟨((13632845 : Rat) / 33554432),((9442097 : Rat) / 16777216)⟩),
-  (node23,⟨((3408211 : Rat) / 16777216),((2434291 : Rat) / 8388608)⟩),
-  (node24,⟨((11077787 : Rat) / 268435456),((11302515 : Rat) / 134217728)⟩),
-  (node25,⟨((15356919 : Rat) / 16777216),((8595965 : Rat) / 8388608)⟩),
-  (node26,⟨((16548461 : Rat) / 67108864),((4668657 : Rat) / 8388608)⟩),
-  (node27,⟨((4137115 : Rat) / 33554432),((4814553 : Rat) / 16777216)⟩),
-  (node28,⟨((8161411 : Rat) / 536870912),((1381631 : Rat) / 16777216)⟩),
-  (node29,⟨((15158491 : Rat) / 268435456),((11177783 : Rat) / 67108864)⟩),
-  (node31,⟨((876421 : Rat) / 524288),((3661863 : Rat) / 2097152)⟩),
-  (node32,⟨((11720485 : Rat) / 4194304),((12788049 : Rat) / 4194304)⟩),
-  (node33,⟨((11957335 : Rat) / 4194304),((13486661 : Rat) / 4194304)⟩),
-  (node34,⟨((14163713 : Rat) / 8388608),((15042229 : Rat) / 8388608)⟩),
-  (node35,⟨((3801317 : Rat) / 33554432),((5766939 : Rat) / 33554432)⟩),
-  (node36,⟨((9228587 : Rat) / 134217728),((11405881 : Rat) / 67108864)⟩),
-  (node37,⟨((15640131 : Rat) / 16777216),((4337555 : Rat) / 4194304)⟩),
-]
-private noncomputable def leaf31F : RationalExpressionWitness := [
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node38,⟨((12499025 : Rat) / 8388608),((12666799 : Rat) / 8388608)⟩),
-  (node39,⟨((2327943 : Rat) / 1048576),((9563435 : Rat) / 4194304)⟩),
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((3801317 : Rat) / 33554432),((5766939 : Rat) / 33554432)⟩),
-  (node40,⟨((12406709 : Rat) / 134217728),((9536181 : Rat) / 67108864)⟩),
-  (node25,⟨((15640131 : Rat) / 16777216),((4337555 : Rat) / 4194304)⟩),
-  (node41,⟨((8797573 : Rat) / 16777216),((10030597 : Rat) / 16777216)⟩),
-  (node42,⟨((10348411 : Rat) / 16777216),((12414643 : Rat) / 16777216)⟩),
-  (node43,⟨((12766075 : Rat) / 33554432),((9186469 : Rat) / 16777216)⟩),
-  (node44,⟨((15181493 : Rat) / 33554432),((10394179 : Rat) / 16777216)⟩),
-  (node45,⟨((8426105 : Rat) / 8388608),((370309 : Rat) / 262144)⟩),
-  (node46,⟨((-13845121 : Rat) / 33554432),((-9599231 : Rat) / 2147483648)⟩),
-  (node61,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-]
-private noncomputable def leaf31R : RationalExpressionWitness := [
-  (node4,⟨((9 : Rat) / 16),((37 : Rat) / 64)⟩),
-  (node62,⟨((2 : Rat) / 1),((2 : Rat) / 1)⟩),
-  (node1,⟨((1 : Rat) / 1),((1 : Rat) / 1)⟩),
-  (node5,⟨((10616831 : Rat) / 33554432),((11214849 : Rat) / 33554432)⟩),
-  (node6,⟨((11169791 : Rat) / 16777216),((11468801 : Rat) / 16777216)⟩),
-  (node7,⟨((6844669 : Rat) / 8388608),((6935679 : Rat) / 8388608)⟩),
-  (node2,⟨((3801317 : Rat) / 33554432),((5766939 : Rat) / 33554432)⟩),
-  (node40,⟨((12406709 : Rat) / 134217728),((9536181 : Rat) / 67108864)⟩),
-  (node25,⟨((15640131 : Rat) / 16777216),((4337555 : Rat) / 4194304)⟩),
-  (node41,⟨((8797573 : Rat) / 16777216),((10030597 : Rat) / 16777216)⟩),
-  (node42,⟨((10348411 : Rat) / 16777216),((12414643 : Rat) / 16777216)⟩),
-  (node63,⟨((5174205 : Rat) / 4194304),((3103661 : Rat) / 2097152)⟩),
-  (node64,⟨((150735 : Rat) / 131072),((12838651 : Rat) / 8388608)⟩),
-  (node65,⟨((9594751 : Rat) / 16777216),((16240119 : Rat) / 16777216)⟩),
-  (node0,⟨((1 : Rat) / 2),((33 : Rat) / 64)⟩),
-  (node117,⟨((16777215 : Rat) / 67108864),((8921089 : Rat) / 33554432)⟩),
-  (node82,⟨((2743579 : Rat) / 8388608),((15720217 : Rat) / 16777216)⟩),
-  (node132,⟨((-14680065 : Rat) / 33554432),((-14155775 : Rat) / 33554432)⟩),
-  (node133,⟨((-14364931 : Rat) / 33554432),((-8593551 : Rat) / 268435456)⟩),
-  (node134,⟨((4476321 : Rat) / 4194304),((6412131 : Rat) / 2097152)⟩),
-  (node135,⟨((9024543 : Rat) / 134217728),((8629959 : Rat) / 4194304)⟩),
-  (node136,⟨((9024541 : Rat) / 536870912),((9177761 : Rat) / 16777216)⟩),
-  (node137,⟨((8529615 : Rat) / 8388608),((12977489 : Rat) / 8388608)⟩),
-  (node138,⟨((8458817 : Rat) / 8388608),((2608437 : Rat) / 2097152)⟩),
-  (node139,⟨((8986751 : Rat) / 1073741824),((16361121 : Rat) / 67108864)⟩),
-  (node140,⟨((1568651 : Rat) / 524288),((6628037 : Rat) / 2097152)⟩),
-  (node141,⟨((16709807 : Rat) / 8388608),((9061771 : Rat) / 4194304)⟩),
-  (node142,⟨((16709805 : Rat) / 33554432),((9636983 : Rat) / 16777216)⟩),
-  (node143,⟨((6283029 : Rat) / 4194304),((13207101 : Rat) / 8388608)⟩),
-  (node144,⟨((10267021 : Rat) / 8388608),((5262823 : Rat) / 4194304)⟩),
-  (node145,⟨((4681459 : Rat) / 2097152),((5239849 : Rat) / 2097152)⟩),
-  (node146,⟨((14387117 : Rat) / 4294967296),((916161 : Rat) / 8388608)⟩),
-  (node147,⟨((14944893 : Rat) / 16777216),((16721017 : Rat) / 16777216)⟩),
-  (node148,⟨((14944893 : Rat) / 16777216),((16721017 : Rat) / 16777216)⟩),
-  (node149,⟨((14944893 : Rat) / 16777216),((16721017 : Rat) / 16777216)⟩),
-  (node150,⟨((14944893 : Rat) / 16777216),((16721017 : Rat) / 16777216)⟩),
-  (node151,⟨((14944893 : Rat) / 16777216),((16721017 : Rat) / 16777216)⟩),
-]
 private noncomputable def leaf31 : RationalAlbedoRangeWitness := {
-  sine := ⟨((15356919 : Rat) / 16777216),((8595965 : Rat) / 8388608)⟩
-  cosine := ⟨((-9988071 : Rat) / 33554432),((-12636107 : Rat) / 67108864)⟩
+  sine := ⟨((7919751 : Rat) / 8388608),((8837257 : Rat) / 8388608)⟩
+  cosine := ⟨((-13925785 : Rat) / 134217728),((12068485 : Rat) / 2147483648)⟩
   half := fun _ => leaf31Half
   fresnel := (some leaf31F)
   reflection := (some leaf31R)
   transmission := none }
-private noncomputable def leaf31Bounds : UvPartitionBounds := ⟨⟨((14944893 : Rat) / 16777216),((16721017 : Rat) / 16777216)⟩,⟨((14944893 : Rat) / 68719476736),((16721017 : Rat) / 68719476736)⟩⟩
-private theorem leaf31_accepted : numericalAlbedoLeaf params true (some leaf31) ((9 : Rat) / 32) ((19 : Rat) / 64) ((3 : Rat) / 64) ((1 : Rat) / 16) = some leaf31Bounds := by
+private noncomputable def leaf31Bounds : UvPartitionBounds := ⟨⟨((79808322980499 : Rat) / 281474976710656),((281291497953211 : Rat) / 281474976710656)⟩,⟨((79808322980499 : Rat) / 1152921504606846976),((281291497953211 : Rat) / 1152921504606846976)⟩⟩
+private theorem leaf31_accepted : numericalAlbedoLeaf params true (some leaf31) ((1 : Rat) / 4) ((17 : Rat) / 64) ((1 : Rat) / 64) ((1 : Rat) / 32) = some leaf31Bounds := by
   decide +kernel
-noncomputable def checkedLeaf31 : ValidatedAlbedoLeaf params true := ⟨leaf31,((9 : Rat) / 32),((19 : Rat) / 64),((3 : Rat) / 64),((1 : Rat) / 16),leaf31Bounds,leaf31_accepted⟩
+noncomputable def checkedLeaf31 : ValidatedAlbedoLeaf params true := ⟨leaf31,((1 : Rat) / 4),((17 : Rat) / 64),((1 : Rat) / 64),((1 : Rat) / 32),leaf31Bounds,leaf31_accepted⟩
 end Cell1_32_36
 end MtlxSpec.Certified.AlbedoCertificates

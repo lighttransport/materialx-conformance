@@ -404,4 +404,16 @@ theorem samplingWeightRel_bound :
         (1 + ((2 : ℝ)⁻¹ ^ 24)) - 1 ≤ 1 / 30 := by
   norm_num
 
+/-- Convert a proved absolute Fresnel error bound (from `fres_F`/`errF_good_domain`) into the
+    relative bound consumed by `sampling_weight_rel`, using `F ≥ Fmin = 1/50`.
+    The remaining gap is the hypothesis `habs`, i.e. the `fres_F` instantiation. -/
+theorem fresnelRel_of_abs_bound {F Fh : ℝ}
+    (habs : |Fh - F| ≤ (1 / 2000 : ℝ)) (hF : (1 / 50 : ℝ) ≤ F) :
+    MtlxSpec.LobeError.Rel F Fh (1 / 40) := by
+  unfold MtlxSpec.LobeError.Rel
+  rw [abs_of_nonneg (le_trans (by norm_num : (0 : ℝ) ≤ 1 / 50) hF)]
+  have hmul : (1 / 2000 : ℝ) ≤ (1 / 40) * F := by
+    nlinarith
+  linarith
+
 end MtlxSpec.Certified

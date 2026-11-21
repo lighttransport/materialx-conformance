@@ -97,3 +97,34 @@ theorem fresnel_error_factor_jet_correct (w : Vec) (half : Fin 3 → RealSecondJ
     (((RealSecondJet.constant c).mul (dotJets w half).inv)) x hincjet (by simpa [RealSecondJet.mul, RealSecondJet.inv, RealSecondJet.constant, div_eq_mul_inv] using hden)
 
 end MtlxSpec.Certified
+
+namespace MtlxSpec.Certified
+open Binary32 Real MtlxSpec.Transport
+
+/-- Jet for t = sqrt(1 - η²(1-c²)) composed with a correct incidence jet. -/
+noncomputable def snellTJet (η : ℝ) (j : RealSecondJet) : RealSecondJet :=
+  let jc := (RealSecondJet.constant η).mul j
+  let jinside := (RealSecondJet.constant 1).add (RealSecondJet.mul j j).neg
+  let jone := (RealSecondJet.constant (η * η)).mul jinside
+  (RealSecondJet.constant 1).add jone.neg |>.sqrt
+
+theorem snellTJet_correct (η : ℝ) (j : RealSecondJet) (x : ℝ)
+    (hj : j.CorrectAt x)
+    (hpos : 0 < 1 - η * η * (1 - j.value x * j.value x)) :
+    (snellTJet η j).CorrectAt x := by
+  dsimp [snellTJet]
+  apply RealSecondJet.correct_sqrt
+  · apply RealSecondJet.correct_add
+    · exact RealSecondJet.correct_constant 1 x
+    · apply RealSecondJet.correct_neg
+      apply RealSecondJet.correct_mul
+      · exact RealSecondJet.correct_constant (η * η) x
+      · apply RealSecondJet.correct_add
+        · exact RealSecondJet.correct_constant 1 x
+        · apply RealSecondJet.correct_neg
+          exact RealSecondJet.correct_mul _ _ x
+            hj hj
+  · simp [RealSecondJet.add, RealSecondJet.neg, RealSecondJet.mul, RealSecondJet.constant]
+    nlinarith
+
+end MtlxSpec.Certified

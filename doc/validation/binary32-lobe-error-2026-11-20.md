@@ -341,10 +341,11 @@ and the budget is not met.
   `double_layer_negligible`: 40 operations add `< 1e-14`); the repo has no binary64 semantics to bridge to.
 * The exiting side at albedo level (total internal reflection region, critical angle).
 * Subnormal results.
-* The lobe-weighted mass of the bad set (`∫_{Gᶜ}(1+u) f dμ`): its value `6.96e-4` is quadrature
-  (`scripts/lobe-error/weighted_vndf.py`), not a Lean theorem.  The final sampling-path theorem
-  `sampling_energy_alpha015_split` states it as one explicit hypothesis; see the fifth
-  continuation below.
+* The absolute albedo-error integral `|(Rh + Th) − (R + T)|`: its value `6.96e-4` at
+  `α = 0.15, μ = 1/16` is quadrature (`ABS=1 python3 scripts/lobe-error/domain_table.py`), not a
+  Lean theorem.  `sampling_energy_alpha015_measured` states it as one explicit hypothesis; see the
+  fifth continuation below.  The bad-set mass in the stronger split theorem is **not** bounded by
+  that quadrature value.
 
 ## Continuation 2026-11-21 — Lean change-of-variables track (honest status)
 
@@ -481,9 +482,11 @@ dropped the file-wide 3M heartbeat override.
 - `SamplingSplit.sampling_energy_of_split_bound` and its `α = 0.15` instantiation
   `sampling_energy_alpha015_split`, whose single non-structural hypothesis is
 
-  `∫_{Gᶜ} (1 + u)·f dμ ≤ 7/10000`   (measured: `6.96e-4`, ~0.5% slack).
+  `∫_{Gᶜ} (1 + u)·f dμ ≤ 7/10000`.
 
   The budget `u·up + (1+u)·(1/1600 + β_bad) ≤ 3/2000` is proved by `norm_num`.
+  **This bad-set hypothesis is not discharged by quadrature**: the lobe-weighted mass of
+  `{oh < 1/2}` alone is larger than `0.5`.
 
 `0b212d4` adds `SamplingMaskMono`: `epsQ_mono`, `epsG_mono` and `epsG_small`, so the good-set mask
 error `≤ 1/10000` now follows for *any* input error `e ≤ 1/100000`.  This dominates the cutoff
@@ -491,8 +494,23 @@ error `≤ 1/10000` now follows for *any* input error `e ≤ 1/100000`.  This do
 kernel-checked (no `native_decide`); `#print axioms` reports only `propext`, `Classical.choice`,
 `Quot.sound`.
 
-**What remains, precisely.**  The gap is no longer the pointwise chain.  It is the single
-lobe-weighted bad-set integral above.  UV-partition enclosures of the error-weighted integrand
+**A correction to the interpretation of `6.96e-4`.**  That number is the **total** absolute error
+integral `ρ̄R·R + ρ̄T·T + β` (`ABS=1 python3 domain_table.py`, `α = 0.15`, `μ = 1/16`), not the
+bad-set mass: the script's `β` is only the contribution where the relative-error bound exceeds
+one (about `1e-4`).  The single-hypothesis theorem that matches the measurement is therefore
+`sampling_energy_alpha015_measured` (commit `349baec`), which assumes directly
+
+  `|(Rh + Th) − (R + T)| ≤ 7/10000`
+
+and fits the `3/2000` reserve with large slack (`u·up + (1+u)·7e-4 ≈ 7.0e-4`).  Its hypothesis is
+still a numerical quadrature value, not a Lean theorem.  The good/bad split is a strictly
+stronger sufficient condition and is kept for its structural content, not as a claim that the
+quadrature certifies it.
+
+**What remains, precisely.**  The gap is no longer the pointwise chain.  For the measured-integral
+statement it is the single absolute-error inequality above; for the split statement it is the
+bad-set mass, which is *not* bounded by the quoted quadrature.  UV-partition enclosures of the
+error-weighted integrand
 converge only as O(1/N) (upper bound ≈ `0.14` at depth 5 versus the target `7e-4`), so grinding the
 partition cannot close it at feasible cost; no adaptive refinement was relaunched.  Discharging
 that one inequality needs a different argument (an analytic cap-mass bound), and is not claimed

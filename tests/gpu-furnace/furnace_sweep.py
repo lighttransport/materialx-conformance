@@ -22,6 +22,8 @@ MATERIALS = {
     "dielectric_r04": {"base_color": (1, 1, 1), "specular_weight": 1, "specular_roughness": 0.4},
     "glass_r0": {"transmission_weight": 1, "specular_roughness": 0},
     "glass_r03": {"transmission_weight": 1, "specular_roughness": 0.3},
+    "glass_r03_nospec": {"transmission_weight": 1, "specular_roughness": 0.3, "specular_weight": 0},
+    "glass_r03_ior1": {"transmission_weight": 1, "specular_roughness": 0.3, "specular_ior": 1.0},
     "coat": {"base_color": (1, 1, 1), "coat_weight": 1, "coat_roughness": 0.2},
     "coat_gray": {"base_color": (0.5, 0.5, 0.5), "coat_weight": 1, "coat_roughness": 0.2},
     "coat_gray_nodark": {"base_color": (0.5, 0.5, 0.5), "coat_weight": 1, "coat_roughness": 0.2,
@@ -31,6 +33,11 @@ MATERIALS = {
                    "thin_film_weight": 1, "thin_film_thickness": 0.5},
 }
 TYPES = {"base_color": "color3f"}
+
+
+# Known energy-creation failures, kept as explicit expected failures instead of weakening the gate.  An entry that
+# starts to pass fails the sweep ("unexpected pass") so it is removed and cannot linger.
+KNOWN_FAIL = {}
 
 
 def scene(params):
@@ -147,7 +154,8 @@ def main():
               cmd = ["xvfb-run", "-a", args.lusdview, *flags, "--path-trace", "--pt-quality", "final",
                    "--frames", str(args.samples), "--pt-samples", str(args.samples),
                    "--pt-variance", "0", "--pt-firefly-clamp", "0", "--pt-denoise", "off",
-                   "--size", "96x96", "--linear-output", str(exr), "--screenshot", str(out / f"{name}.{be}.png"),
+                   "--size", "96x96", "--camera", "/World/Cam",
+                   "--linear-output", str(exr), "--screenshot", str(out / f"{name}.{be}.png"),
                    str(usda)]
             if not Path(cmd[0] if be == "cpu" else args.lusdview).exists():
                 print(f"SKIP: renderer for {be} unavailable"); sys.exit(77)
@@ -167,8 +175,13 @@ def main():
                             "background": bg, "pass": ok})
             print(f"{name:16s} {be:4s} mean {mean:.4f} +- {sem:.4f} bg {bg:.4f} {'PASS' if ok else 'FAIL'}",
                   flush=True)
-            if not ok:
+            known = KNOWN_FAIL.get((name, be))
+            if not ok and known:
+                print(f"  known failure (expected): {known}")
+            elif not ok:
                 failures.append(f"{name}/{be}: mean {mean:.4f} > 1 + 3 sem ({sem:.4f}) or bg {bg}")
+            elif known:
+                failures.append(f"{name}/{be}: unexpected pass of a known failure; remove it from KNOWN_FAIL ({known})")
     (out / "furnace-report.json").write_text(json.dumps(results, indent=1))
     if failures:
         print("\n".join(failures)); sys.exit(1)

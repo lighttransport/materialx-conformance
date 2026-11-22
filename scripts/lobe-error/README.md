@@ -1,0 +1,19 @@
+# Binary32 lobe-error numerics
+
+Python (exact `Fraction`) evaluation of the same formulas as the Lean modules `LobeError*.lean`.
+
+* `chain.py`: shared definitions (`dotErr`, `hE`, `epsG`, `epsD`, `fres`, ...). Each function mirrors one Lean `def`.
+* `gen_ior.py` then `emit_ior.py`: compute the per-IOR bounds (eta = 3/2, 5/8, 8/5; both lobes) rounded up to three
+  digits and write `verif/lean/MtlxSpec/LobeErrorIor.lean`. Run `python3 gen_ior.py && python3 emit_ior.py`.
+* `badset.py`: quadrature of the transmission albedo split by direction class (what the hard cutoff leaves out).
+* `weighted.py`, `weighted_r.py`: direction-dependent proved-style relative error `rho(x)`, averaged with the lobe
+  weight (`rho_bar`), for the transmission and reflection lobes (entering side, eta = 2/3). These are numerical
+  quadrature certificates; the Lean side proves the structure (`LobeErrorIntegral.lean`), not the integral value.
+
+The Lean numeric lemmas must agree with these scripts; if they disagree, the script is the place to look first.
+* `weighted_fast.py`: float version of `weighted.py` for fine grids and small alpha (the evaluation path, with the `D` term).
+* `weighted_vndf.py`: the sampling path (visible-normal measure, no `D` term), reflection and transmission, `R`, `T`, `lambda`.
+* `weighted_vndf_exit.py`: exiting side (eta = 3/2) with per-direction Fresnel margin and total internal reflection; `exit_table.txt` is its output. `PERDIR=1` uses the exact per-direction `F` as `Fm`.
+* `domain_table.py` (`domain_table.txt`): sampling path, exact magnitudes, both IOR sides. `eval_table.py`, `eval_full.py` (`eval_table.txt`, `eval_full.txt`): evaluation path with the D term. `EXACT=1` selects per-direction exact Fresnel magnitudes.
+* `eval_full.py` accepts `PERM=1` (per-direction |hraw| for the half-vector error) and `PERD=1` (per-direction d for the D term); outputs `eval_full_perm.txt`, `eval_full_perm_perd.txt`.
+* `ABS=1` selects the absolute error (what the energy budget consumes) in `domain_table.py` and `eval_full.py`; `eval_full_abs.txt` is the evaluation path for both IOR pairs.

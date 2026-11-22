@@ -98,4 +98,27 @@ theorem abs_square_round {u A r rh w : ℝ} (hu : 0 ≤ u) (hA : 0 ≤ A) (hr : 
       _ ≤ _ := abs_add_le _ _
   nlinarith [mul_le_mul_of_nonneg_left h3 hu]
 
+/-- A rounded square of a value with absolute error `A` and magnitude at most `ρ`. -/
+theorem abs_square_round_gen {u A ρ r rh w : ℝ} (hu : 0 ≤ u) (hA : 0 ≤ A) (hρ : 0 ≤ ρ) (hr : |r| ≤ ρ)
+    (hrh : |rh - r| ≤ A) (hw : Fl u (rh * rh) w) :
+    |w - r ^ 2| ≤ A * (2 * ρ + A) + u * (ρ + A) ^ 2 := by
+  have h1 := hw.abs_sub
+  have hb : |rh| ≤ ρ + A := by
+    calc |rh| = |r + (rh - r)| := by ring_nf
+      _ ≤ |r| + |rh - r| := abs_add_le _ _
+      _ ≤ _ := by linarith
+  have h2 : |rh * rh - r ^ 2| ≤ A * (2 * ρ + A) := by
+    have : rh * rh - r ^ 2 = (rh - r) * (rh + r) := by ring
+    rw [this, abs_mul]
+    have : |rh + r| ≤ 2 * ρ + A := by
+      calc |rh + r| ≤ |rh| + |r| := abs_add_le _ _
+        _ ≤ _ := by linarith
+    exact mul_le_mul hrh this (abs_nonneg _) hA
+  have h3 : |rh * rh| ≤ (ρ + A) ^ 2 := by
+    rw [abs_mul, ← sq]; nlinarith [abs_nonneg rh]
+  have : |w - r ^ 2| ≤ |w - rh * rh| + |rh * rh - r ^ 2| := by
+    calc |w - r ^ 2| = |(w - rh * rh) + (rh * rh - r ^ 2)| := by ring_nf
+      _ ≤ _ := abs_add_le _ _
+  nlinarith [mul_le_mul_of_nonneg_left h3 hu]
+
 end MtlxSpec.LobeError

@@ -52,9 +52,9 @@ Width is worst at grazing view, high roughness and on the exiting side (TIR).
 LightRT `mtlxrender --energy-mode reference|conservative` (default `reference`), and the same flag
 in LightUSD `lusdrender`. In conservative mode, for OpenPBR glass with
 `transmission_weight` 1, metalness 0, `specular_weight` 1, no coat, sheen, thin film or explicit lobes,
-the reflection and transmission lobes share the scale `s = 1 / (E_up + 1e-3)` in place of
-MaterialX's fitted reflection compensation, so that `s R + s T <= s E_up < 1`. The 1e-3 reserve
-for binary32 lobe evaluation is an estimate, not a proved bound. Table lookup takes the maximum
+the reflection and transmission lobes share the scale `s = 1 / (E_up + 1.5e-3)` in place of
+MaterialX's fitted reflection compensation, so that `s R + s T <= s E_up < 1`. The 1.5e-3 reserve
+for binary32 lobe evaluation is proved on a restricted domain and empirical elsewhere (see below). Table lookup takes the maximum
 over every cell within 1e-5 of the binary32 inputs. Outside the domain, or in an uncertified cell,
 the result is identical to reference mode; uncertified cells use s = 1. Combining it with
 `--ms-dielectric` is rejected.
@@ -312,9 +312,108 @@ The `1e-3` reserve covers one rounding plus the relative error of the evaluated 
 
 | `alpha` (= roughness²) | status |
 |---|---|
-| `>= 0.707` (`a² >= 1/2`) | proved worst case: factor errors multiply to below `9.6e-4`, **assuming** `K <= 1e-4` for the unproved factors (`g1`, `oh/nv`, Jacobian, `1/nl`); entering side, `c >= 1/64`; away from the critical angle on the exiting side |
+| `>= 0.707` (`a² >= 1/2`) | proved worst case on a restricted direction set (`nv, nl >= 1/16`, `oh, |ih| >= 1/2`, Fresnel margin `Δ >= 5/9`, entering side): the transmission lobe has relative error at most `9.9e-4` with no assumption on the other factors (`LobeErrorKNum.transmission_lobe_entering`). Directions outside the set, the reflection lobe and the exiting side near the critical angle are not covered |
 | `0.09 .. 0.707` | **empirical only**: `f32_lobe_error` measures at most `2.56e-4` over roughness 0.3 to 1; the worst-case proof gives about `1.3e-3` at `a² = 1/10`, above the reserve |
 | `< 0.09` | no compensation: single scatter, `E <= 1` (the floor `CERT_ALPHA_MIN` in `bsdf.c`) |
 
 The exiting direction near the critical angle has no pointwise bound at all (`t` has relative error
 `≈ u/Δ`, and the TIR branch flips on a sliver of width `≈ u`); the empirical tests do cover it.
+
+## Reserve raised to 1.5e-3 (2026-11-20)
+
+`CERT_ALBEDO_RESERVE` is `1.5e-3` (was `1e-3`), in LightRT `bsdf.c` and the vendored LightUSD copy. The
+proved worst-case lobe errors on the restricted domain are `ρT = 9.9e-4` (transmission) and `ρR = 1.9e-3`
+(reflection; Fresnel monotonicity `fres_ge_F0`, `F ≥ F0`); with a reflection share `λ ≤ 0.26` the effective
+error is `1.23e-3`, which `1e-3` did not cover and `1.5e-3` does
+(`LobeErrorTotal.reserve_covers_proved_domain`, `conservative_le_one_weighted`). The cost is at most `0.05%`
+of albedo in conservative mode. Evidence: LightRT ctest 17/17 and goldens 26/26; LightUSD's 31 materialx/energy
+tests. The domain table above is unchanged: outside the proved set the reserve is covered by the empirical
+`f32_lobe_error` (`2.56e-4` over roughness 0.3 to 1).
+
+## Direction-weighted accounting (2026-11-20, evening)
+
+The hard-cutoff row of the domain table above holds for the *directions inside* the cutoff, which exclude `12 - 20 %` of the
+transmission albedo. The albedo-level statement uses the direction-dependent relative error of the proved chain, weighted by
+the lobe (`LobeErrorIntegral.weighted_albedo_error`; the weighted means are quadrature, `scripts/lobe-error/`). For the
+entering side (`η = 2/3`, `α ≥ 0.707`) the weighted transmission error is `≤ 1.04e-3` for `μ ≥ 0.5`, `1.33e-3` at `μ = 1/4`
+and `1.50e-3` at `μ = 1/8`; the weighted reflection error is `≤ 4.2e-4`, and the true reflection share is `0.016 - 0.04`.
+The `1.5e-3` reserve therefore covers the proved-style error for `μ ≥ 1/8`; at `μ = 1/16` it is `1.56e-3`, and below that
+(the table reaches `μ = 1/64`) the reserve is empirical.
+
+## Domain with sampling-path and evaluation-path accounting (2026-11-20, late)
+
+Direction-weighted proved-style error, entering side, `η = 2/3`
+(`doc/validation/binary32-lobe-error-2026-11-20.md`, `scripts/lobe-error/`): the `1.5e-3` reserve covers both
+estimator paths for `α ≥ 0.707` with `μ ≥ 1/16`, and for `α ≥ 0.3` with `μ ≥ 1/2`. The sampling path alone (no `D`
+term) is within the reserve for `α ≥ 0.5` at every `μ ≥ 1/16` and for `α ≥ 0.09` with `μ ≥ 1/2`. The
+`CERT_ALPHA_MIN = 0.09` floor is unchanged; between the floor and these regions the reserve is covered by the
+empirical `f32_lobe_error` only.
+
+The bad-set term and a reflection-share-free statement (`max(ρ̄R, ρ̄T) + β`) shrink the sampling-path region to
+`α ≥ 0.707` with `μ ≥ 1/8`, `α ≥ 0.5` with `μ ≥ 1/4`, `α ≥ 0.3` with `μ ≥ 1/2` (and `α = 1` down to `μ = 1/16`);
+the combined domain is `α ≥ 0.707, μ ≥ 1/8` together with `α ≥ 0.3, μ ≥ 1/2`. The earlier `λ ≤ 0.26` assumption is no longer used.
+
+## Exiting side (2026-11-20, late)
+
+Direction-weighted proved-style error from inside the glass (`η = 3/2`, total internal reflection included,
+`scripts/lobe-error/exit_table.txt`): transmission `1.9e-3 .. 5.1e-3`, reflection `0.4e-3 .. 4.1e-3`, bad-set mass
+`β ≤ 4.3e-4`. These exceed the `1.5e-3` reserve; the exiting claim is empirical (`cert_energy`, `conservative_sweep`).
+A reserve of about `5.5e-3` on exiting cells would cover the proved-style bound.
+
+## Final domain statement (2026-11-20, late)
+
+With exact per-direction magnitudes (`doc/validation/binary32-lobe-error-2026-11-20.md`, "Exact-magnitude certificates"),
+the direction-weighted proved-style error is below the `1.5e-3` reserve on both IOR directions (`η = 2/3`, `3/2`), for both
+estimator paths, whenever `α ≥ 0.3` and `μ ≥ 1/16`; the sampling path alone is below it for every `α ≥ 0.09`. This
+supersedes the earlier rows that restricted the claim to `α ≥ 0.707` (fixed-margin bounds) and the statement that the
+exiting side exceeds the reserve (`2e-3 .. 5e-3`, crude `Tmin`). Between the `CERT_ALPHA_MIN = 0.09` floor and `α = 0.3` the evaluation
+path (the `D` term, `E/a²`) rests on `f32_lobe_error`. The weighted means are quadrature (`scripts/lobe-error/`), not Lean.
+
+Refinement (same day): taking the half-vector length `|hraw|` and `d` per direction (`rel_d_gen`, `rel_D_gen`), the evaluation path is
+also below `1.5e-3` for `α ≥ 0.15` (worst `1.16e-3`), so the proved-style claim covers `α ≥ 0.15`, `μ ≥ 1/16` on both IOR sides, and
+the sampling path alone covers `α ≥ 0.09`. Only `0.09 ≤ α < 0.15` relies on `f32_lobe_error` for the evaluation path.
+
+Second IOR pair (`η = 5/8`, `1.6`): the entering side and the evaluation path are inside the `1.5e-3` reserve for `α ≥ 0.15`; the
+exiting side at `n = 1.6` exceeds it on the sampling path near normal views (`μ = 0.9`, `1.6e-3 .. 2.2e-3`), so that corner is empirical
+(`scripts/lobe-error/domain_table_58_85.txt`).
+
+## Table quality experiment (P8, 2026-11-20)
+
+The table is limited by the box budget (`65536` per cell), not by the method. Re-certifying one cell (`η = 2/3`, `α` index 40,
+`μ` index 20) with budget `2^20` and `--intersect` tightens `[0.579, 0.952]` to `[0.778, 0.845]` in 59 s. A 20-cell sample across the
+domain (`η = 2/3`; `α` index 10, 20, 30, 45, 60; `μ` index 4, 16, 32, 56; `scripts/lobe-error/cells_big_budget_2e20.json`):
+
+| `α` index (≈ α) | old `up` | new `up` (budget `2^20`) |
+|---|---|---|
+| 10 (0.16) | 1.000 | 1.000 (E near 1, nothing to gain) |
+| 20 (0.31) | 0.999 | 0.968 .. 0.999 |
+| 30 (0.47) | 0.992 .. 0.997 | 0.900 .. 0.989 |
+| 45 (0.70) | 0.910 .. 0.986 | 0.810 .. 0.950 |
+| 60 (0.94) | 0.813 .. 0.951 | 0.739 .. 0.902 |
+
+The median upper bound falls from `0.996` to `0.950`; cells with `up < 0.95` go from `5/20` to `11/20`. Conservative mode compensates only where
+`up + δ < 1`, so a table at this budget would recover roughly the `5 - 25 %` of albedo that rough transmissive cells lose at `α ≥ 0.45`. Cost:
+about `3 cells/min` on this machine for 20 parallel cells, i.e. `~30 h` for the `α ≥ 0.45` region (`4560` cells). Not done; the table is unchanged.
+Next step if wanted: budget `2^18`, only `α` index `≥ 30`, run in the background.
+
+Exiting side (`η = 1.5`, budget `2^18`, 4 cells in 38 s; `scripts/lobe-error/cells_big_budget_2e18_eta1p5.json`): upper bounds fall from `0.98 / 0.98 / 0.88 / 0.95` to
+`0.76 / 0.80 / 0.67 / 0.69` at `(α, μ)` indices `(45, 8), (45, 40), (60, 8), (60, 40)`. A budget of `2^18` is already enough to move these cells by
+`0.15 - 0.26`, at about `10 s` per cell, so a `2^18` re-run of the `α ≥ 0.45` region (`4 × 1140` cells) is roughly `13 h` on this machine (not `30 h`).
+
+Exiting side, `η = 1.6` (budget `2^18`, 6 cells in 41 s; `scripts/lobe-error/cells_big_budget_2e18_eta1p6.json`): `up` falls from `0.996 / 0.992 / 0.969 / 0.963 / 0.921 / 0.925` to
+`0.920 / 0.976 / 0.746 / 0.735 / 0.673 / 0.638` at `(α, μ)` indices `(30, 12), (30, 48), (50, 12), (50, 48), (62, 12), (62, 48)`. Same pattern as `η = 1.5`: the gain is largest at `α ≥ 0.75` (index `≥ 48`).
+
+Entering side, `η = 5/8` (budget `2^18`, 6 cells in 37 s; `scripts/lobe-error/cells_big_budget_2e18_eta0p625.json`): `up` falls from `0.958 / 0.967 / 0.990 / 0.875 / 0.856 / 0.963` to
+`0.882 / 0.879 / 0.977 / 0.809 / 0.783 / 0.927` at `(α, μ)` indices `(40, 6), (40, 30), (40, 60), (58, 6), (58, 30), (58, 60)`. The entering side gains less (`0.01 - 0.09`) than the exiting side (`0.15 - 0.26`), so a re-run should start with the exiting `η`.
+
+Entering side, `η = 2/3` (budget `2^18`, 4 cells in 40 s; `scripts/lobe-error/cells_big_budget_2e18_eta0p667.json`): `up` `0.968 / 0.992 / 0.864 / 0.936` falls to `0.873 / 0.946 / 0.782 / 0.868` at `(α, μ)` indices `(36, 10), (36, 44), (54, 10), (54, 44)`. Gains `0.05 - 0.10`, consistent with `η = 5/8`.
+
+Exiting side, `η = 1.5`, second sample (budget `2^18`, 4 cells in 42 s; `scripts/lobe-error/cells_big_budget_2e18_eta1p5b.json`): `up` `0.966 / 0.947 / 0.915 / 0.906` falls to `0.712 / 0.722 / 0.648 / 0.637` at `(α, μ)` indices `(52, 20), (52, 56), (63, 20), (63, 56)` (gains `0.25 - 0.27`). Across 14 exiting cells the gain is `0.02 - 0.27`, largest for `α ≥ 0.8`.
+
+Exiting side, `η = 1.6`, second sample (budget `2^18`, 2 cells in 22 s; `scripts/lobe-error/cells_big_budget_2e18_eta1p6b.json`): `up` `0.951 / 0.933` falls to `0.689 / 0.657` at `(α, μ)` indices `(58, 24), (58, 52)`.
+
+Exiting side, `η = 1.5`, third sample (budget `2^18`, 2 cells in 23 s; `scripts/lobe-error/cells_big_budget_2e18_eta1p5c.json`): `up` `0.986 / 0.940` falls to `0.828 / 0.686` at `(α, μ)` indices `(40, 30), (56, 10)`.
+
+Exiting side, `η = 1.6`, third sample (budget `2^18`, 1 cell in 10 s; `scripts/lobe-error/cells_big_budget_2e18_eta1p6c.json`): `up` `0.977` falls to `0.795` at `(α, μ)` indices `(45, 36)`.
+
+Entering side, `η = 5/8`, second sample (budget `2^18`, 1 cell in 12 s; `scripts/lobe-error/cells_big_budget_2e18_eta0p625b.json`): `up` `0.937` falls to `0.862` at `(α, μ)` indices `(50, 40)`.

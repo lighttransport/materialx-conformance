@@ -26,11 +26,18 @@ elab "audit_mtlxspec_axioms" : command => do
   let mut failures : Array String := #[]
   let mut todo : Array Name := #[]
   -- Compare actual imported modules with source files, so a new unimported
-  -- model cannot silently escape this audit.
+  -- model cannot silently escape this audit.  Modules deliberately excluded
+  -- from the umbrella root (their own header says so because they use
+  -- `native_decide` and therefore introduce compiler-trust axioms) are an
+  -- explicit allowlist; every other source must be imported.
   let auditFile : System.FilePath := ⟨← getFileName⟩
   let sourceRoot := (auditFile.parent.getD ".").parent.getD "."
+  let intentionallyUnimported : Array String := #[
+    "MtlxSpec/Concrete/FresnelWorkedExample.lean"
+  ]
   for path in ← (sourceRoot / "MtlxSpec").walkDir do
     if path.extension != some "lean" then continue
+    if intentionallyUnimported.any (fun suffix => path.toString.endsWith suffix) then continue
     let parts := (path.withExtension "").components.dropWhile (· != "MtlxSpec")
     let mod := parts.foldl Name.str Name.anonymous
     if !moduleNames.contains mod then

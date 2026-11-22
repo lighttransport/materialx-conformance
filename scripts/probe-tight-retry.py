@@ -7,7 +7,7 @@ import resource
 import subprocess
 import time
 
-ROOT = pathlib.Path('/home/syoyo/work/materialx-conformance')
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 GEN = ROOT / 'main/verif/lean/.lake/build/bin/mtlxspec-albedo-rational-certificate'
 TMP = pathlib.Path('/tmp/opencode/t11b')
 PILOT = ROOT / 'review/tight-pilot.md'

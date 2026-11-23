@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EXT-001 kernel error explorer — materialx-conformance</title>
+<link rel="stylesheet" href="../../style.css">
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; background: #0d1117; color: #e6edf3; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 26px; margin: 0 0 8px; }
+  h2 { font-size: 18px; margin: 24px 0 8px; }
+  a { color: #79c0ff; }
+  .sub { color: #9198a1; margin-bottom: 20px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+              background: #161b22; border: 1px solid #30363d; padding: 12px; border-radius: 8px; }
+  label { font-size: 13px; color: #c9d1d9; }
+  select, input[type=range] { margin-left: 6px; }
+  .views { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 16px; }
+  .panel { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 10px; }
+  canvas { background: #000; display: block; }
+  #heat { width: 520px; height: 420px; }
+  #surf { width: 520px; height: 420px; cursor: grab; }
+  #surf:active { cursor: grabbing; }
+  #stats { font-family: ui-monospace, monospace; font-size: 13px; white-space: pre; }
+  .legendbar { height: 12px; width: 100%; border-radius: 3px; margin: 6px 0 2px; }
+  .ticks { display: flex; justify-content: space-between; font-size: 11px; color: #9198a1; }
+  .note { color: #9198a1; font-size: 13px; }
+  .warn { border-left: 3px solid #d29922; padding-left: 10px; color: #c9d1d9; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p><a href="../../index.html">&larr; materialx-conformance</a></p>
+  <h1>Kernel error explorer (EXT-001)</h1>
+  <p class="sub">WASM evaluation of the problematic binary32 GGX/Fresnel kernel and the
+  proposed certified piecewise kernel. Kernel analysis only: no rendering, no shading.</p>
+
+  <div class="controls">
+    <label>IOR direction
+      <select id="eta">
+        <option value="0.6666666666666666">enter, &eta; = 2/3 (n = 1.5)</option>
+        <option value="0.625">enter, &eta; = 5/8 (n = 1.6)</option>
+        <option value="1.5">exit, &eta; = 3/2</option>
+        <option value="1.6">exit, &eta; = 8/5</option>
+      </select>
+    </label>
+    <label>view cosine &mu;<sub>v</sub>
+      <input id="mu" type="range" min="0.0625" max="1" step="0.0625" value="0.25">
+      <span id="muVal">0.25</span>
+    </label>
+    <label>metric
+      <select id="metric">
+        <option value="err_legacy">legacy: |W<sub>32</sub> &minus; W<sub>exact</sub>|</option>
+        <option value="err_cert">certified: |W<sub>32</sub> &minus; W<sub>exact</sub>|</option>
+        <option value="env_legacy">legacy factorwise error envelope</option>
+        <option value="env_cert">certified uniform bound (per piece)</option>
+        <option value="ratio">legacy / certified error ratio</option>
+      </select>
+    </label>
+    <label>grid
+      <select id="n"><option>48</option><option selected>64</option><option>96</option></select>
+    </label>
+    <label><input id="log" type="checkbox" checked> log color scale</label>
+  </div>
+
+  <div class="views">
+    <div class="panel">
+      <h2>2D — error over (c, &alpha;)</h2>
+      <canvas id="heat" width="520" height="420"></canvas>
+      <div class="legendbar" id="legend"></div>
+      <div class="ticks"><span id="tick0"></span><span id="tick1"></span><span id="tick2"></span></div>
+      <div class="note">x: microfacet cosine c (1/64 &rarr; 1) &nbsp; y: roughness &alpha; (1/16 &rarr; 1)</div>
+    </div>
+    <div class="panel">
+      <h2>3D — same field (drag to rotate)</h2>
+      <canvas id="surf" width="520" height="420"></canvas>
+      <div class="note" id="stats">loading WASM&hellip;</div>
+    </div>
+  </div>
+
+  <p class="warn"><strong>Reading the demo.</strong> The legacy column uses the direct
+  binary32 Fresnel and Smith&Lambda; chain. Its <em>factorwise relative</em> envelope grows like
+  1/c&sup2; + 1/&Delta; + 4/&alpha;&sup2; and diverges at grazing view, the critical angle and
+  low roughness. The certified kernel evaluates bounded polynomial/spline pieces; its per-piece
+  bound (1.67e-4 full scale) does not grow. A vertical marker shows the total-internal-reflection
+  boundary when &eta; &gt; 1.</p>
+
+  <p class="note">Sources: <a href="../../../doc/validation/joint-weight-envelope-2026-11-23.md">joint-weight derivation</a>,
+  <a href="../../../issues/spec-extension/EXT-001-certified-energy-bsdf.md">EXT-001 request draft</a>,
+  <a href="../../../web/kernel-demo/kernel_eval.c">WASM kernel source</a>.
+  Rebuild with <code>bash web/kernel-demo/build.sh</code> (Emscripten).</p>
+</div>
+<script>var Module = { onRuntimeInitialized: function () { window.demoReady(); } };</script>
+<script src="kernel.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

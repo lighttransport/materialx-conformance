@@ -43,6 +43,14 @@ theorems in 1,214 modules**, allowed axioms only. The surrogate generator now em
 SHA-256 manifest and has a `--check` drift mode registered as ctest `surrogate_table`
 (passing in a separate non-full-suite build tree).
 
+P4 native and kernel demo (2026-11-24): lightrt wired the EXT-001 kernel into
+`--energy-mode certified` (mode 2) in `bsdf.c`; `cert_energy`, `white_furnace` and the
+1,408 composed-weight vectors pass. This repository now ships a static, WASM-backed
+kernel error explorer at `pages/demo/kernels/index.html` (source in
+`web/kernel-demo/kernel_eval.c`), showing the divergent factorwise envelope of the legacy
+kernel against the bounded certified pieces in 2D and draggable 3D. Verified in headless
+Chrome; no rendering or shading is involved.
+
 ## Finalization (2026-11-18)
 
 - Full configured suite: **140/140 passed, zero failures**, 4,817 s (80.3 min), serialized

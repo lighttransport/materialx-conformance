@@ -17,6 +17,9 @@ definitions generate test vectors, and turns "the three agree" into something a 
   tested against.
 - **[Findings](findings.html)** — where the specification, the reference and the model differ.
 - **[Status](status.html)** and the **[verification record](verification.html)**.
+- **[Kernel error explorer](demo/kernels/index.html)** — interactive WASM comparison of the
+  legacy binary32 GGX/Fresnel chain and the EXT-001 certified piecewise kernel (2D/3D plots;
+  kernel analysis only, no rendering).
 
 ## Current status
 

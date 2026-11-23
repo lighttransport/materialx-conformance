@@ -1,0 +1,199 @@
+/* Kernel error explorer: WASM grid evaluation + canvas 2D/3D visualisation. */
+(function () {
+  'use strict';
+  var heat = document.getElementById('heat');
+  var surf = document.getElementById('surf');
+  var etaSel = document.getElementById('eta');
+  var muSel = document.getElementById('mu');
+  var muVal = document.getElementById('muVal');
+  var metricSel = document.getElementById('metric');
+  var nSel = document.getElementById('n');
+  var logSel = document.getElementById('log');
+  var statsEl = document.getElementById('stats');
+  var legend = document.getElementById('legend');
+  var tick0 = document.getElementById('tick0');
+  var tick1 = document.getElementById('tick1');
+  var tick2 = document.getElementById('tick2');
+
+  var yaw = -0.7, pitch = 0.75, zoom = 1.0;
+  var data = null, gridN = 64, field = null, scale = { lo: 0, hi: 1 };
+
+  function array(ptr, n) {
+    var h = Module.HEAPF32, o = ptr >> 2;
+    return h.subarray(o, o + n * n);
+  }
+
+  function compute() {
+    if (!Module || !Module._grid_eval) return;
+    gridN = parseInt(nSel.value, 10);
+    Module._grid_eval(parseFloat(etaSel.value), parseFloat(muSel.value), gridN);
+    var legacy = array(Module._err_legacy_ptr(), gridN);
+    var cert = array(Module._err_cert_ptr(), gridN);
+    var ratio = new Float32Array(legacy.length);
+    for (var i = 0; i < ratio.length; ++i) ratio[i] = legacy[i] / Math.max(cert[i], 1e-30);
+    data = {
+      err_legacy: legacy,
+      err_cert: cert,
+      env_legacy: array(Module._env_legacy_ptr(), gridN),
+      env_cert: array(Module._env_cert_ptr(), gridN),
+      ratio: ratio
+    };
+    redraw();
+  }
+
+  function color(t) {
+    t = Math.max(0, Math.min(1, t));
+    var stops = [[8, 20, 48], [24, 116, 180], [64, 204, 190], [245, 214, 80], [214, 45, 32]];
+    var f = t * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(f));
+    var g = f - k, a = stops[k], b = stops[k + 1];
+    return [Math.round(a[0] + (b[0] - a[0]) * g),
+            Math.round(a[1] + (b[1] - a[1]) * g),
+            Math.round(a[2] + (b[2] - a[2]) * g)];
+  }
+
+  function transform(v) {
+    if (logSel.checked) {
+      var lo = Math.log10(Math.max(scale.lo, 1e-12));
+      var hi = Math.log10(Math.max(scale.hi, 1e-11));
+      return (Math.log10(Math.max(v, 1e-12)) - lo) / Math.max(1e-6, hi - lo);
+    }
+    return (v - scale.lo) / Math.max(1e-12, scale.hi - scale.lo);
+  }
+
+  function prepareField() {
+    field = data[metricSel.value];
+    var max = 0, min = Infinity;
+    for (var i = 0; i < field.length; ++i) {
+      var v = field[i];
+      if (v > max) max = v;
+      if (v > 0 && v < min) min = v;
+    }
+    scale.lo = min;
+    scale.hi = max;
+    var ramp = 'linear-gradient(90deg';
+    for (var k = 0; k <= 8; ++k) {
+      var c = color(k / 8);
+      ramp += ',rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ') ' + (k * 12.5) + '%';
+    }
+    legend.style.background = ramp + ')';
+    tick0.textContent = min.toExponential(1);
+    tick1.textContent = ((min + max) / 2).toExponential(1);
+    tick2.textContent = max.toExponential(1);
+  }
+
+  function drawHeat() {
+    var ctx = heat.getContext('2d');
+    var off = document.createElement('canvas');
+    off.width = gridN; off.height = gridN;
+    var octx = off.getContext('2d');
+    var img = octx.createImageData(gridN, gridN);
+    for (var j = 0; j < gridN; ++j) {
+      for (var i = 0; i < gridN; ++i) {
+        var idx = (gridN - 1 - j) * gridN + i;
+        var c = color(transform(field[idx]));
+        var p = (j * gridN + i) * 4;
+        img.data[p] = c[0]; img.data[p + 1] = c[1]; img.data[p + 2] = c[2]; img.data[p + 3] = 255;
+      }
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, 0, 0, heat.width, heat.height);
+    var eta = parseFloat(etaSel.value);
+    if (eta > 1) {
+      var cc = Math.sqrt(1 - 1 / (eta * eta));
+      var x = (cc - 1 / 64) / (1 - 1 / 64) * heat.width;
+      ctx.strokeStyle = '#ffffff'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, heat.height); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ffffff'; ctx.font = '12px sans-serif';
+      ctx.fillText('TIR  c < ' + cc.toFixed(3), Math.max(4, x - 90), 18);
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = '12px sans-serif';
+    ctx.fillText('c →', heat.width - 42, heat.height - 10);
+    ctx.save(); ctx.translate(12, heat.height - 80); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('α →', 0, 0); ctx.restore();
+  }
+
+  function drawSurf() {
+    var ctx = surf.getContext('2d');
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, surf.width, surf.height);
+    var cx = surf.width / 2, cy = surf.height * 0.62;
+    var step = gridN > 64 ? 2 : 1;
+    var pts = [];
+    for (var j = 0; j < gridN; j += step) {
+      for (var i = 0; i < gridN; i += step) {
+        var x = 2 * (i / (gridN - 1)) - 1;
+        var y = 2 * (j / (gridN - 1)) - 1;
+        var z = transform(field[j * gridN + i]) * 1.3 - 0.65;
+        var rx = x * Math.cos(yaw) - y * Math.sin(yaw);
+        var ry = x * Math.sin(yaw) + y * Math.cos(yaw);
+        var sy = z * Math.cos(pitch) - ry * Math.sin(pitch);
+        var depth = z * Math.sin(pitch) + ry * Math.cos(pitch);
+        pts.push({ x: cx + rx * 170 * zoom, y: cy + sy * 140 * zoom, d: depth,
+                   c: color(transform(field[j * gridN + i])) });
+      }
+    }
+    pts.sort(function (a, b) { return a.d - b.d; });
+    for (var k = 0; k < pts.length; ++k) {
+      ctx.fillStyle = 'rgb(' + pts[k].c[0] + ',' + pts[k].c[1] + ',' + pts[k].c[2] + ')';
+      var s = 2.2 * zoom;
+      ctx.fillRect(pts[k].x - s, pts[k].y - s, s * 2, s * 2);
+    }
+    ctx.fillStyle = '#8b949e'; ctx.font = '12px sans-serif';
+    ctx.fillText('drag: rotate   wheel: zoom', 10, surf.height - 12);
+  }
+
+  function stats() {
+    var max = 0, sum = 0, over = 0;
+    var sample = [];
+    for (var i = 0; i < field.length; ++i) {
+      var v = field[i];
+      if (v > max) max = v;
+      sum += v;
+      if (v > 1.5e-3) over++;
+      if ((i & 31) === 0) sample.push(v);
+    }
+    sample.sort(function (a, b) { return a - b; });
+    var p95 = sample[Math.floor(sample.length * 0.95)] || 0;
+    var s = 'metric      ' + metricSel.value + '\n' +
+            'max         ' + max.toExponential(3) + '\n' +
+            'mean        ' + (sum / field.length).toExponential(3) + '\n' +
+            'p95         ' + p95.toExponential(3) + '\n' +
+            'cells > 1.5e-3  ' + (100 * over / field.length).toFixed(2) + '%';
+    statsEl.textContent = s;
+  }
+
+  function redraw() {
+    if (!data) return;
+    prepareField();
+    drawHeat();
+    drawSurf();
+    stats();
+  }
+
+  function bind(el, ev, fn) { el.addEventListener(ev, fn); }
+  bind(etaSel, 'change', compute);
+  bind(muSel, 'input', function () { muVal.textContent = muSel.value; compute(); });
+  bind(metricSel, 'change', redraw);
+  bind(nSel, 'change', compute);
+  bind(logSel, 'change', redraw);
+
+  var dragging = false, lastX = 0, lastY = 0;
+  bind(surf, 'pointerdown', function (e) {
+    dragging = true; lastX = e.clientX; lastY = e.clientY; surf.setPointerCapture(e.pointerId);
+  });
+  bind(surf, 'pointermove', function (e) {
+    if (!dragging) return;
+    yaw += (e.clientX - lastX) * 0.01;
+    pitch = Math.max(-1.4, Math.min(1.4, pitch + (e.clientY - lastY) * 0.01));
+    lastX = e.clientX; lastY = e.clientY; drawSurf();
+  });
+  bind(surf, 'pointerup', function () { dragging = false; });
+  bind(surf, 'wheel', function (e) {
+    e.preventDefault();
+    zoom = Math.max(0.5, Math.min(2.5, zoom * (e.deltaY < 0 ? 1.1 : 0.9)));
+    drawSurf();
+  }, { passive: false });
+
+  window.demoReady = function () { compute(); };
+})();

@@ -1,0 +1,15 @@
+// Appended after tests/generated/cert_surrogate_table.glsl by check-gpu-kernel.sh.
+layout(local_size_x = 1) in;
+layout(std430, binding = 0) buffer Out { float values[8]; };
+void main() {
+  float wr, wt;
+  certWeightsGpu(0.5, 1.25, 0.75, 0.6666667, wr, wt);
+  values[0] = wr;
+  values[1] = wt;
+  values[2] = certFresnelGpu(0.015625, 1.5);     // TIR: exactly 1
+  values[3] = certFresnelGpu(0.9, 1.5);
+  values[4] = certSmithLambdaGpu(0.001);
+  values[5] = certSmithLambdaGpu(32.0);
+  values[6] = certFresnelGpu(0.015625, 0.625);
+  values[7] = certFresnelGpu(0.7454, 1.5);
+}

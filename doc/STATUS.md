@@ -51,6 +51,14 @@ kernel error explorer at `pages/demo/kernels/index.html` (source in
 kernel against the bounded certified pieces in 2D and draggable 3D. Verified in headless
 Chrome; no rendering or shading is involved.
 
+P5 GPU-ready kernel (2026-11-24): the generator now emits GLSL and CUDA/HIP device
+versions of the same surrogate pieces; `scripts/check-gpu-kernel.sh` compiles the
+generated headers with glslc (vulkan1.2), nvcc (compute_80, `--use_fast_math`) and hipcc
+(gfx1201, `-ffast-math`), registered as ctest `gpu_kernel_compile` (both new gates pass).
+The production GPU shaders are unchanged — the GPU furnace baseline is already green
+(rough-glass excess was an environment-NEE double count, fixed earlier); this is a
+portable device kernel prepared for integration, not a renderer change.
+
 ## Finalization (2026-11-18)
 
 - Full configured suite: **140/140 passed, zero failures**, 4,817 s (80.3 min), serialized

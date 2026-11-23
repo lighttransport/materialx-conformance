@@ -1,6 +1,8 @@
 {
   "budget_full_scale": 0.000244140625,
+  "cuda_hip_sha256": "ebf921b5c8ac3e13684c1e4586e9d525ce8fcec3cf73bd2e338a1a7119c6abce",
   "generator": "scripts/lobe-error/gen_surrogates.py",
+  "glsl_sha256": "eff089da29b1632dc3a8f5aade06a243b16d24d4590657eb5fcf26e6c908b15e",
   "header_sha256": "0b34690629877e5599d9215ae3d3066389d8bee19d9b52445330c3310d1d4253",
   "piece_count": 18,
   "pieces": [

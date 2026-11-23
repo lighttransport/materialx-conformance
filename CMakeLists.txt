@@ -354,6 +354,9 @@ set_tests_properties(certified_albedo_selftest PROPERTIES TIMEOUT 900)
 # stay inside the 2^-12 full-scale budget (manifest under doc/validation/).
 conf_test(surrogate_table ${MPMATH_PYTHON} ${SRC}/scripts/lobe-error/gen_surrogates.py --check)
 set_tests_properties(surrogate_table PROPERTIES TIMEOUT 300)
+# EXT-001 GPU port: generated GLSL/CUDA/HIP device kernels must compile offline.
+conf_test(gpu_kernel_compile bash ${SRC}/scripts/check-gpu-kernel.sh)
+set_tests_properties(gpu_kernel_compile PROPERTIES TIMEOUT 300)
 set_tests_properties(lobe_energy_numeric PROPERTIES TIMEOUT 600)
 
 if(LIGHTUSD_ROOT AND LIGHTRT_ROOT)

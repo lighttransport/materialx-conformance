@@ -350,6 +350,10 @@ conf_test(lobe_energy_numeric ${NUMPY_PYTHON} ${SRC}/scripts/check-lobe-energy.p
 # fine midpoint quadrature. The full table run is offline; see doc/validation/certified-albedo.md.
 conf_test(certified_albedo_selftest ${NUMPY_PYTHON} ${SRC}/scripts/certify-albedo.py --self-test)
 set_tests_properties(certified_albedo_selftest PROPERTIES TIMEOUT 900)
+# EXT-001: binary32 Chebyshev surrogate pieces must regenerate byte-identically and
+# stay inside the 2^-12 full-scale budget (manifest under doc/validation/).
+conf_test(surrogate_table ${MPMATH_PYTHON} ${SRC}/scripts/lobe-error/gen_surrogates.py --check)
+set_tests_properties(surrogate_table PROPERTIES TIMEOUT 300)
 set_tests_properties(lobe_energy_numeric PROPERTIES TIMEOUT 600)
 
 if(LIGHTUSD_ROOT AND LIGHTRT_ROOT)

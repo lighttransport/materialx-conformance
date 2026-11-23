@@ -10,6 +10,9 @@ requires every piece to meet the 2^-12 full-scale budget.
 Output: tests/generated/cert_surrogate_table.h
 Usage: python3 gen_surrogates.py
 """
+import argparse
+import hashlib
+import json
 import math
 from pathlib import Path
 import numpy as np
@@ -18,7 +21,9 @@ import mpmath as mp
 mp.mp.dps = 60
 U = 2.0 ** -24
 BUDGET = 2.0 ** -12
-OUT = Path(__file__).resolve().parents[2] / "tests/generated/cert_surrogate_table.h"
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "tests/generated/cert_surrogate_table.h"
+MANIFEST = ROOT / "doc/validation/cert_surrogate_manifest.json"
 
 
 def fresnel(c, eta):
@@ -107,6 +112,10 @@ def pieces():
 
 
 def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--check", action="store_true",
+                    help="verify the committed header and manifest are reproducible")
+    args = ap.parse_args()
     rows = []
     worst = 0.0
     for name, fn, lo, hi, degree, inv in pieces():
@@ -164,9 +173,36 @@ def main():
     lines.append("};")
     lines.append(f"#define CERT_SURROGATE_COUNT {len(rows)}")
     lines.append("#endif /* CERT_SURROGATE_TABLE_H */")
+    header = "\n".join(lines) + "\n"
+    manifest = {
+        "schema": "cert-surrogate-table-v1",
+        "generator": "scripts/lobe-error/gen_surrogates.py",
+        "budget_full_scale": BUDGET,
+        "worst_measured_error": worst,
+        "piece_count": len(rows),
+        "header_sha256": hashlib.sha256(header.encode()).hexdigest(),
+        "pieces": [
+            {"name": name, "lo": lo, "hi": hi, "degree": degree, "inv": inv,
+             "binary32_error_full_scale": err}
+            for name, lo, hi, degree, inv, co, err in rows
+        ],
+    }
+    manifest_text = json.dumps(manifest, indent=2, sort_keys=True) + "\n"
+    if args.check:
+        problems = []
+        if not OUT.exists() or OUT.read_text() != header:
+            problems.append(f"header drift: {OUT}")
+        if not MANIFEST.exists() or MANIFEST.read_text() != manifest_text:
+            problems.append(f"manifest drift: {MANIFEST}")
+        if problems:
+            raise SystemExit("surrogate table check FAILED: " + "; ".join(problems))
+        print(f"surrogate table: {len(rows)} pieces OK, worst {worst:.3e}, "
+              f"sha256 {manifest['header_sha256'][:16]}... (reproducible)")
+        return
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("\n".join(lines) + "\n")
-    print(f"\nwrote {OUT} ({len(rows)} pieces, worst {worst:.2e})")
+    OUT.write_text(header)
+    MANIFEST.write_text(manifest_text)
+    print(f"\nwrote {OUT} and {MANIFEST} ({len(rows)} pieces, worst {worst:.2e})")
 
 
 if __name__ == "__main__":

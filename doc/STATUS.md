@@ -35,6 +35,14 @@ and the header compiles cleanly under `gcc -Wall -Wextra` with point checks agai
 replays 1,408 exact composed-weight vectors at max absolute error 2.714e-5; it is not
 wired into `bsdf.c` yet.
 
+P2 continuation and P3 integration (2026-11-24): `MtlxSpec/Extension/JointEnvelope.lean`
+adds the joint two-argument perturbation bound for `G2/G1`, the pointwise `1/√Δ`
+Hölder envelope (`sqrt_error_below_crit`), a product-error lemma and three-piece
+uniform assembly. `lake build MtlxSpec` **10,310/10,310 green**; axiom audit **58,218
+theorems in 1,214 modules**, allowed axioms only. The surrogate generator now emits a
+SHA-256 manifest and has a `--check` drift mode registered as ctest `surrogate_table`
+(passing in a separate non-full-suite build tree).
+
 ## Finalization (2026-11-18)
 
 - Full configured suite: **140/140 passed, zero failures**, 4,817 s (80.3 min), serialized

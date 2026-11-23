@@ -464,3 +464,4 @@ import MtlxSpec.AlbedoCertificates.Cell2_32_42
 
 import MtlxSpec.Extension.JointWeight
 import MtlxSpec.Extension.JointRatio
+import MtlxSpec.Extension.JointEnvelope

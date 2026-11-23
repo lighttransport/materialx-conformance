@@ -23,6 +23,14 @@
   #surf { width: 520px; height: 420px; cursor: grab; }
   #surf:active { cursor: grabbing; }
   #stats { font-family: ui-monospace, monospace; font-size: 13px; white-space: pre; }
+  pre.math { white-space: pre-wrap; font-size: 12.5px; line-height: 1.45; color: #c9d1d9;
+             background: #0d1117; padding: 10px; border-radius: 6px; overflow: auto; }
+  code { color: #79c0ff; background: #21262d; padding: 1px 4px; border-radius: 3px; }
+  pre.math code { background: transparent; padding: 0; }
+  .metricdoc { margin-top: 14px; }
+  .metricdoc dt { font-family: ui-monospace, monospace; color: #79c0ff; }
+  .metricdoc dd { margin: 0 0 8px 18px; color: #c9d1d9; }
+  #analysis { font-family: ui-monospace, monospace; font-size: 13px; white-space: pre-wrap; }
   .legendbar { height: 12px; width: 100%; border-radius: 3px; margin: 6px 0 2px; }
   .ticks { display: flex; justify-content: space-between; font-size: 11px; color: #9198a1; }
   .note { color: #9198a1; font-size: 13px; }
@@ -35,6 +43,85 @@
   <h1>Kernel error explorer (EXT-001)</h1>
   <p class="sub">WASM evaluation of the problematic binary32 GGX/Fresnel kernel and the
   proposed certified piecewise kernel. Kernel analysis only: no rendering, no shading.</p>
+
+  <h2>1. The equation both kernels are computing</h2>
+  <div class="panel" style="padding:14px">
+    <p>Isotropic GGX microfacet model, view <code>v</code>, light <code>l</code>, half vector
+    <code>h</code>, cosines <code>nv, nl &gt; 0</code>, <code>c = v·h</code>,
+    <code>eta = n_incident/n_transmitted</code>. Both kernels denote the <em>same</em> exact
+    functions; only the binary32 evaluation differs.</p>
+<pre class="math">
+D(h)   = alpha^2 / (pi ((alpha^2-1) nh^2 + 1)^2)          (GGX NDF)
+Lambda = (sqrt(1 + x^2) - 1) / 2,   x = alpha * tan(theta) (Smith)
+G2/G1  = (1 + Lambda_v) / (1 + Lambda_v + Lambda_l)        (height-correlated Smith)
+
+t      = sqrt(1 - eta^2 (1 - c^2))                        (Snell cosine)
+rs     = (eta c - t) / (eta c + t)
+rp     = (c - eta t) / (c + eta t)
+F      = (rs^2 + rp^2) / 2,   F = 1 if t^2 &lt;= 0          (TIR clamp)
+
+W_R    = F * (G2/G1)             sampled reflection weight
+W_T    = (1 - F) * (G2/G1)       sampled transmission weight
+R + T  = integral over visible normals of (W_R + W_T)     interface albedo
+</pre>
+    <p>The energy guarantee needs <code>R̂ + T̂ ≤ 1</code> for the <em>evaluated</em> weights.
+    The reserve available for evaluation error is <code>1.5e-3</code>.</p>
+  </div>
+
+  <h2>2. Why the direct binary32 chain is hard to certify</h2>
+  <div class="panel" style="padding:14px">
+<pre class="math">
+fl(r) = r (1 + delta),   |delta| &lt;= u = 2^-24          (binary32 rounding model)
+
+Legacy factorwise RELATIVE error of the pieces:
+  dot products : |delta(dot)| / |dot|   -> 1/c        (grazing c -> 0)
+  Smith Lambda : (sqrt(1+x^2)-1) cancels at small x
+  Snell t      : |delta(t)| / t         -> 1/Delta    (critical angle, Delta = 1-eta^2(1-c^2))
+  GGX D        : error ~ E / alpha^2                 (low roughness)
+
+Envelope used by the old proof attempt:
+  C * ( 1/c^2 + 1/Delta + 4/alpha^2 )   u
+</pre>
+    <p>That envelope has no finite uniform bound and is <em>not integrable</em> against the
+    visible-normal measure near grazing; the best Lean statement still needed the measured
+    hypothesis <code>|Rh + Th − (R + T)| ≤ 7/10000</code> (the <code>herr</code> hypothesis).
+    Switch the metric to <em>legacy envelope</em> to see the divergence directly.</p>
+  </div>
+
+  <h2>3. What the certified kernel changes</h2>
+  <div class="panel" style="padding:14px">
+<pre class="math">
+Non-cancelling Smith:  Lambda = x^2 / (2 (1 + sqrt(1+x^2)))
+Piecewise, alpha-universal pieces evaluated by Clenshaw (FMA) in binary32:
+  Lambda      : polynomial on x in [0,1], [1,4], rational tail in 1/x above 4
+  Fresnel F   : per-eta-band polynomials on c away from the critical angle
+  1 - F       : polynomial spline in q = sqrt(c - c_crit) on the critical band
+  F on TIR    : exact clamp F = 1  (no sqrt(1-eta^2(1-c^2)) evaluated at all)
+
+Per-piece bound: eps &lt;= 2^-12 full scale (measured worst 1.67e-4)
+Sum with one final rounding: ~1.05e-3 &lt; 1.5e-3 reserve
+</pre>
+    <p>Tradeoff: at <em>benign</em> directions the direct formula is often more accurate
+    pointwise (~1 ulp) than a deliberately coarse polynomial. What the certified kernel buys
+    is a <em>proved uniform bound</em>, no sqrt/pow/cancellation (~25–30 FLOPs, GPU-friendly),
+    and one shared table for CPU, GLSL, CUDA/HIP and WASM.</p>
+  </div>
+
+  <h2>4. Why the bound is integrable (closing herr)</h2>
+  <div class="panel" style="padding:14px">
+<pre class="math">
+Joint ratio error (finite differences, no division by a small cosine):
+  |dR| &lt;= |dLambda_v| * Lambda_l / ((1+Lv+Ll)(1+Lv'+Ll)) + |dLambda_l| / (1+Lv)
+  Lambda is 1/2-Lipschitz in x = alpha tan(theta)
+
+Critical angle:  1 - F is H&ouml;lder-1/2,  |d(1-F)/dc| ~ 1/sqrt(Delta)
+  integral over c of dc/sqrt(Delta) = 0.536 for eta = 1.5   (finite)
+  => O(u) albedo error from the sliver; a 1/Delta envelope would diverge
+</pre>
+    <p>Both kernels can spike at the one-ulp sliver where <code>c</code> itself cannot resolve
+    <code>Delta</code>; that sliver has O(u) measure. The difference is that only the certified
+    envelope is integrable, so its integral bound is provable.</p>
+  </div>
 
   <div class="controls">
     <label>IOR direction
@@ -71,6 +158,8 @@
     <label><input id="log" type="checkbox" checked> log color scale</label>
   </div>
 
+  <div class="panel metricdoc" id="metricDoc"></div>
+
   <div class="views">
     <div class="panel">
       <h2>2D — error over (c, &alpha;)</h2>
@@ -85,6 +174,9 @@
       <div class="note" id="stats">loading WASM&hellip;</div>
     </div>
   </div>
+
+  <h2>Live analysis of the current grid</h2>
+  <div class="panel"><div id="analysis">computing&hellip;</div></div>
 
   <h2>Why can the certified error be larger?</h2>
   <div class="panel" style="padding:14px">

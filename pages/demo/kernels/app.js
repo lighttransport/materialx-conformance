@@ -13,6 +13,53 @@
   var probeCv = document.getElementById('probe');
   var logSel = document.getElementById('log');
   var statsEl = document.getElementById('stats');
+  var metricDoc = document.getElementById('metricDoc');
+  var analysisEl = document.getElementById('analysis');
+  var METRIC_DOC = {
+    err_legacy: {
+      name: 'legacy: |W32 − Wexact|',
+      body: 'Absolute error of the direct binary32 chain (direct Fresnel sqrt/cancellation, '
+          + '(sqrt−1) Smith Lambda, float dot products) against a binary64 evaluation of the '
+          + 'same exact denotation. Small at benign dyadic directions; spikes inside the '
+          + 'one-ulp critical-angle sliver. This is a realized error, not a bound.'
+    },
+    err_cert: {
+      name: 'certified: |W32 − Wexact|',
+      body: 'Absolute error of the EXT-001 piecewise surrogate kernel against the same '
+          + 'reference. Larger than legacy at benign directions (approximation cost), but '
+          + 'bounded per piece and flat across most of the domain; it rises only inside '
+          + 'the sliver where the input c cannot resolve Delta.'
+    },
+    env_legacy: {
+      name: 'legacy factorwise error envelope',
+      body: 'The conservative UPPER BOUND used by the old proof attempt: '
+          + 'u·(1/c² + 1/Delta + 4/alpha²), capped at 1e4 for display. It is a bound, '
+          + 'not a realized error: it diverges at grazing view, near TIR and at low '
+          + 'roughness, and cannot be integrated against the visible-normal measure. '
+          + 'This divergence is exactly why the herr hypothesis remained unproved.'
+    },
+    env_cert: {
+      name: 'certified uniform bound (per piece)',
+      body: 'The proved per-piece surrogate budget (measured worst 1.67e-4 full scale, '
+          + 'plus a few rounding ulps), shown as a constant field. It does not grow near '
+          + 'grazing or TIR; the sum of all piece errors plus one final rounding is '
+          + '~1.05e-3, inside the 1.5e-3 energy reserve.'
+    },
+    ratio: {
+      name: 'ratio: legacy / certified error',
+      body: 'Per cell: err_legacy / err_cert. Values > 1 (warm colors) mean the direct '
+          + 'chain is LESS accurate at that point; values < 1 (cool colors) mean the '
+          + 'surrogate is less accurate. The log color scale puts 1 at the midpoint, so '
+          + 'the color tells you which side is worse without reading numbers. '
+          + 'IMPORTANT: this ratio is only a LOCAL diagnostic — it is not a certificate '
+          + 'and not an upper bound. The certificate compares the ENVELOPES and the '
+          + 'integrated albedo error (env_legacy vs env_cert), where legacy has no finite '
+          + 'uniform bound and certified does. A ratio >> 1 at benign directions is '
+          + 'expected: the surrogate trades benign-point accuracy for a uniform guarantee. '
+          + 'Cells where both errors are below 1e-12 are neutral (ratio 1); extreme ratios '
+          + 'are clipped at 1e6 for display only.'
+    }
+  };
   var legend = document.getElementById('legend');
   var tick0 = document.getElementById('tick0');
   var tick1 = document.getElementById('tick1');
@@ -47,7 +94,10 @@
     var legacy = array(Module._err_legacy_ptr(), gridN);
     var cert = array(Module._err_cert_ptr(), gridN);
     var ratio = new Float32Array(legacy.length);
-    for (var i = 0; i < ratio.length; ++i) ratio[i] = legacy[i] / Math.max(cert[i], 1e-30);
+    for (var i = 0; i < ratio.length; ++i) {
+      if (legacy[i] < 1e-12 && cert[i] < 1e-12) ratio[i] = 1;  /* both negligible: neutral */
+      else ratio[i] = Math.min(1e6, legacy[i] / Math.max(cert[i], 1e-30));
+    }
     data = {
       err_legacy: legacy,
       err_cert: cert,
@@ -85,17 +135,27 @@
       if (v > max) max = v;
       if (v > 0 && v < min) min = v;
     }
-    scale.lo = min;
-    scale.hi = max;
+    if (metricSel.value === 'ratio') {
+      scale.lo = 0.01; scale.hi = 100.0;   /* log midpoint = 1 (equal error) */
+    } else {
+      scale.lo = min;
+      scale.hi = max;
+    }
     var ramp = 'linear-gradient(90deg';
     for (var k = 0; k <= 8; ++k) {
       var c = color(k / 8);
       ramp += ',rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ') ' + (k * 12.5) + '%';
     }
     legend.style.background = ramp + ')';
-    tick0.textContent = min.toExponential(1);
-    tick1.textContent = ((min + max) / 2).toExponential(1);
-    tick2.textContent = max.toExponential(1);
+    if (metricSel.value === 'ratio') {
+      tick0.textContent = '0.01 certified worse';
+      tick1.textContent = '1 equal error';
+      tick2.textContent = '100 legacy worse';
+    } else {
+      tick0.textContent = min.toExponential(1);
+      tick1.textContent = ((min + max) / 2).toExponential(1);
+      tick2.textContent = max.toExponential(1);
+    }
   }
 
   function drawHeat() {
@@ -238,9 +298,40 @@
     statsEl.textContent = s;
   }
 
+  function updateDocs() {
+    var d = METRIC_DOC[metricSel.value];
+    metricDoc.innerHTML = '<dt>' + d.name + '</dt><dd>' + d.body + '</dd>';
+  }
+
+  function updateAnalysis() {
+    var L = data.err_legacy, C = data.err_cert;
+    var maxL = 0, maxC = 0, sumL = 0, sumC = 0, legacyWorse = 0, certWorse = 0;
+    for (var i = 0; i < L.length; ++i) {
+      maxL = Math.max(maxL, L[i]); maxC = Math.max(maxC, C[i]);
+      sumL += L[i]; sumC += C[i];
+      if (L[i] > C[i]) legacyWorse++; else certWorse++;
+    }
+    var n = L.length;
+    var worstEnv = 0;
+    for (var i = 0; i < data.env_legacy.length; ++i)
+      worstEnv = Math.max(worstEnv, data.env_legacy[i]);
+    analysisEl.textContent =
+      'over ' + n + ' sampled cells (W_R reference used for this grid)\n' +
+      'max |err|        legacy  ' + maxL.toExponential(3) + '   certified  ' + maxC.toExponential(3) + '\n' +
+      'mean |err|       legacy  ' + (sumL / n).toExponential(3) + '   certified  ' + (sumC / n).toExponential(3) + '\n' +
+      'legacy worse at  ' + (100 * legacyWorse / n).toFixed(1) + '% of cells;  certified worse at ' +
+        (100 * certWorse / n).toFixed(1) + '%\n' +
+      'legacy envelope  max ' + worstEnv.toExponential(2) + ' (capped at 1e4)   certified envelope '
+        + data.env_cert[0].toExponential(2) + ' (uniform)\n' +
+      'Reading: pointwise wins are local. The proof needs the ENVELOPE column: legacy has no finite\n' +
+      'uniform bound; the certified bound fits the 1.5e-3 reserve. See the metric legend above.';
+  }
+
   function redraw() {
     if (!data) return;
     prepareField();
+    updateDocs();
+    updateAnalysis();
     drawHeat();
     drawSurf();
     drawProbe();

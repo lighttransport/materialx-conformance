@@ -14,6 +14,14 @@ arrays of the exact (binary64) composed weight, both binary32 evaluations and bo
 envelopes. The page draws them as a 2D heatmap and a draggable 3D surface; it does **no**
 rendering or shading.
 
+The page starts with the **equations** both kernels compute (GGX NDF, Smith Λ, Fresnel with
+TIR clamp, composed weights), then shows why the legacy *factorwise relative* envelope
+diverges, how the piecewise certified kernel is built, and why the joint `1/√Δ` envelope is
+integrable. A live metric legend explains each plot, in particular `legacy / certified
+error ratio`: a local diagnostic where >1 means the direct chain is less accurate at that
+cell and <1 means the surrogate is; the certificate itself compares the *envelopes*, not
+this local ratio.
+
 Two features explain why the certified kernel can have larger *pointwise* error on benign
 directions while still being the bounded one:
 - **domain: log c axis** (default) — log-spaced `c` from 1/64 to `c_crit` on the left half and

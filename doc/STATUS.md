@@ -55,7 +55,8 @@ the direct-chain spike (~9e-4 near c_crit) that a uniform grid misses. The page 
 with the exact equations, the legacy factorwise-error derivation, the piecewise certified
 construction and the integrable-joint-bound argument, and explains every metric including
 the local legacy/certified error ratio (distinct from the envelope comparison used by the
-proof).
+proof). A binary32 primer explains the 32-bit IEEE-754 layout, `u = 2^-24`, and rounding
+versus cancellation, which the plots rely on.
 
 P5 GPU-ready kernel (2026-11-24): the generator now emits GLSL and CUDA/HIP device
 versions of the same surrogate pieces; `scripts/check-gpu-kernel.sh` compiles the

@@ -44,6 +44,40 @@
   <p class="sub">WASM evaluation of the problematic binary32 GGX/Fresnel kernel and the
   proposed certified piecewise kernel. Kernel analysis only: no rendering, no shading.</p>
 
+  <h2>0. What binary32 is (and why it matters here)</h2>
+  <div class="panel" style="padding:14px">
+    <p><strong>binary32</strong> is IEEE-754 single-precision floating point — the default
+    <code>float</code> in C/C++, GLSL, CUDA and HIP. One value occupies 32 bits:</p>
+<pre class="math">
+bit layout:  [ 1 sign | 8 exponent | 23 fraction ]
+value = (-1)^sign * (1.f) * 2^(exponent - 127)     (normal numbers)
+
+The leading 1 is implicit, so the significand has 24 bits. Consequence:
+  u = 2^-24 = 5.96e-8                              (relative rounding unit)
+  fl(r) = r (1 + delta),   |delta| &lt;= u          (normal range, nearest-even)
+  about 7 decimal digits of precision
+  range ~1.2e-38 .. 3.4e38; smaller values are subnormal (flushed less accurately)
+</pre>
+    <p><strong>binary64</strong> (C <code>double</code>) uses 52 fraction bits, so its rounding unit
+    is 2^-53 &asymp; 1.1e-16 — about 16 decimal digits. Every "exact" curve in this demo is a
+    binary64 evaluation of the same denotation; every blue/orange/green curve is a
+    <em>binary32</em> evaluation of it.</p>
+    <p>Two ways binary32 loses accuracy, both visible in the demo:</p>
+    <ol style="margin:6px 0 0;padding-left:22px">
+      <li><strong>Rounding</strong>: each operation adds at most one relative error u. Long
+      chains accumulate these (the envelope counts roughly <code>C · u</code> per factor).</li>
+      <li><strong>Cancellation</strong>: subtracting nearly equal binary32 numbers destroys
+      leading digits. Examples here: <code>sqrt(1+x²) − 1</code> for small x (Smith Λ),
+      <code>eta·c − t</code> at the critical angle (Fresnel rs), and <code>c − c_crit</code>
+      inside one ulp of the critical angle. After cancellation the error is governed by the
+      *absolute* ulp of the inputs, not by u times the small result — this is the source of
+      the `1/Delta` blowup.</li>
+    </ol>
+    <p style="margin-top:8px">GPUs overwhelmingly use binary32 for throughput, which is why the
+    certified kernel is designed to be evaluated in binary32 with a proved error budget instead
+    of quietly relying on higher precision.</p>
+  </div>
+
   <h2>1. The equation both kernels are computing</h2>
   <div class="panel" style="padding:14px">
     <p>Isotropic GGX microfacet model, view <code>v</code>, light <code>l</code>, half vector

@@ -14,7 +14,9 @@ arrays of the exact (binary64) composed weight, both binary32 evaluations and bo
 envelopes. The page draws them as a 2D heatmap and a draggable 3D surface; it does **no**
 rendering or shading.
 
-The page starts with the **equations** both kernels compute (GGX NDF, Smith Λ, Fresnel with
+The page starts with a short **binary32 primer** (32-bit IEEE-754 layout, `u = 2^-24`,
+rounding model, 24-bit significand vs binary64's 53 bits, and why cancellation in `sqrt−1`
+or `eta·c − t` destroys accuracy), then the **equations** both kernels compute (GGX NDF, Smith Λ, Fresnel with
 TIR clamp, composed weights), then shows why the legacy *factorwise relative* envelope
 diverges, how the piecewise certified kernel is built, and why the joint `1/√Δ` envelope is
 integrable. A live metric legend explains each plot, in particular `legacy / certified

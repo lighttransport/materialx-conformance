@@ -145,6 +145,7 @@ endif()
 conf_test(stdlib_geometry_defaults ${Python3_EXECUTABLE} ${SRC}/tests/check-stdlib-geomprop.py)
 conf_test(spec_citations ${Python3_EXECUTABLE} ${SRC}/scripts/check-lean-spec-citations.py --max-unverified 0)
 conf_test(issue_tags bash ${SRC}/scripts/check-lean-issues.sh)
+conf_test(ext_tags bash ${SRC}/scripts/check-ext-tags.sh)
 add_test(NAME spec_provenance COMMAND sha256sum -c --quiet SHA256SUMS
   WORKING_DIRECTORY ${SRC}/materialx/1.39)
 set_tests_properties(spec_provenance PROPERTIES LABELS "conformance")

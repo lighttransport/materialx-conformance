@@ -1,6 +1,6 @@
 # EXT-001 — Certified-energy BSDF nodes for MaterialX / OpenPBR
 
-Status: **local draft** (2026-11-23). Not submitted upstream. Author: materialx-conformance
+Status: **local draft, locally validated** (2026-11-24). Not submitted upstream. Author: materialx-conformance
 project. Target: MaterialX 1.39 / OpenPBR Surface 1.1.2. Registry: `EXT-001` in
 `verif/lean/EXTENSIONS.md`. Definition library:
 `materialx/lighttransport/1.0/lighttransport_defs.mtlx` (authored, see `PROVENANCE.md`).
@@ -29,9 +29,11 @@ meeting the budget, not using a particular approximation.
    UV enclosures converge only O(1/N), and the energy theorem
    `sampling_energy_alpha015_measured` still carries an unproved hypothesis
    `|(Rh+Th) − (R+T)| ≤ 7/10000`.
-4. GPU path tracers lack a rough BTDF: rendering glass as smooth refraction + rough
-   reflection gives up to **1.0138** energy on Vulkan at roughness 0.2–0.5
-   (`doc/validation/gpu-furnace-2026-11-19.md` finding 0).
+4. GPU kernel portability: the Vulkan rough-glass furnace excess (**1.0138** at roughness
+   0.2–0.5) was traced to an environment-NEE shadow double count and fixed in both Vulkan
+   shaders (`doc/validation/gpu-furnace-2026-11-19.md`, resolved 2026-11-20). A portable,
+   bounded evaluation form is still needed so all backends can share one certified kernel
+   instead of three approximations.
 
 A joint-weight derivation (`doc/validation/joint-weight-envelope-2026-11-23.md`) shows
 these are implementation artifacts, not inherent: the composed weights
@@ -106,8 +108,10 @@ Hölder bounds and a one-time piecewise-assembly lemma.
   (degree 8) plus a tail in `1/r`; Fresnel `F` as per-η-band degree-6 pieces off the
   critical band; `1−F` as a degree-6 spline in `q = √(c−c_crit)` on
   `c ∈ [c_crit, c_crit+0.05]`; exact clamp `F = 1` on TIR.
-- Measured binary32 full-scale errors of every piece: `≤ 1.7e-4` against the `2.44e-4`
-  target (`python3 scripts/lobe-error/joint_envelope.py`).
+- Measured binary32 full-scale errors of every piece: worst **1.67e-4** against the
+  `2.44e-4` target; the generated table and its per-piece manifest are reproducible
+  (`python3 scripts/lobe-error/gen_surrogates.py --check`). The native prototype replays
+  1,408 exact composed-weight vectors at max absolute error **2.714e-5**.
 - Total hot-path cost: ~25–30 FLOPs, no `sqrt`/`pow`, at most one `rcp`, no branches
   (warp-coherent `mix`/`clamp`). This is the form portable to GLSL ray queries, CUDA/HIP
   and CPU without a second approximation stack.
@@ -119,8 +123,10 @@ Hölder bounds and a one-time piecewise-assembly lemma.
 - Lean: `MtlxSpec/Extension/CertifiedBsdf.lean` — `stdNode` primitives with total/sound
   semantics via `stdSem`; generated vectors replayed in LightRT `mtlx_eval.c` and the
   LightUSD constant folder; axiom audit with no `native_decide`.
-- Native: white-furnace, `f32_lobe_error`, `cert_energy`, `conservative_sweep`, plus a
-  GPU furnace gate where rough-glass rows (currently 1.0138 on Vulkan) must pass.
+- Native: white-furnace, `f32_lobe_error`, `cert_energy` (now checks the certified mode),
+  `conservative_sweep`; the GPU furnace sweep is green (the historical rough-glass row
+  was a resolved NEE double count). GPU device headers from the same table compile
+  offline with glslc/nvcc/hipcc (`gpu_kernel_compile` gate).
 - Registry: `EXT-*` rows in `verif/lean/EXTENSIONS.md`, separate from the citation-checked
   `SPEC-ISSUE: LEAN-*` registry (the extension cites its authored definition, not spec text).
 
@@ -141,3 +147,14 @@ Hölder bounds and a one-time piecewise-assembly lemma.
 This is a local draft. No GitHub Issue, PR, or AOUSD proposal is submitted without the
 maintainer's explicit authorization. The repo policy in `AGENTS.md` and the issue-reporting
 procedure in `doc/issue_reporting.md` apply when that authorization is given.
+
+## 10. Local verification evidence (2026-11-24)
+
+A full evidence record is kept at
+[ext001-final-2026-11-24.md](../../doc/validation/ext001-final-2026-11-24.md). Summary:
+the joint-weight derivation removes the `herr` blockage analytically; three Lean modules
+are in the audited umbrella (58,218 theorems, only the three allowed axioms); 18 binary32
+surrogate pieces meet the 2⁻¹² budget; 1,408 native vectors and the furnace/white-furnace
+gates pass; GLSL/CUDA/HIP device kernels compile offline; a WASM kernel explorer is
+available for independent inspection. No claim of a complete conservative renderer, no
+production-shader change, and no upstream submission.

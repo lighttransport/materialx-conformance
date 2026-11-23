@@ -59,6 +59,11 @@ The production GPU shaders are unchanged — the GPU furnace baseline is already
 (rough-glass excess was an environment-NEE double count, fixed earlier); this is a
 portable device kernel prepared for integration, not a renderer change.
 
+P6 finalisation (2026-11-24): `doc/validation/ext001-final-2026-11-24.md` collects the
+evidence and the deliberate limitations; the EXT-001 request draft and `EXTENSIONS.md`
+registry are updated to "locally validated, unsent"; a new `ext_tags` gate enforces the
+`EXT-SUPPORT: EXT-001` ↔ registry bijection. No upstream submission.
+
 ## Finalization (2026-11-18)
 
 - Full configured suite: **140/140 passed, zero failures**, 4,817 s (80.3 min), serialized

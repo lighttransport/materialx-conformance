@@ -7,14 +7,16 @@ whereas `EXT-*` rows cite an authored definition library and a local request dra
 
 | ID | Category | Nodes | Definition | Request draft | Status |
 |---|---|---|---|---|---|
-| EXT-001 | spec-extension-request | `lighttransport:certified_dielectric_bsdf_v1`, `..._conductor_bsdf_v1`, `..._sheen_bsdf_v1`, `..._certified_albedo_lookup_v1`, `openpbr_surface_certified` | `materialx/lighttransport/1.0/lighttransport_defs.mtlx` (SHA-256 in `PROVENANCE.md`) | `issues/spec-extension/EXT-001-certified-energy-bsdf.md` | local draft, unsent (2026-11-23) |
+| EXT-001 | spec-extension-request | `lighttransport:certified_dielectric_bsdf_v1`, `..._conductor_bsdf_v1`, `..._sheen_bsdf_v1`, `..._certified_albedo_lookup_v1`, `openpbr_surface_certified` | `materialx/lighttransport/1.0/lighttransport_defs.mtlx` (SHA-256 in `PROVENANCE.md`) | `issues/spec-extension/EXT-001-certified-energy-bsdf.md` | local draft, locally validated, unsent (2026-11-24) |
 
 Supporting evidence for EXT-001: `doc/validation/joint-weight-envelope-2026-11-23.md`
 (P1 derivation and binary32 surrogate feasibility), `issues/materialx/03` (8.9% fitted
 compensation energy), LEAN-701 (sheen 1.495),
 `doc/validation/gpu-furnace-2026-11-19.md` (GPU rough-glass 1.0138).
 
-No gate currently enforces a bijection between `EXT-*` rows and tags in Lean sources: the
-extension nodes do not exist in `MtlxSpec` yet (P2). When they are added, each primitive
-must carry `EXT-SUPPORT: EXT-NNN`, and a `check-ext-tags.sh` gate should be added alongside
-`check-lean-issues.sh`.
+`EXT-SUPPORT: EXT-001` appears in the three `MtlxSpec/Extension/Joint*.lean` modules.
+`scripts/check-ext-tags.sh` (ctest `ext_tags`) enforces the bijection with this registry,
+alongside `check-lean-issues.sh` for the `SPEC-ISSUE: LEAN-*` registry.
+
+Final evidence: `doc/validation/ext001-final-2026-11-24.md`. The extension BSDF nodes
+themselves are not yet `stdNode` primitives; the tag covers the formal kernel algebra.

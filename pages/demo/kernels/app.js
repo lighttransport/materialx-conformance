@@ -47,10 +47,10 @@
     },
     ratio: {
       name: 'ratio: legacy / certified error',
-      body: 'Per cell: err_legacy / err_cert. Values > 1 (warm colors) mean the direct '
-          + 'chain is LESS accurate at that point; values < 1 (cool colors) mean the '
-          + 'surrogate is less accurate. The log color scale puts 1 at the midpoint, so '
-          + 'the color tells you which side is worse without reading numbers. '
+      body: 'Per cell: err_legacy / err_cert. Diverging color scale: deep blackish blue at '
+          + 'ratio 1 (equal error), greenish cyan when ratio < 1 (surrogate worse), '
+          + 'orange/red when ratio > 1 (direct chain worse). The log scale puts 1 at the '
+          + 'midpoint, so the color tells you which side is worse without reading numbers. '
           + 'IMPORTANT: this ratio is only a LOCAL diagnostic — it is not a certificate '
           + 'and not an upper bound. The certificate compares the ENVELOPES and the '
           + 'integrated albedo error (env_legacy vs env_cert), where legacy has no finite '
@@ -108,8 +108,23 @@
     redraw();
   }
 
+  function colorRatio(t) {
+    /* Diverging false color for the error ratio:
+       0   (<<1, certified worse) -> greenish cyan
+       0.5 (=1, equal error)      -> deep blackish blue
+       1   (>>1, legacy worse)    -> orange / red. */
+    t = Math.max(0, Math.min(1, t));
+    var stops = [[40, 220, 190], [12, 132, 120], [6, 12, 30], [150, 70, 25], [245, 130, 45]];
+    var f = t * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(f));
+    var g = f - k, a = stops[k], b = stops[k + 1];
+    return [Math.round(a[0] + (b[0] - a[0]) * g),
+            Math.round(a[1] + (b[1] - a[1]) * g),
+            Math.round(a[2] + (b[2] - a[2]) * g)];
+  }
+
   function color(t) {
     t = Math.max(0, Math.min(1, t));
+    if (metricSel.value === 'ratio') return colorRatio(t);
     var stops = [[8, 20, 48], [24, 116, 180], [64, 204, 190], [245, 214, 80], [214, 45, 32]];
     var f = t * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(f));
     var g = f - k, a = stops[k], b = stops[k + 1];

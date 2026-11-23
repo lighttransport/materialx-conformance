@@ -3,6 +3,38 @@
 Current summary: 2026-11-15. This section supersedes the older detailed snapshots
 below, including their completed-work checklists and proof limitations.
 
+## P1 derivation (2026-11-23, local, no shipped constants)
+
+The `herr` blockage has a derivation-level resolution: the divergent envelope of the
+binary32 lobe chain is an artifact of *factorwise relative* error. The composed
+sampling weights `W_R = F·G2/G1`, `W_T = (1−F)·G2/G1` are jointly Lipschitz in slope
+coordinates; the only singular point (Fresnel at the critical angle) is Holder-1/2 with
+an integrable `1/√Δ` envelope (`∫ dc/√Δ = 0.536` for η = 1.5), giving an O(u) albedo
+error. Piecewise Lambda~/radial-density/Fresnel/Delta-band surrogates all meet a 2⁻¹²
+binary32 error budget. See [joint weight envelope](validation/joint-weight-envelope-2026-11-23.md).
+This is math plus numerical checks only — no Lean theorem, gate change or renderer change.
+
+P1b authored the vendor-extension surface: `materialx/lighttransport/1.0/lighttransport_defs.mtlx`
+(drop-in certified BSDF nodes + albedo lookup operator, with `authored-extension`
+provenance), the local upstream request draft `issues/spec-extension/EXT-001-certified-energy-bsdf.md`
+and the `EXT-*` registry (`verif/lean/EXTENSIONS.md`). Nothing submitted upstream.
+
+P2 (first Lean modules): `MtlxSpec/Extension/JointWeight.lean` (non-cancelling Smith Λ,
+G2/G1 convexity, two-piece assembly) and `JointRatio.lean` (Λ 1/2-Lipschitz, exact
+finite-difference identities and sensitivity bounds for the Smith ratio) both compile
+cleanly with no `sorry`; both are in the `MtlxSpec` umbrella. Final verification (2026-11-24):
+`lake build MtlxSpec` **10,309/10,309 green**, axiom audit **58,213 theorems in 1,213
+modules**, allowed dependencies only `[Classical.choice, Quot.sound, propext]`; all seven
+new theorems individually `#print axioms` clean.
+
+P3 surrogate emission: `scripts/lobe-error/gen_surrogates.py` generates
+`tests/generated/cert_surrogate_table.h` (18 binary32 Chebyshev pieces + C Clenshaw
+evaluator); every piece is self-checked at <= 2^-12 full-scale error (worst 1.67e-4),
+and the header compiles cleanly under `gcc -Wall -Wextra` with point checks against
+60-digit references. A standalone lightrt prototype (`examples/mtlxrender/certified_bsdf.c`)
+replays 1,408 exact composed-weight vectors at max absolute error 2.714e-5; it is not
+wired into `bsdf.c` yet.
+
 ## Finalization (2026-11-18)
 
 - Full configured suite: **140/140 passed, zero failures**, 4,817 s (80.3 min), serialized

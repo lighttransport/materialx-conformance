@@ -19,6 +19,7 @@ Current state: [doc/STATUS.md](doc/STATUS.md).
 | Path | Contents |
 | --- | --- |
 | `materialx/1.39/` | Verbatim copies of the specification documents and data libraries the model cites, with provenance and hashes |
+| `materialx/lighttransport/1.0/` | Authored (not upstream) certified-BSDF extension library, with `authored-extension` provenance. Request draft: `issues/spec-extension/EXT-001-*.md`; registry: `verif/lean/EXTENSIONS.md` |
 | `verif/lean/` | The Lean project: `MtlxSpec/` (model and proofs), `Gen/` (vector generators), `Check/` (corpus checker), `Test/`, `Audit/` |
 | `tests/generated/lean/` | Canonical generated vectors (`.inc` X-macro tables) |
 | `tests/` | Differential drivers (`run-dump-diff.py`, `oracle_dump.py`) and fixtures |

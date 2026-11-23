@@ -461,3 +461,6 @@ import MtlxSpec.AlbedoCertifiedHighRoughRegionScale
 import MtlxSpec.AlbedoCertificates.Cell3_63_63
 
 import MtlxSpec.AlbedoCertificates.Cell2_32_42
+
+import MtlxSpec.Extension.JointWeight
+import MtlxSpec.Extension.JointRatio

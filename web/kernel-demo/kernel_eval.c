@@ -102,15 +102,23 @@ static float ratio_of(float lv, float ll) {
     return (1.0f + lv) / (1.0f + lv + ll);
 }
 
-/* Fill grid arrays. mu_view is the fixed view cosine; x axis is c in [1/64,1],
- * y axis is alpha in [1/16,1]. Returns the grid size n. */
-int grid_eval(double eta, double mu_view, int n) {
+/* Fill grid arrays. Mode 0: uniform c in [1/64,1] (benign dyadic directions).
+ * Mode 1: critical-angle zoom -- for eta > 1, c = c_crit + Delta with Delta
+ * log-spaced from 1e-8 to 6e-2, which resolves the sliver where the direct
+ * binary32 Fresnel chain has its worst-case error; for eta <= 1, grazing
+ * c log-spaced from 1e-4 to 1.  y axis is alpha in [1/16,1] in both modes. */
+static int grid_impl(double eta, double mu_view, int n, int zoom) {
     if (n < 2 || n > MAX_N) return 0;
+    double ccrit = eta > 1.0 ? sqrt(fmax(0.0, 1.0 - 1.0 / (eta * eta))) : 0.0;
     for (int j = 0; j < n; ++j) {
         double alpha = 0.0625 + (1.0 - 0.0625) * j / (double)(n - 1);
         float af = (float)alpha;
         for (int i = 0; i < n; ++i) {
-            double c = 0.015625 + (1.0 - 0.015625) * i / (double)(n - 1);
+            double t = i / (double)(n - 1);
+            double c = zoom
+                ? (eta > 1.0 ? ccrit + pow(10.0, -8.0 + 6.22 * t)
+                             : pow(10.0, -4.0 + 4.0 * t))
+                : 0.015625 + (1.0 - 0.015625) * t;
             float cf = (float)c;
             double sv = sqrt(fmax(0.0, 1.0 - mu_view * mu_view));
             double sh = sqrt(fmax(0.0, 1.0 - c * c));
@@ -139,6 +147,32 @@ int grid_eval(double eta, double mu_view, int n) {
     return n;
 }
 
+int grid_eval(double eta, double mu_view, int n) { return grid_impl(eta, mu_view, n, 0); }
+int grid_eval_zoom(double eta, double mu_view, int n) { return grid_impl(eta, mu_view, n, 1); }
+
+/* Live worst-case probe: log-spaced Delta at the critical angle (exiting) or
+ * grazing c (entering). Fills Delta, legacy error and certified error arrays. */
+static float g_probe_d[MAX_N], g_probe_legacy[MAX_N], g_probe_cert[MAX_N];
+int critical_probe(double eta, int count) {
+    if (count < 2 || count > MAX_N) return 0;
+    double ccrit = eta > 1.0 ? sqrt(fmax(0.0, 1.0 - 1.0 / (eta * eta))) : 0.0;
+    for (int i = 0; i < count; ++i) {
+        double t = i / (double)(count - 1);
+        double d = eta > 1.0 ? pow(10.0, -8.0 + 8.0 * t) : pow(10.0, -4.0 + 4.0 * t);
+        double c = eta > 1.0 ? fmin(1.0, ccrit + d) : d;
+        double exact = fres_ref(c, eta);
+        float legacy = fres_legacy((float)c, (float)eta);
+        float certified = fres_cert((float)c, (float)eta);
+        g_probe_d[i] = (float)d;
+        g_probe_legacy[i] = fabsf(legacy - (float)exact);
+        g_probe_cert[i] = fabsf(certified - (float)exact);
+    }
+    return count;
+}
+
+float *probe_d_ptr(void) { return g_probe_d; }
+float *probe_legacy_ptr(void) { return g_probe_legacy; }
+float *probe_cert_ptr(void) { return g_probe_cert; }
 float *err_legacy_ptr(void) { return g_err_legacy; }
 float *err_cert_ptr(void) { return g_err_cert; }
 float *env_legacy_ptr(void) { return g_env_legacy; }

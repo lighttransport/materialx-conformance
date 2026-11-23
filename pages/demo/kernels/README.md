@@ -14,6 +14,16 @@ arrays of the exact (binary64) composed weight, both binary32 evaluations and bo
 envelopes. The page draws them as a 2D heatmap and a draggable 3D surface; it does **no**
 rendering or shading.
 
+Two features explain why the certified kernel can have larger *pointwise* error on benign
+directions while still being the bounded one:
+- **domain: critical-angle zoom** — log-spaced `c − c_crit` from 1e-8 to ~6e-2, resolving the
+  sliver that a uniform grid misses (default IOR is the exiting case η = 3/2, where the
+  direct chain spikes to ~9e-4);
+- **live worst-case probe** — a log–log plot of legacy vs certified Fresnel error at the
+  critical angle (or grazing for entering IOR), with the 1.5e-3 reserve marked. Both curves
+  rise inside the one-ulp sliver; the certified bound there is integrable (1/√Δ), while the
+  legacy factorwise envelope (1/Δ) is not.
+
 ## Rebuild
 
 ```sh

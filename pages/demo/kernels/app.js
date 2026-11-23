@@ -8,6 +8,9 @@
   var muVal = document.getElementById('muVal');
   var metricSel = document.getElementById('metric');
   var nSel = document.getElementById('n');
+  var domainSel = document.getElementById('domain');
+  var heatAxis = document.getElementById('heatAxis');
+  var probeCv = document.getElementById('probe');
   var logSel = document.getElementById('log');
   var statsEl = document.getElementById('stats');
   var legend = document.getElementById('legend');
@@ -26,7 +29,16 @@
   function compute() {
     if (!Module || !Module._grid_eval) return;
     gridN = parseInt(nSel.value, 10);
-    Module._grid_eval(parseFloat(etaSel.value), parseFloat(muSel.value), gridN);
+    var eta = parseFloat(etaSel.value);
+    if (domainSel.value === 'zoom') {
+      Module._grid_eval_zoom(eta, parseFloat(muSel.value), gridN);
+      heatAxis.textContent = eta > 1
+        ? 'x: c = c_crit + 10^(-8..-1.8), log-spaced (critical-angle zoom)   y: roughness α'
+        : 'x: c log-spaced 1e-4 → 1 (grazing zoom)   y: roughness α';
+    } else {
+      Module._grid_eval(eta, parseFloat(muSel.value), gridN);
+      heatAxis.textContent = 'x: microfacet cosine c (1/64 → 1)   y: roughness α (1/16 → 1)';
+    }
     var legacy = array(Module._err_legacy_ptr(), gridN);
     var cert = array(Module._err_cert_ptr(), gridN);
     var ratio = new Float32Array(legacy.length);
@@ -101,7 +113,7 @@
     var eta = parseFloat(etaSel.value);
     if (eta > 1) {
       var cc = Math.sqrt(1 - 1 / (eta * eta));
-      var x = (cc - 1 / 64) / (1 - 1 / 64) * heat.width;
+      var x = domainSel.value === 'zoom' ? 0 : (cc - 1 / 64) / (1 - 1 / 64) * heat.width;
       ctx.strokeStyle = '#ffffff'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, heat.height); ctx.stroke();
       ctx.setLineDash([]);
@@ -143,6 +155,62 @@
     ctx.fillText('drag: rotate   wheel: zoom', 10, surf.height - 12);
   }
 
+  function drawProbe() {
+    var ctx = probeCv.getContext('2d');
+    var W = probeCv.width, H = probeCv.height;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    var etaProbe = parseFloat(etaSel.value);
+    var exiting = etaProbe > 1;
+    document.getElementById('probeTitle').textContent =
+      'Live worst-case probe — direct binary32 Fresnel ' +
+      (exiting ? 'at the critical angle' : 'at grazing incidence');
+    var n = Module._critical_probe(etaProbe, 64);
+    if (!n) return;
+    document.getElementById('probeNote').textContent = exiting
+      ? 'Orange: legacy direct evaluation. Green: certified surrogate. Dashed: 1.5e-3 '
+        + 'energy reserve. x = log10(c - c_crit); y = log10|F32 - Fexact|. The certified '
+        + 'curve is flat until the one-ulp sliver where c cannot resolve Delta — that '
+        + 'sliver has O(u) measure, so its albedo contribution is negligible.'
+      : 'Entering IOR has no total internal reflection; the probe sweeps grazing c '
+        + '(log10 c from -4 to 0). The legacy relative error still grows like 1/c, '
+        + 'while the certified curve stays bounded; both are below the 1.5e-3 reserve here.';
+    var d = array(Module._probe_d_ptr(), 8).subarray(0, n);
+    var leg = array(Module._probe_legacy_ptr(), 8).subarray(0, n);
+    var cert = array(Module._probe_cert_ptr(), 8).subarray(0, n);
+    // x: log10(delta) from -8 to 0 (entering probes grazing c: same axis, labelled via eta)
+    var xmin = -8, xmax = 0, ymin = -8, ymax = -2;
+    function px(i) { return 46 + (Math.log10(Math.max(d[i], 1e-12)) - xmin) / (xmax - xmin) * (W - 60); }
+    function py(v) { return 18 + (Math.min(ymax, Math.max(ymin, Math.log10(Math.max(v, 1e-12)))) - ymin) / (ymax - ymin) * (H - 40); }
+    ctx.strokeStyle = '#30363d'; ctx.lineWidth = 1;
+    for (var g = ymin; g <= ymax; ++g) {
+      var yy = py(Math.pow(10, g));
+      ctx.beginPath(); ctx.moveTo(46, yy); ctx.lineTo(W - 14, yy); ctx.stroke();
+      ctx.fillStyle = '#8b949e'; ctx.font = '11px sans-serif';
+      ctx.fillText('1e' + g, 6, yy + 4);
+    }
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = '#d29922';
+    var yb = py(1.5e-3);
+    ctx.beginPath(); ctx.moveTo(46, yb); ctx.lineTo(W - 14, yb); ctx.stroke();
+    ctx.setLineDash([]);
+    function plot(vals, color) {
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+      for (var i = 0; i < n; ++i) {
+        var X = px(i), Y = py(vals[i]);
+        if (i === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+      }
+      ctx.stroke();
+    }
+    plot(leg, '#f0883e');
+    plot(cert, '#3fb950');
+    ctx.fillStyle = '#8b949e'; ctx.font = '11px sans-serif';
+    ctx.fillText('Δ=1e-8', 46, H - 6);
+    ctx.fillText('Δ=1', W - 70, H - 6);
+    var worstL = 0, worstC = 0;
+    for (var i = 0; i < n; ++i) { worstL = Math.max(worstL, leg[i]); worstC = Math.max(worstC, cert[i]); }
+    ctx.fillStyle = '#e6edf3';
+    ctx.fillText('probe worst: legacy ' + worstL.toExponential(2) + '   certified ' + worstC.toExponential(2), W - 360, 20);
+  }
+
   function stats() {
     var max = 0, sum = 0, over = 0;
     var sample = [];
@@ -168,6 +236,7 @@
     prepareField();
     drawHeat();
     drawSurf();
+    drawProbe();
     stats();
   }
 
@@ -176,6 +245,7 @@
   bind(muSel, 'input', function () { muVal.textContent = muSel.value; compute(); });
   bind(metricSel, 'change', redraw);
   bind(nSel, 'change', compute);
+  bind(domainSel, 'change', compute);
   bind(logSel, 'change', redraw);
 
   var dragging = false, lastX = 0, lastY = 0;

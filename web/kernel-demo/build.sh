@@ -7,7 +7,7 @@ out="$root/pages/demo/kernels"
 mkdir -p "$out"
 "$emcc" "$root/web/kernel-demo/kernel_eval.c" -O2 \
   -I"$root/tests/generated" \
-  -s EXPORTED_FUNCTIONS='["_grid_eval","_err_legacy_ptr","_err_cert_ptr","_env_legacy_ptr","_env_cert_ptr","_ref_ptr"]' \
+  -s EXPORTED_FUNCTIONS='["_grid_eval","_grid_eval_zoom","_critical_probe","_err_legacy_ptr","_err_cert_ptr","_env_legacy_ptr","_env_cert_ptr","_ref_ptr","_probe_d_ptr","_probe_legacy_ptr","_probe_cert_ptr"]' \
   -s ALLOW_MEMORY_GROWTH=1 \
   -s EXPORTED_RUNTIME_METHODS='["HEAPF32"]' \
   -o "$out/kernel.js"

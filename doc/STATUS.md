@@ -49,7 +49,9 @@ P4 native and kernel demo (2026-11-24): lightrt wired the EXT-001 kernel into
 kernel error explorer at `pages/demo/kernels/index.html` (source in
 `web/kernel-demo/kernel_eval.c`), showing the divergent factorwise envelope of the legacy
 kernel against the bounded certified pieces in 2D and draggable 3D. Verified in headless
-Chrome; no rendering or shading is involved.
+Chrome; no rendering or shading is involved. A later update adds an explicit explanation
+panel, a critical-angle zoom domain and a live log–log worst-case probe; the zoom reproduces
+the direct-chain spike (~9e-4 near c_crit) that a uniform grid misses.
 
 P5 GPU-ready kernel (2026-11-24): the generator now emits GLSL and CUDA/HIP device
 versions of the same surrogate pieces; `scripts/check-gpu-kernel.sh` compiles the

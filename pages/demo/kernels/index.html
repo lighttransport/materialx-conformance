@@ -41,7 +41,7 @@
       <select id="eta">
         <option value="0.6666666666666666">enter, &eta; = 2/3 (n = 1.5)</option>
         <option value="0.625">enter, &eta; = 5/8 (n = 1.6)</option>
-        <option value="1.5">exit, &eta; = 3/2</option>
+        <option value="1.5" selected>exit, &eta; = 3/2</option>
         <option value="1.6">exit, &eta; = 8/5</option>
       </select>
     </label>
@@ -61,6 +61,12 @@
     <label>grid
       <select id="n"><option>48</option><option selected>64</option><option>96</option></select>
     </label>
+    <label>domain
+      <select id="domain">
+        <option value="full">uniform c ∈ [1/64,1]</option>
+        <option value="zoom">critical-angle zoom</option>
+      </select>
+    </label>
     <label><input id="log" type="checkbox" checked> log color scale</label>
   </div>
 
@@ -70,7 +76,7 @@
       <canvas id="heat" width="520" height="420"></canvas>
       <div class="legendbar" id="legend"></div>
       <div class="ticks"><span id="tick0"></span><span id="tick1"></span><span id="tick2"></span></div>
-      <div class="note">x: microfacet cosine c (1/64 &rarr; 1) &nbsp; y: roughness &alpha; (1/16 &rarr; 1)</div>
+      <div class="note" id="heatAxis">x: microfacet cosine c (1/64 &rarr; 1) &nbsp; y: roughness &alpha; (1/16 &rarr; 1)</div>
     </div>
     <div class="panel">
       <h2>3D — same field (drag to rotate)</h2>
@@ -78,6 +84,37 @@
       <div class="note" id="stats">loading WASM&hellip;</div>
     </div>
   </div>
+
+  <h2>Why can the certified error be larger?</h2>
+  <div class="panel" style="padding:14px">
+    <ol style="margin:0;padding-left:22px">
+      <li><strong>The uniform grid samples only benign directions.</strong> With c spaced by
+      1/64 &asymp; 0.016, the grid almost never hits the razor-thin sliver near the critical
+      angle (width ~10<sup>&minus;8</sup>) or grazing c &rarr; 0. A correctly rounded direct
+      binary32 formula is accurate to ~1 ulp there, so it <em>beats</em> a deliberately
+      coarse polynomial surrogate pointwise. Switch to <em>critical-angle zoom</em> above to
+      resolve the region where the direct chain actually fails.</li>
+      <li><strong>The certificate is a uniform bound, not a pointwise win.</strong> Legacy's
+      <em>factorwise relative</em> envelope grows like 1/c&sup2; + 1/&Delta; + 4/&alpha;&sup2;
+      and has no finite worst case (see the envelope metrics). Certified error is bounded
+      per piece by 1.67e-4 full scale; near TIR the input c itself is only known to one ulp,
+      so both kernels can spike inside that sliver &mdash; but the certified kernel's envelope
+      is 1/&radic;&Delta;, whose integral against the visible-normal measure is finite
+      (0.536 for &eta; = 1.5). The legacy 1/&Delta; envelope is what left the `herr`
+      hypothesis unproved.</li>
+      <li><strong>The extra benign-region error buys the proof and the GPU kernel.</strong>
+      It stays ~10&ndash;100&times; below the 2<sup>&minus;12</sup> budget, needs no
+      sqrt/pow/cancellation, and fits the certified albedo reserve of 1.5e-3.</li>
+    </ol>
+  </div>
+
+  <h2 id="probeTitle">Live worst-case probe &mdash; direct binary32 Fresnel at the critical angle</h2>
+  <canvas id="probe" width="760" height="220"></canvas>
+  <div class="note" id="probeNote">Orange: legacy direct evaluation. Green: certified surrogate. Dashed:
+  1.5e-3 energy reserve. x = log<sub>10</sub>(c &minus; c<sub>crit</sub>); y = log<sub>10</sub>
+  |F<sub>32</sub> &minus; F<sub>exact</sub>|. The certified curve is flat until the
+  one-ulp sliver where c itself cannot resolve &Delta; &mdash; that sliver has O(u) measure,
+  so its contribution to the albedo integral is negligible.</div>
 
   <p class="warn"><strong>Reading the demo.</strong> The legacy column uses the direct
   binary32 Fresnel and Smith&Lambda; chain. Its <em>factorwise relative</em> envelope grows like

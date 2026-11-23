@@ -16,6 +16,9 @@ rendering or shading.
 
 Two features explain why the certified kernel can have larger *pointwise* error on benign
 directions while still being the bounded one:
+- **domain: log c axis** (default) — log-spaced `c` from 1/64 to `c_crit` on the left half and
+  `c_crit + Δ` (Δ = 1e-8 … 6e-2) on the right half, so grazing structure and the critical
+  spike appear together in the heatmap;
 - **domain: critical-angle zoom** — log-spaced `c − c_crit` from 1e-8 to ~6e-2, resolving the
   sliver that a uniform grid misses (default IOR is the exiting case η = 3/2, where the
   direct chain spikes to ~9e-4);

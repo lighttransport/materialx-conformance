@@ -35,6 +35,11 @@
       heatAxis.textContent = eta > 1
         ? 'x: c = c_crit + 10^(-8..-1.8), log-spaced (critical-angle zoom)   y: roughness α'
         : 'x: c log-spaced 1e-4 → 1 (grazing zoom)   y: roughness α';
+    } else if (domainSel.value === 'log') {
+      Module._grid_eval_log(eta, parseFloat(muSel.value), gridN);
+      heatAxis.textContent = eta > 1
+        ? 'x: log c from 1/64 → c_crit (left half), then c_crit + Δ, Δ = 1e-8..6e-2 (right half)'
+        : 'x: log c from 1e-4 → 1 (full grazing range)   y: roughness α';
     } else {
       Module._grid_eval(eta, parseFloat(muSel.value), gridN);
       heatAxis.textContent = 'x: microfacet cosine c (1/64 → 1)   y: roughness α (1/16 → 1)';
@@ -113,7 +118,9 @@
     var eta = parseFloat(etaSel.value);
     if (eta > 1) {
       var cc = Math.sqrt(1 - 1 / (eta * eta));
-      var x = domainSel.value === 'zoom' ? 0 : (cc - 1 / 64) / (1 - 1 / 64) * heat.width;
+      var x = domainSel.value === 'zoom' ? 0
+            : domainSel.value === 'log' ? 0.5 * heat.width
+            : (cc - 1 / 64) / (1 - 1 / 64) * heat.width;
       ctx.strokeStyle = '#ffffff'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, heat.height); ctx.stroke();
       ctx.setLineDash([]);

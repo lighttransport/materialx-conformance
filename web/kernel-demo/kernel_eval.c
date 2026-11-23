@@ -103,11 +103,13 @@ static float ratio_of(float lv, float ll) {
 }
 
 /* Fill grid arrays. Mode 0: uniform c in [1/64,1] (benign dyadic directions).
- * Mode 1: critical-angle zoom -- for eta > 1, c = c_crit + Delta with Delta
- * log-spaced from 1e-8 to 6e-2, which resolves the sliver where the direct
- * binary32 Fresnel chain has its worst-case error; for eta <= 1, grazing
- * c log-spaced from 1e-4 to 1.  y axis is alpha in [1/16,1] in both modes. */
-static int grid_impl(double eta, double mu_view, int n, int zoom) {
+ * Mode 1: critical-angle zoom -- c = c_crit + Delta, Delta log-spaced 1e-8..6e-2.
+ * Mode 2: full log-spaced c axis -- for eta > 1 the first half of the axis is
+ * log-spaced from 1/64 to c_crit and the second half zooms into the critical
+ * sliver, so grazing and critical-angle errors appear in the same heatmap;
+ * for eta <= 1 the whole axis is log-spaced from 1e-4 to 1.  y is alpha in
+ * [1/16,1] in every mode. */
+static int grid_impl(double eta, double mu_view, int n, int mode) {
     if (n < 2 || n > MAX_N) return 0;
     double ccrit = eta > 1.0 ? sqrt(fmax(0.0, 1.0 - 1.0 / (eta * eta))) : 0.0;
     for (int j = 0; j < n; ++j) {
@@ -115,10 +117,15 @@ static int grid_impl(double eta, double mu_view, int n, int zoom) {
         float af = (float)alpha;
         for (int i = 0; i < n; ++i) {
             double t = i / (double)(n - 1);
-            double c = zoom
+            double c = mode == 1
                 ? (eta > 1.0 ? ccrit + pow(10.0, -8.0 + 6.22 * t)
                              : pow(10.0, -4.0 + 4.0 * t))
-                : 0.015625 + (1.0 - 0.015625) * t;
+                : mode == 2
+                    ? (eta > 1.0
+                        ? (t < 0.5 ? 0.015625 * pow(ccrit / 0.015625, 2.0 * t)
+                                   : ccrit + pow(10.0, -8.0 + 6.22 * (2.0 * t - 1.0)))
+                        : pow(10.0, -4.0 + 4.0 * t))
+                    : 0.015625 + (1.0 - 0.015625) * t;
             float cf = (float)c;
             double sv = sqrt(fmax(0.0, 1.0 - mu_view * mu_view));
             double sh = sqrt(fmax(0.0, 1.0 - c * c));
@@ -149,6 +156,7 @@ static int grid_impl(double eta, double mu_view, int n, int zoom) {
 
 int grid_eval(double eta, double mu_view, int n) { return grid_impl(eta, mu_view, n, 0); }
 int grid_eval_zoom(double eta, double mu_view, int n) { return grid_impl(eta, mu_view, n, 1); }
+int grid_eval_log(double eta, double mu_view, int n) { return grid_impl(eta, mu_view, n, 2); }
 
 /* Live worst-case probe: log-spaced Delta at the critical angle (exiting) or
  * grazing c (entering). Fills Delta, legacy error and certified error arrays. */

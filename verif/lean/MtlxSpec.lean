@@ -473,3 +473,4 @@ import MtlxSpec.Extension.SamplingEnergyGrazing
 import MtlxSpec.Extension.SliverMoment
 import MtlxSpec.Extension.SlopeIncidence
 import MtlxSpec.Extension.SliverMoment32
+import MtlxSpec.Extension.SliverWeightedLeaf

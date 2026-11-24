@@ -65,6 +65,13 @@ the structural energy theorem with an **absolute** bad-set bound `M` and mass `�
 μ = 1/16: with ρ = 1e-4 the total bound is ~3.6e-5, well inside the 7e-4 reserve. The
 Lean cap-mass certificate and the final replacement theorem are still open.
 
+Cap-mass certificate (2026-11-25, infrastructure done; the full kernel run is not yet done):
+- **Why the old classifier fails here:** `certifySliverOhBox` cannot classify any cell at α = 0.15, μ = 1/16. Its stretched-view step also checks the binary32 schedule to within 2^-20, and the x-enclosure has width 1.125·2^-20.
+- **Classifier fix:** `SliverIdeal.lean` adds an ideal-only classifier `sliverOhLeafReal`, with soundness proofs and the sliver mass bridge.
+- **Leaf and energy theorem:** `CapSliverCert.lean` defines `capSliverLeaf`. It reserves the rectangle [1/2±2^-9]×[1-2^-5,1] and precomputes the stretched view with `decide +kernel`. The same file proves `sampling_energy_alpha015_capSliver`: for any f and fh, the energy result holds given the sliver mass is at most `capSliverBound` = 1/4000. Only the good-set error stays a premise. The budget lemma shows any mass bound below about 3.98e-4 fits.
+- **Partition generator:** `lake exe mtlxspec-cap-sliver-tree D` generates the partition. `scripts/lobe-error/gen_cap_sliver_cert.py` turns it into kernel-checked chunks (`decide +kernel` per chunk), assembles them, and states `capSliver_mass_le`. A depth-4 run checks end to end; only the final bound fails, as expected.
+- **Measured cost:** depth 24 gives 39,736 leaves (26,342 good, 13,393 unresolved, 1 reserved) and an upper mass of 2.375e-4, which fits 1/4000. Kernel cost is about 10 s per leaf, so roughly 110 CPU-hours. The data modules are opt-in and not part of `MtlxSpec`.
+
 P5 GPU-ready kernel (2026-11-24): the generator now emits GLSL and CUDA/HIP device
 versions of the same surrogate pieces; `scripts/check-gpu-kernel.sh` compiles the
 generated headers with glslc (vulkan1.2), nvcc (compute_80, `--use_fast_math`) and hipcc

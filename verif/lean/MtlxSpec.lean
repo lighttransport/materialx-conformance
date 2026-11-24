@@ -480,6 +480,8 @@ import MtlxSpec.Extension.CertifiedCapMass
 import MtlxSpec.Extension.FresnelGoodGrazing
 import MtlxSpec.Extension.FresnelAbsGrazing
 import MtlxSpec.Extension.CertifiedAbsSplit
+import MtlxSpec.Extension.SliverIdeal
+import MtlxSpec.Extension.CapSliverCert
 import MtlxSpec.Extension.GoodSetInstantiated
 import MtlxSpec.Extension.ConcreteFlChain
 import MtlxSpec.Extension.EnteringFresnelSide

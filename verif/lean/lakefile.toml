@@ -229,3 +229,7 @@ root = "Check.AlbedoRangeProgram"
 [[lean_exe]]
 name = "mtlxspec-sliver-partition"
 root = "Check.SliverPartition"
+
+[[lean_exe]]
+name = "mtlxspec-cap-sliver-tree"
+root = "Check.CapSliverTree"

@@ -470,3 +470,4 @@ import MtlxSpec.Extension.SamplingSliverSet
 import MtlxSpec.Extension.ReflectionHorizon
 import MtlxSpec.Extension.SliverPowerMass
 import MtlxSpec.Extension.SamplingEnergyGrazing
+import MtlxSpec.Extension.SliverMoment

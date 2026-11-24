@@ -468,3 +468,4 @@ import MtlxSpec.Extension.JointEnvelope
 import MtlxSpec.Extension.SamplingSplitAbs
 import MtlxSpec.Extension.SamplingSliverSet
 import MtlxSpec.Extension.ReflectionHorizon
+import MtlxSpec.Extension.SliverPowerMass

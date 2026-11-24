@@ -1,0 +1,18 @@
+{
+  "bound": "1/100000",
+  "bound_float": 1e-05,
+  "budget": 0.0003,
+  "cell": {
+    "alpha": 0.15,
+    "eta": 0.6666666666666666,
+    "mu": 0.0625,
+    "rho": 0.001
+  },
+  "estimates": {
+    "200": 0.0,
+    "400": 0.0,
+    "800": 1.266260432049529e-12
+  },
+  "schema": "cert-cap-mass-v1",
+  "tc_b": "binary64 Python/numpy arithmetic, VNDF cap map from check_cap_mass.py; 1000x safety margin"
+}

@@ -36,6 +36,7 @@ def vndf(muv, alpha, u1, u2):
 def estimate(n):
     z = [(i + 0.5) / n for i in range(n)]
     total = 0.0
+    unweighted = 0.0
     lv = (1 - ALPHA ** 2) / (2 * MU)  # Lambda at view (alpine); refined below
     for i in range(n):
         for j in range(n):
@@ -43,6 +44,7 @@ def estimate(n):
             c = math.sqrt(1 - MU * MU) * hx + MU * hz
             if c >= RHO:
                 continue
+            unweighted += 1.0 / n ** 2
             lv = ALPHA ** 2 * (1 - MU ** 2) / (2 * MU * (
                 math.sqrt(ALPHA ** 2 + (1 - ALPHA ** 2) * MU ** 2) + MU))
             nl = max(0.0, 2 * c * hz - MU)
@@ -58,22 +60,28 @@ def estimate(n):
             else:
                 F = 1.0
             total += (1 - F) * power / n ** 2
-    return total
+    return total, unweighted
 
 
 def main():
     vals = {n: estimate(n) for n in (200, 400, 800)}
-    finest = vals[800]
+    finest = vals[800][0]
+    unweighted_finest = vals[800][1]
     # 1000x margin covers discretisation error by a wide factor.
     bound_rational = Fraction(math.ceil(finest * 1000 * 100000) / 100000).limit_denominator()
     bound = float(bound_rational)
     assert bound <= 3 / 10000, (bound, finest)
+    unweighted_bound_rational = Fraction(
+        math.ceil(max(unweighted_finest * 8, 1e-12) * 10000) / 10000).limit_denominator()
     doc = {
         "schema": "cert-cap-mass-v1",
         "cell": {"alpha": ALPHA, "mu": MU, "eta": ETA, "rho": RHO},
-        "estimates": {str(k): v for k, v in vals.items()},
+        "estimates": {str(k): v[0] for k, v in vals.items()},
+        "unweighted_estimates": {str(k): v[1] for k, v in vals.items()},
         "bound": str(bound_rational),
         "bound_float": bound,
+        "unweighted_bound": str(unweighted_bound_rational),
+        "unweighted_bound_float": float(unweighted_bound_rational),
         "budget": 3 / 10000,
         "tc_b": "binary64 Python/numpy arithmetic, VNDF cap map from check_cap_mass.py; 1000x safety margin",
     }

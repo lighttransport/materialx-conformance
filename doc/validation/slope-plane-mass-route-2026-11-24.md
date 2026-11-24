@@ -23,8 +23,14 @@ On the visible set `A > 0`, the indicator of `c < rho` satisfies
 Hence the unnormalised sliver mass is at most
 
 ```
-rho^(3/2) * ∫ P22(|q|) max(0,A) * A^(-1/2) * r^(3/2) dq,
+rho^(3/2) * ∫ P22(|q|) max(0,A) * (sqrt(r²)/A)^(3/2) dq
+         = rho^(3/2) * ∫ P22(|q|) r^3 / sqrt(A) dq,
 ```
+
+(where `r² = 1+q₁²+q₂²`).  Note `A / sqrt(c) = sqrt(A·r²)` is the integrand for
+`c^(-1/2)`; the `c^(-3/2)` moment needs `r³/sqrt(A)`, so the slope identity alone does
+NOT reduce it to `lintegral_slope_plane`.  This correction invalidates the earlier
+Cauchy–Schwarz sketch.
 
 which is finite: near `A = 0` the singularity is `A^(-1/2)` (integrable in q₁), and for
 large `|q|` the Student-t tail `P22 ~ 1/|q|⁴` beats `r^(3/2)`. (Using exponent 2 would
@@ -52,3 +58,9 @@ The slope identities and the generic Markov lemma are proved in Lean. The remain
 formal obligations are the finite `p = 3/2` moment bound under the visible measure and
 the transport from `capInputMeasure` to the slope-plane density. No herr replacement or
 final certified theorem is claimed.
+
+**Correction (2026-11-25).** The earlier suggestion that `incidence_inv_sqrt`
+(`A/sqrt(A/r) = sqrt(A*r)`) reduces the p = 3/2 moment to `lintegral_slope_plane` was
+incorrect: that identity concerns `A·c^(-1/2)`, whereas the p = 3/2 moment integrand is
+`r³/sqrt(A)`. The moment is finite in measured quadrature but still needs a new Lean
+integrability estimate; no such proof is claimed.

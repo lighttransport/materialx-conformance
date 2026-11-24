@@ -56,4 +56,22 @@ theorem slopeHalf_reflected_z (view : Vec) (hvy : view 1 = 0) (q : ℝ × ℝ) :
   rw [Real.sq_sqrt (le_of_lt hp)]
   ring_nf
 
+/-- The p = 3/2 integrand identity: with incidence `c = A/sqrt(r)`, the factor
+`A / sqrt(c)` equals `sqrt(A*r)`.  This lets the finite-moment estimate be reduced to a
+Cauchy-Schwarz product of the two known slope integrals. -/
+theorem incidence_inv_sqrt (A r : ℝ) (hA : 0 < A) (hr : 0 < r) :
+    A / Real.sqrt (A / r) = Real.sqrt (A * r) := by
+  have hdiv : 0 < A / r := div_pos hA hr
+  have hsq1 : (Real.sqrt (A / r)) ^ 2 = A / r := Real.sq_sqrt hdiv.le
+  have hsq2 : (Real.sqrt (A * r)) ^ 2 = A * r := Real.sq_sqrt (mul_pos hA hr).le
+  have hsq : (A / Real.sqrt (A / r)) ^ 2 = (Real.sqrt (A * r)) ^ 2 := by
+    rw [div_pow, hsq1, hsq2]
+    field_simp
+  rcases (sq_eq_sq_iff_eq_or_eq_neg.mp hsq) with h | h
+  · exact h
+  · exfalso
+    have hl : 0 < A / Real.sqrt (A / r) := div_pos hA (Real.sqrt_pos.mpr hdiv)
+    have hrn : 0 ≤ Real.sqrt (A * r) := Real.sqrt_nonneg _
+    nlinarith
+
 end MtlxSpec.Extension

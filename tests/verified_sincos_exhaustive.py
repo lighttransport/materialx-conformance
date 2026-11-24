@@ -29,12 +29,15 @@ def main():
             subprocess.run([cc,'-std=c11','-O2','-Wall','-Wextra','-fno-fast-math',
                 '-frounding-math','-ffp-contract=off','-pthread','-D_GNU_SOURCE','-I',str(source),
                 str(Path(__file__).with_name(args.program)),
-                str(source/'verified_float.c'),str(source/'verified_math.c'),
+                str(source/'verified_float.c'),
+                *([] if args.program=='verified_sincos_ftz.c' else [str(source/'verified_math.c')]),
                 '-lmpfr','-lgmp','-lm','-o',str(binary)],check=True)
             print(f'{source}:',flush=True)
             argv=[str(binary)]
             if args.program=='verified_sincos_exhaustive.c':
                 argv+=[str(args.threads),str(args.stride)]
+            elif args.program=='verified_sincos_ftz.c':
+                argv+=[str(args.threads)]
             result=subprocess.run(argv)
             if result.returncode:
                 return result.returncode

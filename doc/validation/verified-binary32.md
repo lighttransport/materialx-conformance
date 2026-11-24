@@ -92,6 +92,23 @@ jitter/point cases against MPFR-256. Native graph noise uses this trig only
 under `--verified-math`. The remaining assumption is the `fl32` model of the
 non-trig rotation operations: unbounded exponent, normal range.
 
+Phase C, GPU (2026-11-25): LightRT `vk/shaders/verified_sincos.glsl` ports
+`mtlx_verified_sincos` to GLSL. It uses the same constants, which
+`mtlxspec-sincos --glsl` generates into `verified_trig_constants.glsl` (drift-checked
+by `verified_sincos_vulkan`). The 256-bit product uses `umulExtended`/`uaddCarry`,
+and the 64-bit fixed-point to binary32 conversion is done in integer bits. Every
+float add and multiply is marked `precise` (SPIR-V `NoContraction`), so the
+compiler cannot fuse them into FMAs. Vulkan requires OpFAdd/OpFMul to be
+correctly rounded. Denormal handling is the remaining device-dependent factor.
+`verified_sincos_ftz.c` closes it: the strict C algorithm runs on all
+2,139,095,040 finite magnitudes, once with IEEE subnormals and once with
+FTZ+DAZ. The outputs are bit-identical, so the result does not depend on the
+device's denormal mode and needs no float-controls feature. `vk_sincos_harness.c`
+requires GPU results to be bit-identical to the CPU backend.
+`verified_sincos_vulkan` runs it by default on the CPU Vulkan driver (lavapipe),
+so no GPU is used. A real-GPU run (`--device <name>`) needs operator consent. The
+shader is not yet wired into `trace_materialx_path.comp`.
+
 Remaining work includes the fl32-to-IEEE bridge for the rotation arithmetic, certified integral
 enclosures/compensation, and the older abstraction's midpoint bridge. The flag selects
 graph sine/cosine, not inverse trig or BSDF math, and does not certify the whole

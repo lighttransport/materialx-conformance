@@ -482,3 +482,4 @@ import MtlxSpec.Extension.GoodSetInstantiated
 import MtlxSpec.Extension.ConcreteFlChain
 import MtlxSpec.Extension.EnteringFresnelSide
 import MtlxSpec.Extension.ConcreteRpChain
+import MtlxSpec.Extension.ConcreteMaskFl

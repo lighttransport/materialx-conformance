@@ -68,7 +68,16 @@ def main():
             cvals[i, j] = math.sqrt(1 - MU * MU) * h[0] + MU * h[2]
             mu_l[i, j] = min(1.0, max(0.015625, 2 * cvals[i, j] * (
                 math.sqrt(1 - MU * MU) * math.sqrt(max(0, 1 - cvals[i, j] ** 2)) + MU * cvals[i, j]) - MU))
+    # A moment route: Markov's inequality gives mass(c<rho) <= E[c^-p]*rho^p.
+    # p > 1 is required (E[c^-2] diverges logarithmically at grazing), but
+    # p = 3/2 has a finite measured moment and gives a usable bound at rho=1e-4.
+    cpos = cvals[cvals > 0]
     print(f"grid {N}x{N}, alpha={ALPHA}, mu={MU}, u={U:.3e}")
+    for p in (5 / 4, 3 / 2, 7 / 4):
+        moment = float(np.mean(cpos ** (-p)))
+        bound = moment * (1e-4) ** p
+        print(f"  E[c^-{p:g}] ~ {moment:.2f} -> Markov mass(rho=1e-4) <= {bound:.2e} "
+              f"{'OK' if bound <= 3e-4 else 'FAIL'}")
     # Lobe power R = G2/G1 = (1+Lv)/(1+Lv+Ll).  The old split theorem needs the
     # LOBE-WEIGHTED bad-set mass, not the unweighted UV area.
     lv = lam(MU, ALPHA)

@@ -480,3 +480,4 @@ import MtlxSpec.Extension.FresnelAbsGrazing
 import MtlxSpec.Extension.CertifiedAbsSplit
 import MtlxSpec.Extension.GoodSetInstantiated
 import MtlxSpec.Extension.ConcreteFlChain
+import MtlxSpec.Extension.EnteringFresnelSide

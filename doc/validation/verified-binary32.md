@@ -106,7 +106,9 @@ FTZ+DAZ. The outputs are bit-identical, so the result does not depend on the
 device's denormal mode and needs no float-controls feature. `vk_sincos_harness.c`
 requires GPU results to be bit-identical to the CPU backend.
 `verified_sincos_vulkan` runs it by default on the CPU Vulkan driver (lavapipe),
-so no GPU is used. A real-GPU run (`--device <name>`) needs operator consent.
+so no GPU is used (stride 65537). A one-off full run with stride 1 covered all
+4,294,967,296 inputs plus 34 edge cases. Every result was bit-identical to the
+CPU backend on llvmpipe (LLVM 21.1.8), taking 33m03s. A real-GPU run (`--device <name>`) needs operator consent.
 LightRT `lrt_vk_material_path_desc.verified_trig` (default 0, so default output is
 unchanged) sends the path tracer's graph sin, cos, rotate2d/rotate3d and
 texture-transform rotation through the verified shader.

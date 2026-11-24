@@ -400,9 +400,27 @@ SPEC-ISSUE: LEAN-301 — `burn` with F = 0 and `dodge` with F = 1 divide by zero
 not specified. -/
 def burnQ (f b : ℚ) : ℚ := if f = 0 then 0 else 1 - (1 - b) / f
 
+/-- The literal specification formula without the reference's endpoint guard. -/
+def burnQStrict (f b : ℚ) : ℚ := 1 - (1 - b) / f
+
 /-- SPEC: MaterialX.StandardNodes.md L1815-1818 — `B/(1-F)`. The reference returns 0 when F is 1.
 SPEC-ISSUE: LEAN-301 — see `burnQ`. -/
 def dodgeQ (f b : ℚ) : ℚ := if f = 1 then 0 else b / (1 - f)
+
+/-- The literal specification formula without the reference's endpoint guard. -/
+def dodgeQStrict (f b : ℚ) : ℚ := b / (1 - f)
+
+/-- LEAN-301 witness: at F = 0 the strict formula and the reference reading differ.
+    (In Lean's total field `1-(1-B)/0 = 1`, while the reference GLSL returns 0 before `mix`.) -/
+theorem burnQ_strict_ne_ref (b : ℚ) : burnQStrict 0 b ≠ burnQ 0 b := by
+  simp [burnQStrict, burnQ]
+
+/-- Away from the endpoints both readings agree. -/
+theorem burnQ_strict_eq_ref {f b : ℚ} (hf : f ≠ 0) : burnQStrict f b = burnQ f b := by
+  simp [burnQStrict, burnQ, hf]
+
+theorem dodgeQ_strict_eq_ref {f b : ℚ} (hf : f ≠ 1) : dodgeQStrict f b = dodgeQ f b := by
+  simp [dodgeQStrict, dodgeQ, hf]
 
 /-- SPEC: MaterialX.StandardNodes.md L1830-1833 — `1-(1-F)*(1-B)`. -/
 def screenQ (f b : ℚ) : ℚ := 1 - (1 - f) * (1 - b)
@@ -458,6 +476,16 @@ def unpremult : Chans → Option Chans
   | [r, g, b, a] => some (if a = 0 then [r, g, b, a] else [r / a, g / a, b / a, a])
   | _ => none
 
+/-- The reference GLSL divides by alpha unconditionally, even at alpha = 0. -/
+def unpremultRef : Chans → Option Chans
+  | [r, g, b, a] => some [r / a, g / a, b / a, a]
+  | _ => none
+
+/-- LEAN-302 witness: at alpha = 0 the two readings differ for non-black input. -/
+theorem unpremult_strict_ne_ref :
+    unpremult [1, 0, 0, 0] ≠ unpremultRef [1, 0, 0, 0] := by
+  norm_num [unpremult, unpremultRef]
+
 /-- SPEC: MaterialX.StandardNodes.md L1650-1652
 CLAIM: "Output a grayscale value containing the luminance of the incoming RGB color in all color channels." (L1650)
 SPEC-ISSUE: LEAN-303 — the default of `lumacoeffs` is application-defined ("may choose to
@@ -469,6 +497,19 @@ def luminance (c coeffs : Chans) : Option Chans :=
     let l := r * kr + g * kg + b * kb
     some ([l, l, l] ++ rest)
   | _, _ => none
+
+/-- LEAN-303: the two application-defined readings of an unauthored `lumacoeffs`:
+    the nodedef's ACEScg default versus LightRT's working-space Rec.709 coefficients. -/
+def luminanceACEScg (c : Chans) : Option Chans :=
+  luminance c [2126 / 10000, 7152 / 10000, 722 / 10000]
+
+def luminanceRec709 (c : Chans) : Option Chans :=
+  luminance c [299 / 1000, 587 / 1000, 114 / 1000]
+
+/-- Witness: the readings differ on pure red. -/
+theorem luminance_defaults_differ :
+    luminanceACEScg [1, 0, 0] ≠ luminanceRec709 [1, 0, 0] := by
+  norm_num [luminanceACEScg, luminanceRec709, luminance]
 
 /-- SPEC: MaterialX.StandardNodes.md L1696 — mix between the luminance grey and the input. -/
 def saturate (c : Chans) (amount : ℚ) (coeffs : Chans) : Option Chans :=

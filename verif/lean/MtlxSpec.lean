@@ -484,3 +484,4 @@ import MtlxSpec.Extension.EnteringFresnelSide
 import MtlxSpec.Extension.ConcreteRpChain
 import MtlxSpec.Extension.ConcreteMaskFl
 import MtlxSpec.Extension.CertifiedCapMassTable
+import MtlxSpec.Extension.NormalizedSheen

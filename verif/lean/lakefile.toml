@@ -225,3 +225,7 @@ root = "Check.AlbedoRationalCertificate"
 [[lean_exe]]
 name = "mtlxspec-albedo-range-program"
 root = "Check.AlbedoRangeProgram"
+
+[[lean_exe]]
+name = "mtlxspec-sliver-partition"
+root = "Check.SliverPartition"

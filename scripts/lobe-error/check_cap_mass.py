@@ -61,11 +61,13 @@ def main():
     z = [(i + 0.5) / N for i in range(N)]
     U1, U2 = np.meshgrid(z, z, indexing='ij')
     cvals = np.empty_like(U1)
+    hzs = np.empty_like(U1)
     mu_l = np.empty_like(U1)
     for i in range(N):
         for j in range(N):
             h = vndf(MU, ALPHA, U1[i, j], U2[i, j])
             cvals[i, j] = math.sqrt(1 - MU * MU) * h[0] + MU * h[2]
+            hzs[i, j] = h[2]
             mu_l[i, j] = min(1.0, max(0.015625, 2 * cvals[i, j] * (
                 math.sqrt(1 - MU * MU) * math.sqrt(max(0, 1 - cvals[i, j] ** 2)) + MU * cvals[i, j]) - MU))
     # A moment route: Markov's inequality gives mass(c<rho) <= E[c^-p]*rho^p.
@@ -81,12 +83,13 @@ def main():
     # Lobe power R = G2/G1 = (1+Lv)/(1+Lv+Ll).  The old split theorem needs the
     # LOBE-WEIGHTED bad-set mass, not the unweighted UV area.
     lv = lam(MU, ALPHA)
-    def lobe_power(c):
-        ml = min(1.0, max(0.015625, 2 * c * (
-            math.sqrt(1 - MU * MU) * math.sqrt(max(0, 1 - c * c)) + MU * c) - MU))
-        ll = lam(ml, ALPHA)
+    def lobe_power(c, hz):
+        # Reflected-direction cosine is 2*(view.h)*(h.n) - view.n; if it is
+        # negative the reflection lobe is below the horizon (no power).
+        nl = max(0.0, 2.0 * c * hz - MU)
+        ll = lam(max(1e-6, nl), ALPHA)
         return (1 + lv) / (1 + lv + ll)
-    R = np.vectorize(lobe_power)(cvals)
+    R = np.array([[lobe_power(cvals[i, j], hzs[i, j]) for j in range(N)] for i in range(N)])
     for eta, tag in ((2/3, "enter eta=2/3"), (1.5, "exit eta=3/2")):
         t2 = 1 - eta ** 2 * (1 - cvals ** 2)
         t = np.sqrt(np.maximum(t2, 0.0))

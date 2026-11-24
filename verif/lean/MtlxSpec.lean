@@ -59,6 +59,7 @@ import MtlxSpec.VerifiedReduction
 import MtlxSpec.ThinFilmPassivity
 import MtlxSpec.DielectricEnergy
 import MtlxSpec.VerifiedSinCosCorrect
+import MtlxSpec.VerifiedReductionBits
 import MtlxSpec.Binary32Error
 import MtlxSpec.Binary32Special
 import MtlxSpec.AlbedoTableCert

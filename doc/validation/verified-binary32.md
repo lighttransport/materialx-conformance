@@ -48,6 +48,30 @@ alternate rounding modes and, on SSE, FTZ/DAZ modes. Operations preserve the cal
 floating-point environment. C compiler correctness and hardware execution are outside
 the Lean model; native replay is evidence for that boundary rather than a proof of it.
 
+Phase A hardening (2026-11-25):
+
+- `VerifiedReductionBits.reduceMagnitude_bits` proves that the C `reduce()` bit
+  schedule computes the quadrant and signed 64-bit fixed phase of
+  `reduceMagnitude` for every normal magnitude. The schedule reads bits D-1, D and D+1
+  and the 64 bits below D of `mantissa * twoOverPi256`, with `D = 406 - exponent`.
+  This replaces the rational floor specification with the same integer
+  operations the C code uses. Only the 32-bit limb multiply in C is left to testing.
+- `tests/verified_sincos_exhaustive.c` checks all 2^32 encodings of the LightRT
+  backend. Every finite magnitude (4,278,190,080 finite inputs counting both signs)
+  is compared with MPFR-96. The subtraction is exact, and the bound is tightened to
+  `2^-20 - 2^-95` to absorb the reference rounding. Each negative input must be the
+  exact sign-symmetric image of its positive input. All 16,777,216 NaN and infinity
+  encodings must return the canonical quiet NaN with the documented invalid flag.
+  The full run passed in 7m31s on 32 threads. Observed maximum errors were
+  1.1394e-7 for sine (input 0x60f62d27) and 1.1338e-7 for cosine (input 0x7745fb14),
+  against the 2^-20 = 9.537e-7 bound. The ctest `verified_sincos_sweep`
+  (stride 4099, both sources) runs in the default suite. The full sweep is
+  `verified_sincos_exhaustive` (`-DMTLX_EXHAUSTIVE_TESTS=ON`, label `exhaustive`).
+- Remaining assumption: the compiler and hardware perform `add_bits`/`mul_bits`
+  as single binary32 round-to-nearest-even operations, with no contraction and
+  gradual underflow. The exhaustive sweep checks this for this host and toolchain
+  only; `binary32_native` and the runtime environment probe cover other configurations.
+
 The native Makefile and LightUSD's separate strict CMake library disable fast-math
 and contraction for the backend. Graph dispatch tests distinguish the strict and
 libm paths, verify restoration, and reject unsupported rounding modes. CLI tests

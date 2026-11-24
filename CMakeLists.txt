@@ -716,6 +716,19 @@ if(LIGHTUSD_ROOT AND LIGHTRT_ROOT)
       --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-sincos
       --source ${LIGHTRT_ROOT}/examples/mtlxrender
       --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    # Sampled sweep in the default suite; the full 2^32 sweep is label "exhaustive".
+    conf_test(verified_sincos_sweep ${Python3_EXECUTABLE} ${SRC}/tests/verified_sincos_exhaustive.py
+      --stride 4099
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(verified_sincos_sweep PROPERTIES LABELS "lean;conformance" TIMEOUT 600)
+    option(MTLX_EXHAUSTIVE_TESTS "Register multi-minute exhaustive binary32 sweeps" OFF)
+    if(MTLX_EXHAUSTIVE_TESTS)
+      conf_test(verified_sincos_exhaustive ${Python3_EXECUTABLE} ${SRC}/tests/verified_sincos_exhaustive.py
+        --stride 1
+        --source ${LIGHTRT_ROOT}/examples/mtlxrender)
+      set_tests_properties(verified_sincos_exhaustive PROPERTIES LABELS "exhaustive" TIMEOUT 7200)
+    endif()
     conf_test(verified_pi_drift ${Python3_EXECUTABLE} ${SRC}/scripts/generate-verified-pi.py --check)
     set_tests_properties(binary32_native verified_bounds_native verified_fixed_native verified_ranges_native verified_normal_native verified_sincos_native PROPERTIES
       DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)

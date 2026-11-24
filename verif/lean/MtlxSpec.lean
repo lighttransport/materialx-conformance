@@ -476,3 +476,4 @@ import MtlxSpec.Extension.SliverMoment32
 import MtlxSpec.Extension.SliverWeightedLeaf
 import MtlxSpec.Extension.CertifiedCapMass
 import MtlxSpec.Extension.FresnelGoodGrazing
+import MtlxSpec.Extension.FresnelAbsGrazing

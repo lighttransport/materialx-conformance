@@ -478,3 +478,4 @@ import MtlxSpec.Extension.CertifiedCapMass
 import MtlxSpec.Extension.FresnelGoodGrazing
 import MtlxSpec.Extension.FresnelAbsGrazing
 import MtlxSpec.Extension.CertifiedAbsSplit
+import MtlxSpec.Extension.GoodSetInstantiated

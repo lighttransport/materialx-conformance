@@ -1157,6 +1157,30 @@ def stdNode (cat outTy : Str) (args : List (Str × Val)) (out : Str) : Option Va
   else if cat == ("or" : Str) then bin fun x y => if x != 0 || y != 0 then 1 else 0
   else if cat == ("xor" : Str) then bin fun x y => if (x != 0) != (y != 0) then 1 else 0
   else if cat == ("not" : Str) then un fun x => if x != 0 then 0 else 1
+  else if cat == ("lighttransport:certified_albedo_lookup_v1" : Str) then do
+    let _mu ← s "mu"
+    let _alpha ← s "alpha"
+    let _eta ← s "eta"
+    -- EXT-SUPPORT: EXT-001. Conservative certified upper bound (1);
+    -- the installed binary32 table refines this in the renderer.
+    mkVal outTy [1]
+  else if cat == ("lighttransport:certified_dielectric_bsdf_v1" : Str) then do
+    let ior ← s "ior"
+    let w ← s "weight"
+    -- EXT-SUPPORT: EXT-001. Exact denotation, lobe powers scaled by the
+    -- certified reserve budget; returned as [R, T, scale].
+    let f0 := ((ior - 1) / (ior + 1)) ^ 2 * w
+    let scale : ℚ := 1 / (1 + 3 / 2000)
+    mkVal outTy [f0 * scale, (1 - f0) * scale, scale]
+  else if cat == ("lighttransport:certified_conductor_bsdf_v1" : Str) then do
+    let ior0 ← (a "ior").bind fun xs => match xs with | x :: _ => some x | _ => none
+    let w ← s "weight"
+    let scale : ℚ := 1 / (1 + 3 / 2000)
+    mkVal outTy [ior0 * w * scale, (1 - ior0) * w * scale, scale]
+  else if cat == ("lighttransport:certified_sheen_bsdf_v1" : Str) then do
+    let w ← s "weight"
+    -- EXT-SUPPORT: LEAN-701. Normalized by the measured albedo upper bound 3/2.
+    mkVal outTy [w / (3 / 2 : ℚ), 0, 1]
   else none
 
 /-! ## Theorems -/
@@ -1273,5 +1297,7 @@ theorem hsv_roundtrip_grey (v : ℚ) : (rgbtohsv [v, v, v]).bind hsvtorgb = some
   rw [rgbtohsv_grey]; exact hsvtorgb_grey 0 v
 
 theorem convert_float_replicates (x : ℚ) (m : Nat) : convertChans [x] m = List.replicate m x := rfl
+
+
 
 end MtlxSpec

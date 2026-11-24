@@ -28,6 +28,7 @@ resolved-document dump (`tests/run-dump-diff.py`).
 | `GOutput`, `evalSource`, `evalGraphOutput`, `graphCallSem`, `graphCallSemWithInputs`, `Denotes_graphCallSem_call_iff`, `Denotes_graphCallSemWithInputs_call_iff`, `Denotes_graphCall_flattenCallSources_output_iff`, `Denotes_flattenCallSources_caller_equiv` (`MtlxSpec/Graph.lean`) | — (Lean graph semantics) | Named graph outputs resolve literals, interface values, or node ports; the source-preserving flatten theorem connects evaluated call inputs to copied body interfaces and proves named output denotation at the copied body port. Caller-node equivalence follows from a bidirectional call-output contract, preserved lookups and closed caller dependencies. `Test.GraphFlatten` checks `out -> pass.out`, a caller node-port input feeding the body interface, and the flattened output |
 | `dumpDoc` | `DumpMtlxDocument` | `MTLX_DUMP` vectors (3 documents); dump over 252 corpus files |
 | `evalNode`, `Denotes.unique`, `denotes_total` | LightRT `eval_node` / `eval_input` (memoised demand evaluation) | proofs; `mtlxspec-test`; every multi-node `MTLX_EVAL` vector |
+| `stdNode` EXT-001 cases (`lighttransport:certified_*`, `...:certified_albedo_lookup_v1`) | — (vendor-namespace nodes not implemented in the reference or LightRT yet) | Lean-only vectors `Test/ExtensionOps.lean`; `authored-extension` allowlist class in dump-diff |
 
 ## Node evaluation: Lean ↔ LightRT
 

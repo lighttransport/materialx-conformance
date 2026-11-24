@@ -1,0 +1,12 @@
+{
+  "cell": {
+    "alpha": 0.15,
+    "eta": 0.6666666666666666,
+    "mu": 0.0625
+  },
+  "failures": 0,
+  "max_finite": 3.4028234663852886e+38,
+  "min_normal": 1.1754943508222875e-38,
+  "samples": 100000,
+  "schema": "binary32-side-conditions-v1"
+}

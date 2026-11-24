@@ -69,6 +69,15 @@ def main():
             mu_l[i, j] = min(1.0, max(0.015625, 2 * cvals[i, j] * (
                 math.sqrt(1 - MU * MU) * math.sqrt(max(0, 1 - cvals[i, j] ** 2)) + MU * cvals[i, j]) - MU))
     print(f"grid {N}x{N}, alpha={ALPHA}, mu={MU}, u={U:.3e}")
+    # Lobe power R = G2/G1 = (1+Lv)/(1+Lv+Ll).  The old split theorem needs the
+    # LOBE-WEIGHTED bad-set mass, not the unweighted UV area.
+    lv = lam(MU, ALPHA)
+    def lobe_power(c):
+        ml = min(1.0, max(0.015625, 2 * c * (
+            math.sqrt(1 - MU * MU) * math.sqrt(max(0, 1 - c * c)) + MU * c) - MU))
+        ll = lam(ml, ALPHA)
+        return (1 + lv) / (1 + lv + ll)
+    R = np.vectorize(lobe_power)(cvals)
     for eta, tag in ((2/3, "enter eta=2/3"), (1.5, "exit eta=3/2")):
         t2 = 1 - eta ** 2 * (1 - cvals ** 2)
         t = np.sqrt(np.maximum(t2, 0.0))
@@ -87,9 +96,15 @@ def main():
             worst_good = err[good].max() if good.any() else 0.0
             bound = worst_good + mass
             scale = mass / (rho ** 2) if eta <= 1 else mass / rho
+            weighted = (R * sliver).mean() if eta <= 1 else float('nan')
             print(f"  rho={rho:<7g} mass={mass:.4e} mass/rho^{2 if eta<=1 else 1}={scale:.3f} "
                   f"max_err(G)={worst_good:.3e} bound={bound:.3e} "
                   f"{'OK' if bound <= 7e-4 else 'FAIL'}")
+            if eta <= 1:
+                legacy_budget = 6.25e-4 + weighted
+                print(f"      lobe-weighted sliver mass={weighted:.3e}; old split budget "
+                      f"1/1600+beta={legacy_budget:.3e} vs 3/2000=1.5e-3 "
+                      f"{'OK' if legacy_budget <= 1.5e-3 else 'FAIL'}")
         if eta > 1:
             # one-ulp sliver: c cannot resolve Delta below ~ulp(ccrit)
             one_ulp = (cvals > ccrit) & (cvals < ccrit + 4 * U)

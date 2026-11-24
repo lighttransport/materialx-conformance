@@ -21,4 +21,5 @@ The Lean numeric lemmas must agree with these scripts; if they disagree, the scr
 The generator also emits GPU device headers (`tests/generated/cert_surrogate_table.glsl`
 and `.cuh`, hashed in the manifest); `scripts/check-gpu-kernel.sh` compiles them offline
 with glslc (vulkan1.2), nvcc (compute_80) and hipcc (gfx1201) — ctest `gpu_kernel_compile`.
+* `check_cap_mass.py`: H4 pre-check for replacing `herr`. Splits the UV unit square at a sliver width rho, measures the sliver mass under the cap-input measure and the max error off it, and checks `max_err(G) + mass(G^c) <= 7e-4` at alpha=0.15, mu=1/16. The analytic route fits with slack (rho=1e-4 gives ~3.6e-5 for eta=3/2).
 * `joint_envelope.py`: P1 check of the *joint* absolute-error envelope of the composed weights `W = F·G2/G1` in slope coordinates, the integrable Holder bound at the critical angle, and binary32 feasibility of the piecewise Lambda~/radial-density/Fresnel/Delta-band surrogates. See `doc/validation/joint-weight-envelope-2026-11-23.md`.

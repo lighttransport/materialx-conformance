@@ -58,6 +58,13 @@ the local legacy/certified error ratio (distinct from the envelope comparison us
 proof). A binary32 primer explains the 32-bit IEEE-754 layout, `u = 2^-24`, and rounding
 versus cancellation, which the plots rely on.
 
+Herr replacement (in progress, 2026-11-24): `MtlxSpec/Extension/SamplingSplitAbs.lean` adds
+the structural energy theorem with an **absolute** bad-set bound `M` and mass `∫M ≤ beta`
+(the old split demanded the too-strong relative bound `(1+u)·f` at the critical sliver).
+`scripts/lobe-error/check_cap_mass.py` verifies the analytic sliver constants at α = 0.15,
+μ = 1/16: with ρ = 1e-4 the total bound is ~3.6e-5, well inside the 7e-4 reserve. The
+Lean cap-mass certificate and the final replacement theorem are still open.
+
 P5 GPU-ready kernel (2026-11-24): the generator now emits GLSL and CUDA/HIP device
 versions of the same surrogate pieces; `scripts/check-gpu-kernel.sh` compiles the
 generated headers with glslc (vulkan1.2), nvcc (compute_80, `--use_fast_math`) and hipcc

@@ -18,7 +18,8 @@ lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump 
 describes the executable finite binary32 core, native replay boundary and the
 all-finite sine/cosine absolute-error theorem. `VerifiedSinCosCorrect.sincos_finite_error`
 proves both errors <= `2^-20`; the root build and axiom audit include its dependencies.
-Renderer opt-in wiring and finite noise/rotation pipeline integration remain open.
+`VerifiedReductionBits` proves the native bit-level reduction. `NoiseRotationConcrete`
+uses the verified sin/cos in the 2D/3D unified-noise rotation bounds.
 
 `Binary32Special.lean` (2026-11-16) adds the special-value behaviour that the error
 theorems exclude: NaN propagation for add, sub, mul and div; invalid operations (inf x 0,

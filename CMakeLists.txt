@@ -722,6 +722,11 @@ if(LIGHTUSD_ROOT AND LIGHTRT_ROOT)
       --source ${LIGHTRT_ROOT}/examples/mtlxrender
       --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
     set_tests_properties(verified_sincos_sweep PROPERTIES LABELS "lean;conformance" TIMEOUT 600)
+    conf_test(noise_rotation_verified ${Python3_EXECUTABLE} ${SRC}/tests/verified_sincos_exhaustive.py
+      --program noise_rotation_verified.c
+      --source ${LIGHTRT_ROOT}/examples/mtlxrender
+      --source ${LIGHTUSD_ROOT}/src/external/lightrt/mtlxrender)
+    set_tests_properties(noise_rotation_verified PROPERTIES LABELS "lean;conformance" TIMEOUT 600)
     option(MTLX_EXHAUSTIVE_TESTS "Register multi-minute exhaustive binary32 sweeps" OFF)
     if(MTLX_EXHAUSTIVE_TESTS)
       conf_test(verified_sincos_exhaustive ${Python3_EXECUTABLE} ${SRC}/tests/verified_sincos_exhaustive.py

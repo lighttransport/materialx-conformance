@@ -45,6 +45,7 @@ import MtlxSpec.EnergyEON
 import MtlxSpec.EnergyEONIntegral
 import MtlxSpec.Binary32Rounding
 import MtlxSpec.Binary32Rodrigues
+import MtlxSpec.NoiseRotationConcrete
 
 import MtlxSpec.IntegratedEnergy
 import MtlxSpec.IntegratedAngular

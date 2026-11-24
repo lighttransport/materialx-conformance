@@ -78,7 +78,21 @@ libm paths, verify restoration, and reject unsupported rounding modes. CLI tests
 render both modes through both CPU integrators. The native regression suite, all
 26 default golden renders, and seven rebuilt LightUSD graph/texture/lobe tests pass.
 
-Remaining work includes finite noise/rotation pipeline bounds, certified integral
+Phase B (2026-11-25): `NoiseRotationConcrete.lean` takes the cosine and sine
+from `VerifiedTrig.sincos` and feeds them into `rot2_binary32_error` and
+`unified3d_binary32_error`. The input is any finite encoding within `δ` of
+the modelled angle, and the trig error becomes `2^-20 + δ`. Corollaries
+`rot2_verified_error_unit` and `unified3d_verified_error_unit` cover `|j| ≤ 1`
+with `δ = 0` and bound each coordinate's error by `M/790` and `M/390`, where
+M is the sum of the input coordinates' absolute values. The jitter angle error
+`angleErrBound 1 ≤ 1/800` dominates; this follows from the (j-1)·90000°
+scaling in the spec. `tests/noise_rotation_verified.c` evaluates the
+`mtlx_eval.c` operation order with the native backend over 400,000
+jitter/point cases against MPFR-256. Native graph noise uses this trig only
+under `--verified-math`. The remaining assumption is the `fl32` model of the
+non-trig rotation operations: unbounded exponent, normal range.
+
+Remaining work includes the fl32-to-IEEE bridge for the rotation arithmetic, certified integral
 enclosures/compensation, and the older abstraction's midpoint bridge. The flag selects
 graph sine/cosine, not inverse trig or BSDF math, and does not certify the whole
 renderer. Default renderer math has not changed.

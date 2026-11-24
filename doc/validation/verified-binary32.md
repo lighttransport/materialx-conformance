@@ -106,8 +106,13 @@ FTZ+DAZ. The outputs are bit-identical, so the result does not depend on the
 device's denormal mode and needs no float-controls feature. `vk_sincos_harness.c`
 requires GPU results to be bit-identical to the CPU backend.
 `verified_sincos_vulkan` runs it by default on the CPU Vulkan driver (lavapipe),
-so no GPU is used. A real-GPU run (`--device <name>`) needs operator consent. The
-shader is not yet wired into `trace_materialx_path.comp`.
+so no GPU is used. A real-GPU run (`--device <name>`) needs operator consent.
+LightRT `lrt_vk_material_path_desc.verified_trig` (default 0, so default output is
+unchanged) sends the path tracer's graph sin, cos, rotate2d/rotate3d and
+texture-transform rotation through the verified shader.
+`lightrt_vk_materialx_verified_trig` renders `sin(x)` emission on lavapipe. The
+verified pixels match the CPU backend. At x = 1e9 the driver's GLSL `sin`
+produces a visibly different pixel (0.905 vs 0.819).
 
 Remaining work includes the fl32-to-IEEE bridge for the rotation arithmetic, certified integral
 enclosures/compensation, and the older abstraction's midpoint bridge. The flag selects

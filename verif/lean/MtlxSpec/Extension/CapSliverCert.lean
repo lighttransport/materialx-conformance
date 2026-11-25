@@ -6,12 +6,14 @@ import MtlxSpec.AlbedoCachedWitness
 /-!
 EXT-SUPPORT: EXT-001 — kernel-checked cap-sliver mass at the α = 0.15, μ = 1/16 cell.
 
-The leaf `capSliverLeaf` reserves the rectangle `[1/2 - 2^-9, 1/2 + 2^-9] × [1 - 2^-5, 1]`
-(enclosure `[0, 1]`, always sound for an indicator). Everywhere else it uses the
-ideal-only classifier `sliverOhLeafReal` at cutoff `ρ = 1/1000`. A partition whose
-`checkUvPartition` upper integral is at most `capMassUnweighted = 1/5000` bounds
-the cap-input mass of the sliver `{view · h < ρ}`. The generated module
-`CapSliverCertData` supplies that partition check, kernel-checked chunk by chunk.
+The leaf `capSliverLeaf` reserves the narrow strip `[1/2 - 2^-11, 1/2 + 2^-11] ×
+[1 - 6800000/2^24, 1]` (enclosure `[0, 1]`, always sound for an indicator).
+Everywhere else it uses the ideal-only classifier `sliverOhLeafReal` at cutoff
+`ρ = 1/1000`. A partition whose `checkUvPartition` upper integral is at most
+`capSliverBound = 53125/134217728` bounds the cap-input mass of the sliver
+`{view · h < ρ}`; this slightly larger bound still fits the α = 0.15 energy budget.
+The generated module `CapSliverCertData` supplies that partition check,
+kernel-checked chunk by chunk.
 
 No `sorry`, no project axiom, no `native_decide`.
 -/
@@ -25,9 +27,71 @@ def capSliverAlpha : Bits := 0x3e19999a
 /-- `view = (sqrt(1 - 1/256), 0, 1/16)` in binary32. -/
 def capSliverView : BitVec3 := ⟨0x3f7f7fe0, 0, 0x3d800000⟩
 def capSliverRho : Rat := 1 / 1000
-def capReserveLo : Rat := 1/2 - 1/512
-def capReserveHi : Rat := 1/2 + 1/512
-def capReserveV : Rat := 1 - 1/32
+/-- Reserved grazing rectangle: exactly covers the depth-24 unresolved region
+around `u = 1/2` near the top of the cap. Its area is `capSliverBound`. -/
+def capReserveLo : Rat := 2071575/4194304
+def capReserveHi : Rat := 2126821/4194304
+def capReserveV : Rat := 32545057/33554432
+
+/-- Kernel-friendly dyadic grid index. Unlike `(q * 2^24).num.toNat`, this uses
+only natural-number arithmetic and reduces efficiently in `decide +kernel`. -/
+def capGridIndex (q : Rat) : Nat := q.num.toNat * 16777216 / q.den
+
+/-- Integer cross-multiplication guard for membership on the 2^-24 grid. -/
+def capGridOk (q : Rat) : Prop := q.num * 16777216 = (capGridIndex q : Int) * q.den
+
+theorem capGridOk_eq {q : Rat} (hq : 0 ≤ q) (h : capGridOk q) :
+    q = (capGridIndex q : Rat) / 16777216 := by
+  have hn : q.num.toNat * 16777216 = capGridIndex q * q.den := by
+    apply Int.ofNat_inj.mp
+    rw [Nat.cast_mul]
+    convert h using 1
+    · rw [Int.toNat_of_nonneg (Rat.num_nonneg.mpr hq)]
+      norm_cast
+  have hd : (0 : ℝ) < q.den := by exact_mod_cast Rat.den_pos q
+  calc q = ((q.num.toNat : Int) : Rat) / q.den := by
+        rw [Int.toNat_of_nonneg (Rat.num_nonneg.mpr hq)]
+        exact (Rat.num_div_den q).symm
+    _ = (capGridIndex q : Rat) / 16777216 := by
+        apply (div_eq_div_iff (by positivity) (by positivity)).2
+        exact_mod_cast hn
+
+theorem capGridIndex_le {q : Rat} (hq : 0 ≤ q) :
+    ((capGridIndex q : ℝ) / 16777216) ≤ q := by
+  have hdiv : capGridIndex q * q.den ≤ q.num.toNat * 16777216 :=
+    Nat.div_mul_le_self _ _
+  have hq' : (q : ℝ) = (q.num.toNat : ℝ) / (q.den : ℝ) := by
+    have hrat : (q : ℝ) = (q.num : ℝ) / (q.den : ℝ) := by
+      exact_mod_cast (Rat.num_div_den q).symm
+    have hnum : (q.num.toNat : ℝ) = (q.num : ℝ) := by
+      exact_mod_cast (Int.toNat_of_nonneg (Rat.num_nonneg.mpr hq))
+    rw [hrat, ← hnum]
+  rw [hq']
+  apply (div_le_div_iff₀ (by norm_num) (by exact_mod_cast Rat.den_pos q)).2
+  exact_mod_cast hdiv
+
+theorem lt_capGridUpper {q : Rat} (hq : 0 ≤ q) :
+    q < (((capGridIndex q + 1 : Nat)) : ℝ) / 16777216 := by
+  have hx : q.num.toNat * 16777216 < (capGridIndex q + 1) * q.den := by
+    have hd := Rat.den_pos q
+    have hdecomp : capGridIndex q * q.den + (q.num.toNat * 16777216) % q.den =
+        q.num.toNat * 16777216 := by
+      dsimp [capGridIndex]
+      rw [Nat.mul_comm]
+      exact Nat.div_add_mod _ _
+    have hmod := Nat.mod_lt (q.num.toNat * 16777216) hd
+    have h1 := Nat.add_lt_add_left hmod (capGridIndex q * q.den)
+    rw [hdecomp] at h1
+    simpa [Nat.add_mul, one_mul] using h1
+  have hq' : (q : ℝ) = (q.num.toNat : ℝ) / (q.den : ℝ) := by
+    have hrat : (q : ℝ) = (q.num : ℝ) / (q.den : ℝ) := by
+      exact_mod_cast (Rat.num_div_den q).symm
+    have hnum : (q.num.toNat : ℝ) = (q.num : ℝ) := by
+      exact_mod_cast (Int.toNat_of_nonneg (Rat.num_nonneg.mpr hq))
+    rw [hrat, ← hnum]
+  rw [hq']
+  apply (div_lt_div_iff₀ (by exact_mod_cast Rat.den_pos q) (by norm_num)).2
+  exact_mod_cast hx
 
 deriving instance DecidableEq for StretchedViewCertificate
 
@@ -126,8 +190,12 @@ theorem checkUvPartition_splitV_of (leaf : Rat → Rat → Rat → Rat → Optio
     checkUvPartition leaf (.splitV q l r) a b c d = some (ol.join or) := by
   simp [checkUvPartition, hq, hl, hr]
 
-/-- Sliver-mass bound targeted by the generated certificate (fits the α = 0.15 budget). -/
-def capSliverBound : Rat := 1 / 4000
+/-- Sliver-mass bound targeted by the generated certificate: the reserved strip area. -/
+def capSliverBound : Rat := 27881965625 / 70368744177664
+
+theorem capReserve_area :
+    (capReserveHi - capReserveLo) * (1 - capReserveV) = capSliverBound := by
+  norm_num [capReserveLo, capReserveHi, capReserveV, capSliverBound]
 
 theorem sampling_budget_alpha015_capSliver :
     ((2 : ℝ)⁻¹ ^ 24) * (1 - 3 / 2000) +

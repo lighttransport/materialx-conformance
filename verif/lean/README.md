@@ -10,6 +10,10 @@ lake exe mtlxspec-gen --out ../../tests/generated/lean          # write vectors
 lake exe mtlxspec-gen --check --out ../../tests/generated/lean  # drift check
 lake env lean Audit/Axioms.lean                                 # axiom audit
 lake exe mtlxspec-check-corpus [--lib FILE]... [--stats] FILE   # resolved dump / statistics
+
+lake exe mtlxspec-cap-sliver-tree D                          # ideal-only cap-sliver partition
+lake exe mtlxspec-cap-sliver-scalar-tree D                    # scalar first-jet cap-sliver partition
+lake exe mtlxspec-cap-sliver-cache INPUT OUTPUT              # reusable radius/phase/point certificates
 ```
 
 ## Finite arithmetic continuation

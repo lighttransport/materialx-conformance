@@ -13,9 +13,9 @@ open MtlxSpec MtlxSpec.Certified Binary32
 
 def axB : Bits := 0x3e19999a
 def viewB : BitVec3 := ⟨0x3f7f7fe0, 0, 0x3d800000⟩
-def rLo : Rat := 1/2 - 1/512
-def rHi : Rat := 1/2 + 1/512
-def rV : Rat := 1 - 1/32
+def rLo : Rat := capReserveLo
+def rHi : Rat := capReserveHi
+def rV : Rat := capReserveV
 
 partial def go (out : IO.FS.Stream) (depth maxDepth : Nat) (a b c d : Rat) : IO (Nat × Nat) := do
   if rLo ≤ a ∧ b ≤ rHi ∧ rV ≤ c then

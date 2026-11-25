@@ -233,3 +233,11 @@ root = "Check.SliverPartition"
 [[lean_exe]]
 name = "mtlxspec-cap-sliver-tree"
 root = "Check.CapSliverTree"
+
+[[lean_exe]]
+name = "mtlxspec-cap-sliver-cache"
+root = "Check.CapSliverCacheGen"
+
+[[lean_exe]]
+name = "mtlxspec-cap-sliver-scalar-tree"
+root = "Check.CapSliverScalarTree"

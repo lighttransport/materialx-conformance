@@ -84,6 +84,23 @@ def leaf_stats(root):
     return counts, area
 
 
+def cache_inputs(root):
+    us, vs, points = set(), set(), set()
+
+    def visit(n):
+        if n.kind in ('u', 'v'):
+            visit(n.l)
+            visit(n.r)
+        elif n.kind not in ('R', 'U') and 0 < n.rect[2] < n.rect[3] < 1:
+            a, b, c, d = n.rect
+            us.add((a, b))
+            vs.add((c, d))
+            points.update(((a, c), (a, d), (b, c), (b, d)))
+
+    visit(root)
+    return sorted(us), sorted(vs), sorted(points)
+
+
 def join(x, y):
     return ((min(x[0][0], y[0][0]), max(x[0][1], y[0][1])), (x[1][0] + y[1][0], x[1][1] + y[1][1]))
 
@@ -123,7 +140,14 @@ def main():
     ap.add_argument('tree', type=Path)
     ap.add_argument('--out', type=Path, required=True, help='verif/lean directory')
     ap.add_argument('--chunk-leaves', type=int, default=24)
+    ap.add_argument('--leaf', default='capSliverLeaf', help='Lean leaf function name')
+    ap.add_argument('--module', default='MtlxSpec.Extension.CapSliverCert', help='module importing the leaf and mass theorem')
+    ap.add_argument('--cache-module', help='optional generated CapSliverCache module')
+    ap.add_argument('--unfold', default='', help='comma-separated definitions to unfold before cached rewrites')
+    ap.add_argument('--mass-theorem', default='capSliver_mass_of_partition', help='partition-to-mass theorem name')
+    ap.add_argument('--bound', default='capSliverBound', help='rational mass bound name')
     ap.add_argument('--stats-only', action='store_true', help='validate and summarize without writing Lean files')
+    ap.add_argument('--cache-input', type=Path, help='write distinct interior U/V intervals for mtlxspec-cap-sliver-cache')
     args = ap.parse_args()
     if args.chunk_leaves < 1:
         ap.error('--chunk-leaves must be positive')
@@ -131,6 +155,25 @@ def main():
     root = parse(lines)
     counts, areas = leaf_stats(root)
     total = root.out[1][1]
+    if args.cache_input:
+        us, vs, points = cache_inputs(root)
+        args.cache_input.write_text(''.join(f'U {a} {b}\n' for a, b in us) +
+                                    ''.join(f'V {c} {d}\n' for c, d in vs) +
+                                    ''.join(f'P {u} {v}\n' for u, v in points))
+        print(f'cache inputs: {len(us)} azimuth intervals, {len(vs)} height intervals, '
+              f'{len(points)} corner points')
+    else:
+        us, vs, points = cache_inputs(root)
+    cache_eqs = []
+    for i, _ in enumerate(us):
+        cache_eqs.append(f'capPhase{i}_eq')
+    offset = len(us)
+    for i, _ in enumerate(vs):
+        cache_eqs.append(f'capRadius{offset + i}_eq')
+    offset += len(vs)
+    for i, _ in enumerate(points):
+        cache_eqs.append(f'capPoint{offset + i}_eq')
+    cache_import = f'import {args.cache_module}\n' if args.cache_module else ''
     print(f'leaves {root.leaves}, upper mass {total} ~ {float(total):.6g}; '
           f'counts {counts}; areas ' + ', '.join(f'{k}={float(v):.6g}' for k, v in sorted(areas.items())))
     if args.stats_only:
@@ -148,17 +191,26 @@ def main():
         body = tree_term(c)
         c.name = name
         a, b, cc, d = c.rect
-        (data / f'Chunk{i:03d}.lean').write_text(HEADER + f'''import MtlxSpec.Extension.CapSliverCert
-namespace MtlxSpec.Certified.CapSliverCertData
+        if args.cache_module:
+            proof = ''
+            if args.unfold:
+                proof += f'  unfold {args.unfold}\n  dsimp only\n'
+            proof += f"  simp only [{', '.join(cache_eqs)}]\n  decide +kernel"
+            cache_open = 'open MtlxSpec.Certified.CapSliverCache\n'
+        else:
+            proof = '  decide +kernel'
+            cache_open = ''
+        (data / f'Chunk{i:03d}.lean').write_text(HEADER + f'''import {args.module}
+{cache_import}namespace MtlxSpec.Certified.CapSliverCertData
 open MtlxSpec.Certified
-set_option maxRecDepth 1000000
+{cache_open}set_option maxRecDepth 1000000
 set_option maxHeartbeats 0
 
 def {name} : UvPartition := {body}
 
-theorem {name}_check : checkUvPartition capSliverLeaf {name} {q(a)} {q(b)} {q(cc)} {q(d)} =
+theorem {name}_check : checkUvPartition {args.leaf} {name} {q(a)} {q(b)} {q(cc)} {q(d)} =
     some {out_term(c.out)} := by
-  decide +kernel
+{proof}
 
 end MtlxSpec.Certified.CapSliverCertData
 ''')
@@ -177,9 +229,9 @@ end MtlxSpec.Certified.CapSliverCertData
         ctor = 'splitU' if n.kind == 'u' else 'splitV'
         tree = f'(.{ctor} {q(n.q)} {lt} {rt})'
         hq = f'{q(a)} ≤ {q(n.q)} ∧ {q(n.q)} ≤ {q(b)}' if n.kind == 'u' else f'{q(c)} ≤ {q(n.q)} ∧ {q(n.q)} ≤ {q(d)}'
-        lemmas.append(f'''private theorem node{k}_check : checkUvPartition capSliverLeaf {tree} {q(a)} {q(b)} {q(c)} {q(d)} =
+        lemmas.append(f'''private theorem node{k}_check : checkUvPartition {args.leaf} {tree} {q(a)} {q(b)} {q(c)} {q(d)} =
     some {out_term(n.out)} := by
-  have h := checkUvPartition_{ctor}_of capSliverLeaf {q(n.q)} {q(a)} {q(b)} {q(c)} {q(d)} _ _ _ _
+  have h := checkUvPartition_{ctor}_of {args.leaf} {q(n.q)} {q(a)} {q(b)} {q(c)} {q(d)} _ _ _ _
     (by norm_num) {lp} {rp}
   rw [h]
   simp only [UvPartitionBounds.join, unionResponseRange, IntegralBounds.add]
@@ -191,13 +243,13 @@ end MtlxSpec.Certified.CapSliverCertData
     imports = '\n'.join(f'import MtlxSpec.Extension.CapSliverCertData.Chunk{i:03d}' for i in range(len(chunks)))
     total = root.out[1][1]
     (base / 'CapSliverCertData.lean').write_text(HEADER + f'''import Mathlib
-import MtlxSpec.Extension.CapSliverCert
-{imports}
+import {args.module}
+{cache_import}{imports}
 
 /-!
 EXT-SUPPORT: EXT-001 — assembled cap-sliver partition certificate.
 {root.leaves} leaves in {len(chunks)} kernel-checked chunks; certified upper mass {total}
-(≈ {float(total):.6g}) ≤ capSliverBound.
+(≈ {float(total):.6g}) ≤ {args.bound}.
 -/
 namespace MtlxSpec.Certified.CapSliverCertData
 open MtlxSpec.Certified
@@ -207,7 +259,7 @@ set_option maxHeartbeats 0
 def capSliverTree : UvPartition := {top_tree}
 
 {chr(10).join(lemmas)}
-theorem capSliverTree_check : checkUvPartition capSliverLeaf capSliverTree (0 : Rat) (1 : Rat) (0 : Rat) (1 : Rat) =
+theorem capSliverTree_check : checkUvPartition {args.leaf} capSliverTree (0 : Rat) (1 : Rat) (0 : Rat) (1 : Rat) =
     some {out_term(root.out)} :=
   {top_proof}
 
@@ -215,11 +267,11 @@ open MeasureTheory MtlxSpec.Transport in
 /-- Kernel-checked sliver mass: replaces the external `capMassUnweighted` datum. -/
 theorem capSliver_mass_le :
     (capInputMeasure (sliverUvSet capSliverRho capSliverAlpha capSliverAlpha capSliverView)).toReal ≤
-      (capSliverBound : ℝ) := by
-  have h := capSliver_mass_of_partition capSliverTree _ capSliverTree_check
+      ({args.bound} : ℝ) := by
+  have h := {args.mass_theorem} capSliverTree _ capSliverTree_check
   rw [setIntegral_const, smul_eq_mul, mul_one] at h
   refine h.trans ?_
-  norm_num [capSliverBound]
+  norm_num [{args.bound}]
 
 end MtlxSpec.Certified.CapSliverCertData
 ''')

@@ -65,6 +65,31 @@ the structural energy theorem with an **absolute** bad-set bound `M` and mass `�
 μ = 1/16: with ρ = 1e-4 the total bound is ~3.6e-5, well inside the 7e-4 reserve. The
 Lean cap-mass certificate and the final replacement theorem are still open.
 
+Cap-mass tightening (in progress, 2026-11-25): the original sliver classifier cannot classify the
+EXT-001 cell because `certifyStretchedView` also enforces a binary32 schedule-width bound
+(its x-enclosure is 1.125·2^-20 wide). `SliverIdeal.lean` removes that irrelevant gate for the
+real-geometry sliver set. `SliverResponseIdeal.lean` does the same for the weighted response
+pipeline and has an independent soundness review. A non-rigorous first-derivative cost prototype
+reduces the depth-24 partition from 39,736 leaves (13,393 unknown, mass 2.375e-4) to 216 leaves
+(0 unknown, mass exactly 2^-13 = 1.2207e-4). Adding monotone-corner bounds and a height-biased
+split reduces the prototype further to 100 leaves. Optimizing the reserved strip shape reduces
+this to 36 leaves: a narrow `[1/2 ± 2^-11]` band extending down to `v = 1 - 6800000/2^24`,
+with area `53125/134217728 ≈ 3.958e-4` (inside the energy budget). The strip is intentionally
+tall because the raw normalization becomes ill-conditioned near grazing, while the actual
+sliver is very narrow in azimuth. With the corresponding uncertainty-based split, the prototype
+has only 28 leaves: 14 interior, 10 distinct azimuth intervals and 3 distinct height intervals.
+At measured certificate costs this projects to roughly 0.1–0.2 CPU-hours for the kernel replay,
+versus the original 110 CPU-hours. The 14 interior leaves have 30 distinct corner points;
+cached point-incidence certificates raise the projection to about 0.26 CPU-hours, still a
+roughly 400× reduction. Reusable radius/phase certificates amortize the most expensive
+computations. The first formal vector-jet
+implementation compiles but its natural interval bounds are looser: with the tall reserve, depth 18
+gives 1,626 leaves / 611 unknown, and one kernel-checked leaf costs about 51 CPU-seconds. The scalar first-jet path now closes at depth 24 with the reserve rectangle
+`[2071575/4194304, 2126821/4194304] × [32545057/33554432, 1]`: 4,295 leaves,
+zero unknown, mass exactly its area `27881965625/70368744177664 ≈ 3.96227e-4`.
+The remaining task is reducing that leaf count before kernel replay; metric-guided
+splitting and monotone-corner classification are in progress.
+
 Cap-mass certificate (2026-11-25, infrastructure done; the full kernel run is not yet done):
 - **Why the old classifier fails here:** `certifySliverOhBox` cannot classify any cell at α = 0.15, μ = 1/16. Its stretched-view step also checks the binary32 schedule to within 2^-20, and the x-enclosure has width 1.125·2^-20.
 - **Classifier fix:** `SliverIdeal.lean` adds an ideal-only classifier `sliverOhLeafReal`, with soundness proofs and the sliver mass bridge.

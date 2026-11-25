@@ -22,6 +22,7 @@ partial def go (out : IO.FS.Stream) (depth maxDepth : Nat) (a b c d : Rat) : IO 
     out.putStrLn s!"R {a} {b} {c} {d}"; return (1, 0)
   match sliverOhLeafReal (1/1000) axB axB viewB a b c d with
   | some ⟨0, 0⟩ => out.putStrLn s!"G {a} {b} {c} {d}"; return (1, 0)
+  | some ⟨1, 1⟩ => out.putStrLn s!"B {a} {b} {c} {d}"; return (1, 0)
   | _ =>
     if depth ≥ maxDepth then
       out.putStrLn s!"U {a} {b} {c} {d}"; return (1, 1)

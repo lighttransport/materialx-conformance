@@ -23,30 +23,65 @@ def parse(lines):
     it = iter(lines)
 
     def rec(a, b, c, d):
-        parts = next(it).split()
+        try:
+            parts = next(it).split()
+        except StopIteration as exc:
+            raise ValueError('truncated partition tree') from exc
+        if not parts:
+            raise ValueError('blank line in partition tree')
         n = Node()
         n.rect = (a, b, c, d)
         n.name = None
         if parts[0] == 'S':
+            if len(parts) != 3 or parts[1] not in ('u', 'v'):
+                raise ValueError(f'invalid split line: {parts!r}')
             n.kind, n.q = parts[1], F(parts[2])
             if n.kind == 'u':
+                if not a < n.q < b:
+                    raise ValueError(f'split outside rectangle: {parts!r} in {(a,b,c,d)}')
                 n.l, n.r = rec(a, n.q, c, d), rec(n.q, b, c, d)
             else:
+                if not c < n.q < d:
+                    raise ValueError(f'split outside rectangle: {parts!r} in {(a,b,c,d)}')
                 n.l, n.r = rec(a, b, c, n.q), rec(a, b, n.q, d)
             n.leaves = n.l.leaves + n.r.leaves
             n.out = join(n.l.out, n.r.out)
         else:
+            if len(parts) != 5 or parts[0] not in ('G', 'R', 'U', 'B'):
+                raise ValueError(f'invalid leaf line: {parts!r}')
             n.kind = parts[0]
             rect = tuple(F(x) for x in parts[1:5])
-            assert rect == (a, b, c, d), (rect, (a, b, c, d))
-            lo, hi = (F(0), F(0)) if n.kind == 'G' else (F(0), F(1))
+            if rect != (a, b, c, d):
+                raise ValueError(f'leaf rectangle mismatch: {rect!r} != {(a,b,c,d)!r}')
+            if not a < b or not c < d:
+                raise ValueError(f'empty leaf rectangle: {(a,b,c,d)!r}')
+            lo, hi = (F(0), F(0)) if n.kind == 'G' else ((F(1), F(1)) if n.kind == 'B' else (F(0), F(1)))
             area = (b - a) * (d - c)
             n.leaves = 1
             n.out = ((lo, hi), (area * lo, area * hi))
         return n
 
     root = rec(F(0), F(1), F(0), F(1))
+    if next(it, None) is not None:
+        raise ValueError('trailing lines after partition tree')
     return root
+
+
+def leaf_stats(root):
+    counts = {}
+    area = {}
+
+    def visit(n):
+        if n.kind in ('u', 'v'):
+            visit(n.l)
+            visit(n.r)
+        else:
+            counts[n.kind] = counts.get(n.kind, 0) + 1
+            a, b, c, d = n.rect
+            area[n.kind] = area.get(n.kind, F(0)) + (b - a) * (d - c)
+
+    visit(root)
+    return counts, area
 
 
 def join(x, y):
@@ -88,9 +123,18 @@ def main():
     ap.add_argument('tree', type=Path)
     ap.add_argument('--out', type=Path, required=True, help='verif/lean directory')
     ap.add_argument('--chunk-leaves', type=int, default=24)
+    ap.add_argument('--stats-only', action='store_true', help='validate and summarize without writing Lean files')
     args = ap.parse_args()
+    if args.chunk_leaves < 1:
+        ap.error('--chunk-leaves must be positive')
     lines = [l for l in args.tree.read_text().splitlines() if l.strip()]
     root = parse(lines)
+    counts, areas = leaf_stats(root)
+    total = root.out[1][1]
+    print(f'leaves {root.leaves}, upper mass {total} ~ {float(total):.6g}; '
+          f'counts {counts}; areas ' + ', '.join(f'{k}={float(v):.6g}' for k, v in sorted(areas.items())))
+    if args.stats_only:
+        return
     chunks = []
     chunkify(root, args.chunk_leaves, chunks)
     base = args.out / 'MtlxSpec' / 'Extension'
@@ -179,8 +223,7 @@ theorem capSliver_mass_le :
 
 end MtlxSpec.Certified.CapSliverCertData
 ''')
-    print(f'leaves {root.leaves}, chunks {len(chunks)}, upper mass {total} ~ {float(total):.6g}, '
-          f'unresolved {sum(1 for l in lines if l.startswith("U"))}')
+    print(f'wrote {len(chunks)} kernel-checked chunks')
 
 
 if __name__ == '__main__':

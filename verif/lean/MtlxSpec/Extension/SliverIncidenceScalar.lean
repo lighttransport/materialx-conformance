@@ -757,6 +757,7 @@ private theorem rawHalfHeightJets_norm_pos (ax ay : Bits) (view : BitVec3) (u v 
 
 /-- Scalar incidence range and absolute first-derivative bounds for split selection. -/
 structure CapScalarJetMetrics where
+  center : Rat
   range : Rat × Rat
   ku : Rat
   kv : Rat
@@ -782,7 +783,8 @@ def capScalarJetMetrics (a b c d : Rat) : Option CapScalarJetMetrics :=
           let qv ← tightenedNaturalNormBox raw.height
           let uBox ← scalarIncidenceJetUsingNorm capSliverView raw.azimuth qu
           let vBox ← scalarIncidenceJetUsingNorm capSliverView raw.height qv
-          some ⟨scalarJetRange uBox vBox a b c d,
+          some ⟨capScalarMidQ uBox.value,
+            scalarJetRange uBox vBox a b c d,
             capScalarAbsQ uBox.first, capScalarAbsQ vBox.first,
             capScalarMidQ uBox.first, capScalarMidQ vBox.first,
             (value uBox.first.lower, value uBox.first.upper),
@@ -844,7 +846,8 @@ theorem capScalarJetMetrics_sound (a b c d : Rat) (out : CapScalarJetMetrics)
                   cases hvBox : scalarIncidenceJetUsingNorm capSliverView raw.height qv with
                   | none => simp [hvBox] at h
                   | some vBox =>
-                      have hm : (⟨scalarJetRange uBox vBox a b c d,
+                      have hm : (⟨capScalarMidQ uBox.value,
+                          scalarJetRange uBox vBox a b c d,
                           capScalarAbsQ uBox.first, capScalarAbsQ vBox.first,
                           capScalarMidQ uBox.first, capScalarMidQ vBox.first,
             (value uBox.first.lower, value uBox.first.upper),
@@ -1284,17 +1287,23 @@ private theorem monotoneCornerRange_sound (a b c d : Rat) (du dv : Rat × Rat)
     exact ⟨by linarith [hbdF.1, h1, h3], by linarith [h2, h4, hacF.2]⟩
 
 /-- Scalar range, tightened at resolved derivative signs by corner monotonicity. -/
+def scalarSignsResolved (du dv : Rat × Rat) : Bool :=
+  (0 ≤ du.1 ∧ 0 ≤ dv.1) || (0 ≤ du.1 ∧ dv.2 ≤ 0) ||
+    (du.2 ≤ 0 ∧ 0 ≤ dv.1) || (du.2 ≤ 0 ∧ dv.2 ≤ 0)
+
 def capScalarJetRangeMono (a b c d : Rat) : Option (Rat × Rat) :=
   match capScalarJetMetrics a b c d with
   | none => none
   | some m =>
-    match capIncidencePoint a c, capIncidencePoint a d,
-        capIncidencePoint b c, capIncidencePoint b d with
-    | some ac, some ad, some bc, some bd =>
-      match monotoneCornerRange m.du m.dv ac ad bc bd with
-      | some rng => some rng
-      | none => some m.range
-    | _, _, _, _ => some m.range
+    if scalarSignsResolved m.du m.dv then
+      match capIncidencePoint a c, capIncidencePoint a d,
+          capIncidencePoint b c, capIncidencePoint b d with
+      | some ac, some ad, some bc, some bd =>
+        match monotoneCornerRange m.du m.dv ac ad bc bd with
+        | some rng => some rng
+        | none => some m.range
+      | _, _, _, _ => some m.range
+    else some m.range
 
 theorem capScalarJetRangeMono_sound (a b c d : Rat) (rng : Rat × Rat)
     (h : capScalarJetRangeMono a b c d = some rng)
@@ -1317,30 +1326,36 @@ theorem capScalarJetRangeMono_sound (a b c d : Rat) (rng : Rat × Rat)
         (hvAll x y hx hy).1
       have hvHas (x y : ℝ) (hx : x ∈ Set.Icc (a : ℝ) b) (hy : y ∈ Set.Icc (c : ℝ) d) :=
         (hvAll x y hx hy).2
-      cases hac : capIncidencePoint a c with
-      | none => simp [hac] at h; subst rng; exact ⟨hrlo, hrhi⟩
-      | some ac =>
-        cases had : capIncidencePoint a d with
-        | none => simp [hac, had] at h; subst rng; exact ⟨hrlo, hrhi⟩
-        | some ad =>
-          cases hbc : capIncidencePoint b c with
-          | none => simp [hac, had, hbc] at h; subst rng; exact ⟨hrlo, hrhi⟩
-          | some bc =>
-            cases hbd : capIncidencePoint b d with
-            | none => simp [hac, had, hbc, hbd] at h; subst rng; exact ⟨hrlo, hrhi⟩
-            | some bd =>
-              cases hmono : monotoneCornerRange m.du m.dv ac ad bc bd with
-              | none =>
-                  simp [hac, had, hbc, hbd, hmono] at h
-                  subst rng
-                  exact ⟨hrlo, hrhi⟩
-              | some mono =>
-                  simp [hac, had, hbc, hbd, hmono] at h
-                  subst rng
-                  exact monotoneCornerRange_sound a b c d m.du m.dv ac ad bc bd mono hmono
-                    (fun x y => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView x y)
-                    (fun _ _ => rfl) u v hu hv huHas hvHas huInt hvInt hac had hbc hbd
-
+      by_cases hsign : scalarSignsResolved m.du m.dv = true
+      · simp only [hsign, if_true] at h
+        cases hac : capIncidencePoint a c with
+        | none => simp [hac] at h; subst rng; exact ⟨hrlo, hrhi⟩
+        | some ac =>
+          cases had : capIncidencePoint a d with
+          | none => simp [hac, had] at h; subst rng; exact ⟨hrlo, hrhi⟩
+          | some ad =>
+            cases hbc : capIncidencePoint b c with
+            | none => simp [hac, had, hbc] at h; subst rng; exact ⟨hrlo, hrhi⟩
+            | some bc =>
+              cases hbd : capIncidencePoint b d with
+              | none => simp [hac, had, hbc, hbd] at h; subst rng; exact ⟨hrlo, hrhi⟩
+              | some bd =>
+                cases hmono : monotoneCornerRange m.du m.dv ac ad bc bd with
+                | none =>
+                    simp [hac, had, hbc, hbd, hmono] at h
+                    subst rng
+                    exact ⟨hrlo, hrhi⟩
+                | some mono =>
+                    simp [hac, had, hbc, hbd, hmono] at h
+                    subst rng
+                    exact monotoneCornerRange_sound a b c d m.du m.dv ac ad bc bd mono hmono
+                      (fun x y => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView x y)
+                      (fun _ _ => rfl) u v hu hv huHas hvHas huInt hvInt hac had hbc hbd
+      · have hfalse : scalarSignsResolved m.du m.dv = false := by
+          cases hval : scalarSignsResolved m.du m.dv <;> simp_all
+        simp only [hfalse, Bool.false_eq_true, if_false] at h
+        cases Option.some.inj h
+        exact ⟨hrlo, hrhi⟩
 /-- Conservative unweighted scalar-jet cap-sliver indicator leaf on the open height strip. -/
 def capScalarJetLeafInterior (a b c d : Rat) : Option IntegralBounds :=
   match capScalarJetRangeMono a b c d with

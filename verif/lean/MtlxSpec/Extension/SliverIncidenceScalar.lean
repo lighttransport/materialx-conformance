@@ -800,22 +800,20 @@ theorem capScalarJetMetrics_sound (a b c d : Rat) (out : CapScalarJetMetrics)
     (hv : (c : ℝ) ≤ v ∧ v ≤ (d : ℝ)) :
     (out.range.1 : ℝ) ≤ capScalarIncidence capSliverAlpha capSliverAlpha capSliverView u v ∧
       capScalarIncidence capSliverAlpha capSliverAlpha capSliverView u v ≤ (out.range.2 : ℝ) ∧
-      (∀ t, t ∈ Set.Icc (a : ℝ) b →
-        |deriv (fun s => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView s v) t| ≤
-          (out.ku : ℝ)) ∧
-      (∀ t, t ∈ Set.Icc (c : ℝ) d →
-        |deriv (fun s => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView
-          (((a : ℝ) + b) / 2) s) t| ≤ (out.kv : ℝ)) ∧
-      (∀ t, t ∈ Set.Icc (a : ℝ) b →
-        (out.du.1 : ℝ) ≤ deriv (fun s => capScalarIncidence capSliverAlpha capSliverAlpha
-          capSliverView s v) t ∧
-        deriv (fun s => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView s v) t ≤
-          (out.du.2 : ℝ)) ∧
-      (∀ t, t ∈ Set.Icc (c : ℝ) d →
-        (out.dv.1 : ℝ) ≤ deriv (fun s => capScalarIncidence capSliverAlpha capSliverAlpha
-          capSliverView (((a : ℝ) + b) / 2) s) t ∧
-        deriv (fun s => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView
-          (((a : ℝ) + b) / 2) s) t ≤ (out.dv.2 : ℝ)) := by
+      (∀ x y, x ∈ Set.Icc (a : ℝ) b → y ∈ Set.Icc (c : ℝ) d →
+        ((out.du.1 : ℝ) ≤
+            deriv (fun s => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView s y) x ∧
+          deriv (fun s => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView s y) x ≤
+            (out.du.2 : ℝ)) ∧
+        HasDerivAt (fun s => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView s y)
+          (deriv (fun s => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView s y) x) x) ∧
+      (∀ x y, x ∈ Set.Icc (a : ℝ) b → y ∈ Set.Icc (c : ℝ) d →
+        ((out.dv.1 : ℝ) ≤
+            deriv (fun s => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView x s) y ∧
+          deriv (fun s => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView x s) y ≤
+            (out.dv.2 : ℝ)) ∧
+        HasDerivAt (fun s => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView x s)
+          (deriv (fun s => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView x s) y) y) := by
   unfold capScalarJetMetrics at h
   split_ifs at h with hguard
   · cases hcap : certifyCapCoordinateJets (value capStretched.z.lower) (value capStretched.z.upper)
@@ -987,6 +985,76 @@ theorem capScalarJetMetrics_sound (a b c d : Rat) (out : CapScalarJetMetrics)
                             (fun i => (hrawSound x t hx htGrid i).2))
                           (rawHalfHeightJets_norm_pos capSliverAlpha capSliverAlpha capSliverView x t
                             hdom.1 (hc0.trans ht.1) (ht.2.trans_lt hd1))
+                      let juAt (y : ℝ) := scalarIncidenceFirstJet capSliverView
+                        (fun i => RealFirstJet.ofSecond
+                          (rawHalfAzimuthJets capSliverAlpha capSliverAlpha capSliverView y i))
+                      let jvAt (x : ℝ) := scalarIncidenceFirstJet capSliverView
+                        (fun i => RealFirstJet.ofSecond
+                          (rawHalfHeightJets capSliverAlpha capSliverAlpha capSliverView x i))
+                      have heuAt (y : ℝ) (hy : y ∈ Set.Icc (c : ℝ) d) : (juAt y).value =
+                          (fun t => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView t y) := by
+                        funext t
+                        dsimp only [juAt]
+                        rw [scalarIncidenceFirstJet_value]
+                        simp only [RealFirstJet.ofSecond]
+                        have hyGrid : ((capGridIndex c : ℝ) / 16777216 ≤ y ∧
+                            y ≤ (((capGridIndex d + 1 : Nat) : ℝ) / 16777216)) :=
+                          ⟨hj0R.trans hy.1, hy.2.trans hj1R⟩
+                        have hdy := capScalarRawJets_domain capSliverAlpha capSliverAlpha capSliverView a b _ _
+                          capStretched cap raw hstretched hcap hraw y hyGrid
+                        rw [rawHalfAzimuthJets_value capSliverAlpha capSliverAlpha capSliverView t y
+                          hdy.1 hdy.2.1.le hdy.2.2.1]
+                        rfl
+                      have huCorrectAll (y : ℝ) (hy : y ∈ Set.Icc (c : ℝ) d) (t : ℝ) :
+                          (juAt y).CorrectAt t := by
+                        have hyGrid : ((capGridIndex c : ℝ) / 16777216 ≤ y ∧
+                            y ≤ (((capGridIndex d + 1 : Nat) : ℝ) / 16777216)) :=
+                          ⟨hj0R.trans hy.1, hy.2.trans hj1R⟩
+                        have hdy := capScalarRawJets_domain capSliverAlpha capSliverAlpha capSliverView a b _ _
+                          capStretched cap raw hstretched hcap hraw y hyGrid
+                        apply scalarIncidenceFirstJet_correct
+                        · intro i
+                          exact RealFirstJet.ofSecond_correct _ _
+                            (rawHalfAzimuthJets_correct capSliverAlpha capSliverAlpha capSliverView t y i)
+                        · simpa only [juAt, scalarNormSquaredFirstJet_value,
+                            RealFirstJet.ofSecond, vectorNormSquaredJet_value] using
+                            rawHalfAzimuthJets_norm_pos capSliverAlpha capSliverAlpha capSliverView t y
+                              hdy.1 hdy.2.1.le hdy.2.2.1
+                      have hUHasAll (x y : ℝ) (hx : x ∈ Set.Icc (a : ℝ) b)
+                          (hy : y ∈ Set.Icc (c : ℝ) d) :
+                          HasDerivAt (fun s => capScalarIncidence capSliverAlpha capSliverAlpha
+                            capSliverView s y) ((juAt y).first x) x := by
+                        exact (huCorrectAll y hy x).congr_of_eventuallyEq
+                          (Filter.EventuallyEq.of_eq (heuAt y hy).symm)
+                      have hVHasAll (x : ℝ) (hx : x ∈ Set.Icc (a : ℝ) b)
+                          (t : ℝ) (ht : t ∈ Set.Icc (c : ℝ) d) :
+                          HasDerivAt (fun s => capScalarIncidence capSliverAlpha capSliverAlpha
+                            capSliverView x s) ((jvAt x).first t) t := by
+                        have htGrid : ((capGridIndex c : ℝ) / 16777216 ≤ t ∧
+                            t ≤ (((capGridIndex d + 1 : Nat) : ℝ) / 16777216)) :=
+                          ⟨hj0R.trans ht.1, ht.2.trans hj1R⟩
+                        have hdt := capScalarRawJets_domain capSliverAlpha capSliverAlpha capSliverView a b _ _
+                          capStretched cap raw hstretched hcap hraw t htGrid
+                        have hcorr : (jvAt x).CorrectAt t := by
+                          apply scalarIncidenceFirstJet_correct
+                          · intro i
+                            exact RealFirstJet.ofSecond_correct _ _
+                              ((rawHalfHeightJets_eventually_correct capSliverAlpha capSliverAlpha
+                                capSliverView x t hdt.2.2.2).self_of_nhds i)
+                          · simpa only [jvAt, scalarNormSquaredFirstJet_value,
+                              RealFirstJet.ofSecond, vectorNormSquaredJet_value] using
+                              rawHalfHeightJets_norm_pos capSliverAlpha capSliverAlpha capSliverView x t
+                                hdt.1 hdt.2.1.le hdt.2.2.1
+                        have heq : (fun s => capScalarIncidence capSliverAlpha capSliverAlpha
+                            capSliverView x s) =ᶠ[nhds t] (jvAt x).value := by
+                          filter_upwards [Ioo_mem_nhds hdt.2.1 hdt.2.2.1] with s hs
+                          dsimp only [jvAt]
+                          rw [scalarIncidenceFirstJet_value]
+                          simp only [RealFirstJet.ofSecond]
+                          rw [rawHalfHeightJets_value capSliverAlpha capSliverAlpha capSliverView x s
+                            hdt.1 hs.1.le hs.2]
+                          rfl
+                        exact hcorr.congr_of_eventuallyEq heq
                       have hUHas (t : ℝ) (ht : t ∈ Set.Icc (a : ℝ) b) :
                           HasDerivAt
                             (fun s => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView s v)
@@ -1034,25 +1102,35 @@ theorem capScalarJetMetrics_sound (a b c d : Rat) (out : CapScalarJetMetrics)
                         rw [rawHalfAzimuthJets_value capSliverAlpha capSliverAlpha capSliverView mu mv
                           hdomMv.1 hdomMv.2.1.le hdomMv.2.2.1] at hvalue
                         exact hvalue
-                      refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+                      refine ⟨?_, ?_, ?_, ?_⟩
                       · exact (scalarJetRange_sound uBox vBox a b c d
                           (capScalarIncidence capSliverAlpha capSliverAlpha capSliverView)
                           ju.first jv.first u v hu hv hUHas hVHas hUBound hVBound hmid).1
                       · exact (scalarJetRange_sound uBox vBox a b c d
                           (capScalarIncidence capSliverAlpha capSliverAlpha capSliverView)
                           ju.first jv.first u v hu hv hUHas hVHas hUBound hVBound hmid).2
-                      · intro t ht
-                        rw [(hUHas t ht).deriv]
-                        exact hUBound t ht
-                      · intro t ht
-                        rw [(hVHas t ht).deriv]
-                        exact hVBound t ht
-                      · intro t ht
-                        rw [(hUHas t ht).deriv]
-                        exact ⟨(huJet t ht).2.2.1, (huJet t ht).2.2.2⟩
-                      · intro t ht
-                        rw [(hVHas t ht).deriv]
-                        exact ⟨(hvJet t ht).2.2.1, (hvJet t ht).2.2.2⟩
+                      · intro x y hx hy
+                        have hjet := huJetAll y hy x hx
+                        have hHas := hUHasAll x y hx hy
+                        have hder : deriv (fun s => capScalarIncidence capSliverAlpha capSliverAlpha
+                            capSliverView s y) x = (juAt y).first x := hHas.deriv
+                        refine ⟨⟨?_, ?_⟩, ?_⟩
+                        · rw [hder]
+                          exact hjet.2.2.1
+                        · rw [hder]
+                          exact hjet.2.2.2
+                        · exact hHas.congr_deriv hder.symm
+                      · intro x y hx hy
+                        have hjet := hvJetAll x hx y hy
+                        have hHas := hVHasAll x hx y hy
+                        have hder : deriv (fun s => capScalarIncidence capSliverAlpha capSliverAlpha
+                            capSliverView x s) y = (jvAt x).first y := hHas.deriv
+                        refine ⟨⟨?_, ?_⟩, ?_⟩
+                        · rw [hder]
+                          exact hjet.2.2.1
+                        · rw [hder]
+                          exact hjet.2.2.2
+                        · exact hHas.congr_deriv hder.symm
 
 /-- Soundness of the scalar incidence range. -/
 theorem capScalarJetRange_sound (a b c d : Rat) (rng : Rat × Rat)
@@ -1205,9 +1283,67 @@ private theorem monotoneCornerRange_sound (a b c d : Rat) (du dv : Rat × Rat)
     have h4 : f a v ≤ f a c := hvA hc hv hv.1
     exact ⟨by linarith [hbdF.1, h1, h3], by linarith [h2, h4, hacF.2]⟩
 
+/-- Scalar range, tightened at resolved derivative signs by corner monotonicity. -/
+def capScalarJetRangeMono (a b c d : Rat) : Option (Rat × Rat) :=
+  match capScalarJetMetrics a b c d with
+  | none => none
+  | some m =>
+    match capIncidencePoint a c, capIncidencePoint a d,
+        capIncidencePoint b c, capIncidencePoint b d with
+    | some ac, some ad, some bc, some bd =>
+      match monotoneCornerRange m.du m.dv ac ad bc bd with
+      | some rng => some rng
+      | none => some m.range
+    | _, _, _, _ => some m.range
+
+theorem capScalarJetRangeMono_sound (a b c d : Rat) (rng : Rat × Rat)
+    (h : capScalarJetRangeMono a b c d = some rng)
+    (u v : ℝ) (hu : (a : ℝ) ≤ u ∧ u ≤ (b : ℝ))
+    (hv : (c : ℝ) ≤ v ∧ v ≤ (d : ℝ)) :
+    (rng.1 : ℝ) ≤ capScalarIncidence capSliverAlpha capSliverAlpha capSliverView u v ∧
+      capScalarIncidence capSliverAlpha capSliverAlpha capSliverView u v ≤ (rng.2 : ℝ) := by
+  unfold capScalarJetRangeMono at h
+  cases hm : capScalarJetMetrics a b c d with
+  | none => simp [hm] at h
+  | some m =>
+      simp only [hm] at h
+      have hms := capScalarJetMetrics_sound a b c d m hm u v hu hv
+      rcases hms with ⟨hrlo, hrhi, huAll, hvAll⟩
+      have huInt (x y : ℝ) (hx : x ∈ Set.Icc (a : ℝ) b) (hy : y ∈ Set.Icc (c : ℝ) d) :=
+        (huAll x y hx hy).1
+      have huHas (x y : ℝ) (hx : x ∈ Set.Icc (a : ℝ) b) (hy : y ∈ Set.Icc (c : ℝ) d) :=
+        (huAll x y hx hy).2
+      have hvInt (x y : ℝ) (hx : x ∈ Set.Icc (a : ℝ) b) (hy : y ∈ Set.Icc (c : ℝ) d) :=
+        (hvAll x y hx hy).1
+      have hvHas (x y : ℝ) (hx : x ∈ Set.Icc (a : ℝ) b) (hy : y ∈ Set.Icc (c : ℝ) d) :=
+        (hvAll x y hx hy).2
+      cases hac : capIncidencePoint a c with
+      | none => simp [hac] at h; subst rng; exact ⟨hrlo, hrhi⟩
+      | some ac =>
+        cases had : capIncidencePoint a d with
+        | none => simp [hac, had] at h; subst rng; exact ⟨hrlo, hrhi⟩
+        | some ad =>
+          cases hbc : capIncidencePoint b c with
+          | none => simp [hac, had, hbc] at h; subst rng; exact ⟨hrlo, hrhi⟩
+          | some bc =>
+            cases hbd : capIncidencePoint b d with
+            | none => simp [hac, had, hbc, hbd] at h; subst rng; exact ⟨hrlo, hrhi⟩
+            | some bd =>
+              cases hmono : monotoneCornerRange m.du m.dv ac ad bc bd with
+              | none =>
+                  simp [hac, had, hbc, hbd, hmono] at h
+                  subst rng
+                  exact ⟨hrlo, hrhi⟩
+              | some mono =>
+                  simp [hac, had, hbc, hbd, hmono] at h
+                  subst rng
+                  exact monotoneCornerRange_sound a b c d m.du m.dv ac ad bc bd mono hmono
+                    (fun x y => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView x y)
+                    (fun _ _ => rfl) u v hu hv huHas hvHas huInt hvInt hac had hbc hbd
+
 /-- Conservative unweighted scalar-jet cap-sliver indicator leaf on the open height strip. -/
 def capScalarJetLeafInterior (a b c d : Rat) : Option IntegralBounds :=
-  match capScalarJetRange a b c d with
+  match capScalarJetRangeMono a b c d with
   | none => some ⟨0, 1⟩
   | some (lo, hi) =>
     if capSliverRho ≤ lo then some ⟨0, 0⟩
@@ -1221,7 +1357,7 @@ theorem capScalarJetLeafInterior_sound (a b c d : Rat) (r : IntegralBounds)
       (fun p : ℝ × ℝ => if p ∈ sliverUvSet capSliverRho capSliverAlpha capSliverAlpha capSliverView
         then (1 : ℝ) else 0) a b c d r := by
   unfold capScalarJetLeafInterior at h
-  cases hr : capScalarJetRange a b c d with
+  cases hr : capScalarJetRangeMono a b c d with
   | none =>
       simp [hr] at h
       subst r
@@ -1235,7 +1371,7 @@ theorem capScalarJetLeafInterior_sound (a b c d : Rat) (r : IntegralBounds)
       split_ifs at h with hgood hbad
       · cases Option.some.inj h
         intro u hu v hv
-        have hs := capScalarJetRange_sound a b c d (lo, hi) hr u v hu hv
+        have hs := capScalarJetRangeMono_sound a b c d (lo, hi) hr u v hu hv
         have hge : (capSliverRho : ℝ) ≤
             capScalarIncidence capSliverAlpha capSliverAlpha capSliverView u v :=
           ((Rat.cast_le (K := ℝ)).mpr hgood).trans hs.1
@@ -1244,7 +1380,7 @@ theorem capScalarJetLeafInterior_sound (a b c d : Rat) (r : IntegralBounds)
         simp [hn, IntegralBounds.Contains]
       · cases Option.some.inj h
         intro u hu v hv
-        have hs := capScalarJetRange_sound a b c d (lo, hi) hr u v hu hv
+        have hs := capScalarJetRangeMono_sound a b c d (lo, hi) hr u v hu hv
         have hlt : capScalarIncidence capSliverAlpha capSliverAlpha capSliverView u v < (capSliverRho : ℝ) :=
           hs.2.trans_lt ((Rat.cast_lt (K := ℝ)).mpr hbad)
         have hp : (u, v) ∈ sliverUvSet capSliverRho capSliverAlpha capSliverAlpha capSliverView := by

@@ -967,6 +967,26 @@ theorem capScalarJetMetrics_sound (a b c d : Rat) (out : CapScalarJetMetrics)
                             (fun i => (hrawSound mu t hmu htGrid i).2))
                           (rawHalfHeightJets_norm_pos capSliverAlpha capSliverAlpha capSliverView mu t
                             hdom.1 (hc0.trans ht.1) (ht.2.trans_lt hd1))
+                      have hvJetAll (x : ℝ) (hx : x ∈ Set.Icc (a : ℝ) b)
+                          (t : ℝ) (ht : t ∈ Set.Icc (c : ℝ) d) :
+                          vBox.ContainsAt (scalarIncidenceFirstJet capSliverView
+                            (fun i => RealFirstJet.ofSecond
+                              (rawHalfHeightJets capSliverAlpha capSliverAlpha capSliverView x i))) t := by
+                        have htGrid : ((capGridIndex c : ℝ) / 16777216 ≤ t ∧
+                            t ≤ (((capGridIndex d + 1 : Nat) : ℝ) / 16777216)) :=
+                          ⟨hj0R.trans ht.1, ht.2.trans hj1R⟩
+                        have hd1 : (d : ℝ) < 1 := by exact_mod_cast hguard.2.2.2
+                        have hc0 : (0 : ℝ) ≤ c :=
+                          le_of_lt (by exact_mod_cast hguard.2.1)
+                        exact scalarIncidenceJetUsingNorm_sound capSliverView capSliverView_finite
+                          raw.height qv vBox hvBox
+                          (rawHalfHeightJets capSliverAlpha capSliverAlpha capSliverView x) t
+                          (fun i => (hrawSound x t hx htGrid i).2)
+                          (tightenedNaturalNormBox_sound raw.height qv hqv
+                            (rawHalfHeightJets capSliverAlpha capSliverAlpha capSliverView x) t
+                            (fun i => (hrawSound x t hx htGrid i).2))
+                          (rawHalfHeightJets_norm_pos capSliverAlpha capSliverAlpha capSliverView x t
+                            hdom.1 (hc0.trans ht.1) (ht.2.trans_lt hd1))
                       have hUHas (t : ℝ) (ht : t ∈ Set.Icc (a : ℝ) b) :
                           HasDerivAt
                             (fun s => capScalarIncidence capSliverAlpha capSliverAlpha capSliverView s v)

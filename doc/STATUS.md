@@ -87,8 +87,9 @@ implementation compiles but its natural interval bounds are looser: with the tal
 gives 1,626 leaves / 611 unknown, and one kernel-checked leaf costs about 51 CPU-seconds. The scalar first-jet path now closes at depth 24 with the reserve rectangle
 `[2071575/4194304, 2126821/4194304] × [32545057/33554432, 1]`: 4,295 leaves,
 zero unknown, mass exactly its area `27881965625/70368744177664 ≈ 3.96227e-4`.
-The remaining task is reducing that leaf count before kernel replay; metric-guided
-splitting and monotone-corner classification are in progress.
+The remaining task is reducing that leaf count before kernel replay. Metric-guided
+splitting made it worse (11,751 leaves), so aspect splitting is retained; monotone-corner
+classification is the active path.
 
 Cap-mass certificate (2026-11-25, infrastructure done; the full kernel run is not yet done):
 - **Why the old classifier fails here:** `certifySliverOhBox` cannot classify any cell at α = 0.15, μ = 1/16. Its stretched-view step also checks the binary32 schedule to within 2^-20, and the x-enclosure has width 1.125·2^-20.

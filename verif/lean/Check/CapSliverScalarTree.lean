@@ -30,14 +30,8 @@ partial def go (out : IO.FS.Stream) (depth maxDepth : Nat) (a b c d : Rat) : IO 
     if a < rLo ∧ rLo < b then splitU rLo
     else if a < rHi ∧ rHi < b then splitU rHi
     else if c < rV ∧ rV < d then splitV rV
-    else
-      match capScalarJetMetrics a b c d with
-      | some m =>
-        if m.ku * (b - a) ≥ (3/2) * (m.kv * (d - c)) then splitU ((a+b)/2)
-        else splitV ((c+d)/2)
-      | none =>
-        if 4*(b - a) ≥ d - c then splitU ((a+b)/2)
-        else splitV ((c+d)/2)
+    else if 4*(b - a) ≥ d - c then splitU ((a+b)/2)
+    else splitV ((c+d)/2)
 
 def main (args : List String) : IO UInt32 := do
   let maxDepth := (args.head? >>= String.toNat?).getD 20

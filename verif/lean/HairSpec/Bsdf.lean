@@ -96,6 +96,30 @@ theorem hairSampleF_le_one (q : HairSample) (hEta : 1 ≤ q.eta)
 noncomputable def hairSampleT (q : HairSample) (i : Fin 3) : ℝ :=
   hairTransmittance q.absorption (cos q.gammaT) (cos q.thetaT) i
 
+theorem hairSampleT_nonneg (q : HairSample) (i : Fin 3) :
+    0 ≤ hairSampleT q i := by
+  unfold hairSampleT
+  exact hairTransmittance_nonneg q.absorption (cos q.gammaT) (cos q.thetaT) i
+
+theorem hairSampleT_le_one (q : HairSample) (i : Fin 3)
+    (hSigma : 0 ≤ q.absorption i) (hGamma : 0 ≤ cos q.gammaT)
+    (hTheta : 0 < cos q.thetaT) :
+    hairSampleT q i ≤ 1 := by
+  unfold hairSampleT
+  exact hairTransmittance_le_one q.absorption (cos q.gammaT) (cos q.thetaT)
+    i hSigma hGamma hTheta
+
+/-- All four Fresnel/absorption hypotheses of the energy theorem, derived
+from physical fiber parameters rather than assumed. -/
+theorem hairSampleEnergyHypotheses (q : HairSample) (i : Fin 3)
+    (hEta : 1 ≤ q.eta) (hCos : 0 ≤ cos q.thetaO * cos q.gammaO)
+    (hSigma : 0 ≤ q.absorption i) (hGamma : 0 ≤ cos q.gammaT)
+    (hTheta : 0 < cos q.thetaT) :
+    0 ≤ hairSampleF q ∧ hairSampleF q ≤ 1 ∧
+      0 ≤ hairSampleT q i ∧ hairSampleT q i ≤ 1 := by
+  exact ⟨hairSampleF_nonneg q hCos, hairSampleF_le_one q hEta hCos,
+    hairSampleT_nonneg q i, hairSampleT_le_one q i hSigma hGamma hTheta⟩
+
 /-- The normalized longitudinal factor of a lobe. -/
 noncomputable def hairSampleM (q : HairSample) (p : Lobe) : ℝ :=
   hairMp (hairSampleV q p)

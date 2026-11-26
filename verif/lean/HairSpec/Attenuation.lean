@@ -76,6 +76,22 @@ theorem hairAttenuation_sum (F T : ℝ) (hDen : 1 - F * T ≠ 0) :
   field_simp [hDen]
   ring
 
+/-- Monotonicity of the TT factor in the crossing transmittance. -/
+theorem hairAttenuation_TT_mono_T (F T₁ T₂ : ℝ)
+    (_hF0 : 0 ≤ F) (_hF1 : F ≤ 1) (_hT₁0 : 0 ≤ T₁) (hle : T₁ ≤ T₂) :
+    hairAttenuation .TT F T₁ ≤ hairAttenuation .TT F T₂ := by
+  unfold hairAttenuation
+  exact mul_le_mul_of_nonneg_left hle (sq_nonneg (1 - F))
+
+/-- Monotonicity of the TRT factor in the crossing transmittance. -/
+theorem hairAttenuation_TRT_mono_T (F T₁ T₂ : ℝ)
+    (hF0 : 0 ≤ F) (_hF1 : F ≤ 1) (hT₁0 : 0 ≤ T₁) (hle : T₁ ≤ T₂) :
+    hairAttenuation .TRT F T₁ ≤ hairAttenuation .TRT F T₂ := by
+  change (1 - F) ^ 2 * F * T₁ ^ 2 ≤ (1 - F) ^ 2 * F * T₂ ^ 2
+  exact mul_le_mul_of_nonneg_left
+    (pow_le_pow_left₀ hT₁0 hle 2)
+    (mul_nonneg (sq_nonneg (1 - F)) hF0)
+
 /-- With unit coverage and a nonzero absorption crossing, the four factors
 cannot scatter more than all of the incident energy. -/
 theorem hairAttenuation_sum_le_one (F T : ℝ)
@@ -95,5 +111,18 @@ theorem hairAttenuation_sum_le_one (F T : ℝ)
         mul_le_mul_of_nonneg_left hFracLe hOneF
       _ = 1 - F := by ring
   linarith
+
+/-- Each individual attenuation factor is at most one. -/
+theorem hairAttenuation_le_one (p : Lobe) (F T : ℝ)
+    (hF0 : 0 ≤ F) (hF1 : F ≤ 1) (hT0 : 0 ≤ T) (hT1 : T ≤ 1)
+    (hDen : 0 < 1 - F * T) :
+    hairAttenuation p F T ≤ 1 := by
+  have hsum := hairAttenuation_sum_le_one F T hF0 hF1 hT0 hT1 hDen
+  have hR := hairAttenuation_nonneg .R F T hF0 hF1 hT0 hDen
+  have hTT := hairAttenuation_nonneg .TT F T hF0 hF1 hT0 hDen
+  have hTRT := hairAttenuation_nonneg .TRT F T hF0 hF1 hT0 hDen
+  have hTRRT := hairAttenuation_nonneg .TRRT F T hF0 hF1 hT0 hDen
+  norm_num [lobes] at hsum
+  cases p <;> linarith
 
 end HairSpec

@@ -1,4 +1,5 @@
 import MtlxSpec.Extension.SliverIdeal
+import MtlxSpec.Extension.CapSliverCert
 
 /-! Generator for the EXT-001 cap-sliver covering certificate.
 

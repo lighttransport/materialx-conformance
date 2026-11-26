@@ -79,6 +79,25 @@ theorem hairBesselI0_mono_abs {x y : ℝ} (h : |x| ≤ |y|) :
     hairBesselI0 x ≤ hairBesselI0 y := by
   exact hairBesselI0_mono_sq ((sq_le_sq).2 h)
 
+/-- A coarse analytic bound: I₀(x) ≤ exp(x²/4).  Every series term is bounded
+by the corresponding term of the exp series since `n! ≥ 1`. -/
+theorem hairBesselI0_le_exp_sq_div_four (x : ℝ) :
+    hairBesselI0 x ≤ exp (x ^ 2 / 4) := by
+  have hexp : exp (x ^ 2 / 4) = ∑' n : ℕ, (x ^ 2 / 4) ^ n / (n.factorial : ℝ) := by
+    rw [Real.exp_eq_exp_ℝ]
+    simpa using congrFun (NormedSpace.exp_eq_tsum_div (𝔸 := ℝ)) (x ^ 2 / 4)
+  rw [hexp]
+  unfold hairBesselI0
+  apply (besselI0Term_summable x).tsum_le_tsum
+  · intro n
+    unfold besselI0Term
+    have hFactPos : 0 < (n.factorial : ℝ) := by positivity
+    have hFactOne : (1 : ℝ) ≤ (n.factorial : ℝ) := by
+      exact_mod_cast Nat.factorial_pos n
+    have hle : (n.factorial : ℝ) ≤ (n.factorial : ℝ) ^ 2 := by nlinarith
+    exact div_le_div_of_nonneg_left (by positivity) hFactPos hle
+  · exact Real.summable_pow_div_factorial (x ^ 2 / 4)
+
 /-- The spec's longitudinal scattering function.  Defined for `v > 0`; the
 `(v, s) = (0, 0)` pure-specular case is a separate delta lobe, not a limit. -/
 noncomputable def hairMp (v sinTi cosTi sinTo cosTo : ℝ) : ℝ :=

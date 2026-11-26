@@ -51,14 +51,22 @@ cmake -S . -B /tmp/opencode/full-subset-build -G Ninja \
 ctest --test-dir /tmp/opencode/full-subset-build -j8 --output-on-failure
 ```
 
-Configure exit 0; `ctest -N` registered **178 tests**. Run result:
+Configure exit 0; `ctest -N` registered **178 tests**. First run: 174 pass /
+3 skip / 4 fail. After restoring the missing local lightrt dependency layout
+(symlink `examples/mtlxrender/deps` → `lightrt-mtlx/examples/mtlxrender/deps`,
+which supplies `tinyexr` and `tiny_gltf_v3.h`, then `make -j8 mtlxrender`), a
+second full subset run gave:
 
 ```text
-98% tests passed, 4 tests failed out of 178
-Total Test time (real) = 1737.70 sec
+99% tests passed, 2 tests failed out of 178
+Total Test time (real) = 1774.68 sec
 ```
 
-Skipped: `albedo_certifier_smoke`, `gpu_furnace_energy`, `verified_math_cli`.
+Only `albedo_certifier_smoke` was skipped in the rerun. `osl_image_comparison`,
+`lightrt_viewdirection` and `lightrt_conductor_anisotropic` now **pass**;
+`gpu_furnace_energy` starts running once `mtlxrender` exists and fails only on
+its CPU path (all 13 `rt` and `hip` cases print `PASS`, every `cpu` case prints
+`render failed`). This is an environment limitation, not a proof regression.
 
 Passing evidence includes `osl_patches_applied`,
 `dump_diff_libraries`, `dump_diff_fixtures`, `dump_diff_corpus`, `lean_axioms`,
@@ -66,14 +74,15 @@ Passing evidence includes `osl_patches_applied`,
 `geometry_albedo_certificate`, `upgrade_diff_legacy`, `transmission_native`, and
 the hair extension tag/provenance gates.
 
-## Four failures (all reproduced; causes recorded, not silently dismissed)
+## Remaining failures (rerun; causes recorded, not silently dismissed)
 
 | Test | Cause |
 |---|---|
-| `osl_image_comparison` | `FileNotFoundError: /mnt/nvme02/work/lightrt/examples/mtlxrender/mtlxrender` (native renderer binary absent) |
-| `lightrt_viewdirection` | `make -C /mnt/nvme02/work/lightrt/examples/mtlxrender` fails: `main.c:29:10: fatal error: exr.h: No such file or directory` |
-| `lightrt_conductor_anisotropic` | same `exr.h` build failure |
-| `albedo_lookup_lean_native` | Lean/native table mismatch at `(1023410175, 1056964608, 1069547520)`: native `1.0340273117250363` vs Lean `2329626956837645/2251799813685248 ≈ 1.034416...`; reproducible on a second run. Neither `tests/albedo_lookup_native.py` nor the albedo lookup modules nor lightrt changed in this goal's commits (last relevant changes `0a4bb20`, `c8595f4`), so this is a pre-existing discrepancy on this host, recorded as an open verification item. |
+| `albedo_lookup_lean_native` | Lean/native table mismatch at `(1023410175, 1056964608, 1069547520)` = `(mu≈1/32, alpha=1/2, eta=3/2)`: native `1.0340273117250363` vs Lean `2329626956837645/2251799813685248 ≈ 1.0345622` (difference ≈ 5.35e-4), reproducible across runs. Neither `tests/albedo_lookup_native.py` nor the albedo lookup modules nor lightrt changed in this goal's commits (last relevant changes `0a4bb20`, `c8595f4`), so this is a pre-existing discrepancy, recorded as an open verification item. |
+| `gpu_furnace_energy` | All 13 `rt` and `hip` furnace cases print `PASS`; all 13 `cpu` cases print `render failed` with the scene loaded (`obj: 9216 triangles`, `bind: ... open_pbr_surface`). The CPU back-end of the locally built `mtlxrender` cannot render in this environment; no value comparison is reported for it. |
 
-The first three are external toolchain prerequisites, not proof regressions.
-The fourth is a genuine numeric finding and is not claimed as resolved.
+First-run failures fixed by the local lightrt dependency layout:
+`osl_image_comparison` (missing `mtlxrender`), `lightrt_viewdirection` and
+`lightrt_conductor_anisotropic` (`exr.h`). No source in this repository or in
+lightrt was modified for that fix; the symlink is an untracked local build
+environment change.

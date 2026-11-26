@@ -77,4 +77,44 @@ theorem refineByU_area (fuel : Nat) (ok : UvRect → Bool) (r : UvRect) :
         simp [rectArea, umid]
         ring
 
+def vmid (r : UvRect) : Rat := (r.c + r.d) / 2
+
+/-- Fuel-bounded adaptive V-midpoint refinement, the axis twin of `refineByU`. -/
+def refineByV (fuel : Nat) (ok : UvRect → Bool) (r : UvRect) : List UvRect :=
+  match fuel with
+  | 0 => [r]
+  | n + 1 =>
+      if ok r then [r] else
+        let q := vmid r
+        refineByV n ok { r with d := q } ++ refineByV n ok { r with c := q }
+termination_by fuel
+
+theorem refineByV_terminates (fuel : Nat) (ok : UvRect → Bool) (r : UvRect) :
+    (refineByV fuel ok r).length ≤ 2 ^ fuel := by
+  induction fuel generalizing r with
+  | zero => simp [refineByV]
+  | succ n ih =>
+      unfold refineByV
+      by_cases h : ok r
+      · simp [h]
+        exact Nat.one_le_two_pow
+      · simp [h]
+        have h1 := ih ({ r with d := vmid r })
+        have h2 := ih ({ r with c := vmid r })
+        rw [pow_succ]
+        omega
+
+theorem refineByV_area (fuel : Nat) (ok : UvRect → Bool) (r : UvRect) :
+    areaSum (refineByV fuel ok r) = rectArea r := by
+  induction fuel generalizing r with
+  | zero => simp [refineByV, areaSum]
+  | succ n ih =>
+      unfold refineByV
+      by_cases h : ok r
+      · simp [h, areaSum]
+      · simp [h]
+        rw [areaSum_append, ih, ih]
+        simp [rectArea, vmid]
+        ring
+
 end MtlxSpec.Certified

@@ -468,15 +468,19 @@ Default renderer behavior and existing gate thresholds are unchanged.
 2026-11-26 update: the full configured suite still cannot run here — no
 `MaterialXView` binary and no `LIGHTUSD_ROOT/src/core/mtlx-resolve.cc`
 (`CMakeLists.txt:38-52`). With MaterialX 1.39.5 and the OSL prefix configured,
-the explicitly labelled maximal subset ran 178 tests: **174 pass, 3 skip, 4 fail**
-(1737.70 s). Three failures are missing external toolchain pieces (`mtlxrender`,
-`exr.h`); one is a reproducible Lean/native albedo lookup mismatch recorded as an
-open verification item. Evidence:
+the explicitly labelled maximal subset ran 178 tests twice: first **174 pass,
+3 skip, 4 fail** (1737.70 s), then **176 pass, 1 skip, 2 fail** (1774.68 s) after
+a local lightrt dependency layout restored `mtlxrender` — which also made the
+OSL image comparison pass. The two remaining failures are a reproducible
+Lean/native albedo lookup mismatch (open verification item) and `gpu_furnace_energy`,
+whose 26 `rt`/`hip` cases all pass while all 13 `cpu` cases report `render failed`
+in this environment. Evidence:
 [full-suite-subset-2026-11-26.md](validation/full-suite-subset-2026-11-26.md).
 On the formalization side, `FiniteMidpointRefinement.lean` closes the finite-fuel
-part of the midpoint/pipeline item: bounded U-midpoint refinement terminates,
-preserves rectangle area exactly, and emits at most `2^fuel` leaves. All three
-theorems are axiom-clean; the audit is **58,570 theorems in 1,247 modules**.
+part of the midpoint/pipeline item on both axes: bounded U- and V-midpoint
+refinements terminate, preserve rectangle area exactly, and emit at most `2^fuel`
+leaves. All theorems are axiom-clean; the audit is **58,580 theorems in
+1,247 modules**.
 
 Validation of the initial integrated-energy milestone (historical):
 

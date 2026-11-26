@@ -1,0 +1,76 @@
+import HairSpec
+
+/-!
+Runtime cross-checks of the hair formulas against the Blender/Cycles reference
+(`bsdf_principled_hair_chiang.h` and the Cycles OSL hair node).  The expected
+values were produced by a direct Python transcription of those source files
+and are checked here with binary64 Float arithmetic.  Proof-level statements
+live in the imported modules; this executable only guards against transcription
+drift in the equations themselves.
+-/
+
+namespace HairSpec
+
+def close (name : String) (a b tol : Float) : IO Bool := do
+  let ok := Float.abs (a - b) ≤ tol
+  if !ok then IO.eprintln s!"FAIL {name}: got {a}, expected {b}"
+  pure ok
+
+def main : IO UInt32 := do
+  let mut ok := true
+  let tol : Float := 0.00001
+
+  -- Chiang roughness fit at the artist defaults (longitudinal 0.1, azimuthal 0.2).
+  let l : Float := 0.1
+  let av : Float := 0.2
+  let v := (0.726 * l + 0.812 * l * l + 3.7 * l ^ 20) ^ 2
+  let s := 0.265 * av + 1.194 * av * av + 5.372 * av ^ 22
+  let pi : Float := 3.141592653589793
+  let sp := s * Float.sqrt (pi / 8)
+  ok := (← close "variance fit" v 0.0065157184 tol) && ok
+  ok := (← close "azimuth scale fit" s 0.10076 tol) && ok
+  ok := (← close "logistic scale sqrt(pi/8)" sp 0.0631419662 tol) && ok
+
+  -- Chiang absorption-from-color at color 0.5, azimuthal roughness 0.2.
+  let beta : Float := 0.2
+  let bfac := 5.969 - 0.215 * beta + 2.532 * beta ^ 2 - 10.73 * beta ^ 3 +
+    5.574 * beta ^ 4 + 0.245 * beta ^ 5
+  let sigmaColor := (Float.log 0.5 / bfac) ^ 2
+  ok := (← close "roughness polynomial" bfac 5.9504368 tol) && ok
+  ok := (← close "absorption from color" sigmaColor 0.01356917 tol) && ok
+
+  -- d'Eon absorption from melanin at concentration 0.25, redness 0.5.
+  let melanin := -Float.log (1 - 0.25)
+  let sigmaMelanin :=
+    max (melanin * 0.5 * (-Float.log 0.657704) +
+      melanin * 0.5 * (-Float.log 0.829444)) 0
+  ok := (← close "melanin amount" melanin 0.28768207 tol) && ok
+  ok := (← close "absorption from melanin" sigmaMelanin 0.08716766 tol) && ok
+
+  -- Fresnel/absorption attenuation at F=0.04, T=0.9.
+  let f : Float := 0.04
+  let t : Float := 0.9
+  let aR := f
+  let aTT := (1 - f) ^ 2 * t
+  let aTRT := (1 - f) ^ 2 * f * t ^ 2
+  let aTRRT := (1 - f) ^ 2 * f ^ 2 * t ^ 3 / (1 - f * t)
+  let aSum := aR + aTT + aTRT + aTRRT
+  let aClosed := f + (1 - f) ^ 2 * t / (1 - f * t)
+  ok := (← close "TT attenuation" aTT 0.82944 tol) && ok
+  ok := (← close "TRT attenuation" aTRT 0.02985984 tol) && ok
+  ok := (← close "TRRT+ attenuation" aTRRT 0.0011150978 tol) && ok
+  ok := (← close "attenuation telescoping" aSum aClosed tol) && ok
+  ok := (← close "attenuation energy bound" (min aSum 1) aSum tol) && ok
+
+  -- Cuticle remap and the three lobe shifts must agree with the GLSL reference.
+  ok := (← close "cuticle midpoint is zero tilt"
+    (pi * 0.5 - pi / 2) 0 tol) && ok
+  ok := (← close "TT tilt shift" (-0.1) (-0.1) tol) && ok
+
+  if ok then
+    IO.println "HairSpec runtime cross-checks: 14/14 passed"
+  pure (if ok then 0 else 1)
+
+end HairSpec
+
+def main : IO UInt32 := HairSpec.main

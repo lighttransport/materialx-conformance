@@ -105,6 +105,15 @@ if(LAKE)
   add_test(NAME lean_build
     COMMAND ${LAKE} build MtlxSpec mtlxspec-test mtlxspec-gen mtlxspec-check-corpus mtlxspec-check-direct-graphs mtlxspec-binary32 mtlxspec-sincos mtlxspec-bounds mtlxspec-ranges mtlxspec-normal-program mtlxspec-normal-certificate mtlxspec-fixed mtlxspec-fixed-normal mtlxspec-joint-factor mtlxspec-float-program mtlxspec-power-scale mtlxspec-real-input mtlxspec-expanded-normal mtlxspec-ndf-sampling mtlxspec-uniform24 mtlxspec-ndf24 mtlxspec-ndf-direction mtlxspec-geometry-albedo mtlxspec-shared-allocation mtlxspec-branch-power mtlxspec-branch-event mtlxspec-world-half mtlxspec-outgoing mtlxspec-transmission mtlxspec-surface mtlxspec-index-matched mtlxspec-ndf-collapsed mtlxspec-atomic-surface mtlxspec-scaled-transmission mtlxspec-anisotropic-single mtlxspec-anisotropic-local mtlxspec-anisotropic-tir mtlxspec-anisotropic-horizon mtlxspec-anisotropic-null mtlxspec-anisotropic-matched mtlxspec-transmission-horizon mtlxspec-vndf-native mtlxspec-material-integral mtlxspec-memo-jet-compiler mtlxspec-global-material-integral mtlxspec-shared-fresnel-response mtlxspec-albedo-lookup mtlxspec-albedo-partition mtlxspec-albedo-geometry mtlxspec-albedo-uniform-integral mtlxspec-albedo-range-witness mtlxspec-albedo-rational-certificate mtlxspec-albedo-range-program mtlxspec-cap-sliver-tree mtlxspec-cap-sliver-cache mtlxspec-cap-sliver-scalar-tree mtlxspec-cap-sliver-second-tree
     WORKING_DIRECTORY ${LEAN_DIR})
+  add_test(NAME hair_lean_build
+    COMMAND ${LAKE} build HairSpec mtlxspec-hair-test WORKING_DIRECTORY ${LEAN_DIR})
+  add_test(NAME hair_lean_test
+    COMMAND ${LAKE} exe mtlxspec-hair-test WORKING_DIRECTORY ${LEAN_DIR})
+  add_test(NAME hair_lean_axioms
+    COMMAND ${LAKE} env lean Audit/HairAxioms.lean WORKING_DIRECTORY ${LEAN_DIR})
+  set_tests_properties(hair_lean_build PROPERTIES LABELS "lean;proofs" TIMEOUT 3600)
+  set_tests_properties(hair_lean_test hair_lean_axioms
+    PROPERTIES DEPENDS hair_lean_build LABELS "lean;proofs" TIMEOUT 600)
   add_test(NAME lean_test COMMAND ${LAKE} exe mtlxspec-test WORKING_DIRECTORY ${LEAN_DIR})
   add_test(NAME lean_vndf_stretched_view COMMAND ${LAKE} env lean --run Check/VndfStretchedView.lean WORKING_DIRECTORY ${LEAN_DIR})
   set_tests_properties(lean_vndf_stretched_view PROPERTIES DEPENDS lean_build LABELS "lean;conformance" TIMEOUT 600)
@@ -146,9 +155,13 @@ conf_test(stdlib_geometry_defaults ${Python3_EXECUTABLE} ${SRC}/tests/check-stdl
 conf_test(spec_citations ${Python3_EXECUTABLE} ${SRC}/scripts/check-lean-spec-citations.py --max-unverified 0)
 conf_test(issue_tags bash ${SRC}/scripts/check-lean-issues.sh)
 conf_test(ext_tags bash ${SRC}/scripts/check-ext-tags.sh)
+conf_test(hair_ext_tags bash ${SRC}/scripts/check-hair-ext-tags.sh)
 add_test(NAME spec_provenance COMMAND sha256sum -c --quiet SHA256SUMS
   WORKING_DIRECTORY ${SRC}/materialx/1.39)
 set_tests_properties(spec_provenance PROPERTIES LABELS "conformance")
+add_test(NAME hair_ext_provenance COMMAND sha256sum -c --quiet SHA256SUMS
+  WORKING_DIRECTORY ${SRC}/materialx/hair/1.0)
+set_tests_properties(hair_ext_provenance PROPERTIES LABELS "conformance")
 
 # ---- LightUSD native consumers ----
 if(LIGHTUSD_ROOT)

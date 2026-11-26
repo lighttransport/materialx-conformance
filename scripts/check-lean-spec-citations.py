@@ -23,7 +23,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SPEC_DIR = ROOT / 'materialx/1.39/spec'
 ISSUES = ROOT / 'verif/lean/ISSUES.md'
-SOURCES = ROOT / 'verif/lean/MtlxSpec'
+# The hair formalization is a standalone Lean library that reuses MtlxSpec;
+# include it so its SPEC/CLAIM comments get the same mechanical audit.
+SOURCES = (ROOT / 'verif/lean/MtlxSpec', ROOT / 'verif/lean/HairSpec')
 DOCS = {'Specification': 'MaterialX.Specification.md', 'StandardNodes': 'MaterialX.StandardNodes.md',
         'PBRSpec': 'MaterialX.PBRSpec.md', 'GeomExts': 'MaterialX.GeomExts.md',
         'Supplement': 'MaterialX.Supplement.md'}
@@ -88,7 +90,8 @@ def main():
                     unverified.append(f'{ident}: quote not within cited lines: {frag.strip()[:70]!r}')
 
     token = re.compile(r'SPEC:\s*(MaterialX\.\w+\.md)|CLAIM:\s*[“"]([^”"]+)[”"]\s*\((L\d+(?:-\d+)?)\)')
-    for path in sorted(SOURCES.rglob('*.lean')):
+    for source in SOURCES:
+      for path in sorted(source.rglob('*.lean')):
         text = re.sub(r'\s*\n\s*', ' ', path.read_text())
         current = None
         for m in token.finditer(text):

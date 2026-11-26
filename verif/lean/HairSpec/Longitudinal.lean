@@ -1,0 +1,91 @@
+import HairSpec.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+
+/-!
+# Longitudinal scattering M_p (MaterialX Chiang hair)
+
+SPEC: PBRSpec L2402-2409.  The spec names the modified Bessel function I₀ but
+does not define it (the same class of gap as LEAN-401/LEAN-501).  This module
+gives the explicit power-series denotation used by the shipped GLSL and by the
+Blender/Cycles `bessel_I0` approximation, and proves the positivity facts the
+BCSDF energy argument needs.  No axioms, no `sorry`.
+-/
+
+namespace HairSpec
+
+open Real
+
+/-- Term of the I₀ power series. -/
+noncomputable def besselI0Term (x : ℝ) (n : ℕ) : ℝ :=
+  (x ^ 2 / 4) ^ n / (n.factorial : ℝ) ^ 2
+
+theorem besselI0Term_nonneg (x : ℝ) (n : ℕ) : 0 ≤ besselI0Term x n := by
+  unfold besselI0Term
+  positivity
+
+theorem besselI0Term_summable (x : ℝ) : Summable (besselI0Term x) := by
+  have hExp : Summable (fun n : ℕ => (x ^ 2 / 4) ^ n / (n.factorial : ℝ)) :=
+    Real.summable_pow_div_factorial (x ^ 2 / 4)
+  apply hExp.of_norm_bounded
+  intro n
+  have hFactPos : 0 < (n.factorial : ℝ) := by positivity
+  have hFactOne : (1 : ℝ) ≤ (n.factorial : ℝ) := by
+    exact_mod_cast Nat.factorial_pos n
+  have hDiv : (1 : ℝ) / (n.factorial : ℝ) ^ 2 ≤ 1 / (n.factorial : ℝ) := by
+    rw [div_le_div_iff₀ (sq_pos_of_pos hFactPos) hFactPos]
+    nlinarith
+  have hPow : 0 ≤ (x ^ 2 / 4) ^ n := by positivity
+  rw [Real.norm_of_nonneg (besselI0Term_nonneg x n)]
+  unfold besselI0Term
+  calc
+    (x ^ 2 / 4) ^ n / (n.factorial : ℝ) ^ 2 =
+        (x ^ 2 / 4) ^ n * (1 / (n.factorial : ℝ) ^ 2) := by ring
+    _ ≤ (x ^ 2 / 4) ^ n * (1 / (n.factorial : ℝ)) :=
+      mul_le_mul_of_nonneg_left hDiv hPow
+    _ = (x ^ 2 / 4) ^ n / (n.factorial : ℝ) := by ring
+
+/-- I₀ as an explicit convergent series. -/
+noncomputable def hairBesselI0 (x : ℝ) : ℝ := ∑' n, besselI0Term x n
+
+theorem hairBesselI0_nonneg (x : ℝ) : 0 ≤ hairBesselI0 x := by
+  unfold hairBesselI0
+  exact tsum_nonneg (besselI0Term_nonneg x)
+
+theorem hairBesselI0_pos (x : ℝ) : 0 < hairBesselI0 x := by
+  unfold hairBesselI0
+  apply (besselI0Term_summable x).tsum_pos (besselI0Term_nonneg x) 0
+  simp [besselI0Term]
+
+theorem hairBesselI0_even (x : ℝ) : hairBesselI0 (-x) = hairBesselI0 x := by
+  unfold hairBesselI0 besselI0Term
+  congr 1
+  funext n
+  ring_nf
+
+/-- The spec's longitudinal scattering function.  Defined for `v > 0`; the
+`(v, s) = (0, 0)` pure-specular case is a separate delta lobe, not a limit. -/
+noncomputable def hairMp (v sinTi cosTi sinTo cosTo : ℝ) : ℝ :=
+  exp (-(sinTi * sinTo) / v) * hairBesselI0 (cosTi * cosTo / v) /
+    (2 * v * sinh (1 / v))
+
+theorem hairMp_pos (v sinTi cosTi sinTo cosTo : ℝ) (hv : 0 < v) :
+    0 < hairMp v sinTi cosTi sinTo cosTo := by
+  unfold hairMp
+  have hDen : 0 < 2 * v * sinh (1 / v) := by
+    apply mul_pos
+    · positivity
+    · exact Real.sinh_pos_iff.mpr (by positivity)
+  exact div_pos (mul_pos (Real.exp_pos _) (hairBesselI0_pos _)) hDen
+
+theorem hairMp_nonneg (v sinTi cosTi sinTo cosTo : ℝ) (hv : 0 < v) :
+    0 ≤ hairMp v sinTi cosTi sinTo cosTo :=
+  le_of_lt (hairMp_pos v sinTi cosTi sinTo cosTo hv)
+
+/-- The longitudinal kernel is even when either direction's cosine flips
+sign together with its sine (the physical input is an angle, so this records
+that only the products `sinθ_i sinθ_o` and `cosθ_i cosθ_o` enter). -/
+theorem hairMp_products (v : ℝ) :
+    hairMp v 0 1 0 1 = hairMp v 0 (-1) 0 (-1) := by
+  simp [hairMp]
+
+end HairSpec

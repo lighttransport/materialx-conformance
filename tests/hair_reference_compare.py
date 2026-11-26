@@ -36,6 +36,16 @@ def bfac(beta):
             10.73 * beta ** 3 + 5.574 * beta ** 4 + 0.245 * beta ** 5)
 
 
+def bessel_i0(x, n=30):
+    a = x * x / 4
+    term = 1.0
+    acc = 1.0
+    for k in range(n):
+        term *= a / ((k + 1) ** 2)
+        acc += term
+    return acc
+
+
 def melanin(concentration, redness, eumelanin, pheomelanin):
     m = -math.log(max(1 - concentration, 0.0001))
     return max(m * (1 - redness) * (-math.log(eumelanin)) +
@@ -58,6 +68,8 @@ EXPECTED = {
     'Fresnel eta1.5 c0.1': fresnel(1.5, 0.1),
     'Fresnel eta2 c0.9': fresnel(2.0, 0.9),
     'Fresnel grazing': fresnel(1.55, 0.0),
+    'I0(1)': bessel_i0(1.0),
+    'I0(2)': bessel_i0(2.0),
 }
 
 

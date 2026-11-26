@@ -16,6 +16,15 @@ def close (name : String) (a b tol : Float) : IO Bool := do
   if !ok then IO.eprintln s!"FAIL {name}: got {a}, expected {b}"
   pure ok
 
+/-- Truncated I₀ power series, used only for a runtime monotonicity check. -/
+def besselI0Float (x : Float) : Float :=
+  let a := x * x / 4
+  let step (s : Float × Float) (k : Nat) : Float × Float :=
+    let kf : Float := Float.ofNat (k + 1)
+    let term := s.1 * a / (kf * kf)
+    (term, s.2 + term)
+  ((List.range 30).foldl step (1, 1)).2
+
 /-- The exact dielectric Fresnel formula from `MtlxSpec.Bsdf`, in Float. -/
 def fresnel (eta c : Float) : Float :=
   if eta * eta + c * c < 1 then 1 else
@@ -80,8 +89,14 @@ def main : IO UInt32 := do
   ok := (← close "Fresnel eta2 c0.9" (fresnel 2.0 0.9) 0.11208337 tol) && ok
   ok := (← close "Fresnel grazing" (fresnel 1.55 0.0) 1.0 tol) && ok
 
+  -- I₀ power series values and monotonicity in the argument.
+  ok := (← close "I0(1)" (besselI0Float 1.0) 1.26606588 tol) && ok
+  ok := (← close "I0(2)" (besselI0Float 2.0) 2.27958530 tol) && ok
+  ok := (← close "I0 monotone" (min (besselI0Float 2.0) (besselI0Float 1.0))
+    (besselI0Float 1.0) tol) && ok
+
   if ok then
-    IO.println "HairSpec runtime cross-checks: 18/18 passed"
+    IO.println "HairSpec runtime cross-checks: 21/21 passed"
   pure (if ok then 0 else 1)
 
 end HairSpec

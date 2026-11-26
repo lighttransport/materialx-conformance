@@ -62,6 +62,23 @@ theorem hairBesselI0_even (x : ℝ) : hairBesselI0 (-x) = hairBesselI0 x := by
   funext n
   ring_nf
 
+/-- I₀ is monotone in the square of its argument: every series term is. -/
+theorem hairBesselI0_mono_sq {x y : ℝ} (h : x ^ 2 ≤ y ^ 2) :
+    hairBesselI0 x ≤ hairBesselI0 y := by
+  unfold hairBesselI0
+  apply (besselI0Term_summable x).tsum_le_tsum
+  · intro n
+    unfold besselI0Term
+    have hbase : x ^ 2 / 4 ≤ y ^ 2 / 4 := by linarith
+    have hpow : (x ^ 2 / 4) ^ n ≤ (y ^ 2 / 4) ^ n :=
+      pow_le_pow_left₀ (by positivity) hbase n
+    exact div_le_div_of_nonneg_right hpow (sq_nonneg (n.factorial : ℝ))
+  · exact besselI0Term_summable y
+
+theorem hairBesselI0_mono_abs {x y : ℝ} (h : |x| ≤ |y|) :
+    hairBesselI0 x ≤ hairBesselI0 y := by
+  exact hairBesselI0_mono_sq ((sq_le_sq).2 h)
+
 /-- The spec's longitudinal scattering function.  Defined for `v > 0`; the
 `(v, s) = (0, 0)` pure-specular case is a separate delta lobe, not a limit. -/
 noncomputable def hairMp (v sinTi cosTi sinTo cosTo : ℝ) : ℝ :=

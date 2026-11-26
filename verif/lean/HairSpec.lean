@@ -5,3 +5,4 @@ import HairSpec.Attenuation
 import HairSpec.Absorption
 import HairSpec.Roughness
 import HairSpec.Bsdf
+import HairSpec.Fresnel

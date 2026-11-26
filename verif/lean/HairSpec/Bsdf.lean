@@ -1,4 +1,5 @@
 import HairSpec.Attenuation
+import HairSpec.Fresnel
 import HairSpec.Absorption
 import HairSpec.Longitudinal
 import HairSpec.Azimuthal
@@ -78,6 +79,18 @@ theorem hairSampleThetaI_TRT (q : HairSample) :
 /-- Fresnel term at the sample's fiber geometry. -/
 noncomputable def hairSampleF (q : HairSample) : ℝ :=
   hairFresnel q.eta (cos q.thetaO) (cos q.gammaO)
+
+theorem hairSampleF_nonneg (q : HairSample)
+    (hCos : 0 ≤ cos q.thetaO * cos q.gammaO) :
+    0 ≤ hairSampleF q := by
+  unfold hairSampleF
+  exact hairFresnel_nonneg q.eta (cos q.thetaO) (cos q.gammaO) hCos
+
+theorem hairSampleF_le_one (q : HairSample) (hEta : 1 ≤ q.eta)
+    (hCos : 0 ≤ cos q.thetaO * cos q.gammaO) :
+    hairSampleF q ≤ 1 := by
+  unfold hairSampleF
+  exact hairFresnel_le_one q.eta (cos q.thetaO) (cos q.gammaO) hEta hCos
 
 /-- Beer-Lambert crossing transmittance, per channel. -/
 noncomputable def hairSampleT (q : HairSample) (i : Fin 3) : ℝ :=

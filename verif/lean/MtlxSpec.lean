@@ -485,6 +485,7 @@ import MtlxSpec.Extension.CapSliverCert
 import MtlxSpec.Extension.SliverResponseIdeal
 import MtlxSpec.Extension.SliverIncidencePoint
 import MtlxSpec.Extension.SliverIncidenceScalar
+import MtlxSpec.Extension.SliverIncidenceSecond
 import MtlxSpec.Extension.GoodSetInstantiated
 import MtlxSpec.Extension.ConcreteFlChain
 import MtlxSpec.Extension.EnteringFresnelSide

@@ -241,3 +241,8 @@ root = "Check.CapSliverCacheGen"
 [[lean_exe]]
 name = "mtlxspec-cap-sliver-scalar-tree"
 root = "Check.CapSliverScalarTree"
+
+
+[[lean_exe]]
+name = "mtlxspec-cap-sliver-second-tree"
+root = "Check.CapSliverSecondTree"

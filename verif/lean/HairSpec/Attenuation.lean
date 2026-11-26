@@ -112,6 +112,36 @@ theorem hairAttenuation_sum_le_one (F T : ℝ)
       _ = 1 - F := by ring
   linarith
 
+/-- Monotonicity of the TRRT+ factor in the crossing transmittance, away from
+the geometric-series singularity `F*T = 1`. -/
+theorem hairAttenuation_TRRT_mono_T (F T₁ T₂ : ℝ)
+    (_hF0 : 0 ≤ F) (hF1 : F ≤ 1) (hT₁0 : 0 ≤ T₁) (hle : T₁ ≤ T₂) (hT₂1 : T₂ ≤ 1)
+    (hDen₁ : 0 < 1 - F * T₁) (hDen₂ : 0 < 1 - F * T₂) :
+    hairAttenuation .TRRT F T₁ ≤ hairAttenuation .TRRT F T₂ := by
+  change (1 - F) ^ 2 * F ^ 2 * T₁ ^ 3 / (1 - F * T₁) ≤
+    (1 - F) ^ 2 * F ^ 2 * T₂ ^ 3 / (1 - F * T₂)
+  have hcoef : 0 ≤ (1 - F) ^ 2 * F ^ 2 := by positivity
+  by_cases hcoefZero : (1 - F) ^ 2 * F ^ 2 = 0
+  · simp [hcoefZero]
+  · apply (div_le_div_iff₀ hDen₁ hDen₂).2
+    have hT₂0 : 0 ≤ T₂ := le_trans hT₁0 hle
+    have hOneT₂ : 0 ≤ 1 - T₂ := by linarith
+    have hsq : 0 ≤ T₂ ^ 2 - T₁ ^ 2 := by nlinarith
+    have hbasic : 0 ≤ T₂ ^ 3 - T₁ ^ 3 - T₁ * T₂ * (T₂ ^ 2 - T₁ ^ 2) := by
+      rw [show T₂ ^ 3 - T₁ ^ 3 - T₁ * T₂ * (T₂ ^ 2 - T₁ ^ 2) =
+        (T₂ - T₁) * ((T₁ ^ 2 + T₁ * T₂) * (1 - T₂) + T₂ ^ 2) by ring]
+      positivity
+    have hprod : 0 ≤ T₁ * T₂ * (T₂ ^ 2 - T₁ ^ 2) := by positivity
+    have hFterm : 0 ≤ (1 - F) * (T₁ * T₂ * (T₂ ^ 2 - T₁ ^ 2)) := by positivity
+    have hcore : T₁ ^ 3 * (1 - F * T₂) ≤ T₂ ^ 3 * (1 - F * T₁) := by
+      nlinarith
+    calc
+      (1 - F) ^ 2 * F ^ 2 * T₁ ^ 3 * (1 - F * T₂) =
+          ((1 - F) ^ 2 * F ^ 2) * (T₁ ^ 3 * (1 - F * T₂)) := by ring
+      _ ≤ ((1 - F) ^ 2 * F ^ 2) * (T₂ ^ 3 * (1 - F * T₁)) :=
+        mul_le_mul_of_nonneg_left hcore hcoef
+      _ = (1 - F) ^ 2 * F ^ 2 * T₂ ^ 3 * (1 - F * T₁) := by ring
+
 /-- Each individual attenuation factor is at most one. -/
 theorem hairAttenuation_le_one (p : Lobe) (F T : ℝ)
     (hF0 : 0 ≤ F) (hF1 : F ≤ 1) (hT0 : 0 ≤ T) (hT1 : T ≤ 1)

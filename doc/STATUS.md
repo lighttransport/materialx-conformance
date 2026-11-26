@@ -465,6 +465,19 @@ Default renderer behavior and existing gate thresholds are unchanged.
 | Native parity | Existing vectors, corpus, legacy-upgrade and MaterialXView gates remain configured; integrated energy adds 432 native cases. GPU runtime parity requires hardware. |
 | Open work | Conservative native energy mode; certified albedo/compensation/reserves; angular and refractive adapters; film native integration and critical limits; finite midpoint/pipeline completion; OSL follow-up; GPU runtime parity. No upstream submissions are authorized. |
 
+2026-11-26 update: the full configured suite still cannot run here — no
+`MaterialXView` binary and no `LIGHTUSD_ROOT/src/core/mtlx-resolve.cc`
+(`CMakeLists.txt:38-52`). With MaterialX 1.39.5 and the OSL prefix configured,
+the explicitly labelled maximal subset ran 178 tests: **174 pass, 3 skip, 4 fail**
+(1737.70 s). Three failures are missing external toolchain pieces (`mtlxrender`,
+`exr.h`); one is a reproducible Lean/native albedo lookup mismatch recorded as an
+open verification item. Evidence:
+[full-suite-subset-2026-11-26.md](validation/full-suite-subset-2026-11-26.md).
+On the formalization side, `FiniteMidpointRefinement.lean` closes the finite-fuel
+part of the midpoint/pipeline item: bounded U-midpoint refinement terminates,
+preserves rectangle area exactly, and emits at most `2^fuel` leaves. All three
+theorems are axiom-clean; the audit is **58,570 theorems in 1,247 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

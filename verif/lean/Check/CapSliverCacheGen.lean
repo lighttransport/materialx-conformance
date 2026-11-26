@@ -52,12 +52,12 @@ def main (args : List String) : IO UInt32 := do
       | "V" :: a :: b :: _ =>
           let some aa := parseRat a | return 2
           let some bb := parseRat b | return 2
-          let j0 := (aa * 16777216).num.toNat
-          let j1 := (bb * 16777216).num.toNat
+          let j0 := capGridIndex aa
+          let j1 := capGridIndex bb + 1
           match certifyCapRadiusJet (value capStretched.z.lower) (value capStretched.z.upper) j0 j1 with
           | none => IO.eprintln s!"radius failed: {line}"; return 1
           | some e =>
-            out := out ++ s!"def capRadius{i} : CapRadiusJetCertificate := {radius e}\ntheorem capRadius{i}_eq : certifyCapRadiusJet (value capStretched.z.lower) (value capStretched.z.upper) (capGridIndex ({a} : Rat)) (capGridIndex ({b} : Rat)) = some capRadius{i} := by decide +kernel\n\n"
+            out := out ++ s!"def capRadius{i} : CapRadiusJetCertificate := {radius e}\ntheorem capRadius{i}_eq : certifyCapRadiusJet (value capStretched.z.lower) (value capStretched.z.upper) (capGridIndex ({a} : Rat)) (capGridIndex ({b} : Rat) + 1) = some capRadius{i} := by decide +kernel\n\n"
       | "P" :: a :: b :: _ =>
           let some aa := parseRat a | return 2
           let some bb := parseRat b | return 2

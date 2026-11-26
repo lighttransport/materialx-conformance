@@ -27,6 +27,26 @@ cleanly with no `sorry`; both are in the `MtlxSpec` umbrella. Final verification
 modules**, allowed dependencies only `[Classical.choice, Quot.sound, propext]`; all seven
 new theorems individually `#print axioms` clean.
 
+Independent of the cap-sliver replay (2026-11-26): `MtlxSpec/Extension/CatmullRomPartition.lean`
+closes the sampling-relevant part of the LEAN-501 gap — the specification names
+`cubic` but does not define its kernel, and LightRT chooses Catmull–Rom. The new
+module proves the kernel is even, the two cubic pieces join continuously at
+`|x| = 1`, and the four taps used by `sampleCubic1D` sum to one on `0 ≤ t < 1`
+(the constant-texture reproduction property), and that the kernel's single
+negative lobe is bounded below by `-2/27` (so reconstruction of texels in
+`[0,1]` undershoots by at most `2/27`). It is in the umbrella and axiom-clean;
+this work touches no replay dependency. LEAN-207 is closed in
+`MtlxSpec/Extension/CheckerboardPhase.lean`: `floorQ_add_one` (via
+`Int.floor_add_one`), `moduloQ_int_two`, `moduloQ_toggle_int`, and
+`checkerboardFactorQ_shift_u`/`_shift_v` prove that shifting either texcoord by
+one cell swaps the factor between 0 and 1. All are axiom-clean; the audit is
+**58,541 theorems in 1,246 modules**. A second item, `MtlxSpec/Extension/RoundHalfAway.lean`,
+records the model's LEAN-201 convention: `roundQ` obeys the two branch equations,
+is odd, and rounds `±1/2` away from zero — so the divergence from GLSL's
+implementation-defined `round` is an explicit theorem rather than an unstated
+choice. Also replay-independent and axiom-clean; the audit is now **58,532
+theorems in 1,245 modules**.
+
 P3 surrogate emission: `scripts/lobe-error/gen_surrogates.py` generates
 `tests/generated/cert_surrogate_table.h` (18 binary32 Chebyshev pieces + C Clenshaw
 evaluator); every piece is self-checked at <= 2^-12 full-scale error (worst 1.67e-4),
@@ -87,16 +107,66 @@ implementation compiles but its natural interval bounds are looser: with the tal
 gives 1,626 leaves / 611 unknown, and one kernel-checked leaf costs about 51 CPU-seconds. The scalar first-jet path now closes at depth 24 with the reserve rectangle
 `[2071575/4194304, 2126821/4194304] × [32545057/33554432, 1]`: 4,295 leaves,
 zero unknown, mass exactly its area `27881965625/70368744177664 ≈ 3.96227e-4`.
-The remaining task is reducing that leaf count before kernel replay. Metric-guided
-splitting made it worse (11,751 leaves), so aspect splitting is retained; monotone-corner
-classification is the active path.
+A centered second-order bound (`SliverIncidenceSecond`) reduces the depth-24
+partition to 796 leaves with the same zero-unknown mass and the same exact
+`capSliverBound` area. Measured kernel cost is 121 s and 13.9 GB peak RSS per
+leaf, i.e. about 26 CPU-hours; memory caps the replay at ~7 concurrent processes.
+The full replay completed 2026-11-26: 796 chunks plus the aggregate kernel-checked,
+`lake build MtlxSpec.Extension.CapSliverCertData` exit 0 in **11,285 s (3 h 8 min)**
+over 10,106 jobs; the bridge `CapSliverMassKernel` then built in 8.3 s.
 
-Cap-mass certificate (2026-11-25, infrastructure done; the full kernel run is not yet done):
+Three further leaf reductions were tried and are not used:
+
+- monotone-corner classification layered on the first-order leaf, unioned with
+  the second-order leaf, gives exactly the same 796 leaves (no cell that the
+  second-order bound leaves unknown is resolved by corner monotonicity);
+- the vector-jet route is wider than the scalar second-order boxes;
+- a one-step-lookahead split choice (pick the axis leaving fewer unresolved
+  children) does shrink shallow trees (depth 18: 425 leaves / 15 unknown versus
+  747 / 29 for the aspect split) but at depth 24 it still leaves 13 unresolved
+  cells, so it cannot close the certificate at the dyadic depth cap.
+
+The certificate ships as opt-in data: `MtlxSpec/Extension/CapSliverCertData`
+and `CapSliverCertData/`, joined to the energy theorem by
+`CapSliverMassKernel`. The `MtlxSpec` umbrella does not import them; the
+dedicated gates `cap_sliver_kernel` and `cap_sliver_axioms` build and audit them,
+and the fast `lean_axioms` gate allowlists them by path so the absence from the
+umbrella stays explicit. Provenance and reproduction commands are in
+`verif/lean/certificates/cap-sliver/README.md`. The independent Python gate
+`cap_sliver_certificate_audit` checks tree/chunk/aggregate consistency without
+running Lean (0.21 s), checks each chunk's response bounds, and
+`cap_sliver_tree_repro` regenerates the tree and checks byte identity (279.84 s).
+All five gates pass from the completed tree: `cap_sliver_kernel` 7.34 s,
+`cap_sliver_axioms` 9.77 s, `cap_sliver_certificate_audit` 0.21 s,
+`cap_sliver_tree_repro` 279.84 s, `lean_axioms` 102.77 s.
+
+On the renderer side, `GoodSetForCapSliver.lean` (in the umbrella) turns the
+existing `goodSet_error_from_factors` theorem into the energy theorem's good-set
+hypothesis, and derives the product-range conditions from factor ranges. Both
+new theorems are axiom-clean; the fast audit now covers **58,541 theorems in
+1,246 modules**, with only `[propext, Classical.choice, Quot.sound]`. LEAN-207 is
+closed by `CheckerboardPhase.lean`: `floorQ_add_one`, `moduloQ_int_two`,
+`moduloQ_toggle_int` and the U/V texcoord shift theorems prove the checkerboard
+phase toggle. Explicit
+`#print axioms` checks on `capScalarJetRange2_sound`, `capSecondJetLeaf_sound`
+and `capSecond_mass_of_partition`, and on five sampled kernel-checked chunks,
+show the same three axioms only.
+
+Cap-mass certificate (2026-11-26, complete: full kernel run green):
 - **Why the old classifier fails here:** `certifySliverOhBox` cannot classify any cell at α = 0.15, μ = 1/16. Its stretched-view step also checks the binary32 schedule to within 2^-20, and the x-enclosure has width 1.125·2^-20.
 - **Classifier fix:** `SliverIdeal.lean` adds an ideal-only classifier `sliverOhLeafReal`, with soundness proofs and the sliver mass bridge.
-- **Leaf and energy theorem:** `CapSliverCert.lean` defines `capSliverLeaf`. It reserves the rectangle [1/2±2^-9]×[1-2^-5,1] and precomputes the stretched view with `decide +kernel`. The same file proves `sampling_energy_alpha015_capSliver`: for any f and fh, the energy result holds given the sliver mass is at most `capSliverBound` = 1/4000. Only the good-set error stays a premise. The budget lemma shows any mass bound below about 3.98e-4 fits.
+- **Leaf and energy theorem:** `CapSliverCert.lean` reserves
+  `[2071575/2^22, 2126821/2^22] × [32545057/2^25, 1]` and proves
+  `sampling_energy_alpha015_capSliver`: for any f and fh, the energy result holds
+  given the sliver mass is at most `capSliverBound = 27881965625/70368744177664
+  ≈ 3.96227e-4`; `sampling_budget_alpha015_capSliver` discharges the arithmetic
+  with slack ≈ 2.7e-6. Only the good-set error stays a premise, and
+  `CapSliverMassKernel` supplies both it and the mass from kernel-checked data.
 - **Partition generator:** `lake exe mtlxspec-cap-sliver-tree D` generates the partition. `scripts/lobe-error/gen_cap_sliver_cert.py` turns it into kernel-checked chunks (`decide +kernel` per chunk), assembles them, and states `capSliver_mass_le`. A depth-4 run checks end to end; only the final bound fails, as expected.
-- **Measured cost:** depth 24 gives 39,736 leaves (26,342 good, 13,393 unresolved, 1 reserved) and an upper mass of 2.375e-4, which fits 1/4000. Kernel cost is about 10 s per leaf, so roughly 110 CPU-hours. The data modules are opt-in and not part of `MtlxSpec`.
+- **Original baseline (superseded):** depth 24 with `capSliverLeaf` gave 39,736
+  leaves (26,342 good, 13,393 unresolved, 1 reserved) and mass 2.375e-4 at about
+  10 s/leaf (≈110 CPU-hours). The centered second-order classifier reduces this
+  to 796 kernel-checked leaves; the data modules are opt-in and not part of `MtlxSpec`.
 
 P5 GPU-ready kernel (2026-11-24): the generator now emits GLSL and CUDA/HIP device
 versions of the same surrogate pieces; `scripts/check-gpu-kernel.sh` compiles the

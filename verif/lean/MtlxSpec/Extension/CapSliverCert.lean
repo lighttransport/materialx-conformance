@@ -6,12 +6,17 @@ import MtlxSpec.AlbedoCachedWitness
 /-!
 EXT-SUPPORT: EXT-001 — kernel-checked cap-sliver mass at the α = 0.15, μ = 1/16 cell.
 
-The leaf `capSliverLeaf` reserves the narrow strip `[1/2 - 2^-11, 1/2 + 2^-11] ×
-[1 - 6800000/2^24, 1]` (enclosure `[0, 1]`, always sound for an indicator).
-Everywhere else it uses the ideal-only classifier `sliverOhLeafReal` at cutoff
+The reserved strip is
+`[2071575/2^22, 2126821/2^22] × [32545057/2^25, 1]` — the depth-24 unresolved
+region around `u = 1/2` near the top of the cap (`capReserveLo`/`capReserveHi`/
+`capReserveV`) — and its area is exactly
+`capSliverBound = 27881965625/70368744177664 ≈ 3.96227e-4`. Inside the strip the
+leaf returns the enclosure `[0, 1]`, always sound for an indicator. Everywhere
+else it uses the ideal-only classifier `sliverOhLeafReal` at cutoff
 `ρ = 1/1000`. A partition whose `checkUvPartition` upper integral is at most
-`capSliverBound = 53125/134217728` bounds the cap-input mass of the sliver
-`{view · h < ρ}`; this slightly larger bound still fits the α = 0.15 energy budget.
+`capSliverBound` bounds the cap-input mass of the sliver `{view · h < ρ}`, and
+that bound still fits the α = 0.15 energy budget
+(`sampling_budget_alpha015_capSliver`, slack ≈ 2.6e-6).
 The generated module `CapSliverCertData` supplies that partition check,
 kernel-checked chunk by chunk.
 

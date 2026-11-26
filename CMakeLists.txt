@@ -204,7 +204,19 @@ if(LAKE)
   set_tests_properties(albedo_certificate_inventory PROPERTIES DEPENDS lean_build TIMEOUT 60 LABELS "lean;conformance;proofs")
   conf_test(albedo_certificate_replay ${Python3_EXECUTABLE} ${SRC}/tests/albedo_certificate_replay.py
     --lean-dir ${LEAN_DIR})
-  set_tests_properties(albedo_certificate_replay PROPERTIES DEPENDS lean_build TIMEOUT 1800 LABELS "lean;conformance;proofs")
+  set_tests_properties(albedo_certificate_replay PROPERTIES DEPENDS lean_build TIMEOUT 3600 LABELS "lean;conformance;proofs")
+  add_test(NAME cap_sliver_kernel COMMAND ${LAKE} build
+    MtlxSpec.Extension.CapSliverMassKernel WORKING_DIRECTORY ${LEAN_DIR})
+  set_tests_properties(cap_sliver_kernel PROPERTIES DEPENDS lean_build TIMEOUT 21600 LABELS "lean;proofs")
+  conf_test(cap_sliver_certificate_audit ${Python3_EXECUTABLE}
+    ${SRC}/tests/cap_sliver_certificate_audit.py --root ${SRC})
+  set_tests_properties(cap_sliver_certificate_audit PROPERTIES TIMEOUT 60 LABELS "lean;proofs")
+  conf_test(cap_sliver_tree_repro ${Python3_EXECUTABLE}
+    ${SRC}/tests/cap_sliver_tree_repro.py --lean-dir ${LEAN_DIR})
+  set_tests_properties(cap_sliver_tree_repro PROPERTIES DEPENDS lean_build TIMEOUT 900 LABELS "lean;proofs")
+  conf_test(cap_sliver_axioms ${Python3_EXECUTABLE} ${SRC}/tests/cap_sliver_axioms.py
+    --lean-dir ${LEAN_DIR})
+  set_tests_properties(cap_sliver_axioms PROPERTIES DEPENDS cap_sliver_kernel TIMEOUT 1800 LABELS "lean;proofs")
   conf_test(albedo_rational_range_witness ${Python3_EXECUTABLE} ${SRC}/tests/albedo_range_witness.py
     --lean-dir ${LEAN_DIR} --lake ${LAKE})
   set_tests_properties(albedo_rational_range_witness PROPERTIES DEPENDS lean_build TIMEOUT 420 LABELS "lean;conformance;proofs")

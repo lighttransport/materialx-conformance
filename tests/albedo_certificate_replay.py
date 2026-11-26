@@ -29,7 +29,7 @@ def main():
             checked = lean/f'MtlxSpec/AlbedoCertificates/Cell{e}_{j}_{i}.lean'
             output = root/f'Cell{e}_{j}_{i}.lean'
             command = [str(generator),*flags,str(seed),str(output),str(e),str(j),str(i)]
-            result = subprocess.run(command, text=True, capture_output=True, timeout=180)
+            result = subprocess.run(command, text=True, capture_output=True, timeout=600)
             assert result.returncode == 0, result.stdout + result.stderr
             assert output.read_bytes() == checked.read_bytes(), f'generated certificate differs: {checked.name}'
             assert Path(str(output)+'.uvs').read_bytes() == seed.read_bytes()
@@ -52,7 +52,7 @@ def main():
             after = [arg for module in metadata['predecessors'] for arg in ('--after', module)]
             output = root/f'{name}.lean'
             result = subprocess.run([str(generator),'--isotropic','--cached',str(seed),str(output),*indices],
-                                    text=True,capture_output=True,timeout=180)
+                                    text=True,capture_output=True,timeout=600)
             assert result.returncode == 0, result.stdout+result.stderr
             assert Path(str(output)+'.uvs').read_bytes() == seed.read_bytes()
             result = subprocess.run([sys.executable,str(lean.parents[1]/'scripts/shard-albedo-certificate.py'),

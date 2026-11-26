@@ -27,17 +27,27 @@ elab "audit_mtlxspec_axioms" : command => do
   let mut todo : Array Name := #[]
   -- Compare actual imported modules with source files, so a new unimported
   -- model cannot silently escape this audit.  Modules deliberately excluded
-  -- from the umbrella root (their own header says so because they use
-  -- `native_decide` and therefore introduce compiler-trust axioms) are an
-  -- explicit allowlist; every other source must be imported.
+  -- from the umbrella root are an explicit allowlist; every other source must
+  -- be imported.
   let auditFile : System.FilePath := ⟨← getFileName⟩
   let sourceRoot := (auditFile.parent.getD ".").parent.getD "."
   let intentionallyUnimported : Array String := #[
-    "MtlxSpec/Concrete/FresnelWorkedExample.lean"
+    -- Uses `native_decide`; its own header documents the exclusion.
+    "MtlxSpec/Concrete/FresnelWorkedExample.lean",
+    -- Opt-in proof artifacts, kept out of the umbrella because replaying the
+    -- partition certificate is expensive (796 kernel-checked leaves plus the
+    -- aggregate). They are built and axiom-audited by the dedicated gates
+    -- `cap_sliver_kernel` and `cap_sliver_axioms` instead.
+    "MtlxSpec/Extension/CapSliverCertData.lean",
+    "MtlxSpec/Extension/CapSliverMassKernel.lean"
   ]
+  let generatedChunkDir := "/MtlxSpec/Extension/CapSliverCertData/Chunk"
   for path in ← (sourceRoot / "MtlxSpec").walkDir do
     if path.extension != some "lean" then continue
     if intentionallyUnimported.any (fun suffix => path.toString.endsWith suffix) then continue
+    -- 796 generated chunks share one directory; `endsWith` cannot match them
+    -- generically, so require the exact directory marker instead.
+    if (path.toString.splitOn generatedChunkDir).length > 1 then continue
     let parts := (path.withExtension "").components.dropWhile (· != "MtlxSpec")
     let mod := parts.foldl Name.str Name.anonymous
     if !moduleNames.contains mod then

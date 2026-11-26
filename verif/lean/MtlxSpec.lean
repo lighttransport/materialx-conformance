@@ -487,6 +487,10 @@ import MtlxSpec.Extension.SliverIncidencePoint
 import MtlxSpec.Extension.SliverIncidenceScalar
 import MtlxSpec.Extension.SliverIncidenceSecond
 import MtlxSpec.Extension.GoodSetInstantiated
+import MtlxSpec.Extension.GoodSetForCapSliver
+import MtlxSpec.Extension.CatmullRomPartition
+import MtlxSpec.Extension.RoundHalfAway
+import MtlxSpec.Extension.CheckerboardPhase
 import MtlxSpec.Extension.ConcreteFlChain
 import MtlxSpec.Extension.EnteringFresnelSide
 import MtlxSpec.Extension.ConcreteRpChain

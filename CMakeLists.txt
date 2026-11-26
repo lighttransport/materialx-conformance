@@ -156,6 +156,7 @@ conf_test(spec_citations ${Python3_EXECUTABLE} ${SRC}/scripts/check-lean-spec-ci
 conf_test(issue_tags bash ${SRC}/scripts/check-lean-issues.sh)
 conf_test(ext_tags bash ${SRC}/scripts/check-ext-tags.sh)
 conf_test(hair_ext_tags bash ${SRC}/scripts/check-hair-ext-tags.sh)
+conf_test(hair_reference_compare ${Python3_EXECUTABLE} ${SRC}/tests/hair_reference_compare.py)
 add_test(NAME spec_provenance COMMAND sha256sum -c --quiet SHA256SUMS
   WORKING_DIRECTORY ${SRC}/materialx/1.39)
 set_tests_properties(spec_provenance PROPERTIES LABELS "conformance")

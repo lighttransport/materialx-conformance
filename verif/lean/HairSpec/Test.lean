@@ -16,6 +16,13 @@ def close (name : String) (a b tol : Float) : IO Bool := do
   if !ok then IO.eprintln s!"FAIL {name}: got {a}, expected {b}"
   pure ok
 
+/-- The exact dielectric Fresnel formula from `MtlxSpec.Bsdf`, in Float. -/
+def fresnel (eta c : Float) : Float :=
+  if eta * eta + c * c < 1 then 1 else
+    let g := Float.sqrt (eta * eta + c * c - 1)
+    0.5 * ((g - c) / (g + c)) ^ 2 *
+      (1 + ((c * (g + c) - 1) / (c * (g - c) + 1)) ^ 2)
+
 def main : IO UInt32 := do
   let mut ok := true
   let tol : Float := 0.00001
@@ -67,8 +74,14 @@ def main : IO UInt32 := do
     (pi * 0.5 - pi / 2) 0 tol) && ok
   ok := (← close "TT tilt shift" (-0.1) (-0.1) tol) && ok
 
+  -- Fresnel at the native hair IOR and at other representative incidences.
+  ok := (← close "Fresnel eta1.55 c0.7" (fresnel 1.55 0.7) 0.05799318 tol) && ok
+  ok := (← close "Fresnel eta1.5 c0.1" (fresnel 1.5 0.1) 0.57159252 tol) && ok
+  ok := (← close "Fresnel eta2 c0.9" (fresnel 2.0 0.9) 0.11208337 tol) && ok
+  ok := (← close "Fresnel grazing" (fresnel 1.55 0.0) 1.0 tol) && ok
+
   if ok then
-    IO.println "HairSpec runtime cross-checks: 14/14 passed"
+    IO.println "HairSpec runtime cross-checks: 18/18 passed"
   pure (if ok then 0 else 1)
 
 end HairSpec

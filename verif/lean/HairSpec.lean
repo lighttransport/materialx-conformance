@@ -6,3 +6,4 @@ import HairSpec.Absorption
 import HairSpec.Roughness
 import HairSpec.Bsdf
 import HairSpec.Fresnel
+import HairSpec.Wrap

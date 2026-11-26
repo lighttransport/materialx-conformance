@@ -8,3 +8,4 @@ import HairSpec.Bsdf
 import HairSpec.Fresnel
 import HairSpec.Wrap
 import HairSpec.Energy
+import HairSpec.ConcreteEnergy

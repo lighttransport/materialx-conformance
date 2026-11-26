@@ -12,11 +12,18 @@ whereas `EXT-*` rows cite an authored definition library and a local request dra
 Supporting evidence for EXT-001: `doc/validation/joint-weight-envelope-2026-11-23.md`
 (P1 derivation and binary32 surrogate feasibility), `issues/materialx/03` (8.9% fitted
 compensation energy), LEAN-701 (sheen 1.495),
-`doc/validation/gpu-furnace-2026-11-19.md` (GPU rough-glass 1.0138).
+`doc/validation/gpu-furnace-2026-11-19.md` (GPU rough-glass 1.0138), and the
+kernel-checked grazing-sliver mass certificate (`CapSliverCertData`, 796 leaves,
+mass `27881965625/70368744177664`, replay exit 0 in 11,285 s) with its BSDF energy
+bridge (`CapSliverMassKernel`, `GoodSetForCapSliver`).
 
-`EXT-SUPPORT: EXT-001` appears in the three `MtlxSpec/Extension/Joint*.lean` modules.
-`scripts/check-ext-tags.sh` (ctest `ext_tags`) enforces the bijection with this registry,
-alongside `check-lean-issues.sh` for the `SPEC-ISSUE: LEAN-*` registry.
+`EXT-SUPPORT: EXT-001` appears across 35 `MtlxSpec/Extension/*.lean` modules (joint
+weight envelope, sliver/incidence chain, cap-mass certificate, good-set bridge, and
+the replay-independent LEAN-201/207/501 gap proofs). `scripts/check-ext-tags.sh`
+(ctest `ext_tags`) enforces the bijection with this registry, alongside
+`check-lean-issues.sh` for the `SPEC-ISSUE: LEAN-*` registry.
 
-Final evidence: `doc/validation/ext001-final-2026-11-24.md`. The extension BSDF nodes
-themselves are not yet `stdNode` primitives; the tag covers the formal kernel algebra.
+Final evidence: `doc/validation/ext001-final-2026-11-24.md` (with the 2026-11-26
+addendum §8 for the kernel-checked sliver mass and the closed spec gaps). The
+extension BSDF nodes themselves are not yet `stdNode` primitives; the tag covers the
+formal kernel algebra.

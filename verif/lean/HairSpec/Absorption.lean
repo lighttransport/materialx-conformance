@@ -113,6 +113,24 @@ theorem hairAbsorptionFromColor_white (beta : ℝ)
   unfold hairAbsorptionFromColor
   simp
 
+/-- Melanin amount is monotone in concentration away from the clamp corner. -/
+theorem hairMelaninAmount_mono {c₁ c₂ : ℝ}
+    (_hc₁ : 0 ≤ c₁) (hc₂ : c₂ ≤ (9999 / 10000 : ℝ)) (hle : c₁ ≤ c₂) :
+    hairMelaninAmount c₁ ≤ hairMelaninAmount c₂ := by
+  unfold hairMelaninAmount
+  have hc₁hi : c₁ ≤ (9999 / 10000 : ℝ) := le_trans hle hc₂
+  have hmax₁ : max (1 - c₁) (1 / 10000 : ℝ) = 1 - c₁ := by
+    rw [max_eq_left]
+    linarith
+  have hmax₂ : max (1 - c₂) (1 / 10000 : ℝ) = 1 - c₂ := by
+    rw [max_eq_left]
+    linarith
+  rw [hmax₁, hmax₂]
+  have hpos₁ : 0 < 1 - c₂ := by linarith
+  have harg : 1 - c₂ ≤ 1 - c₁ := by linarith
+  have hlog := Real.log_le_log hpos₁ harg
+  linarith
+
 /-- Absorption from color is antitone in the authored color: darker colors
 absorb more. Both colors are assumed inside the clamp range `[0.001, 1]`. -/
 theorem hairAbsorptionFromColor_antitone (beta : ℝ) (hb0 : 0 ≤ beta) (hb1 : beta ≤ 1)

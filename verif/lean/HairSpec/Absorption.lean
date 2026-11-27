@@ -159,4 +159,44 @@ theorem hairAbsorptionFromColor_antitone (beta : ℝ) (hb0 : 0 ≤ beta) (hb1 : 
       div_le_div_of_nonneg_right hsq hk2pos.le
     _ = (log (c₁ i) / hairRoughnessFactor beta) ^ 2 := by ring
 
+/-- Melanin absorption is monotone in concentration away from the clamp
+corner, for a fixed redness and pigment colors inside `(0,1]`. -/
+theorem hairAbsorptionFromMelanin_mono_concentration
+    (c₁ c₂ redness : ℝ) (eumelanin pheomelanin : Spectrum) (i : Fin 3)
+    (hc₁ : 0 ≤ c₁) (hc₂ : c₂ ≤ (9999 / 10000 : ℝ)) (hle : c₁ ≤ c₂)
+    (hr0 : 0 ≤ redness) (hr1 : redness ≤ 1)
+    (he0 : 0 < eumelanin i) (he1 : eumelanin i ≤ 1)
+    (hp0 : 0 < pheomelanin i) (hp1 : pheomelanin i ≤ 1) :
+    hairAbsorptionFromMelanin c₁ redness eumelanin pheomelanin i ≤
+      hairAbsorptionFromMelanin c₂ redness eumelanin pheomelanin i := by
+  unfold hairAbsorptionFromMelanin
+  let w := (1 - redness) * (-log (eumelanin i)) +
+    redness * (-log (pheomelanin i))
+  have hrewrite (m : ℝ) :
+      m * (1 - redness) * (-log (eumelanin i)) +
+        m * redness * (-log (pheomelanin i)) = m * w := by
+    dsimp [w]
+    ring
+  dsimp only
+  rw [hrewrite (hairMelaninAmount c₁), hrewrite (hairMelaninAmount c₂)]
+  have hw : 0 ≤ w := by
+    have he : 0 ≤ -log (eumelanin i) := by
+      have := Real.log_nonpos he0.le he1
+      linarith
+    have hp : 0 ≤ -log (pheomelanin i) := by
+      have := Real.log_nonpos hp0.le hp1
+      linarith
+    dsimp [w]
+    exact add_nonneg (mul_nonneg (by linarith) he) (mul_nonneg hr0 hp)
+  have hm := hairMelaninAmount_mono hc₁ hc₂ hle
+  have hm₁ : 0 ≤ hairMelaninAmount c₁ := hairMelaninAmount_nonneg c₁ hc₁
+  have hmax₁ : max (hairMelaninAmount c₁ * w) 0 = hairMelaninAmount c₁ * w :=
+    max_eq_left (mul_nonneg hm₁ hw)
+  have hm₂ : 0 ≤ hairMelaninAmount c₂ :=
+    hairMelaninAmount_nonneg c₂ (le_trans hc₁ hle)
+  have hmax₂ : max (hairMelaninAmount c₂ * w) 0 = hairMelaninAmount c₂ * w :=
+    max_eq_left (mul_nonneg hm₂ hw)
+  rw [hmax₁, hmax₂]
+  exact mul_le_mul_of_nonneg_right hm hw
+
 end HairSpec

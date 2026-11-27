@@ -142,6 +142,22 @@ theorem hairAttenuation_TRRT_mono_T (F T₁ T₂ : ℝ)
         mul_le_mul_of_nonneg_left hcore hcoef
       _ = (1 - F) ^ 2 * F ^ 2 * T₂ ^ 3 * (1 - F * T₁) := by ring
 
+/-- Surface reflection increases with Fresnel reflectance. -/
+theorem hairAttenuation_R_mono_F (F₁ F₂ T : ℝ) (hle : F₁ ≤ F₂) :
+    hairAttenuation .R F₁ T ≤ hairAttenuation .R F₂ T := by
+  simpa [hairAttenuation] using hle
+
+/-- Double transmission decreases with Fresnel reflectance. -/
+theorem hairAttenuation_TT_antitone_F (F₁ F₂ T : ℝ)
+    (hF₁0 : 0 ≤ F₁) (hF₂1 : F₂ ≤ 1) (hT0 : 0 ≤ T) (hle : F₁ ≤ F₂) :
+    hairAttenuation .TT F₂ T ≤ hairAttenuation .TT F₁ T := by
+  change (1 - F₂) ^ 2 * T ≤ (1 - F₁) ^ 2 * T
+  have hA : 0 ≤ 1 - F₂ := by linarith
+  have hB : 1 - F₂ ≤ 1 - F₁ := by linarith
+  have hsq : (1 - F₂) ^ 2 ≤ (1 - F₁) ^ 2 := by
+    simpa [pow_two] using mul_self_le_mul_self hA hB
+  exact mul_le_mul_of_nonneg_right hsq hT0
+
 /-- Each individual attenuation factor is at most one. -/
 theorem hairAttenuation_le_one (p : Lobe) (F T : ℝ)
     (hF0 : 0 ≤ F) (hF1 : F ≤ 1) (hT0 : 0 ≤ T) (hT1 : T ≤ 1)

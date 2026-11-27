@@ -159,6 +159,7 @@ conf_test(hair_ext_tags bash ${SRC}/scripts/check-hair-ext-tags.sh)
 conf_test(hair_reference_compare ${Python3_EXECUTABLE} ${SRC}/tests/hair_reference_compare.py)
 conf_test(hair_full_reference ${Python3_EXECUTABLE} ${SRC}/tests/hair_full_reference.py)
 conf_test(hair_fast_table ${Python3_EXECUTABLE} ${SRC}/scripts/gen-hair-fast-table.py --check)
+conf_test(hair_fast_compare ${Python3_EXECUTABLE} ${SRC}/tests/hair_fast_compare.py)
 add_test(NAME spec_provenance COMMAND sha256sum -c --quiet SHA256SUMS
   WORKING_DIRECTORY ${SRC}/materialx/1.39)
 set_tests_properties(spec_provenance PROPERTIES LABELS "conformance")

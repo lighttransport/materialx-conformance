@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Validate the fast hair BSDF kernel against the exact denotation.
+
+The exact helpers are imported from hair_full_reference.py. The fast evaluator
+replaces exp(-x) in Beer-Lambert and the trimmed logistic with the fitted
+piecewise-linear LUT in materialx/hair/1.0/hair_fast_table.json. Trigonometry,
+I0 and sinh are still used here; removing those is the next optimization step.
+The worst-case absolute error is checked against a declared budget.
+"""
+import importlib.util
+import json
+import math
+import random
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+spec = importlib.util.spec_from_file_location(
+    'hair_full_reference', ROOT / 'tests/hair_full_reference.py')
+ref = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ref)
+
+TABLE = json.loads((ROOT / 'materialx/hair/1.0/hair_fast_table.json').read_text())
+NODES = TABLE['nodes']
+XMAX = TABLE['domain'][1]
+CELLS = TABLE['cells']
+BUDGET = 0.002  # declared absolute response budget; empirical, not proved
+
+
+def fast_exp_neg(x):
+    a = abs(x)
+    if a >= XMAX:
+        v = 0.0
+    else:
+        p = a / XMAX * CELLS
+        k = min(int(p), CELLS - 1)
+        t = p - k
+        v = NODES[k] * (1 - t) + NODES[k + 1] * t
+    return v if x >= 0 else (1.0 / v if v > 0 else 0.0)
+
+
+def fast_response(case):
+    (eta, sigma, vR, vTT, vTRT, s, alpha, ti, to, go, gt, x) = case
+    co = math.cos(go)
+    cot = math.cos(gt)
+    so = math.sin(to)
+    cto = math.cos(to)
+    theta_t = math.sin(so / eta)
+    ctt = math.sqrt(1 - theta_t * theta_t)
+    f = ref.fresnel(eta, cto * co)
+    t = fast_exp_neg(sigma * (2 * cot / ctt))
+    one_f = 1 - f
+    a = [f, one_f ** 2 * t, one_f ** 2 * f * t ** 2,
+         one_f ** 2 * f ** 2 * t ** 3 / (1 - f * t)]
+    vs = [vR, vTT, vTRT, vTRT]
+    shifted = [ti + 2 * alpha, ti - alpha, ti - 4 * alpha, ti]
+    m = [ref.mp(v, math.sin(ang), math.cos(ang), so, cto)
+         for v, ang in zip(vs, shifted)]
+    sp = s * math.sqrt(math.pi / 8)
+    e = fast_exp_neg(x / sp)
+    n = e / (sp * (1 + e) ** 2) / ref.trim(sp)
+    n_uniform = 1 / (2 * math.pi)
+    return sum(ai * mi * ni for ai, mi, ni in zip(a, m, [n, n, n, n_uniform]))
+
+
+def main():
+    cases = list(ref.CASES)
+    rng = random.Random(20261127)
+    for _ in range(200):
+        cases.append((
+            rng.uniform(1.3, 2.1), rng.uniform(0.0, 0.6),
+            rng.uniform(0.004, 0.03), rng.uniform(0.004, 0.01),
+            rng.uniform(0.01, 0.09), rng.uniform(0.05, 0.35),
+            rng.uniform(-0.2, 0.2), rng.uniform(-0.8, 0.8),
+            rng.uniform(-0.6, 0.6), rng.uniform(-0.9, 0.9),
+            rng.uniform(-0.5, 0.5), rng.uniform(-1.5, 1.5)))
+    worst = 0.0
+    worst_case = None
+    for case in cases:
+        err = abs(fast_response(case) - ref.response(*case))
+        if err > worst:
+            worst = err
+            worst_case = case
+    print(f'hair fast kernel: {len(cases)} cases, worst |error| = {worst:.6e}, '
+          f'budget = {BUDGET:.6e}')
+    print(f'worst case: {worst_case}')
+    return 0 if worst <= BUDGET else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

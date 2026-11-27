@@ -29,6 +29,19 @@ theorem hairLogistic_nonneg (x s : ℝ) (hs : 0 < s) : 0 ≤ hairLogistic x s :=
   unfold hairLogistic
   positivity
 
+/-- The trimmed logistic is even about its exit angle Φ_p. -/
+theorem hairLogistic_even (x s : ℝ) : hairLogistic (-x) s = hairLogistic x s := by
+  unfold hairLogistic
+  have hpos : 0 < exp (x / s) := Real.exp_pos _
+  have hne : exp (x / s) ≠ 0 := ne_of_gt hpos
+  have hneg : - -x / s = x / s := by ring
+  rw [hneg]
+  have hneg2 : -x / s = -(x / s) := by ring
+  rw [hneg2]
+  rw [Real.exp_neg]
+  field_simp [hne]
+  ring
+
 theorem hairLogisticCdf_pos (x s : ℝ) : 0 < hairLogisticCdf x s := by
   unfold hairLogisticCdf
   positivity

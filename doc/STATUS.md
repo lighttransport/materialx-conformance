@@ -599,6 +599,10 @@ Small-gap batch 19 (2026-11-27): `ClampRange.lean` proves `clampQ_range`:
 for `lo ≤ hi`, `clampQ x lo hi` lies in `[lo,hi]`. Axiom-clean; audit
 **58,639 theorems in 1,256 modules**.
 
+Small-gap batch 20 (2026-11-27): `GridChannelRange.lean` proves `gridR_range`:
+every channel emitted by the modeled `grid` node is exactly 0 or 1 (using
+`gridFactorQ_range`). Axiom-clean; audit **58,642 theorems in 1,257 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

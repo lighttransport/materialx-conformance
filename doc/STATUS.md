@@ -584,6 +584,12 @@ Small-gap batch 16 (2026-11-27): completed the odd staggered shift cases.
 `staggeredShift_odd_of_eq_zero` and `staggeredShift_odd_of_eq_one` (shift stays
 0). All three axiom-clean; audit **58,636 theorems in 1,254 modules**.
 
+Small-gap batch 17 (2026-11-27): full odd-shift staggered boundary relation.
+`gridFactorQ_offset_int_staggered_odd_boundary` composes the odd row/shift
+lemmas with the 1-periodic `mx` argument: for odd `l` and row `0` or `1`,
+integer uvoffset shifts leave the full staggered `gridFactorQ` unchanged.
+Axiom-clean; audit **58,637 theorems in 1,254 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

@@ -175,4 +175,37 @@ theorem staggeredShift_odd_of_eq_one (y : ℚ) (h : moduloQ y 2 = 1) :
     norm_num]
   norm_num
 
+/-- Odd uvoffset shifts leave the staggered grid factor unchanged on the two
+exceptional row boundaries `row = 0` and `row = 1`: both the old and the shifted
+row keep the half-cell shift off, and the 1-periodic mx argument cancels. -/
+theorem gridFactorQ_offset_int_staggered_odd_boundary
+    (texcoord tiling offset : ℚ × ℚ) (thickness : ℚ) (k l : ℤ)
+    (hl : l % 2 = 1)
+    (hrow : moduloQ (texcoord.2 * tiling.2 - offset.2) 2 = 0 ∨
+      moduloQ (texcoord.2 * tiling.2 - offset.2) 2 = 1) :
+    gridFactorQ texcoord tiling (offset.1 + (k : ℚ), offset.2 + (l : ℚ)) thickness true =
+      gridFactorQ texcoord tiling offset thickness true := by
+  have hrow' : moduloQ (texcoord.2 * tiling.2 - (offset.2 + (l : ℚ))) 2 =
+      moduloQ ((texcoord.2 * tiling.2 - offset.2) - 1) 2 := by
+    rw [show texcoord.2 * tiling.2 - (offset.2 + (l : ℚ)) =
+        (texcoord.2 * tiling.2 - offset.2) - (l : ℚ) by ring]
+    exact moduloQ_sub_odd_eq_sub_one _ l hl
+  have hshift' : (if 1 < moduloQ ((texcoord.2 * tiling.2 - offset.2) - 1) 2
+      then (1 / 2 : ℚ) else 0) = 0 := by
+    rcases hrow with h | h
+    · exact staggeredShift_odd_of_eq_zero _ h
+    · exact staggeredShift_odd_of_eq_one _ h
+  have hshift : (if 1 < moduloQ (texcoord.2 * tiling.2 - offset.2) 2
+      then (1 / 2 : ℚ) else 0) = 0 := by
+    rcases hrow with h | h
+    · rw [h]; norm_num
+    · rw [h]; norm_num
+  unfold gridFactorQ
+  dsimp
+  simp only [Bool.true_and, decide_eq_true_eq]
+  rw [hrow', hshift', hshift]
+  simp only [add_zero]
+  rw [moduloQ_sub_offset_int (texcoord.1 * tiling.1) offset.1 k,
+      moduloQ_sub_offset_int (texcoord.2 * tiling.2) offset.2 l]
+
 end MtlxSpec

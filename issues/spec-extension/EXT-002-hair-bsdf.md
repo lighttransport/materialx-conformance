@@ -48,6 +48,7 @@ Defined verbatim in the authored library:
 | `lighttransport:certified_chiang_hair_bsdf_v1` | Drop-in `chiang_hair_bsdf` with a per-cell energy budget | `out: BSDF`, `albedo_upper: float`, `error_budget: float` |
 | `lighttransport:chiang_hair_m0_bsdf_v1` | Chiang hair with `primary_reflection_roughness` | `out: BSDF` |
 | `lighttransport:hair_huang_bsdf_v1` | Microfacet Huang hair, elliptical cross-section | `out: BSDF`, `albedo_upper: float` |
+| `lighttransport:certified_fast_hair_bsdf_v1` | Error-bounded fast four-lobe approximation using fitted LUTs | `out: BSDF`, `albedo_upper: float`, `error_budget: float` |
 
 `certified_chiang_hair_bsdf_v1` adds one uniform input `energy_budget` (default
 `0.0015`) and denotes exactly the native four-lobe BCSDF. The only new contract is that

@@ -47,7 +47,7 @@ after each table is introduced; fitted tables remain labeled non-rigorous.
 ## Precomputed fiber frame
 
 `tests/hair_fast_compare.py` also benchmarks a variant where the host supplies
-`sin/cos` of the fiber frame (as the design intends). On the same 225 cases:
+`sin/cos` of the fiber frame (as the design intends). On the 275-case grid:
 
 | evaluation | exact | fast | speedup |
 |---|---|---|---|
@@ -58,12 +58,18 @@ Error is unchanged because the same angles are used on both sides. The gain is
 modest because `I₀`/`sinh` were already removed; it confirms that frame
 reconstruction is no longer the dominant cost.
 
-## Negative result: direct 3D `M_p` LUT (do not adopt as-is)
+## Negative result: higher-order I₀ asymptotics
+
+Adding the 1/z³ and 1/z⁴ terms to `log I₀` reduced the sub-formula relative
+error at `z = 5` from `8.39e-4` to `1.56e-4`, but the full-response worst error
+stayed at `1.536e-3` and the speedup dropped from `13.52x` to `11.64x`. The
+extra divisions are not worth it; the two-term correction
+`1/(8z) + 1/(16z²)` remains the shipped fast kernel.
 
 ## Negative result: replacing Fresnel
 
-Two replacements for the exact Fresnel factor were measured on the same 225
-cases:
+Two replacements for the exact Fresnel factor were measured on the 225-case
+grid:
 
 - Schlick approximation `F₀ + (1−F₀)(1−μ)⁵`: worst response error
   `8.725e-2`, far above the `2e-3` budget — rejected.
@@ -76,9 +82,10 @@ The exact Fresnel helper remains in the fast kernel. `fast_fresnel` and the
 not part of the shipped fast path.
 
 ## Negative result: direct 3D `M_p` LUT (do not adopt as-is)
-and benchmarked on the same 225 cases. Interpolating `log M_p` trilinearly gave
+
+A 32×33×33 log-domain LUT over `(v, sinθᵢ·sinθₒ, cosθᵢ·cosθₒ)` was generated
+and benchmarked on the same grid. Interpolating `log M_p` trilinearly gave
 worst error `3.031e-3` and speedup `9.17x` — worse than the asymptotic path on
-both counts (the interpolation error outweighs the saved `log I₀` work). The
-generated table and generator were removed; the asymptotic kernel remains the
-fast profile. A future LUT needs finer `q` sampling or a structure-aware
-(e.g. `log I₀`-only) parameterization before it can win.
+both counts. The generated table and generator were removed; the asymptotic
+kernel remains the fast profile. A future LUT needs finer `q` sampling or a
+structure-aware parameterization before it can win.

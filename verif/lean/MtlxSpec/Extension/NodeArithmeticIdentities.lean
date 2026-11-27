@@ -61,4 +61,9 @@ theorem ceilQ_int (z : ℤ) : ceilQ (z : ℚ) = (z : ℚ) := by
     constructor <;> norm_num
   exact_mod_cast hc
 
+/-- Floor is within `(x - 1, x]`. -/
+theorem floorQ_bounds (x : ℚ) : x - 1 < floorQ x ∧ floorQ x ≤ x := by
+  unfold floorQ
+  exact ⟨Int.sub_one_lt_floor _, Int.floor_le _⟩
+
 end MtlxSpec

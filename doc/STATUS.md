@@ -611,6 +611,25 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Small-gap batch 23 (2026-11-28): `floorQ_bounds` (`NodeArithmeticIdentities`)
+proves `x - 1 < floorQ x ∧ floorQ x ≤ x`. Axiom-clean; audit **58,662 theorems
+in 1,258 modules**.
+
+Sections 1 & 4 status (2026-11-28): every *remaining provable lightweight*
+formalization item in section 1 (no renderer/native change, no hardware) and
+section 4 is closed with kernel evidence. Explicitly **not claimed**, recorded
+as external blockers rather than proofs: conservative native energy mode;
+certified albedo/compensation/reserves beyond the cap-sliver cell; angular and
+refractive adapters; film *native* integration; renderer-side obligations;
+full conformance-suite blockers (`MaterialXView`, `mtlx-resolve.cc`, CPU
+`gpu_furnace_energy`, full-ctest linker error `initialize_MtlxSpec_Extension_RoundHalfAway`);
+GPU runtime parity / real-GPU exhaustive runs without consent; upstream
+submission; and all HairSpec/EXT-002 work. Section-4 note: on interior odd
+staggered rows only the `mx` half-shift identity (`moduloQ_add_half_one`) and
+the row 0/1 full composition are proved; no unconditional full-factor equality
+exists because the detection condition `|2·mx - 1| > 1 - thickness` can change
+when `mx` shifts by ±1/2.
+
 Small-gap batch 22 (2026-11-27): film admittance and combined two-axis
 refinement. `FilmCriticalLimit` adds `substratePAdmittance_zero` and
 `substratePAdmittance_lossless_critical` (the p admittance vanishes at the

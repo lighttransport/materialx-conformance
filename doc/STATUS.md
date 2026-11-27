@@ -611,6 +611,11 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Small-gap batch 26 (2026-11-28): mix endpoint identities in `MixRange`:
+`mixQ_half` (`mixQ fg bg (1/2) = (fg+bg)/2`) and `mixQ_self`
+(`mixQ a a m = a`); the zero/one endpoints were already in `Ops.lean`.
+Axiom-clean; audit **58,671 theorems in 1,259 modules**.
+
 Small-gap batch 25 (2026-11-28): TIR/critical Snell endpoint in
 `SnellIndexMatched.lean`: if `eta^2*(1-c^2) = 1` then `snellRoot eta c = 0`
 and `snellScale eta c = eta*c`. Axiom-clean; audit **58,669 theorems in

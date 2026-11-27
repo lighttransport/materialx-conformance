@@ -31,4 +31,14 @@ theorem mixQ_range (fg bg m : ℚ) (hfg0 : 0 ≤ fg) (hfg1 : fg ≤ 1)
     have hge : fg - bg ≤ (fg - bg) * m := by simpa using hge'
     constructor <;> linarith
 
+/-- Half mix is the arithmetic mean. -/
+theorem mixQ_half (fg bg : ℚ) : mixQ fg bg (1 / 2) = (fg + bg) / 2 := by
+  unfold mixQ
+  ring
+
+/-- Mixing a value with itself returns that value. -/
+theorem mixQ_self (a m : ℚ) : mixQ a a m = a := by
+  unfold mixQ
+  ring
+
 end MtlxSpec

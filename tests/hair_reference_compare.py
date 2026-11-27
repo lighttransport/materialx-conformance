@@ -70,6 +70,15 @@ EXPECTED = {
     'Fresnel grazing': fresnel(1.55, 0.0),
     'I0(1)': bessel_i0(1.0),
     'I0(2)': bessel_i0(2.0),
+    'I0 asymptotic z5 rel': abs(
+        math.exp(5 - 0.5 * math.log(2 * math.pi * 5) + 1 / 40 + 1 / 400) -
+        bessel_i0(5)) / bessel_i0(5),
+    'I0 asymptotic z10 rel': abs(
+        math.exp(10 - 0.5 * math.log(2 * math.pi * 10) + 1 / 80 + 1 / 1600) -
+        bessel_i0(10)) / bessel_i0(10),
+    'I0 asymptotic z20 rel': abs(
+        math.exp(20 - 0.5 * math.log(2 * math.pi * 20) + 1 / 160 + 1 / 6400) -
+        bessel_i0(20)) / bessel_i0(20),
 }
 
 

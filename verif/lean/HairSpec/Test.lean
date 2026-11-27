@@ -23,7 +23,7 @@ def besselI0Float (x : Float) : Float :=
     let kf : Float := Float.ofNat (k + 1)
     let term := s.1 * a / (kf * kf)
     (term, s.2 + term)
-  ((List.range 30).foldl step (1, 1)).2
+  ((List.range 400).foldl step (1, 1)).2
 
 /-- The exact dielectric Fresnel formula from `MtlxSpec.Bsdf`, in Float. -/
 def fresnel (eta c : Float) : Float :=
@@ -31,6 +31,10 @@ def fresnel (eta c : Float) : Float :=
     let g := Float.sqrt (eta * eta + c * c - 1)
     0.5 * ((g - c) / (g + c)) ^ 2 *
       (1 + ((c * (g + c) - 1) / (c * (g - c) + 1)) ^ 2)
+
+/-- Log-domain asymptotic used by the fast hair kernel for large arguments. -/
+def fastLogI0 (z : Float) : Float :=
+  z - Float.log (2 * 3.141592653589793 * z) / 2 + 1 / (8 * z) + 1 / (16 * z * z)
 
 def main : IO UInt32 := do
   let mut ok := true
@@ -95,8 +99,13 @@ def main : IO UInt32 := do
   ok := (← close "I0 monotone" (min (besselI0Float 2.0) (besselI0Float 1.0))
     (besselI0Float 1.0) tol) && ok
 
+  -- Log-asymptotic used by the fast kernel, checked in Lean against the series.
+  ok := (← close "I0 asymptotic z5 rel" (Float.abs (Float.exp (fastLogI0 5.0) - besselI0Float 5.0) / besselI0Float 5.0) 0.00083891 tol) && ok
+  ok := (← close "I0 asymptotic z10 rel" (Float.abs (Float.exp (fastLogI0 10.0) - besselI0Float 10.0) / besselI0Float 10.0) 0.00007816 tol) && ok
+  ok := (← close "I0 asymptotic z20 rel" (Float.abs (Float.exp (fastLogI0 20.0) - besselI0Float 20.0) / besselI0Float 20.0) 0.000008848 tol) && ok
+
   if ok then
-    IO.println "HairSpec runtime cross-checks: 21/21 passed"
+    IO.println "HairSpec runtime cross-checks: 24/24 passed"
   pure (if ok then 0 else 1)
 
 end HairSpec

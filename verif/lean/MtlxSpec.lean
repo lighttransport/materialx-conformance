@@ -493,6 +493,7 @@ import MtlxSpec.Extension.RoundHalfAway
 import MtlxSpec.Extension.CheckerboardPhase
 import MtlxSpec.Extension.FiniteMidpointRefinement
 import MtlxSpec.Extension.NodeArithmeticIdentities
+import MtlxSpec.Extension.SafepowerSmallLaws
 import MtlxSpec.Extension.ConcreteFlChain
 import MtlxSpec.Extension.EnteringFresnelSide
 import MtlxSpec.Extension.ConcreteRpChain

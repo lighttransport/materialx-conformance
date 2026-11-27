@@ -498,6 +498,11 @@ proved lobe bound). The proof uses the factorizations `w-1 = a²(3a-5)/2` on
 `a < 1` and `w = -(a-2)²(a-1)/2` on `1 ≤ a < 2`. Axiom-clean; audit
 **58,592 theorems in 1,248 modules**.
 
+Small-gap batch 3 (2026-11-27): `SafepowerSmallLaws.lean` records the modeled
+`safepower` convention at the two endpoint exponents — `safepowerR x 1 = x`
+and `safepowerR x 0 = sign x` — making the LEAN-204 negative-base choice
+explicit. Both are axiom-clean; audit **58,594 theorems in 1,249 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

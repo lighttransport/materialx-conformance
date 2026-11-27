@@ -10,6 +10,8 @@ reflection with no absorption), where the geometric series diverges unless the
 the four-lobe sum stays at one there.  This module makes that convention
 explicit and proves it; it is a model choice, not a claim about the prose spec.
 No `MtlxSpec` edits, no axioms, no `sorry`.
+
+SPEC-ISSUE: HAIR-005 — the spec does not define the `F·T = 1` singularity.
 -/
 
 namespace HairSpec

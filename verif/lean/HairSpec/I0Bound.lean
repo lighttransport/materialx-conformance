@@ -8,6 +8,8 @@ library.  This module proves a conservative pointwise bound for `hairMp`
 using only already-proved facts: termwise positivity of the `I₀` series,
 `I₀(x) ≤ exp(x²/4)`, and elementary bounds on the fiber angles.  No axiom,
 no `sorry`; the bound is deliberately loose but rigorous.
+
+SPEC-ISSUE: HAIR-001 — the exact I₀ integral identity remains unproved.
 -/
 
 namespace HairSpec

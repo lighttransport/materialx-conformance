@@ -47,7 +47,8 @@ structure HairSample where
   tint : Lobe → Spectrum
   absorption : Spectrum
 
-/-- Per-lobe longitudinal variance; TRRT+ shares the TRT roughness. -/
+/-- Per-lobe longitudinal variance; TRRT+ shares the TRT roughness.
+SPEC-ISSUE: HAIR-004 — the spec wording for the TRRT+ lobe is ambiguous. -/
 noncomputable def hairSampleV (q : HairSample) : Lobe → ℝ
   | .R => q.vR
   | .TT => q.vTT

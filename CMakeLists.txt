@@ -156,6 +156,7 @@ conf_test(spec_citations ${Python3_EXECUTABLE} ${SRC}/scripts/check-lean-spec-ci
 conf_test(issue_tags bash ${SRC}/scripts/check-lean-issues.sh)
 conf_test(ext_tags bash ${SRC}/scripts/check-ext-tags.sh)
 conf_test(hair_ext_tags bash ${SRC}/scripts/check-hair-ext-tags.sh)
+conf_test(hair_issue_tags bash ${SRC}/scripts/check-hair-issues.sh)
 conf_test(hair_reference_compare ${Python3_EXECUTABLE} ${SRC}/tests/hair_reference_compare.py)
 conf_test(hair_full_reference ${Python3_EXECUTABLE} ${SRC}/tests/hair_full_reference.py)
 conf_test(hair_fast_table ${Python3_EXECUTABLE} ${SRC}/scripts/gen-hair-fast-table.py --check)

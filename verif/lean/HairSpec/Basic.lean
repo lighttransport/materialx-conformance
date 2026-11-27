@@ -84,7 +84,9 @@ theorem hairSinGammaT_eq_div_effectiveIor
 /-- The spec states that the cuticle angle is remapped from [0,1] to
 [-π/2, π/2] but does not give the formula.  The shipped GLSL implementation
 uses `cuticle_angle * PI - PI/2`; this is an explicit model choice, tagged as
-a specification gap in the local notes. -/
+a specification gap in the local notes.
+
+SPEC-ISSUE: HAIR-002 — the remap has no formula in the specification prose. -/
 noncomputable def hairCuticleAngle (cuticleAngle : ℝ) : ℝ :=
   π * cuticleAngle - π / 2
 

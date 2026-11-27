@@ -11,6 +11,8 @@ here are transcribed from the shipped reference implementations
 explicit denotation choice, recorded as a specification gap in the local notes.
 No axioms, no `sorry`.
 
+SPEC-ISSUE: HAIR-003 — the utility nodes have no equations in the specification.
+
 EXT-SUPPORT: EXT-002 — the melanin and color absorption utilities are inputs to
 the authored hair extension nodes.
 -/

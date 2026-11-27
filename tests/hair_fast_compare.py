@@ -12,6 +12,7 @@ import json
 import math
 import random
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -76,13 +77,28 @@ def main():
             rng.uniform(-0.5, 0.5), rng.uniform(-1.5, 1.5)))
     worst = 0.0
     worst_case = None
+    errors = []
     for case in cases:
         err = abs(fast_response(case) - ref.response(*case))
+        errors.append(err)
         if err > worst:
             worst = err
             worst_case = case
+    errors.sort()
+    median = errors[len(errors) // 2]
+    p95 = errors[int(0.95 * (len(errors) - 1))]
+    t0 = time.perf_counter()
+    for case in cases:
+        ref.response(*case)
+    t_exact = time.perf_counter() - t0
+    t0 = time.perf_counter()
+    for case in cases:
+        fast_response(case)
+    t_fast = time.perf_counter() - t0
     print(f'hair fast kernel: {len(cases)} cases, worst |error| = {worst:.6e}, '
-          f'budget = {BUDGET:.6e}')
+          f'median = {median:.6e}, p95 = {p95:.6e}, budget = {BUDGET:.6e}')
+    print(f'hair fast kernel timing: exact {t_exact:.4f}s, fast {t_fast:.4f}s, '
+          f'speedup {t_exact / max(t_fast, 1e-9):.2f}x')
     print(f'worst case: {worst_case}')
     return 0 if worst <= BUDGET else 1
 

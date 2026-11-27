@@ -58,6 +58,22 @@ Error is unchanged because the same angles are used on both sides. The gain is
 modest because `I₀`/`sinh` were already removed; it confirms that frame
 reconstruction is no longer the dominant cost.
 
+## Full-suite status
+
+Two attempts at `ctest --test-dir build -j8 -LE slow` were cancelled by
+server restarts. A third attempt reached 67/180 tests before being terminated
+by the 600s harness timeout. Its log also shows an unrelated build failure in
+another agent's in-progress `MtlxSpec` work:
+
+```
+ld.lld: error: undefined symbol: initialize_MtlxSpec_Extension_RoundHalfAway
+clang: error: linker command failed with exit code 1
+```
+
+That failure is outside the hair library. `scripts/check-hair-all.sh` runs all
+hair-specific gates and passes; the full suite needs the other agent's
+`MtlxSpec` work to converge first.
+
 ## Negative result: higher-order I₀ asymptotics
 
 Adding the 1/z³ and 1/z⁴ terms to `log I₀` reduced the sub-formula relative

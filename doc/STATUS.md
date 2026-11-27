@@ -491,6 +491,13 @@ Small-gap batch 1 (2026-11-27): `NodeArithmeticIdentities.lean` adds
 `floor`/`round`/`modulo` nodes (LEAN-201/202/207 bookkeeping). All four are
 axiom-clean; the audit is **58,591 theorems in 1,248 modules**.
 
+Small-gap batch 2 (2026-11-27): `CatmullRomPartition.catmullRomWeight_upper`
+completes the kernel range: `w(x) ≤ 1` on all inputs, so reconstruction of
+texels in `[0,1]` is bounded above by 1 and below by `-2/27` (the previously
+proved lobe bound). The proof uses the factorizations `w-1 = a²(3a-5)/2` on
+`a < 1` and `w = -(a-2)²(a-1)/2` on `1 ≤ a < 2`. Axiom-clean; audit
+**58,592 theorems in 1,248 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

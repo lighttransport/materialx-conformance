@@ -82,4 +82,25 @@ theorem catmullRomWeight_lower (x : ℚ) : -(2 / 27 : ℚ) ≤ catmullRomWeight 
     · rw [if_neg h2]
       norm_num
 
+/-- The kernel is at most one, so reconstruction of texels in `[0,1]` cannot
+overshoot by more than `2/27` (the lower lobe bound supplies the other side). -/
+theorem catmullRomWeight_upper (x : ℚ) : catmullRomWeight x ≤ 1 := by
+  have ha0 : 0 ≤ |x| := abs_nonneg x
+  rw [catmullRomWeight]
+  by_cases h1 : |x| < 1
+  · rw [if_pos h1]
+    have hfac : (3 / 2 : ℚ) * |x| ^ 3 - (5 / 2 : ℚ) * |x| ^ 2 + 1 - 1 =
+        |x| ^ 2 * (3 * |x| - 5) / 2 := by ring
+    nlinarith [sq_nonneg |x|, h1.le]
+  · rw [if_neg h1]
+    by_cases h2 : |x| < 2
+    · rw [if_pos h2]
+      have hfac : -(1 / 2 : ℚ) * |x| ^ 3 + (5 / 2 : ℚ) * |x| ^ 2 - 4 * |x| + 2 =
+          -((|x| - 2) ^ 2 * (|x| - 1)) / 2 := by ring
+      have hsq : 0 ≤ (|x| - 2) ^ 2 := sq_nonneg _
+      have hnonneg : 0 ≤ |x| - 1 := by linarith
+      nlinarith [mul_nonneg hsq hnonneg]
+    · rw [if_neg h2]
+      norm_num
+
 end MtlxSpec

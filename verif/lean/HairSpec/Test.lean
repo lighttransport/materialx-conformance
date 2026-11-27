@@ -162,8 +162,12 @@ def main : IO UInt32 := do
   ok := (← close "fast response case1" (responseLean mpFast 1.55 0.1 0.0065 0.0016 0.026 0.1 0.0 0.3 0.2 0.4 0.25 0.3) 0.0000923266 0.0000001) && ok
   ok := (← close "exact response case1" (responseLean mpExact 1.55 0.1 0.0065 0.0016 0.026 0.1 0.0 0.3 0.2 0.4 0.25 0.3) 0.0000922929 0.0000001) && ok
 
+  ok := (← close "fast response case3" (responseLean mpFast 2.0 0.5 0.02 0.005 0.08 0.3 (-0.1) 0.8 0.4 0.6 0.35 0.5) 0.0000000633416 0.0000001) && ok
+  ok := (← close "fast response case4" (responseLean mpFast 1.4 0.2 0.01 0.003 0.05 0.15 0.2 0.6 0.3 (-0.5) 0.2 (-0.7)) 0.000130756 0.000001) && ok
+  ok := (← close "fast response case5" (responseLean mpFast 1.9 0.0 0.005 0.005 0.02 0.25 (-0.15) (-0.4) 0.5 0.8 0.4 1.2) 0.00511577 0.00001) && ok
+
   if ok then
-    IO.println "HairSpec runtime cross-checks: 30/30 passed"
+    IO.println "HairSpec runtime cross-checks: 33/33 passed"
   pure (if ok then 0 else 1)
 
 end HairSpec

@@ -85,6 +85,9 @@ EXPECTED = {
     'fast mp small-lobe case1': 6.095029162265495e-33,
     'fast response case1': 9.232657682108819e-05,
     'exact response case1': 9.229287651275469e-05,
+    'fast response case3': 6.334155060026315e-08,
+    'fast response case4': 0.0001307557446182976,
+    'fast response case5': 0.0051157723988820404,
 }
 
 

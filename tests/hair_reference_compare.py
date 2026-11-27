@@ -83,6 +83,8 @@ EXPECTED = {
     'fast mp TRT case2': 1.2242508786409738,
     'fast mp TRRT case3': 0.0006185842967386465,
     'fast mp small-lobe case1': 6.095029162265495e-33,
+    'fast response case1': 9.232657682108819e-05,
+    'exact response case1': 9.229287651275469e-05,
 }
 
 

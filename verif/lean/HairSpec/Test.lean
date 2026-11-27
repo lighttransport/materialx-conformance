@@ -50,6 +50,41 @@ def mpFast (v si ci so co : Float) : Float :=
   let logSinh := if y > 4 then y - Float.log 2 else Float.log (Float.sinh y)
   Float.exp (-(si * so) / v + logI0 - Float.log (2 * v) - logSinh)
 
+def logisticF (x s : Float) : Float :=
+  let e := Float.exp (-x / s)
+  e / (s * (1 + e) ^ 2)
+
+def cdfF (x s : Float) : Float :=
+  1 / (1 + Float.exp (-x / s))
+
+def trimF (s : Float) : Float :=
+  cdfF 3.141592653589793 s - cdfF (-3.141592653589793) s
+
+/-- Four-lobe response with a selectable longitudinal kernel. -/
+def responseLean (mpFn : Float → Float → Float → Float → Float → Float)
+    (eta sigma vR vTT vTRT s alpha ti thetaO go gt x : Float) : Float :=
+  let co := Float.cos go
+  let cot := Float.cos gt
+  let so := Float.sin thetaO
+  let cto := Float.cos thetaO
+  let thetaT := Float.sin (so / eta)
+  let ctt := Float.sqrt (1 - thetaT * thetaT)
+  let f := fresnel eta (cto * co)
+  let t := Float.exp (-sigma * (2 * cot / ctt))
+  let oneF := 1 - f
+  let aR := f
+  let aTT := oneF ^ 2 * t
+  let aTRT := oneF ^ 2 * f * t ^ 2
+  let aTRRT := oneF ^ 2 * f ^ 2 * t ^ 3 / (1 - f * t)
+  let mR := mpFn vR (Float.sin (ti + 2 * alpha)) (Float.cos (ti + 2 * alpha)) so cto
+  let mTT := mpFn vTT (Float.sin (ti - alpha)) (Float.cos (ti - alpha)) so cto
+  let mTRT := mpFn vTRT (Float.sin (ti - 4 * alpha)) (Float.cos (ti - 4 * alpha)) so cto
+  let mTRRT := mpFn vTRT (Float.sin ti) (Float.cos ti) so cto
+  let sp := s * Float.sqrt (3.141592653589793 / 8)
+  let n := logisticF x sp / trimF sp
+  let nU := 1 / (2 * 3.141592653589793)
+  aR * mR * n + aTT * mTT * n + aTRT * mTRT * n + aTRRT * mTRRT * nU
+
 def main : IO UInt32 := do
   let mut ok := true
   let tol : Float := 0.00001
@@ -124,8 +159,11 @@ def main : IO UInt32 := do
   ok := (← close "fast mp TRRT case3" (mpFast 0.08 0.7173560908995228 0.6967067093471654 0.3894183423086505 0.9210609940028851) 0.0006185842967386465 0.00001) && ok
   ok := (← close "fast mp small-lobe case1" (mpFast 0.0016 0.2955202066613396 0.955336489125606 0.19866933079506122 0.9800665778412416) 6.095029162265495e-33 0.000001) && ok
 
+  ok := (← close "fast response case1" (responseLean mpFast 1.55 0.1 0.0065 0.0016 0.026 0.1 0.0 0.3 0.2 0.4 0.25 0.3) 0.0000923266 0.0000001) && ok
+  ok := (← close "exact response case1" (responseLean mpExact 1.55 0.1 0.0065 0.0016 0.026 0.1 0.0 0.3 0.2 0.4 0.25 0.3) 0.0000922929 0.0000001) && ok
+
   if ok then
-    IO.println "HairSpec runtime cross-checks: 28/28 passed"
+    IO.println "HairSpec runtime cross-checks: 30/30 passed"
   pure (if ok then 0 else 1)
 
 end HairSpec

@@ -79,6 +79,18 @@ theorem hairBesselI0_mono_abs {x y : ℝ} (h : |x| ≤ |y|) :
     hairBesselI0 x ≤ hairBesselI0 y := by
   exact hairBesselI0_mono_sq ((sq_le_sq).2 h)
 
+/-- The first two series terms give a simple lower bound. -/
+theorem hairBesselI0_ge_one_add_sq_div_four (x : ℝ) :
+    1 + x ^ 2 / 4 ≤ hairBesselI0 x := by
+  unfold hairBesselI0
+  calc
+    1 + x ^ 2 / 4 = (∑ n ∈ Finset.range 2, besselI0Term x n) := by
+      norm_num [Finset.sum_range_succ, besselI0Term]
+    _ ≤ ∑' n, besselI0Term x n :=
+      (besselI0Term_summable x).sum_le_tsum (Finset.range 2) (by
+        intro i _
+        exact besselI0Term_nonneg x i)
+
 /-- A coarse analytic bound: I₀(x) ≤ exp(x²/4).  Every series term is bounded
 by the corresponding term of the exp series since `n! ≥ 1`. -/
 theorem hairBesselI0_le_exp_sq_div_four (x : ℝ) :

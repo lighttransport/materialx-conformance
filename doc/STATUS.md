@@ -543,6 +543,11 @@ uvoffset axes leave the non-staggered grid factor unchanged (the shifted
 coordinates differ by integers and the 1-periodic floor-modulo removes them).
 Both axiom-clean; audit **58,616 theorems in 1,253 modules**.
 
+Small-gap batch 11 (2026-11-27): `checkerboardFactorQ_range` proves the
+checkerboard factor is always exactly 0 or 1, using
+`Int.emod_two_eq_zero_or_one`. Axiom-clean; audit **58,617 theorems in
+1,253 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

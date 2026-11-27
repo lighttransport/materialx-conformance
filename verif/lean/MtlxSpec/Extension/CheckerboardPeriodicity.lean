@@ -178,4 +178,18 @@ theorem checkerboardFactorQ_offset_odd (texcoord tiling offset : ℚ × ℚ)
   rw [moduloQ_toggle_int (z + w)]
   rw [show (↑z + ↑w : ℚ) = ((z + w : ℤ) : ℚ) by push_cast; ring]
 
+/-- The checkerboard factor is always exactly 0 or 1. -/
+theorem checkerboardFactorQ_range (texcoord tiling offset : ℚ × ℚ) :
+    checkerboardFactorQ texcoord tiling offset = 0 ∨
+      checkerboardFactorQ texcoord tiling offset = 1 := by
+  let z : ℤ := ⌊texcoord.1 * tiling.1 - offset.1⌋
+  let w : ℤ := ⌊texcoord.2 * tiling.2 - offset.2⌋
+  have hz : floorQ (texcoord.1 * tiling.1 - offset.1) = (z : ℚ) := by simp [z, floorQ]
+  have hw : floorQ (texcoord.2 * tiling.2 - offset.2) = (w : ℚ) := by simp [w, floorQ]
+  unfold checkerboardFactorQ
+  simp only [hz, hw]
+  have hcast : (z : ℚ) + (w : ℚ) = ((z + w : ℤ) : ℚ) := by norm_num
+  rw [hcast, moduloQ_int_two]
+  rcases Int.emod_two_eq_zero_or_one (z + w) with h | h <;> simp [h]
+
 end MtlxSpec

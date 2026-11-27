@@ -180,6 +180,20 @@ theorem hairClosure_response_nonneg (q : HairSample) (i : Fin 3)
       · exact hairLobeResponse_nonneg q .TRT i (hV .TRT) hS (hTint .TRT) hF0 hF1 hT0 hT1 (hDen .TRT)
       · exact hairLobeResponse_nonneg q .TRRT i (hV .TRRT) hS (hTint .TRRT) hF0 hF1 hT0 hT1 (hDen .TRRT)
 
+/-- Nonnegative response with all Fresnel/absorption hypotheses derived from
+physical parameters instead of assumed separately. -/
+theorem hairClosure_response_nonneg_physical (q : HairSample) (i : Fin 3)
+    (hS : 0 < q.s) (hV : ∀ p : Lobe, 0 < hairSampleV q p)
+    (hEta : 1 ≤ q.eta) (hCos : 0 ≤ cos q.thetaO * cos q.gammaO)
+    (hSigma : 0 ≤ q.absorption i) (hGamma : 0 ≤ cos q.gammaT)
+    (hTheta : 0 < cos q.thetaT)
+    (hDen : ∀ _p : Lobe, 0 < 1 - hairSampleF q * hairSampleT q i)
+    (hTint0 : ∀ p : Lobe, 0 ≤ q.tint p i) :
+    0 ≤ (hairClosure q).response q i := by
+  obtain ⟨hF0, hF1, hT0, hT1⟩ := hairSampleEnergyHypotheses q i
+    hEta hCos hSigma hGamma hTheta
+  exact hairClosure_response_nonneg q i hS hV hTint0 hF0 hF1 hT0 hT1 hDen
+
 /-- Opaque BSDF with implicit unit coverage: layering it over a base leaves the
 hair response unchanged. SPEC: PBRSpec L381-385. -/
 theorem layerBsdf_hair_occludes (q : HairSample) (base : Bsdf HairSample) :

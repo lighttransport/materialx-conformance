@@ -537,6 +537,12 @@ preserves `checkerboardFactorQ` when `(k+l) % 2 = 0`
 odd (`checkerboardFactorQ_offset_odd`). Both axiom-clean; audit **58,614
 theorems in 1,252 modules**.
 
+Small-gap batch 10 (2026-11-27): `GridOffsetInvariance.lean` proves
+`moduloQ_sub_offset_int` and `gridFactorQ_offset_int` — integer shifts of both
+uvoffset axes leave the non-staggered grid factor unchanged (the shifted
+coordinates differ by integers and the 1-periodic floor-modulo removes them).
+Both axiom-clean; audit **58,616 theorems in 1,253 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

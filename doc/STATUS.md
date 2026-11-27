@@ -512,6 +512,12 @@ laws: for integer `z ≥ 0`, `roundQ (z+1/2) = z+1`; for `z < 0`,
 `roundQ (z+1/2) = z` — both directions of the LEAN-201 "away from zero"
 convention. Axiom-clean; audit **58,600 theorems in 1,249 modules**.
 
+Small-gap batch 6 (2026-11-27): `CheckerboardPeriodicity.lean` proves
+`checkerboardFactorQ_lattice_shift_even`: translating the texcoord by whole
+cells with even total parity preserves the checkerboard factor. It composes
+`floorQ_add_int` and `moduloQ_int_two` with `omega`; axiom-clean, audit
+**58,602 theorems in 1,250 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

@@ -564,6 +564,13 @@ axes leave the **staggered** grid factor unchanged, since the row index
 1-periodic `mx` argument cancels. Both axiom-clean; audit **58,625 theorems in
 1,253 modules**.
 
+Small-gap batch 14 (2026-11-27): lossless film critical limit.
+`FilmCriticalLimit.lean` proves that at a lossless substrate (`eta =
+extinction = 0`) and `t ≥ 0` the outgoing normal wave satisfies
+`(passiveNormalWave 0 0 t).re = 0`, `.im = Real.sqrt t`, and the combined form
+`passiveNormalWave 0 0 t = I * sqrt t` — the evanescent critical/TIR limit.
+All three axiom-clean; audit **58,628 theorems in 1,254 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

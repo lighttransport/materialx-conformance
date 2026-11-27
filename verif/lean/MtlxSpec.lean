@@ -498,6 +498,7 @@ import MtlxSpec.Extension.CheckerboardPeriodicity
 import MtlxSpec.Extension.GridFactorRange
 import MtlxSpec.Extension.TrianglewaveRange
 import MtlxSpec.Extension.GridOffsetInvariance
+import MtlxSpec.Extension.FilmCriticalLimit
 import MtlxSpec.Extension.ConcreteFlChain
 import MtlxSpec.Extension.EnteringFresnelSide
 import MtlxSpec.Extension.ConcreteRpChain

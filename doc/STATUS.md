@@ -525,6 +525,11 @@ Small-gap batch 7 (2026-11-27): `GridFactorRange.lean` proves
 `gridR` witnesses in `Ops.lean`. Axiom-clean; audit **58,606 theorems in
 1,251 modules**.
 
+Small-gap batch 8 (2026-11-27): `TrianglewaveRange.lean` proves the modeled
+`trianglewave` node lies in `[0, 1/2]` (with named nonneg/upper-bound
+corollaries), using the floor-modulo bounds. Axiom-clean; audit **58,609
+theorems in 1,252 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

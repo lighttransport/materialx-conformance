@@ -496,6 +496,7 @@ import MtlxSpec.Extension.NodeArithmeticIdentities
 import MtlxSpec.Extension.SafepowerSmallLaws
 import MtlxSpec.Extension.CheckerboardPeriodicity
 import MtlxSpec.Extension.GridFactorRange
+import MtlxSpec.Extension.TrianglewaveRange
 import MtlxSpec.Extension.ConcreteFlChain
 import MtlxSpec.Extension.EnteringFresnelSide
 import MtlxSpec.Extension.ConcreteRpChain

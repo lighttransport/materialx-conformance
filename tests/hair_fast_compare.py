@@ -169,6 +169,19 @@ def main():
     print(f'hair fast kernel timing: exact {t_exact:.4f}s, fast {t_fast:.4f}s, '
           f'speedup {t_exact / max(t_fast, 1e-9):.2f}x')
 
+    # Energy contract: the fast attenuation factors must stay within budget of 1.
+    frames = [make_frame(c) for c in cases]
+    worst_sum = 0.0
+    for fr in frames:
+        f = ref.fresnel(fr['eta'], fr['cto'] * fr['co'])
+        t = fast_exp_neg(fr['sigma'] * (2 * fr['cot'] / fr['ctt']))
+        one_f = 1 - f
+        factors = [f, one_f ** 2 * t, one_f ** 2 * f * t ** 2,
+                   one_f ** 2 * f ** 2 * t ** 3 / (1 - f * t)]
+        worst_sum = max(worst_sum, sum(factors))
+    print(f'hair fast energy: worst attenuation sum {worst_sum:.6f}, '
+          f'contract bound {1 + BUDGET:.6f}')
+
     frames = [make_frame(c) for c in cases]
     t0 = time.perf_counter()
     for fr in frames:
@@ -182,7 +195,7 @@ def main():
           f'fast {t_fast_f:.4f}s, speedup '
           f'{t_exact_f / max(t_fast_f, 1e-9):.2f}x')
     print(f'worst case: {worst_case}')
-    return 0 if worst <= BUDGET else 1
+    return 0 if worst <= BUDGET and worst_sum <= 1 + BUDGET else 1
 
 
 if __name__ == '__main__':

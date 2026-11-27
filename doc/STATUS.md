@@ -611,6 +611,11 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Small-gap batch 27 (2026-11-28): `ClampRange` gains `clampQ_of_mem`
+(`lo ≤ x ≤ hi ⇒ clampQ x lo hi = x`) and `clampQ_idempotent`
+(`lo ≤ hi ⇒ clampQ (clampQ x lo hi) lo hi = clampQ x lo hi`). Axiom-clean;
+audit **58,673 theorems in 1,259 modules**.
+
 Small-gap batch 26 (2026-11-28): mix endpoint identities in `MixRange`:
 `mixQ_half` (`mixQ fg bg (1/2) = (fg+bg)/2`) and `mixQ_self`
 (`mixQ a a m = a`); the zero/one endpoints were already in `Ops.lean`.

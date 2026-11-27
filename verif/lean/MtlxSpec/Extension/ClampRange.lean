@@ -17,4 +17,15 @@ theorem clampQ_range (x lo hi : ℚ) (h : lo ≤ hi) :
   unfold clampQ
   exact ⟨le_max_left _ _, max_le h (min_le_right _ _)⟩
 
+/-- Clamping leaves in-range values unchanged. -/
+theorem clampQ_of_mem (x lo hi : ℚ) (hlo : lo ≤ x) (hhi : x ≤ hi) :
+    clampQ x lo hi = x := by
+  unfold clampQ
+  rw [min_eq_left hhi, max_eq_right hlo]
+
+/-- Clamping is idempotent. -/
+theorem clampQ_idempotent (x lo hi : ℚ) (h : lo ≤ hi) :
+    clampQ (clampQ x lo hi) lo hi = clampQ x lo hi := by
+  exact clampQ_of_mem _ _ _ (clampQ_range x lo hi h).1 (clampQ_range x lo hi h).2
+
 end MtlxSpec

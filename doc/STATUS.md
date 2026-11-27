@@ -622,7 +622,7 @@ as external blockers rather than proofs: conservative native energy mode;
 certified albedo/compensation/reserves beyond the cap-sliver cell; angular and
 refractive adapters; film *native* integration; renderer-side obligations;
 full conformance-suite blockers (`MaterialXView`, `mtlx-resolve.cc`, CPU
-`gpu_furnace_energy`, full-ctest linker error `initialize_MtlxSpec_Extension_RoundHalfAway`);
+`gpu_furnace_energy`, full-ctest linker error `initialize_MtlxSpec_Extension_RoundHalfAway`, mitigated by a proper `lake build MtlxSpec` (10,355 jobs, exit 0, real `RoundHalfAway.c.o` regenerated); other agents' hair-test work may still fail independently);
 GPU runtime parity / real-GPU exhaustive runs without consent; upstream
 submission; and all HairSpec/EXT-002 work. Section-4 note: on interior odd
 staggered rows only the `mx` half-shift identity (`moduloQ_add_half_one`) and

@@ -39,6 +39,20 @@ Tabulate the longitudinal `M_p` density directly and accept precomputed frame
 angles from the host, then re-run this benchmark. Re-measure the error budget
 after each table is introduced; fitted tables remain labeled non-rigorous.
 
+## Precomputed fiber frame
+
+`tests/hair_fast_compare.py` also benchmarks a variant where the host supplies
+`sin/cos` of the fiber frame (as the design intends). On the same 225 cases:
+
+| evaluation | exact | fast | speedup |
+|---|---|---|---|
+| angles computed inside the kernel | 0.0611 s | 0.0046 s | 13.41x |
+| precomputed frame | 0.0611 s | 0.0042 s | **14.42x** |
+
+Error is unchanged because the same angles are used on both sides. The gain is
+modest because `I₀`/`sinh` were already removed; it confirms that frame
+reconstruction is no longer the dominant cost.
+
 ## Negative result: direct 3D `M_p` LUT (do not adopt as-is)
 
 A 32×33×33 log-domain LUT over `(v, sinθᵢ·sinθₒ, cosθᵢ·cosθₒ)` was generated

@@ -86,6 +86,46 @@ def fast_response(case):
     return sum(ai * mi * ni for ai, mi, ni in zip(a, m, [n, n, n, n_uniform]))
 
 
+def make_frame(case):
+    """Precompute the fiber frame angles once, as the host renderer would."""
+    (eta, sigma, vR, vTT, vTRT, s, alpha, ti, to, go, gt, x) = case
+    co = math.cos(go)
+    cot = math.cos(gt)
+    so = math.sin(to)
+    cto = math.cos(to)
+    theta_t = math.sin(so / eta)
+    ctt = math.sqrt(1 - theta_t * theta_t)
+    shifted = [ti + 2 * alpha, ti - alpha, ti - 4 * alpha, ti]
+    return {
+        'eta': eta, 'sigma': sigma, 'vs': [vR, vTT, vTRT, vTRT],
+        's': s, 'x': x, 'co': co, 'cot': cot, 'so': so, 'cto': cto,
+        'ctt': ctt,
+        'si': [math.sin(a) for a in shifted],
+        'ci': [math.cos(a) for a in shifted],
+    }
+
+
+def response_from_frame(fr, fast):
+    """Evaluate a hair response from precomputed angles only (no trig)."""
+    f = ref.fresnel(fr['eta'], fr['cto'] * fr['co'])
+    exp_fn = fast_exp_neg if fast else lambda z: math.exp(-z)
+    t = exp_fn(fr['sigma'] * (2 * fr['cot'] / fr['ctt']))
+    one_f = 1 - f
+    a = [f, one_f ** 2 * t, one_f ** 2 * f * t ** 2,
+         one_f ** 2 * f ** 2 * t ** 3 / (1 - f * t)]
+    mp_fn = fast_mp if fast else ref.mp
+    m = [mp_fn(v, si, ci, fr['so'], fr['cto'])
+         for v, si, ci in zip(fr['vs'], fr['si'], fr['ci'])]
+    sp = fr['s'] * math.sqrt(math.pi / 8)
+    if fast:
+        e = fast_exp_neg(fr['x'] / sp)
+    else:
+        e = math.exp(-(fr['x'] / sp))
+    n = e / (sp * (1 + e) ** 2) / ref.trim(sp)
+    n_uniform = 1 / (2 * math.pi)
+    return sum(ai * mi * ni for ai, mi, ni in zip(a, m, [n, n, n, n_uniform]))
+
+
 def main():
     cases = list(ref.CASES)
     rng = random.Random(20261127)
@@ -121,6 +161,19 @@ def main():
           f'median = {median:.6e}, p95 = {p95:.6e}, budget = {BUDGET:.6e}')
     print(f'hair fast kernel timing: exact {t_exact:.4f}s, fast {t_fast:.4f}s, '
           f'speedup {t_exact / max(t_fast, 1e-9):.2f}x')
+
+    frames = [make_frame(c) for c in cases]
+    t0 = time.perf_counter()
+    for fr in frames:
+        response_from_frame(fr, False)
+    t_exact_f = time.perf_counter() - t0
+    t0 = time.perf_counter()
+    for fr in frames:
+        response_from_frame(fr, True)
+    t_fast_f = time.perf_counter() - t0
+    print(f'hair fast kernel (precomputed frame): exact {t_exact_f:.4f}s, '
+          f'fast {t_fast_f:.4f}s, speedup '
+          f'{t_exact_f / max(t_fast_f, 1e-9):.2f}x')
     print(f'worst case: {worst_case}')
     return 0 if worst <= BUDGET else 1
 

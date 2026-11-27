@@ -75,4 +75,74 @@ theorem gridFactorQ_offset_int_staggered_even (texcoord tiling offset : ℚ × �
         (if 1 < moduloQ (texcoord.2 * tiling.2 - offset.2) 2 then 1 / 2 else 0) k]
   rw [moduloQ_sub_offset_int (texcoord.2 * tiling.2) offset.2 l]
 
+/-- For odd `l`, the row index modulo two is the same as for a shift by one. -/
+theorem moduloQ_sub_odd_eq_sub_one (y : ℚ) (l : ℤ) (hl : l % 2 = 1) :
+    moduloQ (y - (l : ℚ)) 2 = moduloQ (y - 1) 2 := by
+  let m : ℤ := (l - 1) / 2
+  have hm : l - 1 = m * 2 := by
+    have hdiv : l = 2 * (l / 2) + l % 2 := by omega
+    rw [hl] at hdiv
+    dsimp [m]
+    omega
+  have hmq : (l : ℚ) - 1 = (m : ℚ) * 2 := by exact_mod_cast hm
+  have harg : y - (l : ℚ) = (y - 1) + ((-m : ℤ) : ℚ) * 2 := by
+    rw [show y - (l : ℚ) = (y - 1) - ((l : ℚ) - 1) by ring, hmq]
+    push_cast
+    ring
+  rw [harg, moduloQ_add_int_multiple (y - 1) 2 (-m) (by norm_num : (0 : ℚ) < 2)]
+
+/-- Subtracting one halves the row parity: the index toggles by `-1` on
+`[1,2)` and by `+1` on `[0,1)`. -/
+theorem moduloQ_sub_one_two (y : ℚ) :
+    moduloQ (y - 1) 2 =
+      if moduloQ y 2 < 1 then moduloQ y 2 + 1 else moduloQ y 2 - 1 := by
+  set r : ℚ := moduloQ y 2 with hr
+  let k : ℤ := ⌊y / 2⌋
+  have hr0 : 0 ≤ r := (moduloQ_nonneg y 2 (by norm_num)).1
+  have hr2 : r < 2 := (moduloQ_nonneg y 2 (by norm_num)).2
+  have hkq : floorQ (y / 2) = (k : ℚ) := by simp [k, floorQ]
+  have hy : y = r + 2 * (k : ℚ) := by
+    rw [hr]
+    unfold moduloQ
+    rw [hkq]
+    ring
+  by_cases h1 : r < 1
+  · have hfl_int : ⌊(y - 1) / 2⌋ = k - 1 := by
+      rw [Int.floor_eq_iff]
+      constructor
+      · push_cast
+        nlinarith [hr0]
+      · push_cast
+        nlinarith [h1]
+    have hfl : floorQ ((y - 1) / 2) = floorQ (y / 2) - 1 := by
+      unfold floorQ
+      rw [hfl_int]
+      simp [k]
+    unfold moduloQ
+    rw [hfl, hkq, if_pos h1]
+    nlinarith
+  · have h1' : 1 ≤ r := le_of_not_gt h1
+    have hfl_int : ⌊(y - 1) / 2⌋ = k := by
+      rw [Int.floor_eq_iff]
+      constructor
+      · push_cast
+        nlinarith [h1']
+      · push_cast
+        nlinarith [hr2]
+    have hfl : floorQ ((y - 1) / 2) = floorQ (y / 2) := by
+      unfold floorQ
+      rw [hfl_int]
+    unfold moduloQ
+    rw [hfl, hkq, if_neg h1]
+    nlinarith
+
+/-- On a row already past the half-cell boundary (`1 < row`), the odd shift
+clears the staggered half-cell shift. -/
+theorem staggeredShift_odd_of_one_lt (y : ℚ) (h : 1 < moduloQ y 2) :
+    (if 1 < moduloQ (y - 1) 2 then (1 / 2 : ℚ) else 0) = 0 := by
+  have hr2 : moduloQ y 2 < 2 := (moduloQ_nonneg y 2 (by norm_num)).2
+  rw [moduloQ_sub_one_two]
+  rw [if_neg (by linarith : ¬moduloQ y 2 < 1)]
+  rw [if_neg (by linarith : ¬1 < moduloQ y 2 - 1)]
+
 end MtlxSpec

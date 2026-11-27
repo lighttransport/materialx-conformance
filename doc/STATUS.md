@@ -571,6 +571,13 @@ extinction = 0`) and `t ≥ 0` the outgoing normal wave satisfies
 `passiveNormalWave 0 0 t = I * sqrt t` — the evanescent critical/TIR limit.
 All three axiom-clean; audit **58,628 theorems in 1,254 modules**.
 
+Small-gap batch 15 (2026-11-27): odd staggered grid row/shift parity.
+`GridOffsetInvariance` gains `moduloQ_sub_odd_eq_sub_one` (odd shifts reduce to
+the shift by one), `moduloQ_sub_one_two` (the row toggles by `-1` on `[1,2)`
+and `+1` on `[0,1)`), and `staggeredShift_odd_of_one_lt` (on rows past the
+half-cell boundary the odd shift clears the staggered half shift). All
+axiom-clean; audit **58,633 theorems in 1,254 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

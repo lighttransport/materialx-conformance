@@ -611,6 +611,11 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Small-gap batch 25 (2026-11-28): TIR/critical Snell endpoint in
+`SnellIndexMatched.lean`: if `eta^2*(1-c^2) = 1` then `snellRoot eta c = 0`
+and `snellScale eta c = eta*c`. Axiom-clean; audit **58,669 theorems in
+1,259 modules**.
+
 Small-gap batch 24 (2026-11-28): `SnellIndexMatched.lean` proves the
 index-matched refraction endpoint: `snellRoot 1 c = c` and `snellScale 1 c = 0`
 for `c ≥ 0` (matched indices give identity direction). Axiom-clean; audit

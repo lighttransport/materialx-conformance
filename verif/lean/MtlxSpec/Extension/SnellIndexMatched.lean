@@ -25,4 +25,18 @@ theorem snellScale_one (c : ℝ) (hc : 0 ≤ c) : snellScale 1 c = 0 := by
   rw [snellRoot_one c hc]
   ring
 
+/-- At the critical angle `eta^2(1-c^2) = 1` the Snell root vanishes (TIR onset). -/
+theorem snellRoot_eq_zero_of_sq (eta c : ℝ) (h : eta ^ 2 * (1 - c ^ 2) = 1) :
+    snellRoot eta c = 0 := by
+  unfold snellRoot
+  rw [show 1 - eta ^ 2 * (1 - c ^ 2) = 0 by linarith]
+  simp
+
+/-- At the critical angle the Snell scale is `eta*c`. -/
+theorem snellScale_eq_mul_of_sq (eta c : ℝ) (h : eta ^ 2 * (1 - c ^ 2) = 1) :
+    snellScale eta c = eta * c := by
+  unfold snellScale
+  rw [snellRoot_eq_zero_of_sq eta c h]
+  ring
+
 end MtlxSpec

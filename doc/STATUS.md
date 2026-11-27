@@ -520,6 +520,11 @@ cells with even total parity preserves the checkerboard factor. It composes
 `checkerboardFactorQ_lattice_shift_odd` proves the factor swaps to `1 - f`;
 audit **58,605 theorems in 1,250 modules**.
 
+Small-gap batch 7 (2026-11-27): `GridFactorRange.lean` proves
+`gridFactorQ` is always exactly 0 or 1, complementing the five concrete
+`gridR` witnesses in `Ops.lean`. Axiom-clean; audit **58,606 theorems in
+1,251 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

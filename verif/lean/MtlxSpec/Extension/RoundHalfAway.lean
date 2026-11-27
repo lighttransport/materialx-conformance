@@ -42,4 +42,40 @@ theorem roundQ_half_pos : roundQ (1 / 2 : ℚ) = 1 := by
 theorem roundQ_half_neg : roundQ (-1 / 2 : ℚ) = -1 := by
   norm_num [roundQ, floorQ]
 
+/-- Local integer fixed point for floor (kept here to avoid an import cycle). -/
+private theorem floorQ_of_int (z : ℤ) : floorQ (z : ℚ) = (z : ℚ) := by
+  unfold floorQ
+  exact_mod_cast (Int.floor_intCast (R := ℚ) z)
+
+/-- A non-negative integer plus a half rounds up. -/
+theorem roundQ_half_add_nonneg_int (z : ℤ) (hz : 0 ≤ z) :
+    roundQ ((z : ℚ) + 1 / 2) = (z : ℚ) + 1 := by
+  have hzc : (0 : ℚ) ≤ (z : ℚ) := by exact_mod_cast hz
+  have hnonneg : 0 ≤ (z : ℚ) + 1 / 2 := by linarith
+  rw [roundQ_of_nonneg hnonneg]
+  have harg : (z : ℚ) + 1 / 2 + 1 / 2 = ((z + 1 : ℤ) : ℚ) := by norm_num; ring
+  rw [harg, floorQ_of_int]
+  norm_num
+
+/-- A negative integer plus a half rounds towards that integer (away from zero). -/
+theorem roundQ_half_add_neg_int (z : ℤ) (hz : z < 0) :
+    roundQ ((z : ℚ) + 1 / 2) = (z : ℚ) := by
+  let a : ℚ := ((-z : ℤ) : ℚ) - 1 / 2
+  have harg : -a = (z : ℚ) + 1 / 2 := by
+    dsimp [a]
+    ring
+  rw [← harg, roundQ_odd]
+  have ha : 0 ≤ a := by
+    dsimp [a]
+    have hw : (1 : ℤ) ≤ -z := by omega
+    have hwc : (1 : ℚ) ≤ ((-z : ℤ) : ℚ) := by exact_mod_cast hw
+    norm_num at hwc
+    linarith
+  rw [roundQ_of_nonneg ha]
+  have hfloor : a + 1 / 2 = ((-z : ℤ) : ℚ) := by
+    dsimp [a]
+    ring
+  rw [hfloor, floorQ_of_int]
+  norm_num
+
 end MtlxSpec

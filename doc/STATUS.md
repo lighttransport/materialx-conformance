@@ -507,6 +507,11 @@ Small-gap batch 4 (2026-11-27): `floorQ_int` and `ceilQ_int` complete the
 integer-fixed-point laws for the modeled `floor`/`ceil` nodes. Both axiom-clean;
 audit **58,596 theorems in 1,249 modules**.
 
+Small-gap batch 5 (2026-11-27): `RoundHalfAway` gains the two halfway-shift
+laws: for integer `z ≥ 0`, `roundQ (z+1/2) = z+1`; for `z < 0`,
+`roundQ (z+1/2) = z` — both directions of the LEAN-201 "away from zero"
+convention. Axiom-clean; audit **58,600 theorems in 1,249 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

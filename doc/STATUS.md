@@ -530,6 +530,13 @@ Small-gap batch 8 (2026-11-27): `TrianglewaveRange.lean` proves the modeled
 corollaries), using the floor-modulo bounds. Axiom-clean; audit **58,609
 theorems in 1,252 modules**.
 
+Small-gap batch 9 (2026-11-27): checkerboard **offset** parity in
+`CheckerboardPeriodicity.lean`: adding integer offsets to both uvoffset axes
+preserves `checkerboardFactorQ` when `(k+l) % 2 = 0`
+(`checkerboardFactorQ_offset_even`) and swaps it to `1 - f` when the parity is
+odd (`checkerboardFactorQ_offset_odd`). Both axiom-clean; audit **58,614
+theorems in 1,252 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

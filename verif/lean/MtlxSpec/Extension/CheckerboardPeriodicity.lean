@@ -103,4 +103,79 @@ theorem checkerboardFactorQ_lattice_shift_odd (texcoord tiling offset : ℚ × �
   rw [show ((z + w + 1 : ℤ) : ℚ) = ((z + w : ℤ) : ℚ) + 1 by norm_num]
   rw [moduloQ_toggle_int (z + w)]
 
+/-- Adding integer offsets to both uvoffset axes with even total parity
+preserves the checkerboard factor. -/
+theorem checkerboardFactorQ_offset_even (texcoord tiling offset : ℚ × ℚ)
+    (k l : ℤ) (hk : (k + l) % 2 = 0) :
+    checkerboardFactorQ texcoord tiling (offset.1 + (k : ℚ), offset.2 + (l : ℚ)) =
+      checkerboardFactorQ texcoord tiling offset := by
+  let z : ℤ := ⌊texcoord.1 * tiling.1 - offset.1⌋
+  let w : ℤ := ⌊texcoord.2 * tiling.2 - offset.2⌋
+  have hz : floorQ (texcoord.1 * tiling.1 - offset.1) = (z : ℚ) := by simp [z, floorQ]
+  have hw : floorQ (texcoord.2 * tiling.2 - offset.2) = (w : ℚ) := by simp [w, floorQ]
+  have hzarg : texcoord.1 * tiling.1 - (offset.1 + (k : ℚ)) =
+      (texcoord.1 * tiling.1 - offset.1) + ((-k : ℤ) : ℚ) := by push_cast; ring
+  have hwarg : texcoord.2 * tiling.2 - (offset.2 + (l : ℚ)) =
+      (texcoord.2 * tiling.2 - offset.2) + ((-l : ℤ) : ℚ) := by push_cast; ring
+  have hz' : floorQ (texcoord.1 * tiling.1 - (offset.1 + (k : ℚ))) = ((z - k : ℤ) : ℚ) := by
+    rw [hzarg, floorQ_add_int, hz]
+    push_cast
+    ring
+  have hw' : floorQ (texcoord.2 * tiling.2 - (offset.2 + (l : ℚ))) = ((w - l : ℤ) : ℚ) := by
+    rw [hwarg, floorQ_add_int, hw]
+    push_cast
+    ring
+  unfold checkerboardFactorQ
+  simp only [hz', hw', hz, hw]
+  have hcast1 : ((z - k : ℤ) : ℚ) + ((w - l : ℤ) : ℚ) = ((z - k + (w - l) : ℤ) : ℚ) := by
+    push_cast
+    ring
+  have hcast2 : (z : ℚ) + (w : ℚ) = ((z + w : ℤ) : ℚ) := by norm_num
+  rw [hcast1, hcast2, moduloQ_int_two, moduloQ_int_two]
+  have hmod : (z - k + (w - l)) % 2 = (z + w) % 2 := by omega
+  rw [hmod]
+
+/-- Adding integer offsets to both uvoffset axes with odd total parity swaps
+the checkerboard factor. -/
+theorem checkerboardFactorQ_offset_odd (texcoord tiling offset : ℚ × ℚ)
+    (k l : ℤ) (hk : (k + l) % 2 = 1) :
+    checkerboardFactorQ texcoord tiling (offset.1 + (k : ℚ), offset.2 + (l : ℚ)) =
+      1 - checkerboardFactorQ texcoord tiling offset := by
+  let z : ℤ := ⌊texcoord.1 * tiling.1 - offset.1⌋
+  let w : ℤ := ⌊texcoord.2 * tiling.2 - offset.2⌋
+  have hz : floorQ (texcoord.1 * tiling.1 - offset.1) = (z : ℚ) := by simp [z, floorQ]
+  have hw : floorQ (texcoord.2 * tiling.2 - offset.2) = (w : ℚ) := by simp [w, floorQ]
+  have hzarg : texcoord.1 * tiling.1 - (offset.1 + (k : ℚ)) =
+      (texcoord.1 * tiling.1 - offset.1) + ((-k : ℤ) : ℚ) := by push_cast; ring
+  have hwarg : texcoord.2 * tiling.2 - (offset.2 + (l : ℚ)) =
+      (texcoord.2 * tiling.2 - offset.2) + ((-l : ℤ) : ℚ) := by push_cast; ring
+  have hz' : floorQ (texcoord.1 * tiling.1 - (offset.1 + (k : ℚ))) = ((z - k : ℤ) : ℚ) := by
+    rw [hzarg, floorQ_add_int, hz]
+    push_cast
+    ring
+  have hw' : floorQ (texcoord.2 * tiling.2 - (offset.2 + (l : ℚ))) = ((w - l : ℤ) : ℚ) := by
+    rw [hwarg, floorQ_add_int, hw]
+    push_cast
+    ring
+  unfold checkerboardFactorQ
+  simp only [hz', hw', hz, hw]
+  have hcast1 : ((z - k : ℤ) : ℚ) + ((w - l : ℤ) : ℚ) = ((z - k + (w - l) : ℤ) : ℚ) := by
+    push_cast
+    ring
+  have hcast2 : (z : ℚ) + (w : ℚ) = ((z + w : ℤ) : ℚ) := by norm_num
+  rw [hcast1, hcast2]
+  let m : ℤ := (-(k + l) - 1) / 2
+  have hsum : z - k + (w - l) = (z + w + 1) + 2 * m := by
+    have hdiv : k + l = 2 * ((k + l) / 2) + (k + l) % 2 := by omega
+    rw [hk] at hdiv
+    dsimp [m]
+    omega
+  rw [show z - k + (w - l) = (z + w + 1) + 2 * m from hsum]
+  push_cast
+  rw [show (2 * (m : ℚ)) = (m : ℚ) * 2 by ring]
+  rw [moduloQ_add_int_multiple _ _ m (by norm_num : (0 : ℚ) < 2)]
+  rw [show ((↑z + ↑w + (1 : ℚ)) : ℚ) = (((z + w : ℤ) : ℚ) + 1) by push_cast; ring]
+  rw [moduloQ_toggle_int (z + w)]
+  rw [show (↑z + ↑w : ℚ) = ((z + w : ℤ) : ℚ) by push_cast; ring]
+
 end MtlxSpec

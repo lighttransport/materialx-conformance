@@ -103,4 +103,78 @@ theorem catmullRomWeight_upper (x : ℚ) : catmullRomWeight x ≤ 1 := by
     · rw [if_neg h2]
       norm_num
 
+/-- On the inner interval the Catmull-Rom kernel is nonnegative. -/
+theorem catmullRomWeight_nonneg_of_lt_one (a : ℚ) (h0 : 0 ≤ a) (h1 : a < 1) :
+    0 ≤ catmullRomWeight a := by
+  rw [catmullRomWeight]
+  simp only [abs_of_nonneg h0, if_pos h1]
+  have hfac : (3 / 2 : ℚ) * a ^ 3 - (5 / 2 : ℚ) * a ^ 2 + 1 =
+      (a - 1) * (3 * a ^ 2 - 2 * a - 2) / 2 := by ring
+  rw [hfac]
+  have hA : a - 1 ≤ 0 := by linarith
+  have hle : a ^ 2 ≤ a := by nlinarith [mul_nonneg h0 (sub_nonneg.mpr h1.le)]
+  have hB : 3 * a ^ 2 - 2 * a - 2 ≤ 0 := by nlinarith
+  have hprod : 0 ≤ (a - 1) * (3 * a ^ 2 - 2 * a - 2) :=
+    mul_nonneg_of_nonpos_of_nonpos hA hB
+  nlinarith
+
+/-- On the outer interval the Catmull-Rom kernel is nonpositive. -/
+theorem catmullRomWeight_nonpos_of_ge_one (a : ℚ) (h1 : 1 ≤ a) (h2 : a < 2) :
+    catmullRomWeight a ≤ 0 := by
+  have h0 : 0 ≤ a := by linarith
+  rw [catmullRomWeight]
+  simp only [abs_of_nonneg h0, if_neg (not_lt.mpr h1), if_pos h2]
+  have hfac : -1 / 2 * a ^ 3 + 5 / 2 * a ^ 2 - 4 * a + 2 =
+      -((a - 2) ^ 2 * (a - 1)) / 2 := by ring
+  rw [hfac]
+  have hsq : 0 ≤ (a - 2) ^ 2 := sq_nonneg _
+  have hnonneg : 0 ≤ a - 1 := by linarith
+  have hprod : 0 ≤ (a - 2) ^ 2 * (a - 1) := mul_nonneg hsq hnonneg
+  nlinarith
+
+/-- Filtered range for the four-tap Catmull-Rom reconstruction of samples in
+`[0,1]`: the output stays in `[-4/27, 1+4/27]`. -/
+theorem catmullRom_filtered_range (t v0 v1 v2 v3 : ℚ)
+    (ht0 : 0 ≤ t) (ht1 : t < 1)
+    (h0 : 0 ≤ v0) (h0' : v0 ≤ 1)
+    (h1 : 0 ≤ v1) (h1' : v1 ≤ 1)
+    (h2 : 0 ≤ v2) (h2' : v2 ≤ 1)
+    (h3 : 0 ≤ v3) (h3' : v3 ≤ 1) :
+    -(4 / 27) ≤
+        catmullRomWeight (1 + t) * v0 + catmullRomWeight t * v1 +
+          catmullRomWeight (1 - t) * v2 + catmullRomWeight (2 - t) * v3 ∧
+      catmullRomWeight (1 + t) * v0 + catmullRomWeight t * v1 +
+          catmullRomWeight (1 - t) * v2 + catmullRomWeight (2 - t) * v3 ≤
+        1 + 4 / 27 := by
+  rcases eq_or_lt_of_le ht0 with hzero | hpos
+  · subst t
+    norm_num [catmullRomWeight]
+    constructor <;> linarith
+  · have ht1' : 0 ≤ 1 + t := by linarith
+    have ht2 : 1 + t < 2 := by linarith
+    have hu0 : 0 ≤ 1 - t := by linarith
+    have hu1 : 1 - t < 1 := by linarith
+    have hv0 : 1 ≤ 2 - t := by linarith
+    have hv1 : 2 - t < 2 := by linarith
+    have hA : 0 ≤ catmullRomWeight t := catmullRomWeight_nonneg_of_lt_one t ht0 ht1
+    have hB : 0 ≤ catmullRomWeight (1 - t) := catmullRomWeight_nonneg_of_lt_one (1 - t) hu0 hu1
+    have hC : catmullRomWeight (1 + t) ≤ 0 := catmullRomWeight_nonpos_of_ge_one (1 + t) (by linarith) ht2
+    have hD : catmullRomWeight (2 - t) ≤ 0 := catmullRomWeight_nonpos_of_ge_one (2 - t) hv0 hv1
+    have hClo : -(2 / 27) ≤ catmullRomWeight (1 + t) := catmullRomWeight_lower (1 + t)
+    have hDlo : -(2 / 27) ≤ catmullRomWeight (2 - t) := catmullRomWeight_lower (2 - t)
+    have hsum := catmullRom_partition_of_unity t ht0 ht1
+    have hp0 : catmullRomWeight t * v1 ≤ catmullRomWeight t := by
+      simpa using mul_le_mul_of_nonneg_left h1' hA
+    have hp1 : catmullRomWeight (1 - t) * v2 ≤ catmullRomWeight (1 - t) := by
+      simpa using mul_le_mul_of_nonneg_left h2' hB
+    have hn0 : catmullRomWeight (1 + t) ≤ catmullRomWeight (1 + t) * v0 := by
+      simpa using mul_le_mul_of_nonpos_left h0' hC
+    have hn1 : catmullRomWeight (2 - t) ≤ catmullRomWeight (2 - t) * v3 := by
+      simpa using mul_le_mul_of_nonpos_left h3' hD
+    have hpn0 : 0 ≤ catmullRomWeight t * v1 := mul_nonneg hA h1
+    have hpn1 : 0 ≤ catmullRomWeight (1 - t) * v2 := mul_nonneg hB h2
+    have hnn0 : catmullRomWeight (1 + t) * v0 ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hC h0
+    have hnn1 : catmullRomWeight (2 - t) * v3 ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hD h3
+    constructor <;> linarith
+
 end MtlxSpec

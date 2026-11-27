@@ -548,6 +548,14 @@ checkerboard factor is always exactly 0 or 1, using
 `Int.emod_two_eq_zero_or_one`. Axiom-clean; audit **58,617 theorems in
 1,253 modules**.
 
+Small-gap batch 12 (2026-11-27): Catmull-Rom filtered-output range.
+`CatmullRomPartition` gains `catmullRomWeight_nonneg_of_lt_one`,
+`catmullRomWeight_nonpos_of_ge_one` and `catmullRom_filtered_range`, which wires
+the kernel bounds and `catmullRom_partition_of_unity` into the rigorous bound
+`-4/27 ≤ Σ wᵢvᵢ ≤ 1+4/27` for any four taps and samples `vᵢ ∈ [0,1]` with
+`0 ≤ t < 1` (the `t = 0` boundary is handled separately). Axiom-clean; audit
+**58,620 theorems in 1,253 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

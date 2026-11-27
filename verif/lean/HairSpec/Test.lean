@@ -36,6 +36,20 @@ def fresnel (eta c : Float) : Float :=
 def fastLogI0 (z : Float) : Float :=
   z - Float.log (2 * 3.141592653589793 * z) / 2 + 1 / (8 * z) + 1 / (16 * z * z)
 
+/-- Exact longitudinal kernel in Float, using the truncated I0 series. -/
+def mpExact (v si ci so co : Float) : Float :=
+  Float.exp (-(si * so) / v) * besselI0Float (ci * co / v) /
+    (2 * v * Float.sinh (1 / v))
+
+/-- Fast longitudinal kernel: log-asymptotics for large arguments, exact
+series for small ones. Mirrors tests/hair_fast_compare.py. -/
+def mpFast (v si ci so co : Float) : Float :=
+  let z := Float.abs (ci * co / v)
+  let y := 1 / v
+  let logI0 := if z > 4 then fastLogI0 z else Float.log (besselI0Float z)
+  let logSinh := if y > 4 then y - Float.log 2 else Float.log (Float.sinh y)
+  Float.exp (-(si * so) / v + logI0 - Float.log (2 * v) - logSinh)
+
 def main : IO UInt32 := do
   let mut ok := true
   let tol : Float := 0.00001
@@ -104,8 +118,14 @@ def main : IO UInt32 := do
   ok := (← close "I0 asymptotic z10 rel" (Float.abs (Float.exp (fastLogI0 10.0) - besselI0Float 10.0) / besselI0Float 10.0) 0.00007816 tol) && ok
   ok := (← close "I0 asymptotic z20 rel" (Float.abs (Float.exp (fastLogI0 20.0) - besselI0Float 20.0) / besselI0Float 20.0) 0.000008848 tol) && ok
 
+  -- Full fast-kernel parity at representative longitudinal configurations.
+  ok := (← close "fast mp TRT case1" (mpFast 0.026 0.2955202066613396 0.955336489125606 0.19866933079506122 0.9800665778412416) 0.023143572915177546 0.001) && ok
+  ok := (← close "fast mp TRT case2" (mpFast 0.04 0.09983341664682815 0.9950041652780258 0.09983341664682815 0.9950041652780258) 1.2242508786409738 0.001) && ok
+  ok := (← close "fast mp TRRT case3" (mpFast 0.08 0.7173560908995228 0.6967067093471654 0.3894183423086505 0.9210609940028851) 0.0006185842967386465 0.00001) && ok
+  ok := (← close "fast mp small-lobe case1" (mpFast 0.0016 0.2955202066613396 0.955336489125606 0.19866933079506122 0.9800665778412416) 6.095029162265495e-33 0.000001) && ok
+
   if ok then
-    IO.println "HairSpec runtime cross-checks: 24/24 passed"
+    IO.println "HairSpec runtime cross-checks: 28/28 passed"
   pure (if ok then 0 else 1)
 
 end HairSpec

@@ -79,6 +79,10 @@ EXPECTED = {
     'I0 asymptotic z20 rel': abs(
         math.exp(20 - 0.5 * math.log(2 * math.pi * 20) + 1 / 160 + 1 / 6400) -
         bessel_i0(20)) / bessel_i0(20),
+    'fast mp TRT case1': 0.023143572915177546,
+    'fast mp TRT case2': 1.2242508786409738,
+    'fast mp TRRT case3': 0.0006185842967386465,
+    'fast mp small-lobe case1': 6.095029162265495e-33,
 }
 
 

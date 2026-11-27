@@ -11,6 +11,7 @@ import HairSpec.Energy
 import HairSpec.ConcreteEnergy
 import HairSpec.I0Bound
 import HairSpec.MeasureConnection
+import HairSpec.PhysicalMeasure
 import HairSpec.I0IntegralBound
 import HairSpec.TRRTDomain
 import HairSpec.ExtContract

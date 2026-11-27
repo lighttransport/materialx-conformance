@@ -37,7 +37,7 @@ cd verif/lean
 lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 lake exe mtlxspec-hair-test           # 33/33 runtime checks
 lake exe mtlxspec-hair-reference      # exact Float reference table
-lake env lean Audit/HairAxioms.lean   # 229 theorems, allowed axioms only
+lake env lean Audit/HairAxioms.lean   # 237 theorems, allowed axioms only
 cd ..
 ctest --test-dir build -R 'hair' --output-on-failure
 ```

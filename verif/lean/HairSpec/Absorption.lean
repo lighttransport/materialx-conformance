@@ -113,6 +113,17 @@ theorem hairAbsorptionFromColor_white (beta : ℝ)
   unfold hairAbsorptionFromColor
   simp
 
+/-- Endpoint laws for the melanin concentration clamp. -/
+theorem hairMelaninAmount_zero : hairMelaninAmount 0 = 0 := by
+  unfold hairMelaninAmount
+  norm_num
+
+theorem hairMelaninAmount_cap (c : ℝ) (h : (9999 / 10000 : ℝ) ≤ c) :
+    hairMelaninAmount c = -log (1 / 10000 : ℝ) := by
+  unfold hairMelaninAmount
+  rw [max_eq_right]
+  linarith
+
 /-- Melanin amount is monotone in concentration away from the clamp corner. -/
 theorem hairMelaninAmount_mono {c₁ c₂ : ℝ}
     (_hc₁ : 0 ≤ c₁) (hc₂ : c₂ ≤ (9999 / 10000 : ℝ)) (hle : c₁ ≤ c₂) :

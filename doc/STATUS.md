@@ -485,6 +485,12 @@ refinements terminate, preserve rectangle area exactly, and emit at most `2^fuel
 leaves. All theorems are axiom-clean; the audit is **58,580 theorems in
 1,247 modules**.
 
+Small-gap batch 1 (2026-11-27): `NodeArithmeticIdentities.lean` adds
+`floorQ_add_int`, `floorQ_int_add_half`, `roundQ_int` and
+`moduloQ_add_int_multiple` — exact integer-shift laws for the modeled
+`floor`/`round`/`modulo` nodes (LEAN-201/202/207 bookkeeping). All four are
+axiom-clean; the audit is **58,591 theorems in 1,248 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

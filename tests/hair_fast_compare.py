@@ -37,7 +37,7 @@ def fast_exp_neg(x):
         k = min(int(p), CELLS - 1)
         t = p - k
         v = NODES[k] * (1 - t) + NODES[k + 1] * t
-    return v if x >= 0 else (1.0 / v if v > 0 else 0.0)
+    return v if x >= 0 else (1.0 / v if v > 0 else math.exp(-x))
 
 
 def fast_mp(v, si, ci, so, co):

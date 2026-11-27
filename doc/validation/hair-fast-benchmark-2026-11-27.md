@@ -1,18 +1,23 @@
 # Fast hair BSDF benchmark (2026-11-27)
 
-Measured by `tests/hair_fast_compare.py` over **225 cases** (5 fixed reference
-cases + 20 deterministic randomized cases added to `HairSpec/Reference.lean`,
+Measured by `tests/hair_fast_compare.py` over **275 cases** (5 fixed reference
+cases + 70 deterministic randomized cases added to `HairSpec/Reference.lean`,
 plus 200 seeded random cases). Exact reference: `hair_full_reference.py`.
 
 | metric | value |
 |---|---|
 | worst absolute response error | `1.535626e-03` |
-| median absolute error | `1.195918e-06` |
-| p95 absolute error | `4.182576e-04` |
+| median absolute error | `8.171705e-07` |
+| p95 absolute error | `3.541900e-04` |
 | declared `energy_budget` | `2.000000e-03` |
-| exact timing (225 cases) | `0.0612 s` |
-| fast timing (225 cases) | `0.0045 s` |
-| measured speedup | `13.47x` |
+| exact timing (275 cases) | `0.0754 s` |
+| fast timing (275 cases) | `0.0056 s` |
+| measured speedup | `13.38x` |
+
+Expanding the grid exposed a boundary bug: `fast_exp_neg` clamped arguments
+beyond `±8`, which is wrong for large *negative* arguments of the trimmed
+logistic. Out-of-range negative arguments now fall back to `math.exp(-x)`;
+worst error returned to `1.536e-3`.
 
 The exact I₀ series was extended from 40 to 400 terms in both the Python
 reference and `HairSpec/Reference.lean`: 40 terms truncate badly for the large

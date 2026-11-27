@@ -38,3 +38,13 @@ error numbers above are empirical.
 Tabulate the longitudinal `M_p` density directly and accept precomputed frame
 angles from the host, then re-run this benchmark. Re-measure the error budget
 after each table is introduced; fitted tables remain labeled non-rigorous.
+
+## Negative result: direct 3D `M_p` LUT (do not adopt as-is)
+
+A 32×33×33 log-domain LUT over `(v, sinθᵢ·sinθₒ, cosθᵢ·cosθₒ)` was generated
+and benchmarked on the same 225 cases. Interpolating `log M_p` trilinearly gave
+worst error `3.031e-3` and speedup `9.17x` — worse than the asymptotic path on
+both counts (the interpolation error outweighs the saved `log I₀` work). The
+generated table and generator were removed; the asymptotic kernel remains the
+fast profile. A future LUT needs finer `q` sampling or a structure-aware
+(e.g. `log I₀`-only) parameterization before it can win.

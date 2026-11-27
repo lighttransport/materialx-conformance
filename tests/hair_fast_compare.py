@@ -105,9 +105,16 @@ def make_frame(case):
     }
 
 
-def response_from_frame(fr, fast):
+def fast_fresnel(eta, mu):
+    """Schlick approximation: no sqrt/pow of complex Fresnel terms."""
+    f0 = ((eta - 1) / (eta + 1)) ** 2
+    return f0 + (1 - f0) * (1 - mu) ** 5
+
+
+def response_from_frame(fr, fast, schlick=False):
     """Evaluate a hair response from precomputed angles only (no trig)."""
-    f = ref.fresnel(fr['eta'], fr['cto'] * fr['co'])
+    mu = fr['cto'] * fr['co']
+    f = fast_fresnel(fr['eta'], mu) if schlick else ref.fresnel(fr['eta'], mu)
     exp_fn = fast_exp_neg if fast else lambda z: math.exp(-z)
     t = exp_fn(fr['sigma'] * (2 * fr['cot'] / fr['ctt']))
     one_f = 1 - f

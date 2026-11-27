@@ -55,7 +55,22 @@ reconstruction is no longer the dominant cost.
 
 ## Negative result: direct 3D `M_p` LUT (do not adopt as-is)
 
-A 32×33×33 log-domain LUT over `(v, sinθᵢ·sinθₒ, cosθᵢ·cosθₒ)` was generated
+## Negative result: replacing Fresnel
+
+Two replacements for the exact Fresnel factor were measured on the same 225
+cases:
+
+- Schlick approximation `F₀ + (1−F₀)(1−μ)⁵`: worst response error
+  `8.725e-2`, far above the `2e-3` budget — rejected.
+- 32×129 bilinear LUT over `(η, μ)`: worst response error `1.462e-3`
+  (within budget), but the lookup is **slower** than the exact Fresnel helper
+  (`0.00451 s` vs `0.00433 s`, `0.96x`) — rejected for lack of benefit.
+
+The exact Fresnel helper remains in the fast kernel. `fast_fresnel` and the
+`schlick` flag in `tests/hair_fast_compare.py` are experiment-only helpers,
+not part of the shipped fast path.
+
+## Negative result: direct 3D `M_p` LUT (do not adopt as-is)
 and benchmarked on the same 225 cases. Interpolating `log M_p` trilinearly gave
 worst error `3.031e-3` and speedup `9.17x` — worse than the asymptotic path on
 both counts (the interpolation error outweighs the saved `log I₀` work). The

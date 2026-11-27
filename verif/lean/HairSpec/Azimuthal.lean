@@ -112,6 +112,16 @@ noncomputable def hairNp (p : ℕ) (phi s gammaO gammaT : ℝ) : ℝ :=
   hairLogistic (phi - hairLobePhi p gammaO gammaT) (hairLogisticScale s) /
     hairLogisticTrim s
 
+/-- The azimuthal lobe is symmetric about its exit angle Φ_p. -/
+theorem hairNp_sym (p : ℕ) (phi s gammaO gammaT : ℝ) :
+    hairNp p (2 * hairLobePhi p gammaO gammaT - phi) s gammaO gammaT =
+      hairNp p phi s gammaO gammaT := by
+  unfold hairNp
+  have h : (2 * hairLobePhi p gammaO gammaT - phi) -
+      hairLobePhi p gammaO gammaT = -(phi - hairLobePhi p gammaO gammaT) := by
+    ring
+  rw [h, hairLogistic_even]
+
 theorem hairNp_nonneg (p : ℕ) (phi s gammaO gammaT : ℝ) (hs : 0 < s) :
     0 ≤ hairNp p phi s gammaO gammaT := by
   unfold hairNp

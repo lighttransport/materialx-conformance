@@ -145,4 +145,34 @@ theorem staggeredShift_odd_of_one_lt (y : ℚ) (h : 1 < moduloQ y 2) :
   rw [if_neg (by linarith : ¬moduloQ y 2 < 1)]
   rw [if_neg (by linarith : ¬1 < moduloQ y 2 - 1)]
 
+/-- On a row inside the first half cell (`0 < row < 1`) the odd shift turns the
+staggered half-cell shift on. -/
+theorem staggeredShift_odd_of_lt_one (y : ℚ)
+    (h0 : 0 < moduloQ y 2) (h1 : moduloQ y 2 < 1) :
+    (if 1 < moduloQ (y - 1) 2 then (1 / 2 : ℚ) else 0) = 1 / 2 := by
+  rw [moduloQ_sub_one_two, if_pos h1]
+  rw [if_pos (by linarith)]
+
+/-- On the row boundary `row = 0` the odd shift keeps the staggered half-cell
+shift off. -/
+theorem staggeredShift_odd_of_eq_zero (y : ℚ) (h : moduloQ y 2 = 0) :
+    (if 1 < moduloQ (y - 1) 2 then (1 / 2 : ℚ) else 0) = 0 := by
+  rw [moduloQ_sub_one_two]
+  rw [show (if moduloQ y 2 < 1 then moduloQ y 2 + 1 else moduloQ y 2 - 1) = 1 by
+    rw [if_pos (by rw [h]; norm_num)]
+    rw [h]
+    norm_num]
+  norm_num
+
+/-- On the row boundary `row = 1` the odd shift also keeps the staggered
+half-cell shift off. -/
+theorem staggeredShift_odd_of_eq_one (y : ℚ) (h : moduloQ y 2 = 1) :
+    (if 1 < moduloQ (y - 1) 2 then (1 / 2 : ℚ) else 0) = 0 := by
+  rw [moduloQ_sub_one_two]
+  rw [show (if moduloQ y 2 < 1 then moduloQ y 2 + 1 else moduloQ y 2 - 1) = 0 by
+    rw [if_neg (by rw [h]; norm_num)]
+    rw [h]
+    norm_num]
+  norm_num
+
 end MtlxSpec

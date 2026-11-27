@@ -578,6 +578,12 @@ and `+1` on `[0,1)`), and `staggeredShift_odd_of_one_lt` (on rows past the
 half-cell boundary the odd shift clears the staggered half shift). All
 axiom-clean; audit **58,633 theorems in 1,254 modules**.
 
+Small-gap batch 16 (2026-11-27): completed the odd staggered shift cases.
+`GridOffsetInvariance` now also proves `staggeredShift_odd_of_lt_one`
+(`0 < row < 1` turns the half-cell shift on) and both row boundaries
+`staggeredShift_odd_of_eq_zero` and `staggeredShift_odd_of_eq_one` (shift stays
+0). All three axiom-clean; audit **58,636 theorems in 1,254 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

@@ -503,6 +503,10 @@ Small-gap batch 3 (2026-11-27): `SafepowerSmallLaws.lean` records the modeled
 and `safepowerR x 0 = sign x` — making the LEAN-204 negative-base choice
 explicit. Both are axiom-clean; audit **58,594 theorems in 1,249 modules**.
 
+Small-gap batch 4 (2026-11-27): `floorQ_int` and `ceilQ_int` complete the
+integer-fixed-point laws for the modeled `floor`/`ceil` nodes. Both axiom-clean;
+audit **58,596 theorems in 1,249 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

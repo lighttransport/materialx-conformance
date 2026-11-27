@@ -49,4 +49,16 @@ theorem moduloQ_add_int_multiple (x y : ℚ) (n : ℤ) (hy : 0 < y) :
   rw [harg, floorQ_add_int]
   ring
 
+/-- Floor and ceiling fix every integer. -/
+theorem floorQ_int (z : ℤ) : floorQ (z : ℚ) = (z : ℚ) := by
+  unfold floorQ
+  exact_mod_cast (Int.floor_intCast (R := ℚ) z)
+
+theorem ceilQ_int (z : ℤ) : ceilQ (z : ℚ) = (z : ℚ) := by
+  unfold ceilQ
+  have hc : ⌈(z : ℚ)⌉ = z := by
+    rw [Int.ceil_eq_iff]
+    constructor <;> norm_num
+  exact_mod_cast hc
+
 end MtlxSpec

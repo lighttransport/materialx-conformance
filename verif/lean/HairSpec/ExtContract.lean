@@ -24,6 +24,19 @@ structure HairEnergyCertificate (F T : ℝ) where
   upperWithinBudget : albedoUpper ≤
       (lobes.map (fun p => hairAttenuation p F T)).sum + errorBudget
 
+/-- Build a certificate from an upper bound and a proved gap; this is the
+constructor an implementation of the fast node must supply. -/
+def hairEnergyCertificateOfBounds (F T upper budget : ℝ)
+    (hBudget : 0 ≤ budget)
+    (hCover : (lobes.map (fun p => hairAttenuation p F T)).sum ≤ upper)
+    (hGap : upper ≤ (lobes.map (fun p => hairAttenuation p F T)).sum + budget) :
+    HairEnergyCertificate F T where
+  albedoUpper := upper
+  errorBudget := budget
+  budgetNonneg := hBudget
+  upperCovers := hCover
+  upperWithinBudget := hGap
+
 /-- The reported error cannot exceed the declared budget. -/
 theorem hairEnergyCertificate_error_le_budget (F T : ℝ)
     (c : HairEnergyCertificate F T) :

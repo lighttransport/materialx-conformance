@@ -590,6 +590,11 @@ lemmas with the 1-periodic `mx` argument: for odd `l` and row `0` or `1`,
 integer uvoffset shifts leave the full staggered `gridFactorQ` unchanged.
 Axiom-clean; audit **58,637 theorems in 1,254 modules**.
 
+Small-gap batch 18 (2026-11-27): `MixRange.lean` proves `mixQ_range`: for
+foreground, background and amount all in `[0,1]`, the modeled `mix` node returns
+a value in `[0,1]` (the convex-combination bounds). Axiom-clean; audit
+**58,638 theorems in 1,255 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

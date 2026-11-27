@@ -96,4 +96,15 @@ theorem exp_lut_cell_error {a h x : ℝ} (hh : 0 < h) (ha : 0 ≤ a)
       exact exp_neg_lipschitz (by linarith [hu.1, ha]) (by linarith [hv.1, ha]))
   simpa using h
 
+/-- Specialization to the generated 512-cell table: step `1/64`, per-cell
+error at most `1/128`. -/
+theorem exp_lut_512_cell_error {a x : ℝ} (ha : 0 ≤ a)
+    (hx : x ∈ Set.Icc a (a + 1 / 64)) :
+    |linearInterp a (a + 1 / 64) (exp (-a)) (exp (-(a + 1 / 64))) x - exp (-x)| ≤
+      1 / 128 := by
+  have h := exp_lut_cell_error (a := a) (h := 1 / 64) (x := x)
+    (by norm_num) ha hx
+  norm_num at h ⊢
+  exact h
+
 end HairSpec

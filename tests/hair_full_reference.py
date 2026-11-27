@@ -20,7 +20,7 @@ PI = math.pi
 TOL = 3  # units of 1e-6
 
 
-def i0(x, n=40):
+def i0(x, n=400):
     a = x * x / 4
     term = 1.0
     acc = 1.0

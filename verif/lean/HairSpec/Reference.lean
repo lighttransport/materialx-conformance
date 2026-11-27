@@ -17,7 +17,7 @@ def i0 (x : Float) : Float :=
     let kf : Float := Float.ofNat (k + 1)
     let term := s.1 * a / (kf * kf)
     (term, s.2 + term)
-  ((List.range 40).foldl step (1, 1)).2
+  ((List.range 400).foldl step (1, 1)).2
 
 def logistic (x s : Float) : Float :=
   let e := Float.exp (-x / s)

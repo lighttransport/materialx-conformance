@@ -40,6 +40,28 @@ def fast_exp_neg(x):
     return v if x >= 0 else (1.0 / v if v > 0 else 0.0)
 
 
+def fast_mp(v, si, ci, so, co):
+    """Longitudinal kernel without the I0 series or sinh in the hot path.
+
+    Small-argument cases use the exact helper; large-argument cases use the
+    leading log-asymptotics log I0(z) ~ z - 0.5 log(2*pi*z) and
+    log sinh(y) ~ y - log 2. This is fitted/approximate data, not a proved bound.
+    """
+    z = abs(ci * co) / v
+    y = 1 / v
+    if z <= 4.0 and y <= 4.0:
+        return ref.mp(v, si, ci, so, co)
+    log_i0 = (z - 0.5 * math.log(2 * math.pi * z) +
+              1 / (8 * z) + 1 / (16 * z * z)) if z > 4.0 else \
+        math.log(max(ref.i0(z), 1e-300))
+    log_sinh = (y - math.log(2.0)) if y > 4.0 else math.log(math.sinh(y))
+    log_mp = -(si * so) / v + log_i0 - math.log(2 * v) - log_sinh
+    if log_mp <= 0:
+        return fast_exp_neg(-log_mp)
+    back = fast_exp_neg(log_mp)
+    return 1.0 / back if back > 0 else 1e300
+
+
 def fast_response(case):
     (eta, sigma, vR, vTT, vTRT, s, alpha, ti, to, go, gt, x) = case
     co = math.cos(go)
@@ -55,7 +77,7 @@ def fast_response(case):
          one_f ** 2 * f ** 2 * t ** 3 / (1 - f * t)]
     vs = [vR, vTT, vTRT, vTRT]
     shifted = [ti + 2 * alpha, ti - alpha, ti - 4 * alpha, ti]
-    m = [ref.mp(v, math.sin(ang), math.cos(ang), so, cto)
+    m = [fast_mp(v, math.sin(ang), math.cos(ang), so, cto)
          for v, ang in zip(vs, shifted)]
     sp = s * math.sqrt(math.pi / 8)
     e = fast_exp_neg(x / sp)

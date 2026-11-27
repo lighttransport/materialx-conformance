@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'materialx/hair/1.0/hair_fast_table.json'
 XMAX = 8.0
-CELLS = 128
+CELLS = 512
 
 
 def build():

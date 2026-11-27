@@ -556,6 +556,14 @@ the kernel bounds and `catmullRom_partition_of_unity` into the rigorous bound
 `0 ≤ t < 1` (the `t = 0` boundary is handled separately). Axiom-clean; audit
 **58,620 theorems in 1,253 modules**.
 
+Small-gap batch 13 (2026-11-27): staggered grid offset invariance.
+`GridOffsetInvariance` gains `moduloQ_sub_offset_int_add` and
+`gridFactorQ_offset_int_staggered_even`: even integer shifts of both uvoffset
+axes leave the **staggered** grid factor unchanged, since the row index
+`moduloQ y 2` is 2-periodic, the staggered row shift is unchanged, and the
+1-periodic `mx` argument cancels. Both axiom-clean; audit **58,625 theorems in
+1,253 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

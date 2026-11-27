@@ -9,3 +9,4 @@ import HairSpec.Fresnel
 import HairSpec.Wrap
 import HairSpec.Energy
 import HairSpec.ConcreteEnergy
+import HairSpec.I0Bound

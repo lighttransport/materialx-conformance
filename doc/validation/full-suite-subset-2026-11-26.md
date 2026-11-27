@@ -78,7 +78,7 @@ the hair extension tag/provenance gates.
 
 | Test | Cause |
 |---|---|
-| `albedo_lookup_lean_native` | Lean/native table mismatch at `(1023410175, 1056964608, 1069547520)` = `(mu≈1/32, alpha=1/2, eta=3/2)`: native `1.0340273117250363` vs Lean `2329626956837645/2251799813685248 ≈ 1.0345622` (difference ≈ 5.35e-4), reproducible across runs. Neither `tests/albedo_lookup_native.py` nor the albedo lookup modules nor lightrt changed in this goal's commits (last relevant changes `0a4bb20`, `c8595f4`), so this is a pre-existing discrepancy, recorded as an open verification item. |
+| `albedo_lookup_lean_native` | **Fixed** (root cause and verification below). Lean/native **conservative-scale** mismatch in the `lean_scales` replay at `(1023410175, 1056964608, 1069547520)` = `(mu≈1/32, alpha=1/2, eta=3/2)`: native `1.0340273117250363` vs Lean `2329626956837645/2251799813685248 ≈ 1.0345622` (difference ≈ 5.35e-4), reproducible across runs. Neither `tests/albedo_lookup_native.py` nor the albedo lookup modules nor lightrt changed in this goal's commits (last relevant changes `0a4bb20`, `c8595f4`), so this is a pre-existing discrepancy, recorded as an open verification item. |
 | `gpu_furnace_energy` | All 13 `rt` and `hip` furnace cases print `PASS`; all 13 `cpu` cases print `render failed` with the scene loaded (`obj: 9216 triangles`, `bind: ... open_pbr_surface`). The CPU back-end of the locally built `mtlxrender` cannot render in this environment; no value comparison is reported for it. |
 
 First-run failures fixed by the local lightrt dependency layout:
@@ -86,3 +86,27 @@ First-run failures fixed by the local lightrt dependency layout:
 `lightrt_conductor_anisotropic` (`exr.h`). No source in this repository or in
 lightrt was modified for that fix; the symlink is an untracked local build
 environment change.
+
+### Root cause identified (2026-11-26)
+
+The failing row comes from the **scale** replay (`lean_scales`,
+`tests/albedo_lookup_native.py:117`), not the table lookup: `scale_fn` computes
+`1/(up + CERT_ALBEDO_RESERVE)` with `up = 0.9655924439430237`. Native lightrt
+`bsdf.c` defines `#define CERT_ALBEDO_RESERVE 1.5e-3`, yielding
+`1.0340273117250363`, while Lean's `MtlxSpec/AlbedoNativeConstants.lean`
+defined `scaleReserve` as the exact binary64 value of **1e-3**
+(`1152921504606847/2^60`), yielding `1.0345621945074357`. The `≈5.35e-4`
+difference is exactly `1/(up+0.0015)` versus `1/(up+0.001)`. The Lean constant
+has been changed to the binary64 value of 1.5e-3 (`3458764513820541/2^61`) with
+`reserve_literal_rounding` updated to `|scaleReserve - 3/2000| < 1/2^63`. The
+larger reserve invalidated the older `1023/1024` fallback headroom, so the
+guarded fallback in `AlbedoGuardedReserve.lean` and
+`AlbedoNativeReserveBudget.lean` was tightened to `1022/1024`.
+
+Verified after the change: `lake build MtlxSpec` exit 0 (10,344 jobs);
+`ctest -R '^albedo_lookup_lean_native$'` exit 0; the direct replay reports
+`rounded endpoints: 583`, `complete lookup: 2779`, `rounded scale: 2779`,
+`finite promotion: 7137`, `installed-cell lookup: 16384`, `installed-cell scale:
+16384`, `albedo lookup native: 87352 cases agree exactly`. Axiom audit: 58,580
+theorems / 1,247 modules, allowed axioms only; registry gates 5/5 pass. This
+failure is **fixed**, not merely documented.

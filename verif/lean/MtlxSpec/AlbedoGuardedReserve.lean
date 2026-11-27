@@ -252,7 +252,7 @@ theorem nativeNearMatchedEta_transmitted_below (eta : Bits)
 Proposed conservative response scale. Keep the active compensated scale and
 leave a dyadic margin when the current native scale would cap or fall back. -/
 def guardedNativeScale (up : Rat) : Rat :=
-  if 1 ≤ up ∨ 1 ≤ Binary64.roundedValue (up + scaleReserve) then 1023/1024
+  if 1 ≤ up ∨ 1 ≤ Binary64.roundedValue (up + scaleReserve) then 1022/1024
   else binary64NativeScale up
 
 /-- The promoted table lookup and guarded scale preserve measurability of
@@ -278,9 +278,9 @@ theorem guardedNativeScale_cast_headroom (up : Rat) (ideal precast result : ℝ)
     result ≤ 1 - 1/4096 := by
   have hp : precast ≤ 1 - 1/3072 := by
     by_cases hg : 1 ≤ up ∨ 1 ≤ Binary64.roundedValue (up + scaleReserve)
-    · have hs : precast ≤ (1023/1024)*ideal + (scaleReserve : ℝ)/2 := by
+    · have hs : precast ≤ (1022/1024)*ideal + (scaleReserve : ℝ)/2 := by
         simpa [guardedNativeScale, hg] using hpre
-      have hn : (1023/1024 : ℝ) + (scaleReserve : ℝ)/2 ≤ 1 - 1/3072 := by
+      have hn : (1022/1024 : ℝ) + (scaleReserve : ℝ)/2 ≤ 1 - 1/3072 := by
         norm_num [scaleReserve]
       linarith
     · have hlt : up < 1 := lt_of_not_ge (fun h => hg (Or.inl h))

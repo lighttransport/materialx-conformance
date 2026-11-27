@@ -267,19 +267,19 @@ theorem uncapped_native_cast_reserve (up : Rat) (ideal precast result : ℝ)
       8*(pow2 (-150) : ℝ) ≤ 1 := by norm_num [scaleReserve,pow2]
   nlinarith only [hcast, hb, hπ, hn]
 
-/-- A dyadic attenuation of 1023/1024 leaves enough headroom on a scale-one
+/-- A dyadic attenuation of 1022/1024 leaves enough headroom on a scale-one
 fallback if the same pre-cast budget is established for that guarded path. -/
 theorem guarded_fallback_native_cast_reserve (ideal precast result : ℝ)
     (hideal : ideal ≤ 1)
-    (hpre : precast ≤ (1023/1024)*ideal + (scaleReserve : ℝ)/2)
+    (hpre : precast ≤ (1022/1024)*ideal + (scaleReserve : ℝ)/2)
     (hcast : result ≤ (1+(pow2 (-24) : ℝ))*precast + 2*Real.pi*(pow2 (-150) : ℝ)) :
     result ≤ 1 := by
-  have hp : precast ≤ 1023/1024+(scaleReserve : ℝ)/2 := by linarith
+  have hp : precast ≤ 1022/1024+(scaleReserve : ℝ)/2 := by linarith
   have hu32 : (0 : ℝ) ≤ 1 + (pow2 (-24) : ℝ) := by unfold pow2; positivity
   have hb := mul_le_mul_of_nonneg_left hp hu32
   have ha : (0 : ℝ) ≤ (pow2 (-150) : ℝ) := by unfold pow2; positivity
   have hπ := mul_le_mul_of_nonneg_right Real.pi_lt_four.le ha
-  have hn : (1+(pow2 (-24) : ℝ))*(1023/1024+(scaleReserve : ℝ)/2) +
+  have hn : (1+(pow2 (-24) : ℝ))*(1022/1024+(scaleReserve : ℝ)/2) +
       8*(pow2 (-150) : ℝ) ≤ 1 := by norm_num [scaleReserve,pow2]
   nlinarith only [hcast, hb, hπ, hn]
 

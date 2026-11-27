@@ -471,10 +471,13 @@ Default renderer behavior and existing gate thresholds are unchanged.
 the explicitly labelled maximal subset ran 178 tests twice: first **174 pass,
 3 skip, 4 fail** (1737.70 s), then **176 pass, 1 skip, 2 fail** (1774.68 s) after
 a local lightrt dependency layout restored `mtlxrender` — which also made the
-OSL image comparison pass. The two remaining failures are a reproducible
-Lean/native albedo lookup mismatch (open verification item) and `gpu_furnace_energy`,
-whose 26 `rt`/`hip` cases all pass while all 13 `cpu` cases report `render failed`
-in this environment. Evidence:
+OSL image comparison pass. The albedo lookup mismatch was then traced to a
+stale Lean `scaleReserve` (binary64 1e-3 versus native lightrt's 1.5e-3) and
+**fixed**: the constant, its literal-rounding theorem and the tightened
+`1022/1024` fallback now make all 87,352 lookup/scale cases agree exactly. The
+only remaining failure is `gpu_furnace_energy`, whose 26 `rt`/`hip` cases all
+pass while all 13 `cpu` cases report `render failed` in this environment.
+Evidence:
 [full-suite-subset-2026-11-26.md](validation/full-suite-subset-2026-11-26.md).
 On the formalization side, `FiniteMidpointRefinement.lean` closes the finite-fuel
 part of the midpoint/pipeline item on both axes: bounded U- and V-midpoint

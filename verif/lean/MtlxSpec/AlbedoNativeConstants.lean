@@ -5,8 +5,8 @@ namespace MtlxSpec.AlbedoTableLookup
 /-- SPEC: LightRT CERT_LOOKUP_EPS: exact dyadic value of its binary64 literal. -/
 def lookupEpsilon : Rat := 5902958103587057 / 2^69
 
-/-- SPEC: LightRT CERT_ALBEDO_RESERVE: exact dyadic binary64 literal. -/
-def scaleReserve : Rat := 1152921504606847 / 2^60
+/-- SPEC: LightRT CERT_ALBEDO_RESERVE: exact dyadic binary64 literal for 1.5e-3. -/
+def scaleReserve : Rat := 3458764513820541 / 2^61
 
 /-- The epsilon significand is a normal binary64 significand and its decimal
 value is strictly inside the rounding interval; no tie rule is needed. -/
@@ -17,9 +17,9 @@ theorem epsilon_literal_rounding :
 
 /-- The reserve literal is strictly inside its normal binary64 rounding interval. -/
 theorem reserve_literal_rounding :
-    2^52 ≤ (4 * 1152921504606847 : Nat) ∧
-    (4 * 1152921504606847 : Nat) < 2^53 ∧
-    |scaleReserve - 1/1000| < (1 : Rat)/2^63 := by
+    2^52 ≤ (2 * 3458764513820541 : Nat) ∧
+    (2 * 3458764513820541 : Nat) < 2^53 ∧
+    |scaleReserve - 3/2000| < (1 : Rat)/2^63 := by
   norm_num [scaleReserve]
 
 /-- Slack uses the stored epsilon, not the ideal decimal rational.

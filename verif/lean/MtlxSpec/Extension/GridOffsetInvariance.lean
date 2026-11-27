@@ -245,4 +245,25 @@ theorem moduloQ_add_half_one (x : ℚ) :
     rw [div_one, one_mul, hfl, hkq, if_neg h]
     nlinarith
 
+/-- Under the two half-cell shifts, the staggered detection argument
+`|2·mx - 1|` moves by exactly `±1`, so the `1 - thickness` threshold can flip. -/
+theorem half_shift_detection_delta (mx : ℚ) :
+    |((2 * (mx + 1 / 2) - 1) - (2 * mx - 1))| = 1 ∧
+      |((2 * (mx - 1 / 2) - 1) - (2 * mx - 1))| = 1 := by
+  constructor
+  · rw [show 2 * (mx + 1 / 2) - 1 - (2 * mx - 1) = 1 by ring]; norm_num
+  · rw [show 2 * (mx - 1 / 2) - 1 - (2 * mx - 1) = -1 by ring]; norm_num
+
+/-- Shifted detection value on the `mx + 1/2` branch. -/
+theorem half_shift_detection_value_up (mx : ℚ) :
+    |2 * (mx + 1 / 2) - 1| = 2 * |mx| := by
+  rw [show 2 * (mx + 1 / 2) - 1 = 2 * mx by ring, abs_mul]
+  norm_num
+
+/-- Shifted detection value on the `mx - 1/2` branch. -/
+theorem half_shift_detection_value_down (mx : ℚ) :
+    |2 * (mx - 1 / 2) - 1| = |2 * mx - 2| := by
+  congr 1
+  ring
+
 end MtlxSpec

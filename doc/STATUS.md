@@ -611,6 +611,14 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Small-gap batch 23b (2026-11-28): shifted staggered detection bound.
+`GridOffsetInvariance` proves `half_shift_detection_delta` (the detection
+argument `|2·mx-1|` moves by exactly ±1 under both half-cell shifts, so the
+`1-thickness` threshold can flip), `half_shift_detection_value_up`
+(`|2·mx'-1| = 2·|mx|` on `mx+1/2`) and `half_shift_detection_value_down`
+(`|2·mx'-1| = |2·mx-2|` on `mx-1/2`); no unconditional full-factor equality
+exists. Axiom-clean; audit **58,665 theorems in 1,258 modules**.
+
 Small-gap batch 23 (2026-11-28): `floorQ_bounds` (`NodeArithmeticIdentities`)
 proves `x - 1 < floorQ x ∧ floorQ x ≤ x`. Axiom-clean; audit **58,662 theorems
 in 1,258 modules**.

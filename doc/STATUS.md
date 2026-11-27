@@ -611,6 +611,11 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Small-gap batch 24 (2026-11-28): `SnellIndexMatched.lean` proves the
+index-matched refraction endpoint: `snellRoot 1 c = c` and `snellScale 1 c = 0`
+for `c ≥ 0` (matched indices give identity direction). Axiom-clean; audit
+**58,667 theorems in 1,259 modules**.
+
 Small-gap batch 23b (2026-11-28): shifted staggered detection bound.
 `GridOffsetInvariance` proves `half_shift_detection_delta` (the detection
 argument `|2·mx-1|` moves by exactly ±1 under both half-cell shifts, so the

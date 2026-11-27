@@ -48,4 +48,44 @@ theorem integral_hairBCSDFMeasure (g : ℝ × ℝ → ℝ) :
     max_eq_left (le_max_left 0 (cos x.1))
   rw [hmax]
 
+/-- A product-domain energy bound transfers to the physical measure because the
+`cos θ` density lies in `[0, 1]`. -/
+theorem integral_hairBCSDFMeasure_le_of_bound (f : ℝ × ℝ → ℝ)
+    (hf : Integrable f (longitudinalMeasure.prod azimuthMeasure))
+    (hf0 : ∀ z, 0 ≤ f z)
+    (hfw : Integrable (fun z => (max 0 (cos z.1)) * f z)
+      (longitudinalMeasure.prod azimuthMeasure))
+    (hBound : (∫ z, f z ∂(longitudinalMeasure.prod azimuthMeasure)) ≤ 1) :
+    (∫ z, f z ∂hairBCSDFMeasure) ≤ 1 := by
+  rw [integral_hairBCSDFMeasure]
+  have hmono :
+      (∫ z, (max 0 (cos z.1)) • f z ∂(longitudinalMeasure.prod azimuthMeasure)) ≤
+        ∫ z, f z ∂(longitudinalMeasure.prod azimuthMeasure) := by
+    apply integral_mono hfw hf
+    intro z
+    have hmax : max 0 (cos z.1) ≤ 1 :=
+      max_le (by norm_num) (Real.cos_le_one _)
+    simpa [smul_eq_mul] using mul_le_mul_of_nonneg_right hmax (hf0 z)
+  exact hmono.trans hBound
+
+/-- The concrete four-lobe energy is at most one under the physical measure. -/
+theorem hairConcreteBCSDFEnergy_le_one (q : HairSample) (i : Fin 3)
+    (hLong : ∀ p : Lobe, HairLongitudinalNormalized q p)
+    (hs : 0 < q.s) (hEta : 1 ≤ q.eta)
+    (hCos : 0 ≤ cos q.thetaO * cos q.gammaO)
+    (hSigma : 0 ≤ q.absorption i) (hGamma : 0 ≤ cos q.gammaT)
+    (hTheta : 0 < cos q.thetaT)
+    (hDen : 0 < 1 - hairSampleF q * hairSampleT q i)
+    (hTint0 : ∀ p : Lobe, 0 ≤ q.tint p i) (hTint1 : ∀ p : Lobe, q.tint p i ≤ 1)
+    (hf : Integrable (hairEnergyDensity q i)
+      (longitudinalMeasure.prod azimuthMeasure))
+    (hf0 : ∀ z, 0 ≤ hairEnergyDensity q i z)
+    (hfw : Integrable (fun z => (max 0 (cos z.1)) * hairEnergyDensity q i z)
+      (longitudinalMeasure.prod azimuthMeasure)) :
+    (∫ z, hairEnergyDensity q i z ∂hairBCSDFMeasure) ≤ 1 := by
+  apply integral_hairBCSDFMeasure_le_of_bound (hairEnergyDensity q i) hf hf0 hfw
+  simpa [hairEnergyDensity] using
+    hairConcreteEnergy_le_one q i hLong hs hEta hCos hSigma hGamma hTheta
+      hDen hTint0 hTint1
+
 end HairSpec

@@ -136,4 +136,24 @@ theorem hairMp_products (v : ℝ) :
     hairMp v 0 1 0 1 = hairMp v 0 (-1) 0 (-1) := by
   simp [hairMp]
 
+/-- Flipping both sine factors leaves the kernel unchanged. -/
+theorem hairMp_sinSign (v si ci so co : ℝ) :
+    hairMp v (-si) ci so co = hairMp v si ci (-so) co := by
+  unfold hairMp
+  ring_nf
+
+/-- The kernel is even in the exitant longitude cosine (I₀ is even). -/
+theorem hairMp_cosSignO (v si ci so co : ℝ) :
+    hairMp v si ci so (-co) = hairMp v si ci so co := by
+  unfold hairMp
+  have h : ci * (-co) / v = -(ci * co / v) := by ring
+  rw [h, hairBesselI0_even]
+
+/-- The kernel is even in the incident longitude cosine. -/
+theorem hairMp_cosSignI (v si ci so co : ℝ) :
+    hairMp v si (-ci) so co = hairMp v si ci so co := by
+  unfold hairMp
+  have h : (-ci) * co / v = -(ci * co / v) := by ring
+  rw [h, hairBesselI0_even]
+
 end HairSpec

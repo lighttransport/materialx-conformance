@@ -70,6 +70,8 @@ def main : IO UInt32 := do
   IO.println s!"case1 {scaled (response 1.55 0.1 0.0065 0.0016 0.026 0.1 0.0 0.3 0.2 0.4 0.25 0.3)}"
   IO.println s!"case2 {scaled (response 1.5 0.0 0.01 0.0025 0.04 0.2 0.1 0.5 0.1 0.2 0.15 0.0)}"
   IO.println s!"case3 {scaled (response 2.0 0.5 0.02 0.005 0.08 0.3 (-0.1) 0.8 0.4 0.6 0.35 0.5)}"
+  IO.println s!"case4 {scaled (response 1.4 0.2 0.01 0.003 0.05 0.15 0.2 0.6 0.3 (-0.5) 0.2 (-0.7))}"
+  IO.println s!"case5 {scaled (response 1.9 0.0 0.005 0.005 0.02 0.25 (-0.15) (-0.4) 0.5 0.8 0.4 1.2)}"
   pure 0
 
 end HairSpec

@@ -113,4 +113,32 @@ theorem hairAbsorptionFromColor_white (beta : ℝ)
   unfold hairAbsorptionFromColor
   simp
 
+/-- Absorption from color is antitone in the authored color: darker colors
+absorb more. Both colors are assumed inside the clamp range `[0.001, 1]`. -/
+theorem hairAbsorptionFromColor_antitone (beta : ℝ) (hb0 : 0 ≤ beta) (hb1 : beta ≤ 1)
+    (c₁ c₂ : Spectrum) (i : Fin 3)
+    (hc₁lo : (1 / 1000 : ℝ) ≤ c₁ i) (hc₁hi : c₁ i ≤ 1)
+    (hc₂lo : (1 / 1000 : ℝ) ≤ c₂ i) (hc₂hi : c₂ i ≤ 1)
+    (hle : c₁ i ≤ c₂ i) :
+    hairAbsorptionFromColor c₂ beta i ≤ hairAbsorptionFromColor c₁ beta i := by
+  have hkpos : 0 < hairRoughnessFactor beta := hairRoughnessFactor_pos beta hb0 hb1
+  have hc₁min : min (max (c₁ i) (1 / 1000 : ℝ)) 1 = c₁ i := by
+    rw [max_eq_left hc₁lo, min_eq_left hc₁hi]
+  have hc₂min : min (max (c₂ i) (1 / 1000 : ℝ)) 1 = c₂ i := by
+    rw [max_eq_left hc₂lo, min_eq_left hc₂hi]
+  unfold hairAbsorptionFromColor
+  rw [hc₁min, hc₂min]
+  have hpos₁ : 0 < c₁ i := lt_of_lt_of_le (by norm_num) hc₁lo
+  have hlog : log (c₁ i) ≤ log (c₂ i) := Real.log_le_log hpos₁ hle
+  have hlog₂ : log (c₂ i) ≤ 0 := Real.log_nonpos (by positivity) hc₂hi
+  have hsq : (log (c₂ i)) ^ 2 ≤ (log (c₁ i)) ^ 2 := by
+    nlinarith
+  have hk2pos : 0 < (hairRoughnessFactor beta) ^ 2 := sq_pos_of_pos hkpos
+  calc
+    (log (c₂ i) / hairRoughnessFactor beta) ^ 2 =
+        (log (c₂ i)) ^ 2 / (hairRoughnessFactor beta) ^ 2 := by ring
+    _ ≤ (log (c₁ i)) ^ 2 / (hairRoughnessFactor beta) ^ 2 :=
+      div_le_div_of_nonneg_right hsq hk2pos.le
+    _ = (log (c₁ i) / hairRoughnessFactor beta) ^ 2 := by ring
+
 end HairSpec

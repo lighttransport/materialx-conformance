@@ -603,6 +603,22 @@ Small-gap batch 20 (2026-11-27): `GridChannelRange.lean` proves `gridR_range`:
 every channel emitted by the modeled `grid` node is exactly 0 or 1 (using
 `gridFactorQ_range`). Axiom-clean; audit **58,642 theorems in 1,257 modules**.
 
+Small-gap batch 21 (2026-11-27): node/channel range and half-shift lemmas.
+`CheckerboardChannelRange.lean` proves `checkerboardR_range` (unit-range input
+channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
+`roundQ_bounds_of_nonneg` (`x-1/2 < roundQ x ≤ x+1/2` for `x ≥ 0`); and
+`GridOffsetInvariance` gains `moduloQ_add_half_one`, the interior odd staggered
+half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
+modules**.
+
+Small-gap batch 22 (2026-11-27): film admittance and combined two-axis
+refinement. `FilmCriticalLimit` adds `substratePAdmittance_zero` and
+`substratePAdmittance_lossless_critical` (the p admittance vanishes at the
+lossless critical wave `I*sqrt t`); `FiniteMidpointRefinement` adds `refineUV`,
+`refineUV_area` and `refineUV_length` (combined U-then-V refinement preserves
+area and stays within `2^(fuelU+fuelV)` leaves). All axiom-clean; audit
+**58,661 theorems in 1,258 modules**. Registry gates 5/5 pass.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

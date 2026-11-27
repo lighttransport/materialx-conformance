@@ -78,4 +78,17 @@ theorem roundQ_half_add_neg_int (z : ℤ) (hz : z < 0) :
   rw [hfloor, floorQ_of_int]
   norm_num
 
+/-- On nonnegative inputs, rounding is within one half of the input. -/
+theorem roundQ_bounds_of_nonneg (x : ℚ) (hx : 0 ≤ x) :
+    x - 1 / 2 < roundQ x ∧ roundQ x ≤ x + 1 / 2 := by
+  rw [roundQ_of_nonneg hx]
+  unfold floorQ
+  constructor
+  · have h := Int.lt_floor_add_one ((x : ℚ) + 1 / 2)
+    push_cast at h
+    linarith
+  · have h := Int.floor_le ((x : ℚ) + 1 / 2)
+    push_cast at h
+    linarith
+
 end MtlxSpec

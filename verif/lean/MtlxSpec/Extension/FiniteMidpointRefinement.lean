@@ -117,4 +117,51 @@ theorem refineByV_area (fuel : Nat) (ok : UvRect → Bool) (r : UvRect) :
         simp [rectArea, vmid]
         ring
 
+theorem areaSum_eq_sum_map (l : List UvRect) : areaSum l = (l.map rectArea).sum := by
+  induction l with
+  | nil => rfl
+  | cons r rs ih => simp [areaSum, ih, List.sum_cons]
+
+theorem areaSum_flatMap (l : List UvRect) (f : UvRect → List UvRect) :
+    areaSum (l.flatMap f) = (l.map (fun r => areaSum (f r))).sum := by
+  induction l with
+  | nil => rfl
+  | cons r rs ih => simp [List.flatMap_cons, areaSum_append, ih, List.sum_cons]
+
+/-- Fuel-bounded refinement on both axes: first U, then V within each U leaf. -/
+def refineUV (fuelU fuelV : Nat) (ok : UvRect → Bool) (r : UvRect) : List UvRect :=
+  (refineByU fuelU ok r).flatMap (refineByV fuelV ok)
+
+theorem refineUV_area (fuelU fuelV : Nat) (ok : UvRect → Bool) (r : UvRect) :
+    areaSum (refineUV fuelU fuelV ok r) = rectArea r := by
+  unfold refineUV
+  rw [areaSum_flatMap]
+  have hmap : (refineByU fuelU ok r).map (fun s => areaSum (refineByV fuelV ok s)) =
+      (refineByU fuelU ok r).map rectArea := by
+    apply List.map_congr_left
+    intro s _
+    exact refineByV_area fuelV ok s
+  rw [hmap, ← areaSum_eq_sum_map, refineByU_area]
+
+theorem length_flatMap_le (l : List UvRect) (f : UvRect → List UvRect) (n : Nat)
+    (h : ∀ s ∈ l, (f s).length ≤ n) : (l.flatMap f).length ≤ l.length * n := by
+  induction l with
+  | nil => simp
+  | cons r rs ih =>
+      have hr := h r (by simp)
+      have hrs := ih (fun s hs => h s (by simp [hs]))
+      simp only [List.flatMap_cons, List.length_append, List.length_cons]
+      nlinarith
+
+theorem refineUV_length (fuelU fuelV : Nat) (ok : UvRect → Bool) (r : UvRect) :
+    (refineUV fuelU fuelV ok r).length ≤ 2 ^ (fuelU + fuelV) := by
+  unfold refineUV
+  have hlen := length_flatMap_le (refineByU fuelU ok r) (refineByV fuelV ok) (2 ^ fuelV)
+    (fun s _ => refineByV_terminates fuelV ok s)
+  have hU := refineByU_terminates fuelU ok r
+  calc (List.flatMap (refineByV fuelV ok) (refineByU fuelU ok r)).length
+      ≤ (refineByU fuelU ok r).length * 2 ^ fuelV := hlen
+    _ ≤ 2 ^ fuelU * 2 ^ fuelV := Nat.mul_le_mul_right _ hU
+    _ = 2 ^ (fuelU + fuelV) := by rw [pow_add]
+
 end MtlxSpec.Certified

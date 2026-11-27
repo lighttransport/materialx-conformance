@@ -37,4 +37,21 @@ theorem passiveNormalWave_lossless_critical (t : ℝ) (ht : 0 ≤ t) :
   · simp [passiveNormalWave_lossless_critical_re t ht]
   · simp [passiveNormalWave_lossless_critical_im t ht]
 
+/-- At zero tangential wave number the p admittance is the substrate index. -/
+theorem substratePAdmittance_zero (q : ℂ) : substratePAdmittance q 0 = q := by
+  unfold substratePAdmittance
+  simp
+
+/-- At the lossless critical normal wave `I * sqrt t` the p admittance vanishes. -/
+theorem substratePAdmittance_lossless_critical (t : ℝ) (ht : 0 < t) :
+    substratePAdmittance (Complex.I * (Real.sqrt t : ℂ)) t = 0 := by
+  unfold substratePAdmittance
+  have hs : (Real.sqrt t : ℂ) ≠ 0 := by
+    exact_mod_cast (ne_of_gt (Real.sqrt_pos_of_pos ht))
+  have hsq : (Real.sqrt t : ℂ) ^ 2 = (t : ℂ) := by
+    exact_mod_cast (Real.sq_sqrt ht.le)
+  field_simp [hs]
+  rw [show (Complex.I : ℂ) ^ 2 = -1 by simp [Complex.I_mul_I], hsq]
+  ring
+
 end MtlxSpec

@@ -208,4 +208,41 @@ theorem gridFactorQ_offset_int_staggered_odd_boundary
   rw [moduloQ_sub_offset_int (texcoord.1 * tiling.1) offset.1 k,
       moduloQ_sub_offset_int (texcoord.2 * tiling.2) offset.2 l]
 
+/-- Half-cell shift with divisor one: `moduloQ (x + 1/2) 1` is the row-index
+half-turn of `moduloQ x 1`. -/
+theorem moduloQ_add_half_one (x : ℚ) :
+    moduloQ (x + 1 / 2) 1 =
+      if moduloQ x 1 < 1 / 2 then moduloQ x 1 + 1 / 2 else moduloQ x 1 - 1 / 2 := by
+  set r : ℚ := moduloQ x 1 with hr
+  let k : ℤ := ⌊x⌋
+  have hr0 : 0 ≤ r := (moduloQ_nonneg x 1 (by norm_num)).1
+  have hr1 : r < 1 := (moduloQ_nonneg x 1 (by norm_num)).2
+  have hkq : floorQ x = (k : ℚ) := by simp [k, floorQ]
+  have hx : x = r + (k : ℚ) := by
+    rw [hr]
+    unfold moduloQ
+    rw [div_one, one_mul, hkq]
+    ring
+  by_cases h : r < 1 / 2
+  · have hfl_int : ⌊x + 1 / 2⌋ = k := by
+      rw [Int.floor_eq_iff]
+      constructor <;> push_cast <;> nlinarith [hr0, h]
+    have hfl : floorQ (x + 1 / 2) = floorQ x := by
+      unfold floorQ
+      rw [hfl_int]
+    unfold moduloQ
+    rw [div_one, one_mul, hfl, hkq, if_pos h]
+    nlinarith
+  · have hge : 1 / 2 ≤ r := le_of_not_gt h
+    have hfl_int : ⌊x + 1 / 2⌋ = k + 1 := by
+      rw [Int.floor_eq_iff]
+      constructor <;> push_cast <;> nlinarith [hr1]
+    have hfl : floorQ (x + 1 / 2) = floorQ x + 1 := by
+      unfold floorQ
+      rw [hfl_int]
+      simp [k]
+    unfold moduloQ
+    rw [div_one, one_mul, hfl, hkq, if_neg h]
+    nlinarith
+
 end MtlxSpec

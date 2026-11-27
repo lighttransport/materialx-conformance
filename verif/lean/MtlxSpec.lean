@@ -502,6 +502,7 @@ import MtlxSpec.Extension.FilmCriticalLimit
 import MtlxSpec.Extension.MixRange
 import MtlxSpec.Extension.ClampRange
 import MtlxSpec.Extension.GridChannelRange
+import MtlxSpec.Extension.CheckerboardChannelRange
 import MtlxSpec.Extension.ConcreteFlChain
 import MtlxSpec.Extension.EnteringFresnelSide
 import MtlxSpec.Extension.ConcreteRpChain

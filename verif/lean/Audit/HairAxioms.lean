@@ -29,7 +29,8 @@ elab "audit_hairspec_axioms" : command => do
   let sourceRoot := (auditFile.parent.getD ".").parent.getD "."
   -- The runtime cross-check executable has its own entry point and is not a
   -- proof model; it is built by the `hair_lean_test` gate instead.
-  let intentionallyUnimported : Array String := #["HairSpec/Test.lean"]
+  let intentionallyUnimported : Array String :=
+    #["HairSpec/Test.lean", "HairSpec/Reference.lean"]
   for path in ← (sourceRoot / "HairSpec").walkDir do
     if path.extension != some "lean" then continue
     if intentionallyUnimported.any (fun suffix => path.toString.endsWith suffix) then continue

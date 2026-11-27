@@ -253,3 +253,7 @@ root = "Check.CapSliverSecondTree"
 [[lean_exe]]
 name = "mtlxspec-hair-test"
 root = "HairSpec.Test"
+
+[[lean_exe]]
+name = "mtlxspec-hair-reference"
+root = "HairSpec.Reference"

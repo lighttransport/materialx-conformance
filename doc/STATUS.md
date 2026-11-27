@@ -595,6 +595,10 @@ foreground, background and amount all in `[0,1]`, the modeled `mix` node returns
 a value in `[0,1]` (the convex-combination bounds). Axiom-clean; audit
 **58,638 theorems in 1,255 modules**.
 
+Small-gap batch 19 (2026-11-27): `ClampRange.lean` proves `clampQ_range`:
+for `lo ≤ hi`, `clampQ x lo hi` lies in `[lo,hi]`. Axiom-clean; audit
+**58,639 theorems in 1,256 modules**.
+
 Validation of the initial integrated-energy milestone (historical):
 
 - Full configured conformance suite: **42/42 pass, no skips**, with

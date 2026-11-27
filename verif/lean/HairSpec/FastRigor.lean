@@ -35,4 +35,65 @@ theorem exp_neg_lipschitz {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     (convex_Ici 0) hx hy
   simpa [Real.norm_eq_abs, abs_sub_comm] using h
 
+/-- Piecewise-linear interpolation between two nodes. -/
+noncomputable def linearInterp (a b fa fb x : ℝ) : ℝ :=
+  ((b - x) / (b - a)) * fa + ((x - a) / (b - a)) * fb
+
+/-- Uniform-grid interpolation error for a 1-Lipschitz function: the chord is
+within half a cell of the function. -/
+theorem linearInterp_error_le_half {f : ℝ → ℝ} {a b x : ℝ}
+    (hab : a < b) (hx : x ∈ Set.Icc a b)
+    (hlip : ∀ u ∈ Set.Icc a b, ∀ v ∈ Set.Icc a b, |f u - f v| ≤ |u - v|) :
+    |linearInterp a b (f a) (f b) x - f x| ≤ (b - a) / 2 := by
+  have hba : 0 < b - a := sub_pos.mpr hab
+  have hxa : 0 ≤ x - a := sub_nonneg.mpr hx.1
+  have hbx : 0 ≤ b - x := sub_nonneg.mpr hx.2
+  have hw0 : 0 ≤ (b - x) / (b - a) := div_nonneg hbx hba.le
+  have hw1 : 0 ≤ (x - a) / (b - a) := div_nonneg hxa hba.le
+  have hax : |a - x| = x - a := by
+    rw [abs_of_nonpos (by linarith)]
+    ring
+  have hbx' : |b - x| = b - x := abs_of_nonneg hbx
+  have hxa_mem : a ∈ Set.Icc a b := ⟨le_rfl, hab.le⟩
+  have hxb_mem : x ∈ Set.Icc a b := hx
+  have hbb_mem : b ∈ Set.Icc a b := ⟨hab.le, le_rfl⟩
+  have h1 : |f a - f x| ≤ x - a := by
+    simpa [hax] using hlip a hxa_mem x hxb_mem
+  have h2 : |f b - f x| ≤ b - x := by
+    simpa [hbx'] using hlip b hbb_mem x hxb_mem
+  calc
+    |linearInterp a b (f a) (f b) x - f x| =
+        |((b - x) / (b - a)) * (f a - f x) +
+          ((x - a) / (b - a)) * (f b - f x)| := by
+      congr 1
+      unfold linearInterp
+      field_simp [ne_of_gt hba]
+      ring
+    _ ≤ |((b - x) / (b - a)) * (f a - f x)| +
+        |((x - a) / (b - a)) * (f b - f x)| := abs_add_le _ _
+    _ = (b - x) / (b - a) * |f a - f x| +
+        (x - a) / (b - a) * |f b - f x| := by
+      rw [abs_mul, abs_mul, abs_of_nonneg hw0, abs_of_nonneg hw1]
+    _ ≤ (b - x) / (b - a) * (x - a) +
+        (x - a) / (b - a) * (b - x) := by
+      gcongr
+    _ = 2 * (x - a) * (b - x) / (b - a) := by
+      field_simp [ne_of_gt hba]
+      ring
+    _ ≤ (b - a) / 2 := by
+      rw [div_le_iff₀ hba]
+      nlinarith [sq_nonneg (a + b - 2 * x)]
+
+/-- Per-cell error of the uniform `exp(-x)` LUT.  With `h = 1/64` (the
+generated 512-cell table), the bound is `1/128`. -/
+theorem exp_lut_cell_error {a h x : ℝ} (hh : 0 < h) (ha : 0 ≤ a)
+    (hx : x ∈ Set.Icc a (a + h)) :
+    |linearInterp a (a + h) (exp (-a)) (exp (-(a + h))) x - exp (-x)| ≤ h / 2 := by
+  have h := linearInterp_error_le_half (f := fun t : ℝ => exp (-t))
+    (a := a) (b := a + h) (x := x) (by linarith) hx
+    (by
+      intro u hu v hv
+      exact exp_neg_lipschitz (by linarith [hu.1, ha]) (by linarith [hv.1, ha]))
+  simpa using h
+
 end HairSpec

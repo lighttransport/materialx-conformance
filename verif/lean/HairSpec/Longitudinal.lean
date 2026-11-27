@@ -91,6 +91,11 @@ theorem hairBesselI0_ge_one_add_sq_div_four (x : ℝ) :
         intro i _
         exact besselI0Term_nonneg x i)
 
+/-- The series starts at one, so `I₀ ≥ 1`; useful for lower bounds. -/
+theorem hairBesselI0_ge_one (x : ℝ) : 1 ≤ hairBesselI0 x := by
+  have h := hairBesselI0_ge_one_add_sq_div_four x
+  nlinarith [sq_nonneg x]
+
 /-- A coarse analytic bound: I₀(x) ≤ exp(x²/4).  Every series term is bounded
 by the corresponding term of the exp series since `n! ≥ 1`. -/
 theorem hairBesselI0_le_exp_sq_div_four (x : ℝ) :

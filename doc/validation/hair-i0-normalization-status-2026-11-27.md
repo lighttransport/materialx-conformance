@@ -35,7 +35,22 @@ This identity is what would discharge `HairLongitudinalNormalized` in
   versus `8.398785`. This is numerical evidence, not a Lean proof.
 - No axiom or `sorry` was introduced.
 
-## Rigorous fallback proved
+## Rigorous fallback proved (updated)
+
+`HairSpec/I0IntegralBound.lean` additionally proves measurability of the
+`I₀` series and a rigorous upper bound on the numerator integral
+
+```
+∫_{-1}^{1} exp(-s_i·s/v) I₀(c_i√(1−s²)/v) ds
+  ≤ 2 exp(1/v + 1/(4v²))
+```
+
+and on the normalized longitudinal integral
+`exp(1/v + 1/(4v²))/(v sinh(1/v))`. `HairSpec/Longitudinal.lean` proves the
+pointwise lower bound `1 ≤ I₀(x)`. These bracket the kernel but do not prove
+the exact constant.
+
+### Earlier pointwise bound
 
 `HairSpec/I0Bound.lean` proves a conservative pointwise bound for the
 longitudinal kernel:

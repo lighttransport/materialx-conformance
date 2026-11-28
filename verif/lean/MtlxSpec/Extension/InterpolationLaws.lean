@@ -11,7 +11,7 @@ No `sorry`, no project axiom, no `native_decide`.
 -/
 namespace MtlxSpec
 
-set_option maxHeartbeats 800000
+
 
 theorem smoothstepQ_le_low (x lo hi : ℚ) (h : x ≤ lo) : smoothstepQ x lo hi = 0 := by
   simp [smoothstepQ, h]

@@ -175,7 +175,7 @@ theorem hairConcreteBCSDFEnergy_le_one (q : HairSample) (i : Fin 3)
     (∫ z, hairEnergyDensity q i z ∂hairBCSDFMeasure) ≤ 1 := by
   apply integral_hairBCSDFMeasure_le_of_bound (hairEnergyDensity q i) hf hf0 hfw
   simpa [hairEnergyDensity] using
-    hairConcreteEnergy_le_one q i hLong hs hEta hCos hSigma hGamma hTheta
+    hairConcreteEnergy_le_one q i (fun p => (hLong p).vpos) hs hEta hCos hSigma hGamma hTheta
       hDen hTint0 hTint1
 
 /-- A product-domain energy bound transfers to the physical measure using only
@@ -214,7 +214,7 @@ theorem hairConcreteBCSDFEnergy_le_one_cos (q : HairSample) (i : Fin 3)
     (∫ z, hairEnergyDensity q i z ∂hairBCSDFMeasure) ≤ 1 := by
   apply integral_hairBCSDFMeasure_le_of_cos_bound (hairEnergyDensity q i) hf hf0 hfw
   simpa [hairEnergyDensity] using
-    hairConcreteEnergy_le_one q i hLong hs hEta hCos hSigma hGamma hTheta
+    hairConcreteEnergy_le_one q i (fun p => (hLong p).vpos) hs hEta hCos hSigma hGamma hTheta
       hDen hTint0 hTint1
 
 end HairSpec

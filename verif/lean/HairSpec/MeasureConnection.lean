@@ -54,6 +54,7 @@ theorem hairConcreteWeightedEnergy_le_one (q : HairSample) (i : Fin 3)
   apply hairWeightedEnergy_le_one longitudinalMeasure azimuthMeasure
     (hairEnergyDensity q i) hf hf0 hfw
   simpa [hairEnergyDensity] using
-    hairConcreteEnergy_le_one q i hLong hs hEta hCos hSigma hGamma hTheta hDen hTint0 hTint1
+    hairConcreteEnergy_le_one q i (fun p => (hLong p).vpos) hs hEta hCos hSigma hGamma hTheta
+      hDen hTint0 hTint1
 
 end HairSpec

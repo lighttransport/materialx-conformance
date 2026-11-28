@@ -35,6 +35,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `I0BesselODE.lean` | `I₀'' + I₀'/z = I₀` from the integral representation, and the `I₁' = I₀ − I₁/z` recurrence |
 | `I0AdditionF.lean` | `F(a,b)=∫e^{−as}I₀(b√(1−s²))`, `F_a`/`F_b`, `|I₁| ≤ e^{|z|}`, and the PDE `a F_b = b F_a` |
 | `I0Addition.lean` | The general addition identity `F(a,b)=2 sinh √(a²+b²)/√(a²+b²)` via the radial argument |
+| `I0AdditionTheta.lean` | Angle form `∫ cos θ e^{−sᵢ sinθ/v} I₀(cᵢ cosθ/v) dθ = 2v sinh(1/v)` |
 | `Test.lean` | runtime Float checks, including fast-kernel parity |
 | `Reference.lean` | exact Float BCSDF oracle used by the Python parity gate |
 
@@ -48,7 +49,7 @@ cd verif/lean
 lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 lake exe mtlxspec-hair-test           # 33/33 runtime checks
 lake exe mtlxspec-hair-reference      # exact Float reference table
-lake env lean Audit/HairAxioms.lean   # 461 theorems, allowed axioms only
+lake env lean Audit/HairAxioms.lean   # 478 theorems, allowed axioms only
 cd ..
 ctest --test-dir build -R 'hair' --output-on-failure
 ```

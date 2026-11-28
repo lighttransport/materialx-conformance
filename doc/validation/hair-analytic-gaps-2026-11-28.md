@@ -11,7 +11,7 @@ anywhere in `HairSpec`.
 ∫_{-1}^{1} exp(-s_i·s/v) I₀(c_i√(1−s²)/v) ds = 2 v sinh(1/v)
 ```
 
-**Status: blocked.** The identity is the Bessel addition theorem
+**Status: closed (2026-11-28).** The identity is the Bessel addition theorem
 `∫_{-1}^1 e^{-as} I₀(b√(1−s²)) ds = 2 sinh(√(a²+b²))/√(a²+b²)` at
 `a = s_i/v`, `b = c_i/v`. Mathlib 4.35 has only `Complex.besselJ`; there is no
 real modified-Bessel `I₀`, no integral representation, and no surface measure
@@ -57,6 +57,19 @@ The one-dimensional radial argument
 (`hasDerivAt_hairAddF_curve`, `hairAddF_circle`), giving the exact general
 identity `hairAddF_eq_sqrt`:
 `F(a,b) = 2 sinh √(a²+b²) / √(a²+b²)` for `√(a²+b²) > 0`.
+
+The angle form used by `M_p` is `HairSpec/I0AdditionTheta.lean`
+(`integral_cos_exp_sin_hairBesselI0`):
+`∫_{−π/2}^{π/2} cos θ e^{−sᵢ sinθ/v} I₀(cᵢ cosθ/v) dθ = 2 v sinh(1/v)`
+for `sᵢ² + cᵢ² = 1`.
+
+**Important correction.** The plain (unweighted) integral
+`∫_{−π/2}^{π/2} M_p dθ` is *not* 1 (numerically ≈ 1.51 at `v = 1`, `θᵢ = 0`);
+the normalized quantity is the `cos θ`-weighted one. Accordingly
+`hairLongitudinalDensity` now includes the `max 0 (cos θ)` solid-angle Jacobian,
+so `HairLongitudinalNormalized` is no longer a hypothesis:
+`hairLongitudinalNormalized q p (0 < hairSampleV q p)` constructs it, and
+`hairConcreteEnergy_le_one` takes only `0 < hairSampleV q p`.
 
 ### Concrete remaining route (verified algebraically)
 

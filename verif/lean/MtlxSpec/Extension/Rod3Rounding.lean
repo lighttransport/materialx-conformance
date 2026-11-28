@@ -358,4 +358,294 @@ theorem rod3CoordZR_full_error
   simpa [rod3] using trig_lincomb_error θ θ' c s z (ax * y - ay * x)
     (az * (ax * x + ay * y + az * z)) (rod3CoordZR ax ay az x y z c s) δ ε η hθ hc hs hp
 
+/-- Concrete `M` bound for the three rounded terms of the 3D first coordinate. -/
+noncomputable def rod3CoordXM (ax ay az x y z c s : ℝ) : ℝ :=
+  1000 * (1 + |x * c| + |rod3CrossXR ay az y z * s| +
+    |ax * rod3FactorR ax ay az x y z c|)
+
+/-- Concrete product/sum error `e1` for `x*c`. -/
+noncomputable def rod3CoordXe1 (x c : ℝ) : ℝ := u32 * |x * c|
+
+/-- Concrete product error `e2` for `crossXR * s`. -/
+noncomputable def rod3CoordXe2 (ay az y z s : ℝ) : ℝ :=
+  u32 * |rod3CrossXR ay az y z * s| + 16 * u32 * (|ay * z| + |az * y|) * |s|
+
+/-- Concrete product error `e3` for `ax * factorR`. -/
+noncomputable def rod3CoordXe3 (ax ay az x y z c : ℝ) : ℝ :=
+  u32 * |ax * rod3FactorR ax ay az x y z c| +
+  |ax| * (u32 * |rod3DotR ax ay az x y z * (1 - c)| +
+    (100 * u32 * (|ax*x| + |ay*y| + |az*z|)) * |1 - c|)
+
+/-- Concrete total product/sum error bound `η`. -/
+noncomputable def rod3CoordXEta (ax ay az x y z c s : ℝ) : ℝ :=
+  16 * u32 * rod3CoordXM ax ay az x y z c s + rod3CoordXe1 x c +
+    rod3CoordXe2 ay az y z s + rod3CoordXe3 ax ay az x y z c
+
+theorem rod3CoordXR_concrete (ax ay az x y z c s : ℝ) :
+    |rod3CoordXR ax ay az x y z c s -
+      (x * c + (ay * z - az * y) * s + ax * (ax*x + ay*y + az*z) * (1 - c))|
+      ≤ rod3CoordXEta ax ay az x y z c s := by
+  have hu0 := u32_pos
+  have hu1 : u32 ≤ 1 := by linarith [u32_le]
+  unfold rod3CoordXEta rod3CoordXM rod3CoordXe1 rod3CoordXe2 rod3CoordXe3
+  apply rod3CoordXR_error_of_pieces ax ay az x y z c s
+    (1000 * (1 + |x * c| + |rod3CrossXR ay az y z * s| +
+      |ax * rod3FactorR ax ay az x y z c|))
+  · positivity
+  · have h := fl32_abs_le (x * c)
+    nlinarith [abs_nonneg (x*c), abs_nonneg (rod3CrossXR ay az y z * s),
+      abs_nonneg (ax * rod3FactorR ax ay az x y z c)]
+  · have h := fl32_abs_le (rod3CrossXR ay az y z * s)
+    nlinarith [abs_nonneg (x*c), abs_nonneg (rod3CrossXR ay az y z * s),
+      abs_nonneg (ax * rod3FactorR ax ay az x y z c)]
+  · have h := fl32_abs_le (ax * rod3FactorR ax ay az x y z c)
+    nlinarith [abs_nonneg (x*c), abs_nonneg (rod3CrossXR ay az y z * s),
+      abs_nonneg (ax * rod3FactorR ax ay az x y z c)]
+  · exact fl32_error (x * c)
+  · have hx := fl32_error (rod3CrossXR ay az y z * s)
+    have hcr := rod3CrossXR_error ay az y z
+    have hmul : |rod3CrossXR ay az y z - (ay * z - az * y)| * |s| ≤
+        (16 * u32 * (|ay * z| + |az * y|)) * |s| :=
+      mul_le_mul_of_nonneg_right hcr (abs_nonneg s)
+    have hsplit : fl32 (rod3CrossXR ay az y z * s) - (ay * z - az * y) * s =
+        (fl32 (rod3CrossXR ay az y z * s) - rod3CrossXR ay az y z * s) +
+          (rod3CrossXR ay az y z - (ay * z - az * y)) * s := by ring
+    rw [hsplit]
+    calc |(fl32 (rod3CrossXR ay az y z * s) - rod3CrossXR ay az y z * s) +
+          (rod3CrossXR ay az y z - (ay * z - az * y)) * s|
+        ≤ |fl32 (rod3CrossXR ay az y z * s) - rod3CrossXR ay az y z * s| +
+          |(rod3CrossXR ay az y z - (ay * z - az * y)) * s| := abs_add_le _ _
+      _ ≤ u32 * |rod3CrossXR ay az y z * s| +
+          (16 * u32 * (|ay * z| + |az * y|)) * |s| := by
+          apply add_le_add hx
+          rw [abs_mul]
+          simpa [mul_comm] using hmul
+  · have hx := fl32_error (ax * rod3FactorR ax ay az x y z c)
+    have hfr := rod3FactorR_error ax ay az x y z c
+    have hmul : |rod3FactorR ax ay az x y z c - (ax*x + ay*y + az*z) * (1 - c)| * |ax| ≤
+        (u32 * |rod3DotR ax ay az x y z * (1 - c)| +
+          (100 * u32 * (|ax*x| + |ay*y| + |az*z|)) * |1 - c|) * |ax| :=
+      mul_le_mul_of_nonneg_right hfr (abs_nonneg ax)
+    have hsplit : fl32 (ax * rod3FactorR ax ay az x y z c) -
+        ax * (ax*x + ay*y + az*z) * (1 - c) =
+        (fl32 (ax * rod3FactorR ax ay az x y z c) - ax * rod3FactorR ax ay az x y z c) +
+          ax * (rod3FactorR ax ay az x y z c - (ax*x + ay*y + az*z) * (1 - c)) := by ring
+    rw [hsplit]
+    calc |(fl32 (ax * rod3FactorR ax ay az x y z c) - ax * rod3FactorR ax ay az x y z c) +
+          ax * (rod3FactorR ax ay az x y z c - (ax*x + ay*y + az*z) * (1 - c))|
+        ≤ |fl32 (ax * rod3FactorR ax ay az x y z c) - ax * rod3FactorR ax ay az x y z c| +
+          |ax * (rod3FactorR ax ay az x y z c - (ax*x + ay*y + az*z) * (1 - c))| := abs_add_le _ _
+      _ ≤ u32 * |ax * rod3FactorR ax ay az x y z c| +
+          |ax| * (u32 * |rod3DotR ax ay az x y z * (1 - c)| +
+            (100 * u32 * (|ax*x| + |ay*y| + |az*z|)) * |1 - c|) := by
+          apply add_le_add hx
+          rw [abs_mul]
+          simpa [mul_comm] using hmul
+
+/-- Fully instantiated 3D first-coordinate bound: the numeric `rod3CoordXEta`
+replaces the pieces hypotheses. -/
+theorem rod3CoordXR_full_concrete (θ θ' c s ax ay az x y z δ ε : ℝ)
+    (hθ : |θ' - θ| ≤ δ) (hc : |c - cos θ'| ≤ ε) (hs : |s - sin θ'| ≤ ε) :
+    |rod3CoordXR ax ay az x y z c s - (rod3 θ ax ay az x y z).1| ≤
+      (|x| + |ay * z - az * y| + |ax * (ax*x + ay*y + az*z)|) * (δ + ε) +
+        rod3CoordXEta ax ay az x y z c s := by
+  have hp := rod3CoordXR_concrete ax ay az x y z c s
+  simpa [rod3] using trig_lincomb_error θ θ' c s x (ay * z - az * y)
+    (ax * (ax*x + ay*y + az*z)) (rod3CoordXR ax ay az x y z c s) δ ε
+    (rod3CoordXEta ax ay az x y z c s) hθ hc hs hp
+
+/-- Generic three-term rounded-coordinate bound used by all 3D coordinates. -/
+theorem roundedCoord3_error
+    (A1 A2 A3 a1 a2 a3 M e1 e2 e3 : ℝ) (hM : 0 ≤ M)
+    (hP1 : |fl32 A1| ≤ M) (hP2 : |fl32 A2| ≤ M) (hP3 : |fl32 A3| ≤ M)
+    (h1 : |fl32 A1 - a1| ≤ e1) (h2 : |fl32 A2 - a2| ≤ e2)
+    (h3 : |fl32 A3 - a3| ≤ e3) :
+    |fl32 (fl32 (fl32 A1 + fl32 A2) + fl32 A3) - (a1 + a2 + a3)|
+      ≤ 16 * u32 * M + e1 + e2 + e3 := by
+  have hs := fl32_add3_error (fl32 A1) (fl32 A2) (fl32 A3) M hM hP1 hP2 hP3
+  have hu0 := u32_pos
+  have hsplit : fl32 (fl32 (fl32 A1 + fl32 A2) + fl32 A3) - (a1 + a2 + a3) =
+      (fl32 (fl32 (fl32 A1 + fl32 A2) + fl32 A3) - (fl32 A1 + fl32 A2 + fl32 A3)) +
+        ((fl32 A1 - a1) + (fl32 A2 - a2) + (fl32 A3 - a3)) := by ring
+  rw [hsplit]
+  calc |(fl32 (fl32 (fl32 A1 + fl32 A2) + fl32 A3) - (fl32 A1 + fl32 A2 + fl32 A3)) +
+        ((fl32 A1 - a1) + (fl32 A2 - a2) + (fl32 A3 - a3))|
+      ≤ |fl32 (fl32 (fl32 A1 + fl32 A2) + fl32 A3) - (fl32 A1 + fl32 A2 + fl32 A3)| +
+        |fl32 A1 - a1| + |fl32 A2 - a2| + |fl32 A3 - a3| := by
+        have h1a := abs_add_le (fl32 (fl32 (fl32 A1 + fl32 A2) + fl32 A3) - (fl32 A1 + fl32 A2 + fl32 A3))
+          ((fl32 A1 - a1) + (fl32 A2 - a2) + (fl32 A3 - a3))
+        have h2a := abs_add_le ((fl32 A1 - a1) + (fl32 A2 - a2)) (fl32 A3 - a3)
+        have h3a := abs_add_le (fl32 A1 - a1) (fl32 A2 - a2)
+        linarith
+    _ ≤ 16 * u32 * M + e1 + e2 + e3 := by
+        nlinarith [hs, h1, h2, h3, mul_nonneg hu0.le hM]
+
+/-- Concrete M/e/eta for the Y coordinate. -/
+noncomputable def rod3CoordYM (ax ay az x y z c s : ℝ) : ℝ :=
+  1000 * (1 + |y * c| + |rod3CrossYR az ax z x * s| +
+    |ay * rod3FactorR ax ay az x y z c|)
+noncomputable def rod3CoordYe1 (y c : ℝ) : ℝ := u32 * |y * c|
+noncomputable def rod3CoordYe2 (az ax z x s : ℝ) : ℝ :=
+  u32 * |rod3CrossYR az ax z x * s| + 16 * u32 * (|az * x| + |ax * z|) * |s|
+noncomputable def rod3CoordYe3 (ax ay az x y z c : ℝ) : ℝ :=
+  u32 * |ay * rod3FactorR ax ay az x y z c| +
+  |ay| * (u32 * |rod3DotR ax ay az x y z * (1 - c)| +
+    (100 * u32 * (|ax*x| + |ay*y| + |az*z|)) * |1 - c|)
+noncomputable def rod3CoordYEta (ax ay az x y z c s : ℝ) : ℝ :=
+  16 * u32 * rod3CoordYM ax ay az x y z c s + rod3CoordYe1 y c +
+    rod3CoordYe2 az ax z x s + rod3CoordYe3 ax ay az x y z c
+
+theorem rod3CoordYR_concrete (ax ay az x y z c s : ℝ) :
+    |rod3CoordYR ax ay az x y z c s -
+      (y * c + (az * x - ax * z) * s + ay * (ax*x + ay*y + az*z) * (1 - c))|
+      ≤ rod3CoordYEta ax ay az x y z c s := by
+  have hu0 := u32_pos
+  have hu1 : u32 ≤ 1 := by linarith [u32_le]
+  unfold rod3CoordYEta rod3CoordYM rod3CoordYe1 rod3CoordYe2 rod3CoordYe3
+  apply roundedCoord3_error
+  · positivity
+  · have h := fl32_abs_le (y * c)
+    nlinarith [abs_nonneg (y*c), abs_nonneg (rod3CrossYR az ax z x * s),
+      abs_nonneg (ay * rod3FactorR ax ay az x y z c)]
+  · have h := fl32_abs_le (rod3CrossYR az ax z x * s)
+    nlinarith [abs_nonneg (y*c), abs_nonneg (rod3CrossYR az ax z x * s),
+      abs_nonneg (ay * rod3FactorR ax ay az x y z c)]
+  · have h := fl32_abs_le (ay * rod3FactorR ax ay az x y z c)
+    nlinarith [abs_nonneg (y*c), abs_nonneg (rod3CrossYR az ax z x * s),
+      abs_nonneg (ay * rod3FactorR ax ay az x y z c)]
+  · exact fl32_error (y * c)
+  · have hx := fl32_error (rod3CrossYR az ax z x * s)
+    have hcr := rod3CrossYR_error az ax z x
+    have hmul : |rod3CrossYR az ax z x - (az * x - ax * z)| * |s| ≤
+        (16 * u32 * (|az * x| + |ax * z|)) * |s| :=
+      mul_le_mul_of_nonneg_right hcr (abs_nonneg s)
+    have hsplit : fl32 (rod3CrossYR az ax z x * s) - (az * x - ax * z) * s =
+        (fl32 (rod3CrossYR az ax z x * s) - rod3CrossYR az ax z x * s) +
+          (rod3CrossYR az ax z x - (az * x - ax * z)) * s := by ring
+    rw [hsplit]
+    calc |(fl32 (rod3CrossYR az ax z x * s) - rod3CrossYR az ax z x * s) +
+          (rod3CrossYR az ax z x - (az * x - ax * z)) * s|
+        ≤ |fl32 (rod3CrossYR az ax z x * s) - rod3CrossYR az ax z x * s| +
+          |(rod3CrossYR az ax z x - (az * x - ax * z)) * s| := abs_add_le _ _
+      _ ≤ u32 * |rod3CrossYR az ax z x * s| +
+          (16 * u32 * (|az * x| + |ax * z|)) * |s| := by
+          apply add_le_add hx
+          rw [abs_mul]
+          exact hmul
+  · have hx := fl32_error (ay * rod3FactorR ax ay az x y z c)
+    have hfr := rod3FactorR_error ax ay az x y z c
+    have hmul : |rod3FactorR ax ay az x y z c - (ax*x + ay*y + az*z) * (1 - c)| * |ay| ≤
+        (u32 * |rod3DotR ax ay az x y z * (1 - c)| +
+          (100 * u32 * (|ax*x| + |ay*y| + |az*z|)) * |1 - c|) * |ay| :=
+      mul_le_mul_of_nonneg_right hfr (abs_nonneg ay)
+    have hsplit : fl32 (ay * rod3FactorR ax ay az x y z c) -
+        ay * (ax*x + ay*y + az*z) * (1 - c) =
+        (fl32 (ay * rod3FactorR ax ay az x y z c) - ay * rod3FactorR ax ay az x y z c) +
+          ay * (rod3FactorR ax ay az x y z c - (ax*x + ay*y + az*z) * (1 - c)) := by ring
+    rw [hsplit]
+    calc |(fl32 (ay * rod3FactorR ax ay az x y z c) - ay * rod3FactorR ax ay az x y z c) +
+          ay * (rod3FactorR ax ay az x y z c - (ax*x + ay*y + az*z) * (1 - c))|
+        ≤ |fl32 (ay * rod3FactorR ax ay az x y z c) - ay * rod3FactorR ax ay az x y z c| +
+          |ay * (rod3FactorR ax ay az x y z c - (ax*x + ay*y + az*z) * (1 - c))| := abs_add_le _ _
+      _ ≤ u32 * |ay * rod3FactorR ax ay az x y z c| +
+          |ay| * (u32 * |rod3DotR ax ay az x y z * (1 - c)| +
+            (100 * u32 * (|ax*x| + |ay*y| + |az*z|)) * |1 - c|) := by
+          apply add_le_add hx
+          rw [abs_mul]
+          simpa [mul_comm] using hmul
+
+theorem rod3CoordYR_full_concrete (θ θ' c s ax ay az x y z δ ε : ℝ)
+    (hθ : |θ' - θ| ≤ δ) (hc : |c - cos θ'| ≤ ε) (hs : |s - sin θ'| ≤ ε) :
+    |rod3CoordYR ax ay az x y z c s - (rod3 θ ax ay az x y z).2.1| ≤
+      (|y| + |(az * x - ax * z)| + |ay * (ax*x + ay*y + az*z)|) * (δ + ε) +
+        rod3CoordYEta ax ay az x y z c s := by
+  have hp := rod3CoordYR_concrete ax ay az x y z c s
+  simpa [rod3] using trig_lincomb_error θ θ' c s y (az * x - ax * z)
+    (ay * (ax*x + ay*y + az*z)) (rod3CoordYR ax ay az x y z c s) δ ε
+    (rod3CoordYEta ax ay az x y z c s) hθ hc hs hp
+
+/-- Concrete M/e/eta for the Z coordinate. -/
+noncomputable def rod3CoordZM (ax ay az x y z c s : ℝ) : ℝ :=
+  1000 * (1 + |z * c| + |rod3CrossZR ax ay x y * s| +
+    |az * rod3FactorR ax ay az x y z c|)
+noncomputable def rod3CoordZe1 (z c : ℝ) : ℝ := u32 * |z * c|
+noncomputable def rod3CoordZe2 (ax ay x y s : ℝ) : ℝ :=
+  u32 * |rod3CrossZR ax ay x y * s| + 16 * u32 * (|ax * y| + |ay * x|) * |s|
+noncomputable def rod3CoordZe3 (ax ay az x y z c : ℝ) : ℝ :=
+  u32 * |az * rod3FactorR ax ay az x y z c| +
+  |az| * (u32 * |rod3DotR ax ay az x y z * (1 - c)| +
+    (100 * u32 * (|ax*x| + |ay*y| + |az*z|)) * |1 - c|)
+noncomputable def rod3CoordZEta (ax ay az x y z c s : ℝ) : ℝ :=
+  16 * u32 * rod3CoordZM ax ay az x y z c s + rod3CoordZe1 z c +
+    rod3CoordZe2 ax ay x y s + rod3CoordZe3 ax ay az x y z c
+
+theorem rod3CoordZR_concrete (ax ay az x y z c s : ℝ) :
+    |rod3CoordZR ax ay az x y z c s -
+      (z * c + (ax * y - ay * x) * s + az * (ax*x + ay*y + az*z) * (1 - c))|
+      ≤ rod3CoordZEta ax ay az x y z c s := by
+  have hu0 := u32_pos
+  have hu1 : u32 ≤ 1 := by linarith [u32_le]
+  unfold rod3CoordZEta rod3CoordZM rod3CoordZe1 rod3CoordZe2 rod3CoordZe3
+  apply roundedCoord3_error
+  · positivity
+  · have h := fl32_abs_le (z * c)
+    nlinarith [abs_nonneg (z*c), abs_nonneg (rod3CrossZR ax ay x y * s),
+      abs_nonneg (az * rod3FactorR ax ay az x y z c)]
+  · have h := fl32_abs_le (rod3CrossZR ax ay x y * s)
+    nlinarith [abs_nonneg (z*c), abs_nonneg (rod3CrossZR ax ay x y * s),
+      abs_nonneg (az * rod3FactorR ax ay az x y z c)]
+  · have h := fl32_abs_le (az * rod3FactorR ax ay az x y z c)
+    nlinarith [abs_nonneg (z*c), abs_nonneg (rod3CrossZR ax ay x y * s),
+      abs_nonneg (az * rod3FactorR ax ay az x y z c)]
+  · exact fl32_error (z * c)
+  · have hx := fl32_error (rod3CrossZR ax ay x y * s)
+    have hcr := rod3CrossZR_error ax ay x y
+    have hmul : |rod3CrossZR ax ay x y - (ax * y - ay * x)| * |s| ≤
+        (16 * u32 * (|ax * y| + |ay * x|)) * |s| :=
+      mul_le_mul_of_nonneg_right hcr (abs_nonneg s)
+    have hsplit : fl32 (rod3CrossZR ax ay x y * s) - (ax * y - ay * x) * s =
+        (fl32 (rod3CrossZR ax ay x y * s) - rod3CrossZR ax ay x y * s) +
+          (rod3CrossZR ax ay x y - (ax * y - ay * x)) * s := by ring
+    rw [hsplit]
+    calc |(fl32 (rod3CrossZR ax ay x y * s) - rod3CrossZR ax ay x y * s) +
+          (rod3CrossZR ax ay x y - (ax * y - ay * x)) * s|
+        ≤ |fl32 (rod3CrossZR ax ay x y * s) - rod3CrossZR ax ay x y * s| +
+          |(rod3CrossZR ax ay x y - (ax * y - ay * x)) * s| := abs_add_le _ _
+      _ ≤ u32 * |rod3CrossZR ax ay x y * s| +
+          (16 * u32 * (|ax * y| + |ay * x|)) * |s| := by
+          apply add_le_add hx
+          rw [abs_mul]
+          exact hmul
+  · have hx := fl32_error (az * rod3FactorR ax ay az x y z c)
+    have hfr := rod3FactorR_error ax ay az x y z c
+    have hmul : |rod3FactorR ax ay az x y z c - (ax*x + ay*y + az*z) * (1 - c)| * |az| ≤
+        (u32 * |rod3DotR ax ay az x y z * (1 - c)| +
+          (100 * u32 * (|ax*x| + |ay*y| + |az*z|)) * |1 - c|) * |az| :=
+      mul_le_mul_of_nonneg_right hfr (abs_nonneg az)
+    have hsplit : fl32 (az * rod3FactorR ax ay az x y z c) -
+        az * (ax*x + ay*y + az*z) * (1 - c) =
+        (fl32 (az * rod3FactorR ax ay az x y z c) - az * rod3FactorR ax ay az x y z c) +
+          az * (rod3FactorR ax ay az x y z c - (ax*x + ay*y + az*z) * (1 - c)) := by ring
+    rw [hsplit]
+    calc |(fl32 (az * rod3FactorR ax ay az x y z c) - az * rod3FactorR ax ay az x y z c) +
+          az * (rod3FactorR ax ay az x y z c - (ax*x + ay*y + az*z) * (1 - c))|
+        ≤ |fl32 (az * rod3FactorR ax ay az x y z c) - az * rod3FactorR ax ay az x y z c| +
+          |az * (rod3FactorR ax ay az x y z c - (ax*x + ay*y + az*z) * (1 - c))| := abs_add_le _ _
+      _ ≤ u32 * |az * rod3FactorR ax ay az x y z c| +
+          |az| * (u32 * |rod3DotR ax ay az x y z * (1 - c)| +
+            (100 * u32 * (|ax*x| + |ay*y| + |az*z|)) * |1 - c|) := by
+          apply add_le_add hx
+          rw [abs_mul]
+          simpa [mul_comm] using hmul
+
+theorem rod3CoordZR_full_concrete (θ θ' c s ax ay az x y z δ ε : ℝ)
+    (hθ : |θ' - θ| ≤ δ) (hc : |c - cos θ'| ≤ ε) (hs : |s - sin θ'| ≤ ε) :
+    |rod3CoordZR ax ay az x y z c s - (rod3 θ ax ay az x y z).2.2| ≤
+      (|z| + |(ax * y - ay * x)| + |az * (ax*x + ay*y + az*z)|) * (δ + ε) +
+        rod3CoordZEta ax ay az x y z c s := by
+  have hp := rod3CoordZR_concrete ax ay az x y z c s
+  simpa [rod3] using trig_lincomb_error θ θ' c s z (ax * y - ay * x)
+    (az * (ax*x + ay*y + az*z)) (rod3CoordZR ax ay az x y z c s) δ ε
+    (rod3CoordZEta ax ay az x y z c s) hθ hc hs hp
+
 end MtlxSpec

@@ -7,7 +7,7 @@ source, or vendored `materialx/1.39/` file.
 
 ## What is verified
 
-- **Golden vectors** (`tests/hair_renderer/golden.csv`, 260 cases): generated
+- **Golden vectors** (`tests/hair_renderer/golden.csv`, 287 cases): generated
   from `tests/hair_full_reference.py` (which matches the Lean Float oracle
   `mtlxspec-hair-reference` on 75/75 cases), with a fixed seed and four
   explicit edge cases (small roughness, zero absorption, normal incidence,
@@ -26,8 +26,10 @@ source, or vendored `materialx/1.39/` file.
   render path are included.
 - **Vulkan compute** (`tools/hair_render/hair_bsdf.comp`,
   `hair_vulkan.cc`): fp32 log-domain kernel (to avoid fp32 overflow of
-  `I₀(250)`), `std430` buffers. On the local RADV device it matches all 260
-  golden vectors to worst relative `2.775e-05` (tolerance `1e-4`).
+  `I₀(250)`), `std430` buffers. On the local RADV device it matches all 287
+  golden vectors to worst relative `2.768e-05` (tolerance `1e-4`). The shader
+  returns `log(response)` so fp32 covers responses from `1e-104` to `~50`;
+  the host exponentiates before comparing.
 - **Vulkan ribbon render** (`hair_render.comp`, `hair_vulkan_render.cc`):
   consumes the same CPU tessellation and writes an RGBA8 image; its 256×256
   `curtain` and `helix` renders (256×256, fixed seeds) each differ from the

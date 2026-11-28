@@ -34,7 +34,8 @@ from the Lean build/proof job). Building artifacts go to
 ## Accuracy
 
 - CPU vs golden: worst relative error `2.4e-16` (fp64).
-- Vulkan sample parity: worst relative `2.8e-05` (fp32 log-domain kernel).
+- Vulkan sample parity: worst relative `2.8e-05` (fp32 log-response kernel,
+  287 golden vectors including boundary cases).
 - CPU vs Vulkan images (`curtain`, `helix`, 256×256): max channel diff `1/255`.
 - CUDA/HIP offline compile is checked; runtime parity requires an NVIDIA or
   HIP device and is skipped when unavailable.

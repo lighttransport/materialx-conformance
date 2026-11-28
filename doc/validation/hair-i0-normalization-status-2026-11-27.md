@@ -35,20 +35,30 @@ This identity is what would discharge `HairLongitudinalNormalized` in
   versus `8.398785`. This is numerical evidence, not a Lean proof.
 - No axiom or `sorry` was introduced.
 
-## Rigorous fallback proved (updated)
+## Rigorous two-sided bracket
 
-`HairSpec/I0IntegralBound.lean` additionally proves measurability of the
-`I₀` series and a rigorous upper bound on the numerator integral
+`HairSpec/I0IntegralBound.lean` proves both directions. With `v > 0`,
+`s_i > 0`, `s_i², c_i² ≤ 1`, `I₀ ≥ 1` gives the exact elementary integral
 
 ```
-∫_{-1}^{1} exp(-s_i·s/v) I₀(c_i√(1−s²)/v) ds
-  ≤ 2 exp(1/v + 1/(4v²))
+∫_{-1}^{1} exp(-s_i·s/v) ds = 2v·sinh(s_i/v)/s_i
 ```
 
-and on the normalized longitudinal integral
-`exp(1/v + 1/(4v²))/(v sinh(1/v))`. `HairSpec/Longitudinal.lean` proves the
-pointwise lower bound `1 ≤ I₀(x)`. These bracket the kernel but do not prove
-the exact constant.
+as a lower bound on the numerator integral (`numerator_integral_ge_exp`,
+`numerator_integral_ge_sinh`), while `I₀ ≤ exp(x²/4)` gives the upper bound
+`2·exp(1/v + 1/(4v²))`. Dividing by `2v·sinh(1/v)` yields the bracket
+(`longitudinal_kernel_integral_bracket`):
+
+```
+sinh(s_i/v) / (s_i·sinh(1/v))
+  ≤ (numerator integral) / (2v·sinh(1/v))
+  ≤ exp(1/v + 1/(4v²)) / (v·sinh(1/v)).
+```
+
+The lower endpoint is not tight for tilted incidence (the `I₀` factor carries
+the exponential growth), so this brackets but does not prove the exact
+constant. `HairSpec/Longitudinal.lean` also proves the pointwise bound
+`1 ≤ I₀(x)` used by the lower branch.
 
 ### Earlier pointwise bound
 
@@ -70,6 +80,7 @@ normalization.
    certified Bessel integral theorem; then establish the identity termwise.
 2. Only after (1), replace `HairLongitudinalNormalized` hypotheses with proofs
    and simplify `hairConcreteEnergy_le_one`.
-3. In parallel, tighten the fallback to a usable upper bound on the
-   `∫_{-1}^1` integral (the current pointwise bound becomes very loose for
-   small `v`).
+3. Tighten the lower branch: `I₀ ≥ 1` misses the exponential `I₀` growth for
+   tilted incidence. A sharper lower bound needs a saddle-point estimate for
+   `∫ exp(-a·s)·I₀(b√(1−s²)) ds` or the addition theorem
+   `∫_{-1}^1 e^{-as} I₀(b√(1−s²)) ds = 2 sinh(√(a²+b²))/√(a²+b²)`.

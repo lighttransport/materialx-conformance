@@ -612,8 +612,9 @@ half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
 Small-gap batch 38 (2026-11-29): `magnitudeQExact` soundness.
-`Ops` adds `magnitudeQExact_sound`, `magnitudeQExact_nil` and
-`magnitudeQExact_none_iff`. Axiom-clean; audit **58,787 theorems in 1,265
+`Ops` adds `magnitudeQExact_sound`, `magnitudeQExact_nil`,
+`magnitudeQExact_none_iff`, `magnitudeQExact_complete` and
+`magnitudeQExact_singleton`. Axiom-clean; audit **58,789 theorems in 1,265
 modules**.
 
 Proof simplification (2026-11-29): `Rod3Rounding` factors reusable

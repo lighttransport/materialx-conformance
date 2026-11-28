@@ -168,12 +168,23 @@ theorem magnitudeQExact_none_iff (v : List ℚ) :
   unfold magnitudeQExact
   exact sqrtQExact_none_iff _
 
+/-- The exact procedure succeeds iff a rational magnitude exists. -/
+theorem magnitudeQExact_complete (v : List ℚ) :
+    (magnitudeQExact v).isSome = true ↔ ∃ r : ℚ, r * r = (v.map fun x => x * x).sum := by
+  unfold magnitudeQExact
+  exact sqrtQExact_complete _
+
 /-- Squaring any rational and taking the exact root yields its absolute value. -/
 theorem sqrtQExact_square (r : ℚ) : sqrtQExact (r * r) = some |r| := by
   unfold sqrtQExact
   dsimp only
   rw [Rat.sqrt_eq, abs_mul_abs_self]
   simp
+
+/-- A single-component vector has exact magnitude `|x|`. -/
+theorem magnitudeQExact_singleton (x : ℚ) : magnitudeQExact [x] = some |x| := by
+  unfold magnitudeQExact
+  simpa using sqrtQExact_square x
 
 theorem sqrtQExact_fraction : sqrtQExact (25 / 64) = some (5 / 8) := by decide +kernel
 theorem sqrtQExact_irrational : sqrtQExact 2 = none := by decide +kernel

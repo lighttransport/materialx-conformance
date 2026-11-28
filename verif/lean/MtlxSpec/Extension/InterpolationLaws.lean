@@ -106,4 +106,38 @@ theorem remapQ_range (x il ih ol oh : ℚ) (hih : il < ih) (hx0 : il ≤ x) (hx1
   rw [hEq]
   constructor <;> nlinarith
 
+/-- Remapping an interval onto itself is the identity. -/
+theorem remapQ_id (x il ih : ℚ) (h : il ≠ ih) : remapQ x il ih il ih = x := by
+  unfold remapQ
+  field_simp [h]
+  ring
+
+/-- Consecutive linear remaps compose. -/
+theorem remapQ_comp (x il ih ol oh ol2 oh2 : ℚ) (hih : il ≠ ih) (hoh : ol ≠ oh) :
+    remapQ (remapQ x il ih ol oh) ol oh ol2 oh2 = remapQ x il ih ol2 oh2 := by
+  unfold remapQ
+  field_simp [hih, hoh]
+  ring
+
+/-- A zero contrast amount collapses to the pivot. -/
+theorem contrastQ_zero (x pivot : ℚ) : contrastQ x 0 pivot = pivot := by
+  unfold contrastQ
+  ring
+
+/-- A unit contrast amount is the identity. -/
+theorem contrastQ_one (x pivot : ℚ) : contrastQ x 1 pivot = x := by
+  unfold contrastQ
+  ring
+
+/-- `smoothstep` at the midpoint of a nondegenerate interval is one half. -/
+theorem smoothstepQ_midpoint (lo hi : ℚ) (hlh : lo < hi) :
+    smoothstepQ ((lo + hi) / 2) lo hi = 1 / 2 := by
+  have hxlo : ¬ ((lo + hi) / 2) ≤ lo := by linarith
+  have hxhi : ¬ hi ≤ ((lo + hi) / 2) := by linarith
+  unfold smoothstepQ
+  rw [if_neg hxlo, if_neg hxhi]
+  have hden : hi - lo ≠ 0 := ne_of_gt (sub_pos.mpr hlh)
+  field_simp [hden]
+  ring
+
 end MtlxSpec

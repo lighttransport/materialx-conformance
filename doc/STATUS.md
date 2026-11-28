@@ -611,6 +611,12 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Small-gap batch 35 (2026-11-28): remap/contrast/smoothstep identities.
+`InterpolationLaws` adds `remapQ_id`, `remapQ_comp` (consecutive remaps
+compose), `contrastQ_zero`, `contrastQ_one` and `smoothstepQ_midpoint`
+(the midpoint of a nondegenerate interval maps to `1/2`). Axiom-clean; audit
+**58,759 theorems in 1,264 modules**.
+
 Small-gap batch 34 (2026-11-28): binary mask range laws.
 `MaskRange` proves `circleFactorQ_binary`, `cloverleafFactorQ_binary`,
 `hexagonFactorQ_binary`, `tiledHexagonsFactorQ_binary` (each shipped mask node

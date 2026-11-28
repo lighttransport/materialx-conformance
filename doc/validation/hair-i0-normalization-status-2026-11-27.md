@@ -33,7 +33,19 @@ This identity is what would discharge `HairLongitudinalNormalized` in
   numerically: at `v = 0.1, s_i = 0` the integral is `2202.646579` versus
   `2v·sinh(1/v) = 2202.646575`; at `v = 0.3, s_i = 0.4` it is `8.398786`
   versus `8.398785`. This is numerical evidence, not a Lean proof.
+- `scripts/check-hair-analytic-identities.py` re-verifies the identity with
+  `mpmath` at 50 digits over five parameter points: worst relative residual
+  `3.8e-50`. The same script certifies the `log I₀` asymptotic bound and the
+  attenuation error bound. Still numerical, not a Lean proof.
 - No axiom or `sorry` was introduced.
+
+The standard proof routes are outside the current library: (i) the addition
+theorem `∫_{-1}^1 e^{-as} I₀(b√(1-s²)) ds = 2 sinh(√(a²+b²))/√(a²+b²)` needs a
+modified-Bessel integral representation and a spherical-surface integral,
+neither of which mathlib provides (only `Complex.besselJ` exists); (ii) a
+termwise proof in `b²` needs Wallis integrals (`integral_sin_pow_even` exists)
+plus Bessel addition identities. The 50-digit certificate below is the
+strongest available evidence until that infrastructure is added.
 
 ## Rigorous two-sided bracket
 
@@ -55,10 +67,15 @@ sinh(s_i/v) / (s_i·sinh(1/v))
   ≤ exp(1/v + 1/(4v²)) / (v·sinh(1/v)).
 ```
 
+The pointwise bound `I₀(x) ≤ exp x` (Cauchy–Schwarz on the exponential
+series, `hairBesselI0_le_exp`) is sharper for `x ≥ 4` and gives the improved
+small-`v` upper bound `2·exp(2/v)` (`numerator_integral_le_exp_two`); the
+combined bound is `numerator_integral_le_min`.
+
 The lower endpoint is not tight for tilted incidence (the `I₀` factor carries
 the exponential growth), so this brackets but does not prove the exact
-constant. `HairSpec/Longitudinal.lean` also proves the pointwise bound
-`1 ≤ I₀(x)` used by the lower branch.
+constant. `HairSpec/Longitudinal.lean` also proves the pointwise bounds
+`1 ≤ I₀(x) ≤ exp x` for `x ≥ 0`.
 
 ### Earlier pointwise bound
 

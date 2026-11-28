@@ -267,6 +267,12 @@ inductive LayerRuns (sig : GraphSignatures) (iface : Str → Option Val) (sem : 
           caller callNode.name)
       (htail : LayerRuns sig iface sem ls nodes₁ outs₁ nodes₂ outs₂) :
       LayerRuns sig iface sem (l :: ls) nodes outs nodes₂ outs₂
+  | skip (l : FlattenLayer Val) (ls : List (FlattenLayer Val))
+      {nodes : List (GNode Val)} {outs : List (GOutput Val)}
+      {nodes₂ : List (GNode Val)} {outs₂ : List (GOutput Val)}
+      (hno : ∀ nd ∈ nodes, nd.op ≠ l.op)
+      (htail : LayerRuns sig iface sem ls nodes outs nodes₂ outs₂) :
+      LayerRuns sig iface sem (l :: ls) nodes outs nodes₂ outs₂
 
 /-- An arbitrary-depth stack of covering runs preserves the caller outputs of the
 original graph under the full stack semantics. -/
@@ -292,6 +298,50 @@ theorem LayerRuns.preserves (sig : GraphSignatures) (iface : Str → Option Val)
         nodes outs _ _ hcov hrun
       have htail' := ih _ _ nodes₂ outs₂ htail name value
       exact (hhead name value).trans htail'
+    | skip l ls hno htail =>
+      have hno' : ∀ n nd, findNode nodes n = some nd → nd.op ≠ l.op := by
+        intro n nd hfind
+        exact hno nd (List.mem_of_find?_eq_some (by simpa [findNode] using hfind))
+      have hdrop := DenotesGraphOutput_drop_unused_call_semantics (stackSem iface ls sem)
+        l.op l.body iface l.interfaceMap l.outputs nodes outs hno' name value
+      have htail' := ih _ _ nodes₂ outs₂ htail name value
+      simpa [stackSem] using hdrop.trans htail'
+
+/-- A successful nonempty `tryFlattenCalls` run implies the body non-recursion
+check that the procedure performed. -/
+theorem tryFlattenCalls_check_of_success
+    (sig : GraphSignatures) (iface : Str → Option Val) (callOp : Str)
+    (body : List (GNode Val)) (interfaceMap : List (Str × Str))
+    (bodyOutputs : List (GOutput Val)) (declared : List (Str × Ty))
+    (calls : List Str) (nodes : List (GNode Val)) (outs : List (GOutput Val))
+    (n : List (GNode Val)) (o : List (GOutput Val))
+    (h : tryFlattenCalls sig iface callOp body interfaceMap bodyOutputs declared calls nodes outs =
+      some (n, o))
+    (hne : calls ≠ []) :
+    checkGraphNoOperation body callOp = true := by
+  cases calls with
+  | nil => exact absurd rfl hne
+  | cons c cs =>
+    unfold tryFlattenCalls at h
+    cases hf : findNode nodes c with
+    | none => simp [hf] at h
+    | some callNode =>
+      simp only [hf] at h
+      split at h
+      · rename_i hop
+        cases ht : tryFlattenCall sig iface nodes c body interfaceMap bodyOutputs outs declared with
+        | none => simp [ht] at h
+        | some r =>
+          unfold tryFlattenCall at ht
+          rw [hf] at ht
+          simp only at ht
+          split at ht
+          · rename_i hc
+            simp only [Bool.and_eq_true] at hc
+            rw [← hop]
+            exact hc.1.1.1
+          · simp at ht
+      · simp at h
 
 /-- Executable multi-layer driver: run each layer's covering `tryFlattenCalls`
 on the current graph, feeding the result into the next layer. -/
@@ -342,7 +392,6 @@ theorem runLayers_layerRuns
       tryFlattenCalls sig iface l.op l.body l.interfaceMap l.outputs l.declared l.calls nodes outs =
         some (nodes₁, outs₁) →
       ∀ nd ∈ nodes, nd.op = l.op → nd.name ∈ l.calls)
-    (hcheck : ∀ l : FlattenLayer Val, checkGraphNoOperation l.body l.op = true)
     (hrun : runLayers sig iface layers nodes outs = some (nodes', outs')) :
     LayerRuns sig iface sem layers nodes outs nodes' outs' := by
   induction layers generalizing nodes outs with
@@ -361,8 +410,23 @@ theorem runLayers_layerRuns
     | some p =>
       obtain ⟨nodes₁, outs₁⟩ := p
       rw [ht] at hrun
-      exact LayerRuns.cons l ls ht (hcov l ls nodes outs nodes₁ outs₁ ht)
-        (hcheck l) (hsound l ls) (hprog l ls) (ih nodes₁ outs₁ hrun)
+      by_cases hcalls : l.calls = []
+      · have hno : ∀ nd ∈ nodes, nd.op ≠ l.op := by
+          intro nd hmem hop
+          have hcall := hcov l ls nodes outs nodes₁ outs₁ ht nd hmem hop
+          rw [hcalls] at hcall
+          exact absurd hcall (by simp)
+        rw [hcalls] at ht
+        simp only [tryFlattenCalls, Option.some.injEq, Prod.mk.injEq] at ht
+        obtain ⟨houts, hnodes⟩ := ht
+        subst nodes₁
+        subst outs₁
+        exact LayerRuns.skip l ls hno (ih nodes outs hrun)
+      · have hcheckL : checkGraphNoOperation l.body l.op = true :=
+          tryFlattenCalls_check_of_success sig iface l.op l.body l.interfaceMap l.outputs
+            l.declared l.calls nodes outs nodes₁ outs₁ ht hcalls
+        exact LayerRuns.cons l ls ht (hcov l ls nodes outs nodes₁ outs₁ ht) hcheckL
+          (hsound l ls) (hprog l ls) (ih nodes₁ outs₁ hrun)
 
 /-- The executable driver preserves outputs: a successful `runLayers` under the
 full stack semantics denotes the same named outputs as the final graph under
@@ -386,14 +450,13 @@ theorem runLayers_preserves
       tryFlattenCalls sig iface l.op l.body l.interfaceMap l.outputs l.declared l.calls nodes outs =
         some (nodes₁, outs₁) →
       ∀ nd ∈ nodes, nd.op = l.op → nd.name ∈ l.calls)
-    (hcheck : ∀ l : FlattenLayer Val, checkGraphNoOperation l.body l.op = true)
     (hrun : runLayers sig iface layers nodes outs = some (nodes', outs'))
     (name : Str) (value : Val) :
     DenotesGraphOutput (stackSem iface layers sem) nodes iface outs name value ↔
     DenotesGraphOutput sem nodes' iface outs' name value :=
   LayerRuns.preserves sig iface sem layers nodes outs nodes' outs'
     (runLayers_layerRuns sig iface sem layers nodes outs nodes' outs'
-      hsound hprog hcov hcheck hrun) name value
+      hsound hprog hcov hrun) name value
 
 /-! ## Interface independence of the executable run -/
 

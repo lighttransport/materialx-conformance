@@ -96,6 +96,63 @@ theorem hairBesselI0_ge_one (x : ℝ) : 1 ≤ hairBesselI0 x := by
   have h := hairBesselI0_ge_one_add_sq_div_four x
   nlinarith [sq_nonneg x]
 
+/-- Cauchy-Schwarz on the exponential series gives `I₀(x) ≤ exp x` for `x ≥ 0`.
+This is sharper than `I₀(x) ≤ exp(x²/4)` for `x ≥ 4`. -/
+theorem hairBesselI0_le_exp {x : ℝ} (hx : 0 ≤ x) : hairBesselI0 x ≤ exp x := by
+  let b : ℕ → ℝ := fun n => (x / 2) ^ n / (n.factorial : ℝ)
+  have hbpos : ∀ n, 0 ≤ b n := by intro n; unfold b; positivity
+  have hterm : ∀ n, (b n) ^ 2 = besselI0Term x n := by
+    intro n
+    have hpow : ((x / 2) ^ n) ^ 2 = (x ^ 2 / 4) ^ n := by
+      rw [← pow_mul]
+      rw [show n * 2 = 2 * n by omega]
+      rw [pow_mul]
+      congr 1
+      ring
+    unfold b besselI0Term
+    rw [div_pow, hpow]
+  have hb : hairBesselI0 x = ∑' n, (b n) ^ 2 := by
+    unfold hairBesselI0
+    congr 1 with n
+    exact (hterm n).symm
+  have hexp : exp (x / 2) = ∑' n, b n := by
+    rw [Real.exp_eq_exp_ℝ]
+    simpa [b] using congrFun (NormedSpace.exp_eq_tsum_div (𝔸 := ℝ)) (x / 2)
+  have hbsum : Summable b := by
+    simpa [b] using Real.summable_pow_div_factorial (x / 2)
+  have hsum : ∀ N, ∑ n ∈ Finset.range N, (b n) ^ 2 ≤ exp x := by
+    intro N
+    have h1 : ∑ n ∈ Finset.range N, (b n) ^ 2 ≤
+        (∑ n ∈ Finset.range N, b n) ^ 2 :=
+      Finset.sum_sq_le_sq_sum_of_nonneg (fun n _ => hbpos n)
+    have h2 : (∑ n ∈ Finset.range N, b n) ≤ exp (x / 2) := by
+      rw [hexp]
+      exact hbsum.sum_le_tsum (Finset.range N) (fun n _ => hbpos n)
+    have h3 : (exp (x / 2)) ^ 2 = exp x := by
+      rw [sq, ← Real.exp_add]
+      congr 1
+      ring
+    calc
+      ∑ n ∈ Finset.range N, (b n) ^ 2 ≤ (∑ n ∈ Finset.range N, b n) ^ 2 := h1
+      _ ≤ (exp (x / 2)) ^ 2 := by gcongr
+      _ = exp x := h3
+  rw [hb]
+  exact Real.tsum_le_of_sum_range_le (fun n => pow_nonneg (hbpos n) 2) hsum
+
+/-- Combined pointwise bounds: `1 ≤ I₀(x) ≤ exp x` on the nonnegative axis. -/
+theorem hairBesselI0_bounds {x : ℝ} (hx : 0 ≤ x) :
+    1 ≤ hairBesselI0 x ∧ hairBesselI0 x ≤ exp x :=
+  ⟨hairBesselI0_ge_one x, hairBesselI0_le_exp hx⟩
+
+/-- Even version of `I₀ ≤ exp`: `I₀(x) ≤ exp |x|` for all `x`. -/
+theorem hairBesselI0_le_exp_abs (x : ℝ) : hairBesselI0 x ≤ exp |x| := by
+  rcases le_or_gt 0 x with hx | hx
+  · rw [abs_of_nonneg hx]
+    exact hairBesselI0_le_exp hx
+  · have hx' : 0 ≤ -x := by linarith
+    rw [abs_of_neg hx, ← hairBesselI0_even x]
+    exact hairBesselI0_le_exp hx'
+
 /-- A coarse analytic bound: I₀(x) ≤ exp(x²/4).  Every series term is bounded
 by the corresponding term of the exp series since `n! ≥ 1`. -/
 theorem hairBesselI0_le_exp_sq_div_four (x : ℝ) :

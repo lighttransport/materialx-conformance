@@ -10,7 +10,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | Module | Content |
 |---|---|
 | `Basic.lean` | fiber angles, effective IOR, cuticle remap, lobe index |
-| `Longitudinal.lean` | `I₀` series, positivity, monotonicity, lower/upper bounds |
+| `Longitudinal.lean` | `I₀` series, positivity, monotonicity, `1 ≤ I₀ ≤ e^x`, bounds |
 | `Azimuthal.lean` | trimmed logistic `N_p`, uniform `N_TRRT+`, normalization |
 | `Attenuation.lean` | four `A_p` factors, telescoping sum, energy and monotonicity |
 | `Absorption.lean` | melanin/color utility-node equations and positivity |
@@ -24,7 +24,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `TRRTDomain.lean` | `F·T = 1` singularity convention and total energy bound |
 | `ExtContract.lean` | EXT-002 `albedo_upper`/`error_budget` certificate |
 | `I0Bound.lean` | rigorous pointwise fallback bound for the longitudinal kernel |
-| `I0IntegralBound.lean` | measurability and rigorous two-sided bounds (with bracket) for the longitudinal kernel |
+| `I0IntegralBound.lean` | measurability, two-sided bounds, improved `2e^{2/v}` small-`v` bound, bracket |
 | `PhysicalMeasure.lean` | `cos θ`-weighted BCSDF measure, `max`-free density, total mass `4π`, and `cos`-weighted energy bound |
 | `FastRigor.lean` | LUT bounds (`h/2`, node `δ`, domain `δ + 1/128`), logistic propagation, and `sinh` log-asymptotic error |
 | `FastLogError.lean` | exact log form of `M_p` and log-error composition `exp(ε₁+ε₂)-1` for the fast kernel |
@@ -42,7 +42,7 @@ cd verif/lean
 lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 lake exe mtlxspec-hair-test           # 33/33 runtime checks
 lake exe mtlxspec-hair-reference      # exact Float reference table
-lake env lean Audit/HairAxioms.lean   # 329 theorems, allowed axioms only
+lake env lean Audit/HairAxioms.lean   # 336 theorems, allowed axioms only
 cd ..
 ctest --test-dir build -R 'hair' --output-on-failure
 ```

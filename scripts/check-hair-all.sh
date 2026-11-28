@@ -25,6 +25,7 @@ python3 "$root/tests/hair_reference_compare.py"
 python3 "$root/tests/hair_full_reference.py"
 python3 "$root/tests/hair_fast_compare.py"
 python3 "$root/scripts/gen-hair-fast-table.py" --check
+python3 "$root/scripts/check-hair-analytic-identities.py"
 
 echo "== ctest hair subset =="
 ctest --test-dir "$root/build" -R 'hair' --output-on-failure

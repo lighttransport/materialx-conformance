@@ -112,6 +112,86 @@ theorem numerator_integral_le (v si ci : ℝ) (hv : 0 < v)
     _ ≤ exp (1 / v + 1 / (4 * v ^ 2)) * 2 := hnorm
     _ = 2 * exp (1 / v + 1 / (4 * v ^ 2)) := by ring
 
+/-- Improved constant bound using `I₀ ≤ exp |·|`: the numerator is at most
+`exp(2/v)`. For `v < 1/4` this is sharper than `exp(1/v + 1/(4v²))`. -/
+theorem numerator_bound_exp_two {v si ci s : ℝ} (hv : 0 < v)
+    (hsi : si ^ 2 ≤ 1) (hci : ci ^ 2 ≤ 1) (hs : s ∈ Set.Icc (-1 : ℝ) 1) :
+    exp (-(si * s) / v) * hairBesselI0 (ci * sqrt (1 - s ^ 2) / v) ≤
+      exp (2 / v) := by
+  have hsAbs : |s| ≤ 1 := abs_le.mpr ⟨by linarith [hs.1], hs.2⟩
+  have hsis : -(si * s) ≤ 1 := by
+    have hsq : (si + s) ^ 2 ≥ 0 := sq_nonneg _
+    nlinarith [hsi, hsAbs, abs_nonneg s, sq_abs s]
+  have hExp : exp (-(si * s) / v) ≤ exp (1 / v) :=
+    Real.exp_le_exp.mpr (div_le_div_of_nonneg_right hsis hv.le)
+  have hsSq : s ^ 2 ≤ 1 := by nlinarith [sq_abs s, hsAbs, abs_nonneg s]
+  have hroot0 : 0 ≤ sqrt (1 - s ^ 2) := sqrt_nonneg _
+  have hroot1 : sqrt (1 - s ^ 2) ≤ 1 := by
+    rw [Real.sqrt_le_one]
+    nlinarith [sq_nonneg s]
+  have hciAbs : |ci| ≤ 1 := abs_le.mpr ⟨by nlinarith, by nlinarith⟩
+  have hprod : |ci| * sqrt (1 - s ^ 2) ≤ 1 := by
+    nlinarith [abs_nonneg ci, hroot0]
+  have harg : |ci * sqrt (1 - s ^ 2) / v| ≤ 1 / v := by
+    rw [abs_div, abs_of_pos hv]
+    gcongr
+    rw [abs_mul, abs_of_nonneg hroot0]
+    exact hprod
+  have hI0 : hairBesselI0 (ci * sqrt (1 - s ^ 2) / v) ≤ exp (1 / v) :=
+    (hairBesselI0_le_exp_abs _).trans (Real.exp_le_exp.mpr harg)
+  calc
+    exp (-(si * s) / v) * hairBesselI0 (ci * sqrt (1 - s ^ 2) / v) ≤
+        exp (1 / v) * exp (1 / v) :=
+      mul_le_mul hExp hI0 (hairBesselI0_nonneg _) (Real.exp_pos _).le
+    _ = exp (2 / v) := by
+      rw [← Real.exp_add]
+      congr 1
+      ring
+
+/-- Upper bound on the unnormalized numerator integral (improved small-`v`
+branch). -/
+theorem numerator_integral_le_exp_two (v si ci : ℝ) (hv : 0 < v)
+    (hsi : si ^ 2 ≤ 1) (hci : ci ^ 2 ≤ 1) :
+    (∫ s, exp (-(si * s) / v) * hairBesselI0 (ci * sqrt (1 - s ^ 2) / v)
+      ∂(volume.restrict (Set.Icc (-1 : ℝ) 1))) ≤ 2 * exp (2 / v) := by
+  let f : ℝ → ℝ := fun s =>
+    exp (-(si * s) / v) * hairBesselI0 (ci * sqrt (1 - s ^ 2) / v)
+  change (∫ s, f s ∂(volume.restrict (Set.Icc (-1 : ℝ) 1))) ≤ 2 * exp (2 / v)
+  have hfMeas : Measurable f := by
+    apply Measurable.mul
+    · fun_prop
+    · exact measurable_hairBesselI0.comp (by fun_prop)
+  have hfAesm : AEStronglyMeasurable f (volume.restrict (Set.Icc (-1 : ℝ) 1)) :=
+    hfMeas.aestronglyMeasurable
+  have hBound : ∀ᵐ s ∂(volume.restrict (Set.Icc (-1 : ℝ) 1)),
+      ‖f s‖ ≤ exp (2 / v) := by
+    filter_upwards [ae_restrict_mem measurableSet_Icc] with s hs
+    have h := numerator_bound_exp_two hv hsi hci hs
+    have hnonneg : 0 ≤ f s := mul_nonneg (Real.exp_pos _).le
+      (hairBesselI0_nonneg _)
+    rw [Real.norm_eq_abs, abs_of_nonneg hnonneg]
+    exact h
+  have hnorm := norm_integral_le_of_norm_le_const
+    (μ := volume.restrict (Set.Icc (-1 : ℝ) 1)) hBound
+  have hvol : (volume.restrict (Set.Icc (-1 : ℝ) 1)).real Set.univ = 2 := by
+    simp
+    norm_num
+  rw [hvol] at hnorm
+  calc
+    ∫ s, f s ∂(volume.restrict (Set.Icc (-1 : ℝ) 1)) ≤
+        ‖∫ s, f s ∂(volume.restrict (Set.Icc (-1 : ℝ) 1))‖ := le_norm_self _
+    _ ≤ exp (2 / v) * 2 := hnorm
+    _ = 2 * exp (2 / v) := by ring
+
+/-- Combined numerator bound: the smaller of the two proved constants. -/
+theorem numerator_integral_le_min (v si ci : ℝ) (hv : 0 < v)
+    (hsi : si ^ 2 ≤ 1) (hci : ci ^ 2 ≤ 1) :
+    (∫ s, exp (-(si * s) / v) * hairBesselI0 (ci * sqrt (1 - s ^ 2) / v)
+      ∂(volume.restrict (Set.Icc (-1 : ℝ) 1))) ≤
+      min (2 * exp (1 / v + 1 / (4 * v ^ 2))) (2 * exp (2 / v)) := by
+  exact le_min (numerator_integral_le v si ci hv hsi hci)
+    (numerator_integral_le_exp_two v si ci hv hsi hci)
+
 /-- Upper bound on the normalized longitudinal integral (the quantity that
 would equal one if the exact normalization identity were available). -/
 theorem longitudinal_kernel_integral_le (v si ci : ℝ) (hv : 0 < v)

@@ -152,6 +152,22 @@ theorem sqrtQExact_none_iff (q : ℚ) :
   have h := sqrtQExact_complete q
   cases hs : sqrtQExact q <;> simp_all
 
+/-- Every returned magnitude is nonnegative and squares to the squared norm. -/
+theorem magnitudeQExact_sound (v : List ℚ) (r : ℚ) (h : magnitudeQExact v = some r) :
+    0 ≤ r ∧ r * r = (v.map fun x => x * x).sum := by
+  unfold magnitudeQExact at h
+  exact sqrtQExact_sound _ r h
+
+/-- The empty list has exact magnitude zero. -/
+theorem magnitudeQExact_nil : magnitudeQExact [] = some 0 := by
+  simp [magnitudeQExact, sqrtQExact]
+
+/-- Failure exactly means no rational square root of the squared norm exists. -/
+theorem magnitudeQExact_none_iff (v : List ℚ) :
+    magnitudeQExact v = none ↔ ¬ ∃ r : ℚ, r * r = (v.map fun x => x * x).sum := by
+  unfold magnitudeQExact
+  exact sqrtQExact_none_iff _
+
 /-- Squaring any rational and taking the exact root yields its absolute value. -/
 theorem sqrtQExact_square (r : ℚ) : sqrtQExact (r * r) = some |r| := by
   unfold sqrtQExact

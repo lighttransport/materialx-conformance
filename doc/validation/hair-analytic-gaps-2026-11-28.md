@@ -33,6 +33,25 @@ The remaining missing step for the addition identity is the spherical integral
 `∫_{S²} e^{⟨v,u⟩} dσ(u) = 4π sinh|v|/|v|` (or an equivalent termwise
 Bessel-addition argument); mathlib has no surface measure on `S²`.
 
+### Simpler route for the general case (verified by hand)
+
+For `F(a,b) = ∫_{−1}^{1} e^{−as} I₀(b√(1−s²)) ds`, integrate
+`d/ds [√(1−s²) e^{−as} I₁(b√(1−s²))]` over `[−1,1]`.  With `w=√(1−s²)`,
+`u=bw`, the Bessel recurrence `I₁'(u) = I₀(u) − I₁(u)/u` makes the `I₁` terms
+cancel, and the boundary terms vanish because `w(±1)=0`:
+
+```
+0 = b F_a − a F_b,   i.e.   a F_b = b F_a.
+```
+
+Thus `F` is constant on circles `a²+b² = c²`: for
+`H(t) = F(c cos t, c sin t)`, `H'(t) = −b F_a + a F_b = 0`, so
+`F(a,b) = F(c,0) = ∫_{−1}^{1} e^{−cs} ds = 2 sinh c / c`.
+
+The remaining Lean ingredients are `I₁` (or `I₀'`), the Bessel ODE
+`I₀'' + I₀'/u = I₀`, and differentiation under the integral for `F_a`, `F_b`.
+This avoids the double-series/Fubini work entirely.
+
 ### Concrete remaining route (verified algebraically)
 
 Termwise in `b²`, with

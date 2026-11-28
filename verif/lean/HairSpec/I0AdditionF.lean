@@ -3,11 +3,14 @@ import HairSpec.I0BesselODE
 /-!
 # The Laplace-type transform for the Bessel addition identity
 
-Defines `hairAddF a b = ∫_{−1}^{1} e^{−as} I₀(b√(1−s²)) ds` and proves its
+Defines `hairAddF a b = ∫_{−1}^{1} e^{−as} I₀(b√(1−s²)) ds`, proves its
 partial derivatives with respect to `a` and `b` (differentiation under the
-integral), together with continuity of `I₀`, `I₁` and the bound
-`|I₁(z)| ≤ exp |z|`. These are the remaining analytic ingredients for the
-radial-PDE proof of the general addition identity. No axioms, no `sorry`.
+integral), and the key radial identity in integral form
+
+    a * F_b + b * ∫ s e^{−as} I₀(b√(1−s²)) = 0,
+
+i.e. `a F_b = b F_a`. Also proves continuity of `I₀`, `I₁` and `|I₁(z)| ≤ e^{|z|}`.
+No axioms, no `sorry`.
 -/
 
 namespace HairSpec
@@ -268,5 +271,127 @@ theorem hasDerivAt_F_b (a b : ℝ) :
     (Metric.ball_mem_nhds b zero_lt_one) hmeas hInt hmeas'
     (by filter_upwards with t ht; exact fun x hx => hbdd x hx t ht)
     hInt' hdiff).2
+
+
+
+set_option maxHeartbeats 4000000 in
+theorem integral_F_pde (a b : ℝ) (hb : b ≠ 0) :
+    a * (∫ s in (-1:ℝ)..1, exp (-a * s) * Real.sqrt (1 - s ^ 2) *
+        hairBesselI1 (b * Real.sqrt (1 - s ^ 2))) +
+      b * (∫ s in (-1:ℝ)..1, s * exp (-a * s) *
+        hairBesselI0 (b * Real.sqrt (1 - s ^ 2))) = 0 := by
+  let φ : ℝ → ℝ := fun s => Real.sqrt (1 - s ^ 2) * exp (-a * s) *
+    hairBesselI1 (b * Real.sqrt (1 - s ^ 2))
+  have hderiv : ∀ s ∈ Set.Ioo (-1:ℝ) 1, HasDerivAt φ
+      (-(a * Real.sqrt (1 - s ^ 2) * exp (-a * s) * hairBesselI1 (b * Real.sqrt (1 - s ^ 2)) +
+        b * s * exp (-a * s) * hairBesselI0 (b * Real.sqrt (1 - s ^ 2)))) s := by
+    intro s hs
+    have hs2 : s ^ 2 < 1 := by nlinarith [hs.1, hs.2]
+    have hwpos : 0 < Real.sqrt (1 - s ^ 2) := Real.sqrt_pos.mpr (by linarith)
+    have hwne : Real.sqrt (1 - s ^ 2) ≠ 0 := hwpos.ne'
+    set w := Real.sqrt (1 - s ^ 2) with hwdef
+    set e := exp (-a * s) with hedef
+    set u := b * w with hudef
+    have hu_ne : u ≠ 0 := mul_ne_zero hb hwne
+    have hw : HasDerivAt (fun s : ℝ => Real.sqrt (1 - s ^ 2)) (-s / w) s := by
+      have h1 : HasDerivAt (fun s : ℝ => 1 - s ^ 2) (-2 * s) s := by
+        have := ((hasDerivAt_id s).pow 2).const_sub 1
+        simpa using this
+      have h2 : HasDerivAt (fun s : ℝ => Real.sqrt (1 - s ^ 2))
+          (1 / (2 * Real.sqrt (1 - s ^ 2)) * (-2 * s)) s :=
+        (Real.hasDerivAt_sqrt (by nlinarith)).comp s h1
+      have heq : 1 / (2 * w) * (-2 * s) = -s / w := by
+        field_simp [hwne]
+      rw [heq] at h2
+      exact h2
+    have he : HasDerivAt (fun s : ℝ => exp (-a * s)) (-a * e) s := by
+      have h1 : HasDerivAt (fun s : ℝ => -a * s) (-a) s := by
+        simpa using (hasDerivAt_id s).const_mul (-a)
+      have h2 := (Real.hasDerivAt_exp (-a * s)).comp s h1
+      have heq : exp (-a * s) * (-a) = -a * e := by ring
+      rw [heq] at h2
+      exact h2
+    have hI1 : HasDerivAt (fun s : ℝ => hairBesselI1 (b * Real.sqrt (1 - s ^ 2)))
+        ((hairBesselI0 u - hairBesselI1 u / u) * (-b * s / w)) s := by
+      have h1 : HasDerivAt (fun s : ℝ => b * Real.sqrt (1 - s ^ 2)) (-b * s / w) s := by
+        have := hw.const_mul b
+        have heq : b * (-s / w) = -b * s / w := by ring
+        rw [heq] at this
+        exact this
+      have := (hasDerivAt_hairBesselI1 u hu_ne).comp s h1
+      simpa [Function.comp_def, hudef] using this
+    have hwe : HasDerivAt (fun s : ℝ => Real.sqrt (1 - s ^ 2) * exp (-a * s))
+        (-s / w * e + w * (-a * e)) s := hw.mul he
+    have hphi := hwe.mul hI1
+    have hfun : (fun s : ℝ => Real.sqrt (1 - s ^ 2) * exp (-a * s)) *
+        (fun s : ℝ => hairBesselI1 (b * Real.sqrt (1 - s ^ 2))) = φ := by
+      funext y; rfl
+    rw [hfun] at hphi
+    have hD : (-s / w * e + w * (-a * e)) *
+          hairBesselI1 (b * Real.sqrt (1 - s ^ 2)) +
+        (Real.sqrt (1 - s ^ 2) * exp (-a * s)) *
+          ((hairBesselI0 u - hairBesselI1 u / u) * (-b * s / w)) =
+        -(a * Real.sqrt (1 - s ^ 2) * exp (-a * s) * hairBesselI1 (b * Real.sqrt (1 - s ^ 2)) +
+          b * s * exp (-a * s) * hairBesselI0 (b * Real.sqrt (1 - s ^ 2))) := by
+      rw [hudef, hwdef, hedef]
+      field_simp [hwne, hb, (Real.exp_pos (-a * s)).ne']
+      ring
+    convert hphi using 1
+    exact hD.symm
+  have hcont : Continuous φ := by
+    unfold φ
+    apply Continuous.mul
+    · apply Continuous.mul <;> fun_prop
+    · exact continuous_hairBesselI1.comp (by fun_prop)
+  have hcontOn : ContinuousOn φ (Set.Icc (-1:ℝ) 1) := hcont.continuousOn
+  have hint : IntervalIntegrable
+      (fun s : ℝ => -(a * Real.sqrt (1 - s ^ 2) * exp (-a * s) *
+        hairBesselI1 (b * Real.sqrt (1 - s ^ 2)) +
+        b * s * exp (-a * s) * hairBesselI0 (b * Real.sqrt (1 - s ^ 2)))) volume (-1) 1 := by
+    apply Continuous.intervalIntegrable
+    apply Continuous.neg
+    apply Continuous.add
+    · apply Continuous.mul
+      · apply Continuous.mul <;> fun_prop
+      · exact continuous_hairBesselI1.comp (by fun_prop)
+    · apply Continuous.mul
+      · apply Continuous.mul <;> fun_prop
+      · exact continuous_hairBesselI0.comp (by fun_prop)
+  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le (by norm_num : (-1:ℝ) ≤ 1)
+    hcontOn (by intro s hs; exact hderiv s hs) hint
+  have hbd : φ 1 - φ (-1) = 0 := by
+    unfold φ
+    rw [show 1 - (1:ℝ)^2 = 0 by norm_num, show 1 - (-1:ℝ)^2 = 0 by norm_num]
+    simp
+  rw [hbd] at h
+  have hsplit : (∫ s in (-1:ℝ)..1,
+      -(a * Real.sqrt (1 - s ^ 2) * exp (-a * s) * hairBesselI1 (b * Real.sqrt (1 - s ^ 2)) +
+        b * s * exp (-a * s) * hairBesselI0 (b * Real.sqrt (1 - s ^ 2)))) =
+      -(a * (∫ s in (-1:ℝ)..1, exp (-a * s) * Real.sqrt (1 - s ^ 2) *
+          hairBesselI1 (b * Real.sqrt (1 - s ^ 2))) +
+        b * (∫ s in (-1:ℝ)..1, s * exp (-a * s) *
+          hairBesselI0 (b * Real.sqrt (1 - s ^ 2)))) := by
+    rw [intervalIntegral.integral_neg, intervalIntegral.integral_add]
+    · rw [show (fun s : ℝ => a * Real.sqrt (1 - s ^ 2) * exp (-a * s) *
+          hairBesselI1 (b * Real.sqrt (1 - s ^ 2))) =
+          fun s => a * (exp (-a * s) * Real.sqrt (1 - s ^ 2) *
+            hairBesselI1 (b * Real.sqrt (1 - s ^ 2))) by funext s; ring]
+      rw [show (fun s : ℝ => b * s * exp (-a * s) *
+          hairBesselI0 (b * Real.sqrt (1 - s ^ 2))) =
+          fun s => b * (s * exp (-a * s) *
+            hairBesselI0 (b * Real.sqrt (1 - s ^ 2))) by funext s; ring]
+      rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
+    · apply Continuous.intervalIntegrable
+      apply Continuous.mul
+      · apply Continuous.mul <;> fun_prop
+      · exact continuous_hairBesselI1.comp (by fun_prop)
+    · apply Continuous.intervalIntegrable
+      apply Continuous.mul
+      · apply Continuous.mul
+        · apply Continuous.mul <;> fun_prop
+        · fun_prop
+      · exact continuous_hairBesselI0.comp (by fun_prop)
+  rw [hsplit] at h
+  linarith
 
 end HairSpec

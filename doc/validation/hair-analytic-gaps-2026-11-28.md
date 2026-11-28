@@ -50,9 +50,10 @@ Thus `F` is constant on circles `a²+b² = c²`: for
 
 The Bessel ODE `I₀'' + I₀'/u = I₀` and the `I₁' = I₀ − I₁/u` recurrence are
 proved in `HairSpec/I0BesselODE.lean`; the transform
-`F(a,b)=∫e^{−as}I₀(b√(1−s²))` and its `a`/`b` derivatives are proved in
-`HairSpec/I0AdditionF.lean`. The remaining ingredients are the integration by
-parts `a F_b = b F_a` and the one-dimensional radial argument.
+`F(a,b)=∫e^{−as}I₀(b√(1−s²))`, its `a`/`b` derivatives, and the radial PDE
+`a F_b = b F_a` (integral form) are proved in `HairSpec/I0AdditionF.lean`.
+The remaining ingredient is the one-dimensional radial argument
+`H(t)=F(c cos t, c sin t) ⇒ H'=0`, which needs the two-variable chain rule.
 
 ### Concrete remaining route (verified algebraically)
 

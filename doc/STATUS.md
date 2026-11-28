@@ -611,6 +611,12 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Small-gap batch 36 (2026-11-28): blend length and endpoint laws.
+`BlendRange` adds `blend_length` (a successful blend keeps the foreground
+length), `blend_mix_one` (unit mix is the channelwise operator) and
+`blend_mix_half` (half mix is the channelwise arithmetic mean). Axiom-clean;
+audit **58,762 theorems in 1,264 modules**.
+
 Small-gap batch 35 (2026-11-28): remap/contrast/smoothstep identities.
 `InterpolationLaws` adds `remapQ_id`, `remapQ_comp` (consecutive remaps
 compose), `contrastQ_zero`, `contrastQ_one` and `smoothstepQ_midpoint`

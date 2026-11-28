@@ -1,4 +1,5 @@
 import MtlxSpec.Ops
+import MtlxSpec.Extension.MixRange
 
 /-!
 EXT-SUPPORT: EXT-001 — blend-node endpoint and range laws.
@@ -65,5 +66,47 @@ theorem overlayQ_compl (f b : ℚ) :
     have h2 : ¬ b < 1 / 2 := by linarith
     simp only [overlayQ, h1, h2, if_true, if_false]
     ring
+
+/-- A successful blend preserves the foreground length. -/
+theorem blend_length (op : ℚ → ℚ → ℚ) (fg bg : Chans) (m : ℚ) (out : Chans)
+    (h : blend op fg bg m = some out) : out.length = fg.length := by
+  unfold blend at h
+  split at h
+  · rename_i hlen
+    cases h
+    rw [List.length_zipWith, hlen, min_self]
+  · contradiction
+
+/-- A unit blend returns the operator applied channelwise. -/
+theorem blend_mix_one (op : ℚ → ℚ → ℚ) (fg bg : Chans) (h : fg.length = bg.length) :
+    blend op fg bg 1 = some (List.zipWith op fg bg) := by
+  simp only [blend, h, ↓reduceIte]
+  induction fg generalizing bg with
+  | nil => cases bg <;> simp_all
+  | cons f fs ih =>
+    cases bg with
+    | nil => simp at h
+    | cons b bs => simp [mixQ_one, ih bs (by simpa using h)]
+
+/-- A half blend returns the channelwise arithmetic mean. -/
+theorem blend_mix_half (op : ℚ → ℚ → ℚ) (fg bg : Chans) (h : fg.length = bg.length) :
+    blend op fg bg (1 / 2) =
+      some (List.zipWith (fun f b => (op f b + b) / 2) fg bg) := by
+  simp only [blend, h, ↓reduceIte]
+  induction fg generalizing bg with
+  | nil => cases bg <;> simp_all
+  | cons f fs ih =>
+    cases bg with
+    | nil => simp at h
+    | cons b bs =>
+      have h' : fs.length = bs.length := by simpa using h
+      have htail : List.zipWith (fun f b => mixQ (op f b) b (1 / 2)) fs bs =
+          List.zipWith (fun f b => (op f b + b) / 2) fs bs := by
+        simpa using ih bs h'
+      change some (mixQ (op f b) b (1 / 2) ::
+          List.zipWith (fun f b => mixQ (op f b) b (1 / 2)) fs bs) =
+        some ((op f b + b) / 2 ::
+          List.zipWith (fun f b => (op f b + b) / 2) fs bs)
+      rw [mixQ_half, htail]
 
 end MtlxSpec

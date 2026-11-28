@@ -648,4 +648,18 @@ theorem rod3CoordZR_full_concrete (θ θ' c s ax ay az x y z δ ε : ℝ)
     (az * (ax*x + ay*y + az*z)) (rod3CoordZR ax ay az x y z c s) δ ε
     (rod3CoordZEta ax ay az x y z c s) hθ hc hs hp
 
+/-- Explicit `u`-term envelope for the optional pre-rounding of the inputs and
+of `1 - c` in the factor. -/
+noncomputable def rod3PreRoundEta (x y z ax ay az c : ℝ) : ℝ :=
+  u32 * (|x| + |y| + |z| + |ax| + |ay| + |az| + |1 - c|)
+
+/-- The sum of pre-rounding errors is within `rod3PreRoundEta`. -/
+theorem rod3PreRoundEta_bound (x y z ax ay az c : ℝ) :
+    |fl32 x - x| + |fl32 y - y| + |fl32 z - z| +
+      |fl32 ax - ax| + |fl32 ay - ay| + |fl32 az - az| +
+      |fl32 (1 - c) - (1 - c)| ≤ rod3PreRoundEta x y z ax ay az c := by
+  unfold rod3PreRoundEta
+  nlinarith [fl32_error x, fl32_error y, fl32_error z, fl32_error ax,
+    fl32_error ay, fl32_error az, fl32_error (1 - c)]
+
 end MtlxSpec

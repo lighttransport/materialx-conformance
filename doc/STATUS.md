@@ -615,9 +615,11 @@ Small-gap batch 41 (2026-11-29): concrete 3D product/sum error evaluation.
 `Rod3Rounding` adds `roundedCoord3_error` and concrete `M`, `e1`, `e2`, `e3`,
 `Eta` definitions for all three coordinates plus `rod3CoordX/Y/ZR_concrete`
 and `..._full_concrete`: the pieces hypotheses are fully discharged by
-numeric constants (16, 1000, 100, 16). Axiom-clean; audit **58,802 theorems in
-1,265 modules**. Remaining: pre-rounding of `x,y,z,ax,ay,az` and rounding
-`1-c` in `factor` as explicit `u` terms.
+numeric constants (16, 1000, 100, 16). `rod3PreRoundEta` and
+`rod3PreRoundEta_bound` make the optional pre-rounding of `x,y,z,ax,ay,az` and
+of `1-c` in `factor` explicit `u` terms; add them to the per-coordinate `Eta`
+when the renderer's pre-rounding path is modeled. Axiom-clean; audit
+**58,803 theorems in 1,265 modules**.
 
 Small-gap batch 40 (2026-11-29): `mixQ_between` — a convex mix lies between
 its two inputs. Axiom-clean; audit **58,792 theorems in 1,265 modules**.

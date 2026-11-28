@@ -69,8 +69,18 @@ error numbers above are empirical.
   the proved `sinh` bound, leaving the `log I₀` asymptotic as the sole analytic
   input for the longitudinal lobe.
 
-The stored table's `δ` is measured empirically by
-`scripts/gen-hair-fast-table.py`: the 513 node entries round-trip to the same
+### Conditional longitudinal-kernel certificate
+
+`HairSpec/FastLogError.lean` proves that log errors `ε₁` (in `I₀`) and `ε₂`
+(in `sinh`) give relative longitudinal-kernel error at most
+`exp(ε₁+ε₂) − 1`. The `sinh` term is proved `≤ 1/128`
+(`log_sinh_asymptotic_error`). The remaining `I₀` input is measured by
+`tests/hair_fast_compare.py`: worst `|log I₀ error| = 1.902259e-03` on
+`z ∈ [4, 400]`, so the conditional relative bound is
+`exp(1.902259e-03 + 1/128) − 1 ≈ 9.76e-3` (≈1%). The input is measured, not
+proved; the composition inequality itself is `hairMp_log_error_sinh`.
+
+The stored table's `δ` is measured empirically by`scripts/gen-hair-fast-table.py`: the 513 node entries round-trip to the same
 doubles as `math.exp(-k/64)`, and the largest half-ulp is `1.11e-16`, so
 `δ ≤ 1e-15` is a safe measured value (not a Lean proof, since it relies on the
 host `exp`). Even with `δ = 1e-9`, the interpolation term `1/128` dominates the

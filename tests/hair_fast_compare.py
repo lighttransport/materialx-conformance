@@ -26,6 +26,13 @@ NODES = TABLE['nodes']
 XMAX = TABLE['domain'][1]
 CELLS = TABLE['cells']
 BUDGET = 0.002  # declared absolute response budget; empirical, not proved
+I0_LOG_BUDGET = 2e-3  # measured absolute log-I0 error budget; empirical
+
+
+def fast_log_i0(z):
+    """Log-domain asymptotic used for large arguments of the fast kernel."""
+    return (z - 0.5 * math.log(2 * math.pi * z) +
+            1 / (8 * z) + 1 / (16 * z * z))
 
 
 def fast_exp_neg(x):
@@ -51,8 +58,7 @@ def fast_mp(v, si, ci, so, co):
     y = 1 / v
     if z <= 4.0 and y <= 4.0:
         return ref.mp(v, si, ci, so, co)
-    log_i0 = (z - 0.5 * math.log(2 * math.pi * z) +
-              1 / (8 * z) + 1 / (16 * z * z)) if z > 4.0 else \
+    log_i0 = (fast_log_i0(z)) if z > 4.0 else \
         math.log(max(ref.i0(z), 1e-300))
     log_sinh = (y - math.log(2.0)) if y > 4.0 else math.log(math.sinh(y))
     log_mp = -(si * so) / v + log_i0 - math.log(2 * v) - log_sinh
@@ -133,6 +139,25 @@ def response_from_frame(fr, fast, schlick=False):
     return sum(ai * mi * ni for ai, mi, ni in zip(a, m, [n, n, n, n_uniform]))
 
 
+def check_log_i0_asymptotic(samples=4000, zmin=4.0, zmax=400.0):
+    """Measure the remaining empirical input of the fast longitudinal kernel.
+
+    The Lean composition theorem turns an absolute log-I0 error `eps` into a
+    relative kernel error `exp(eps + 1/128) - 1`; this records the measured
+    `eps` and fails if it exceeds the declared budget.
+    """
+    worst = 0.0
+    worst_z = zmin
+    for i in range(samples + 1):
+        z = zmin + (zmax - zmin) * i / samples
+        err = abs(fast_log_i0(z) - math.log(ref.i0(z)))
+        if err > worst:
+            worst, worst_z = err, z
+    print(f'hair log-I0 asymptotic: worst |log error| = {worst:.6e} '
+          f'at z = {worst_z:.3f}, budget = {I0_LOG_BUDGET:.1e}')
+    return worst <= I0_LOG_BUDGET
+
+
 def main():
     cases = list(ref.CASES)
     rng = random.Random(20261127)
@@ -181,6 +206,7 @@ def main():
         worst_sum = max(worst_sum, sum(factors))
     print(f'hair fast energy: worst attenuation sum {worst_sum:.6f}, '
           f'contract bound {1 + BUDGET:.6f}')
+    i0_ok = check_log_i0_asymptotic()
 
     frames = [make_frame(c) for c in cases]
     t0 = time.perf_counter()
@@ -195,7 +221,7 @@ def main():
           f'fast {t_fast_f:.4f}s, speedup '
           f'{t_exact_f / max(t_fast_f, 1e-9):.2f}x')
     print(f'worst case: {worst_case}')
-    return 0 if worst <= BUDGET and worst_sum <= 1 + BUDGET else 1
+    return 0 if worst <= BUDGET and worst_sum <= 1 + BUDGET and i0_ok else 1
 
 
 if __name__ == '__main__':

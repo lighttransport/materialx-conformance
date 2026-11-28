@@ -18,11 +18,17 @@ real modified-Bessel `I₀`, no integral representation, and no surface measure
 on `S²` to run the spherical-integral proof. The termwise route needs Wallis
 integrals (`integral_sin_pow_even` exists) plus the addition identities.
 
-**What is proved instead:** measurability, the pointwise bounds
-`1 ≤ I₀(x) ≤ e^x` (`hairBesselI0_bounds`), the exact elementary lower bound
-`2v sinh(s_i/v)/s_i`, the upper bounds `2e^{1/v+1/(4v²)}` and `2e^{2/v}`
-(small-`v` improved), and the two-sided bracket
-`longitudinal_kernel_integral_bracket`.
+**What is proved instead:** the integral representation
+`I₀(z) = (1/2π)∫_{−π}^{π} e^{z cos θ} dθ` is now a Lean theorem
+(`HairSpec/I0IntegralRepresentation.lean`, `integral_exp_cos_eq`), together
+with measurability, the pointwise bounds `1 ≤ I₀(x) ≤ e^x`, the exact
+elementary lower bound `2v sinh(s_i/v)/s_i`, the upper bounds
+`2e^{1/v+1/(4v²)}` and `2e^{2/v}` (small-`v` improved), and the two-sided
+bracket `longitudinal_kernel_integral_bracket`.
+
+The remaining missing step for the addition identity is the spherical integral
+`∫_{S²} e^{⟨v,u⟩} dσ(u) = 4π sinh|v|/|v|` (or an equivalent termwise
+Bessel-addition argument); mathlib has no surface measure on `S²`.
 
 **Evidence:** worst relative residual `3.8e-50` over five parameter points at
 50-digit quadrature.

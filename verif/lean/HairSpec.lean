@@ -20,5 +20,6 @@ import HairSpec.LogI0Asymptotic
 import HairSpec.I0IntegralRepresentation
 import HairSpec.I0AdditionZero
 import HairSpec.I0BesselODE
+import HairSpec.I0AdditionF
 import HairSpec.TRRTDomain
 import HairSpec.ExtContract

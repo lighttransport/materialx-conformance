@@ -624,15 +624,16 @@ can be peeled at a time; `tryFlattenCalls_two_layer_preserves` composes two
 concrete covering runs (outer operation first, inner operation second), and
 `FlattenLayer`/`stackSem`/`LayerRuns.preserves` handle an arbitrary-depth stack
 of covering runs (each head run uses the tail stack as its base semantics). The
-executable `runLayers` driver calls `tryFlattenCalls` layer by layer;
-`tryFlattenCalls_check_of_success` derives the body non-recursion check from
-each nonempty run, empty-call layers use the `LayerRuns.skip` constructor, and
-`runLayers_layerRuns` turns a successful run (with per-layer semantic contracts
-and coverage) into the `LayerRuns` certificate. `runLayers_preserves` gives the
-resulting output preservation. `tryFlattenCalls_outputs_iface_indep` and
-`tryFlattenCalls_outputs_unique` show a successful run's nodes/outputs do not
-depend on the interface environment. Axiom-clean; audit **58,728 theorems in
-1,262 modules**. Residual, recorded not claimed: turning the cross-semantics
+executable `runLayers` driver checks coverage (`coveredCalls`/`coveredCalls_iff`)
+and calls `tryFlattenCalls` layer by layer. `tryFlattenCalls_check_of_success`
+derives the body non-recursion check from each nonempty run and empty-call
+layers use `LayerRuns.skip`, so a successful run derives both structural
+premises; only the per-layer semantic contracts remain explicit.
+`runLayers_layerRuns` builds the `LayerRuns` certificate and
+`runLayers_preserves` gives the resulting output preservation.
+`tryFlattenCalls_outputs_iface_indep` and `tryFlattenCalls_outputs_unique` show
+a successful run's nodes/outputs do not depend on the interface environment.
+Axiom-clean; audit **58,734 theorems in 1,262 modules**. Residual, recorded not claimed: turning the cross-semantics
 equivalence into a same-semantics `FlattenedBody` requires the outer base
 semantics to already interpret the inner operation (a semantics-stack
 condition); a fully recursive multi-operation driver still has to supply it.

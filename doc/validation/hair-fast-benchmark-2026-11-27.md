@@ -42,6 +42,23 @@ precomputed frame angles from the host would remove those.
 The asymptotic formula is fitted/approximate data, not a proved bound; the
 error numbers above are empirical.
 
+## Rigorous LUT error bounds
+
+`verif/lean/HairSpec/FastRigor.lean` proves, without axioms:
+
+- `exp_neg_lipschitz`: `exp(-x)` is 1-Lipschitz on `[0, ∞)`.
+- `linearInterp_error_le_half`: any 1-Lipschitz function's uniform-grid chord
+  error is at most `h/2`.
+- `exp_lut_cell_error` and `exp_lut_512_cell_error`: the `h = 1/64` LUT cell
+  error is at most `1/128`.
+- `expLut512_error_le`: for the actual clamped cell lookup (`k = min ⌊64x⌋ 511`)
+  the pointwise error on the whole domain `[0, 8]` is at most `1/128`.
+
+These bound the *interpolation* error only, independent of the fitted node
+data. Still empirical/non-rigorous: Float rounding of the stored node values,
+the `log`/asymptotic `I₀` and `sinh` approximations, and the response
+composition.
+
 ## Next optimization
 
 Tabulate the longitudinal `M_p` density directly and accept precomputed frame

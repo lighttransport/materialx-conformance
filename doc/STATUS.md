@@ -621,11 +621,13 @@ components, and `rod3FactorR_error` for the `dot·(1-c)` factor rounding, and
 coordinate: the concrete `fl32` 3D pipeline `rod3CoordXR` is within
 `16u·M + e1 + e2 + e3` of the exact Rodrigues first coordinate (pieces), hence
 within `(|x|+|a×p|+|a(a·p)|)(δ+ε) + η` for any `η ≥ 16u·M + e1 + e2 + e3`
-(angle/trig via `trig_lincomb_error`). Remaining scope: a single numeric `K`
-and instantiating `M,e1,e2,e3`; optional pre-rounding of `x,y,z,ax,ay,az` and
-rounding `1-c` inside `factor` are separate `u` terms; Float32 op order /
-`ratToFloat32`/`float32ToRat` are not bit-exact. Axiom-clean; audit
-**58,777 theorems in 1,265 modules**.
+(angle/trig via `trig_lincomb_error`); `rod3CoordYR_full_error` and
+`rod3CoordZR_full_error` cover the second and third coordinates given the same
+pieces bound, so all three coordinates are instantiated. Remaining scope: a
+single numeric `K` and instantiating `M,e1,e2,e3`; optional pre-rounding of
+`x,y,z,ax,ay,az` and rounding `1-c` inside `factor` are separate `u` terms;
+Float32 op order / `ratToFloat32`/`float32ToRat` are not bit-exact.
+Axiom-clean; audit **58,779 theorems in 1,265 modules**.
 
 Small-gap batch 36 (2026-11-28): blend length and endpoint laws.
 `BlendRange` adds `blend_length` (a successful blend keeps the foreground

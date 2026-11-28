@@ -351,4 +351,36 @@ theorem rod3CoordXR_full_error
   simpa [rod3] using trig_lincomb_error θ θ' c s x (ay * z - az * y)
     (ax * (ax * x + ay * y + az * z)) (rod3CoordXR ax ay az x y z c s) δ ε η hθ hc hs ho
 
+/-- Binary32 second-coordinate pipeline of the 3D pipeline. -/
+noncomputable def rod3CoordYR (ax ay az x y z c s : ℝ) : ℝ :=
+  fl32 (fl32 (fl32 (y * c) + fl32 (rod3CrossYR az ax z x * s)) +
+    fl32 (ay * rod3FactorR ax ay az x y z c))
+
+/-- Binary32 third-coordinate pipeline of the 3D pipeline. -/
+noncomputable def rod3CoordZR (ax ay az x y z c s : ℝ) : ℝ :=
+  fl32 (fl32 (fl32 (z * c) + fl32 (rod3CrossZR ax ay x y * s)) +
+    fl32 (az * rod3FactorR ax ay az x y z c))
+
+/-- Full 3D second-coordinate bound, given the pieces bound `η`. -/
+theorem rod3CoordYR_full_error
+    (θ θ' c s ax ay az x y z δ ε η : ℝ)
+    (hθ : |θ' - θ| ≤ δ) (hc : |c - cos θ'| ≤ ε) (hs : |s - sin θ'| ≤ ε)
+    (hp : |rod3CoordYR ax ay az x y z c s -
+        (y * c + (az * x - ax * z) * s + ay * (ax * x + ay * y + az * z) * (1 - c))| ≤ η) :
+    |rod3CoordYR ax ay az x y z c s - (rod3 θ ax ay az x y z).2.1| ≤
+      (|y| + |az * x - ax * z| + |ay * (ax * x + ay * y + az * z)|) * (δ + ε) + η := by
+  simpa [rod3] using trig_lincomb_error θ θ' c s y (az * x - ax * z)
+    (ay * (ax * x + ay * y + az * z)) (rod3CoordYR ax ay az x y z c s) δ ε η hθ hc hs hp
+
+/-- Full 3D third-coordinate bound, given the pieces bound `η`. -/
+theorem rod3CoordZR_full_error
+    (θ θ' c s ax ay az x y z δ ε η : ℝ)
+    (hθ : |θ' - θ| ≤ δ) (hc : |c - cos θ'| ≤ ε) (hs : |s - sin θ'| ≤ ε)
+    (hp : |rod3CoordZR ax ay az x y z c s -
+        (z * c + (ax * y - ay * x) * s + az * (ax * x + ay * y + az * z) * (1 - c))| ≤ η) :
+    |rod3CoordZR ax ay az x y z c s - (rod3 θ ax ay az x y z).2.2| ≤
+      (|z| + |ax * y - ay * x| + |az * (ax * x + ay * y + az * z)|) * (δ + ε) + η := by
+  simpa [rod3] using trig_lincomb_error θ θ' c s z (ax * y - ay * x)
+    (az * (ax * x + ay * y + az * z)) (rod3CoordZR ax ay az x y z c s) δ ε η hθ hc hs hp
+
 end MtlxSpec

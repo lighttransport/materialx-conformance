@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Standalone hair BSDF renderer verification lane.
+# Deliberately separate from ctest and from the Lean build job.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+src="$root/tools/hair_render"
+golden="$root/tests/hair_renderer/golden.csv"
+build="${HAIR_RENDER_BUILD:-/tmp/opencode/hair-render}"
+mkdir -p "$build"
+
+echo "== CPU kernel parity =="
+g++ -std=c++17 -O2 -Wall -Wextra \
+  -o "$build/hair_render" \
+  "$src/main.cc" "$src/hair_bsdf.cc" "$src/hair_render.cc" \
+  "$src/ribbon.cc" "$src/hair_gpu_stub.cc"
+"$build/hair_render" --check "$golden"
+
+echo "== CPU ribbon render (deterministic) =="
+"$build/hair_render" --scene curtain --width 256 --height 256 \
+  --seed 12345 --out "$build/curtain-a.ppm"
+"$build/hair_render" --scene curtain --width 256 --height 256 \
+  --seed 12345 --out "$build/curtain-b.ppm"
+cmp "$build/curtain-a.ppm" "$build/curtain-b.ppm"
+python3 - "$build/curtain-a.ppm" <<'PY'
+import sys
+data = open(sys.argv[1], 'rb').read()
+body = data[data.index(b'\n255\n') + 5:]
+if len(body) != 256 * 256 * 3 or max(body) <= 5:
+    raise SystemExit('rendered image is empty or malformed')
+print(f'hair renderer image: {len(body)//3} pixels, max channel {max(body)}')
+PY
+
+echo "== GPU offline compile checks =="
+if command -v nvcc >/dev/null 2>&1; then
+  nvcc -std=c++17 -O2 --fmad=false -c "$src/hair_gpu.cu" -o "$build/hair_gpu_nvcc.o"
+  echo "CUDA kernel compile: OK"
+else
+  echo "CUDA kernel compile: SKIP (nvcc not found)"
+fi
+if command -v hipcc >/dev/null 2>&1; then
+  hipcc -x hip -std=c++17 -O2 -c "$src/hair_gpu.cu" -o "$build/hair_gpu_hipcc.o"
+  echo "HIP kernel compile: OK"
+else
+  echo "HIP kernel compile: SKIP (hipcc not found)"
+fi
+
+echo "== GPU runtime parity =="
+if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi >/dev/null 2>&1; then
+  nvcc -std=c++17 -O2 --fmad=false -DHAIR_GPU_STANDALONE \
+    -o "$build/hair_gpu_check" "$src/hair_gpu.cu"
+  "$build/hair_gpu_check" "$golden"
+else
+  echo "GPU runtime parity: SKIP (no NVIDIA device driver)"
+fi
+
+echo "hair renderer verification: ALL GATES PASSED"

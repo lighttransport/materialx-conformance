@@ -60,8 +60,11 @@ error numbers above are empirical.
 
 These bound the *interpolation* and *node-perturbation* errors only; the
 stored table's `δ` is measured empirically by `scripts/gen-hair-fast-table.py`.
-Still empirical/non-rigorous: the `log`/asymptotic `I₀` and `sinh`
-approximations and the response composition.
+The 513 node entries round-trip to the same doubles as `math.exp(-k/64)`; the
+largest half-ulp is `1.11e-16`, so `δ ≤ 1e-15` is a safe measured value (not a
+Lean proof, since it relies on the host `exp`). Even with `δ = 1e-9`, the
+interpolation term `1/128` dominates the LUT error. Still empirical: the
+`log`/asymptotic `I₀` and `sinh` approximations and the response composition.
 
 ## Next optimization
 

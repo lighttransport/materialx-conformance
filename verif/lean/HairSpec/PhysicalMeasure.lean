@@ -1,5 +1,6 @@
 import HairSpec.MeasureConnection
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # Exact BCSDF measure with the cosθ Jacobian
@@ -12,7 +13,9 @@ This module defines the corresponding physical measure
 
 and proves that integrating against it is exactly the `max 0 (cos θ)`-weighted
 product integral. On the longitudinal support `cos θ ≥ 0`, so this is the
-textbook `cos θ` Jacobian. No axioms, no `sorry`.
+textbook `cos θ` Jacobian; the `max` can be dropped a.e., and the resulting
+measure has total mass `4π`, the area of the unit sphere. No axioms, no
+`sorry`.
 -/
 
 namespace HairSpec
@@ -75,6 +78,65 @@ theorem integral_hairBCSDFMeasure_cos (g : ℝ × ℝ → ℝ) :
   refine integral_congr_ae ?_
   filter_upwards [ae_max_zero_cos_eq] with z hz
   rw [hz]
+
+/-- On the support the physical density is exactly `cos θ`; this rewrites the
+measure as an ordinary `cos θ` density. -/
+theorem hairBCSDFMeasure_eq_withDensity_cos :
+    hairBCSDFMeasure = (longitudinalMeasure.prod azimuthMeasure).withDensity
+      (fun z : ℝ × ℝ => ENNReal.ofReal (cos z.1)) := by
+  unfold hairBCSDFMeasure
+  apply withDensity_congr_ae
+  filter_upwards [ae_max_zero_cos_eq] with z hz
+  rw [hz]
+  rfl
+
+/-- The physical hair measure has total mass `4π`, the area of the unit sphere:
+`2` from `∫ cos θ` over the longitudinal range times `2π` from the azimuth
+range. This is a geometric check on the `cos θ` Jacobian. -/
+theorem hairBCSDFMeasure_univ :
+    hairBCSDFMeasure Set.univ = ENNReal.ofReal (4 * π) := by
+  conv_lhs => rw [hairBCSDFMeasure_eq_withDensity_cos]
+  rw [withDensity_apply _ MeasurableSet.univ]
+  simp only [Measure.restrict_univ]
+  have hcos_int : Integrable (fun θ : ℝ => cos θ) longitudinalMeasure := by
+    unfold longitudinalMeasure
+    exact Real.continuous_cos.integrableOn_Ioc
+  have hone_int : Integrable (fun _ : ℝ => (1 : ℝ)) azimuthMeasure := by
+    unfold azimuthMeasure
+    exact continuous_const.integrableOn_Ioc
+  have hInt : Integrable (fun z : ℝ × ℝ => cos z.1)
+      (longitudinalMeasure.prod azimuthMeasure) := by
+    have h := Integrable.mul_prod (μ := longitudinalMeasure) (ν := azimuthMeasure)
+      (f := fun θ : ℝ => cos θ) (g := fun _ : ℝ => (1 : ℝ)) hcos_int hone_int
+    simpa only [mul_one] using h
+  have hnn : ∀ᵐ z ∂(longitudinalMeasure.prod azimuthMeasure), 0 ≤ cos z.1 := by
+    rw [Measure.ae_prod_iff_ae_ae (p := fun z : ℝ × ℝ => 0 ≤ cos z.1)
+      (measurableSet_le measurable_const (Real.measurable_cos.comp measurable_fst))]
+    filter_upwards [ae_cos_nonneg_longitudinal] with x hx
+    exact Filter.Eventually.of_forall (fun _ => hx)
+  have hconv := ofReal_integral_eq_lintegral_ofReal
+    (μ := longitudinalMeasure.prod azimuthMeasure)
+    (f := fun z : ℝ × ℝ => cos z.1) hInt hnn
+  rw [← hconv]
+  congr 1
+  have hprod : (∫ z, cos z.1 ∂(longitudinalMeasure.prod azimuthMeasure)) =
+      (∫ θ, cos θ ∂longitudinalMeasure) * (∫ _ : ℝ, (1 : ℝ) ∂azimuthMeasure) := by
+    simpa using integral_prod_mul (μ := longitudinalMeasure) (ν := azimuthMeasure)
+      (fun θ : ℝ => cos θ) (fun _ : ℝ => (1 : ℝ))
+  rw [hprod]
+  have hcos : (∫ θ, cos θ ∂longitudinalMeasure) = 2 := by
+    unfold longitudinalMeasure
+    rw [← intervalIntegral.integral_of_le (by linarith [Real.pi_pos] : -(π / 2) ≤ π / 2)]
+    rw [integral_cos, Real.sin_pi_div_two, Real.sin_neg, Real.sin_pi_div_two]
+    norm_num
+  have haz : (∫ _ : ℝ, (1 : ℝ) ∂azimuthMeasure) = 2 * π := by
+    unfold azimuthMeasure
+    rw [← intervalIntegral.integral_of_le (by linarith [Real.pi_pos] : -π ≤ π)]
+    rw [intervalIntegral.integral_const]
+    simp
+    ring
+  rw [hcos, haz]
+  ring
 
 /-- A product-domain energy bound transfers to the physical measure because the
 `cos θ` density lies in `[0, 1]`. -/

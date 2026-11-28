@@ -65,4 +65,32 @@ else
   echo "Vulkan parity: SKIP (glslangValidator or Vulkan headers unavailable)"
 fi
 
+echo "== Vulkan ribbon render vs CPU image =="
+if command -v glslangValidator >/dev/null 2>&1 && \
+   echo '#include <vulkan/vulkan.h>' | g++ -std=c++17 -x c++ -fsyntax-only - >/dev/null 2>&1; then
+  glslangValidator -V "$src/hair_render.comp" -o "$build/hair_render.spv"
+  g++ -std=c++17 -O2 -o "$build/hair_vulkan_render" \
+    "$src/hair_vulkan_render.cc" "$src/ribbon.cc" -lvulkan
+  "$build/hair_vulkan_render" curtain 256 256 12345 \
+    "$build/hair_render.spv" "$build/vulkan.ppm"
+  python3 - "$build/curtain-a.ppm" "$build/vulkan.ppm" <<'IMG'
+from pathlib import Path
+import sys
+
+def body(path):
+    data = Path(path).read_bytes()
+    return data[data.index(b'\n255\n') + 5:]
+
+cpu, gpu = body(sys.argv[1]), body(sys.argv[2])
+if len(cpu) != len(gpu):
+    raise SystemExit('CPU/Vulkan image size mismatch')
+worst = max(abs(a - b) for a, b in zip(cpu, gpu))
+if worst > 2:
+    raise SystemExit(f'CPU/Vulkan image mismatch: max channel diff {worst}')
+print(f'hair renderer CPU vs Vulkan image: max channel diff {worst}/255')
+IMG
+else
+  echo "Vulkan render comparison: SKIP"
+fi
+
 echo "hair renderer verification: ALL GATES PASSED"

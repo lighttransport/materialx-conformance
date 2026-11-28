@@ -1,0 +1,124 @@
+#version 450
+// Vulkan compute ribbon renderer. Consumes the exact CPU tessellation from
+// ribbon.cc (shared vertex/material arrays) and writes an RGBA8 image.
+// Uses the same fp32 log-domain BSDF as hair_bsdf.comp.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+struct Vertex {
+  float sx, sy, ti, to, go, gt, x;
+};
+struct Material {
+  float eta, sigma, vR, vTT, vTRT, s, alpha;
+};
+layout(std430, binding = 0) readonly buffer VBuf { Vertex vertices[]; };
+layout(std430, binding = 1) readonly buffer MBuf { Material materials[]; };
+layout(std430, binding = 2) readonly buffer ParamBuf {
+  int imageWidth, imageHeight, quadCount;
+};
+layout(binding = 3, rgba8) uniform image2D outImage;
+
+const float PI = 3.14159265358979323846;
+
+float logI0(float z) {
+  float az = abs(z);
+  if (az < 16.0) {
+    float a = az * az * 0.25, term = 1.0, acc = 1.0;
+    for (int k = 0; k < 400; ++k) {
+      term *= a / float((k + 1) * (k + 1));
+      acc += term;
+    }
+    return log(acc);
+  }
+  float corr = 1.0 + 1.0 / (8.0 * az) + 9.0 / (128.0 * az * az)
+                   + 225.0 / (3072.0 * az * az * az);
+  return az - 0.5 * log(2.0 * PI * az) + log(corr);
+}
+
+float logTwoVSinh(float v) {
+  float w = 1.0 / v;
+  if (w > 16.0) return log(v) + w + log(1.0 - exp(-2.0 * w));
+  return log(2.0 * v * sinh(w));
+}
+
+float fresnelF(float eta, float c) {
+  if (eta * eta + c * c < 1.0) return 1.0;
+  float g = sqrt(eta * eta + c * c - 1.0);
+  float r = (g - c) / (g + c);
+  float q = (c * (g + c) - 1.0) / (c * (g - c) + 1.0);
+  return 0.5 * r * r * (1.0 + q * q);
+}
+
+float mpf(float v, float si, float ci, float so, float co) {
+  return exp(-(si * so) / v + logI0(ci * co / v) - logTwoVSinh(v));
+}
+
+float response(Material m, Vertex v) {
+  float co = cos(v.go), cot = cos(v.gt);
+  float so = sin(v.to), cto = cos(v.to);
+  float thetaT = sin(so / m.eta);
+  float ctt = sqrt(1.0 - thetaT * thetaT);
+  float f = fresnelF(m.eta, cto * co);
+  float t = exp(-m.sigma * (2.0 * cot / ctt));
+  float oneF = 1.0 - f;
+  float aR = f, aTT = oneF * oneF * t, aTRT = oneF * oneF * f * t * t;
+  float aTRRTP = oneF * oneF * f * f * t * t * t / (1.0 - f * t);
+  float vs[4] = float[4](m.vR, m.vTT, m.vTRT, m.vTRT);
+  float sh[4] = float[4](v.ti + 2.0 * m.alpha, v.ti - m.alpha,
+                         v.ti - 4.0 * m.alpha, v.ti);
+  float acc = 0.0;
+  for (int i = 0; i < 4; ++i)
+    acc += (i == 3 ? aTRRTP / (2.0 * PI)
+                   : (i == 0 ? aR : i == 1 ? aTT : aTRT)) *
+           mpf(vs[i], sin(sh[i]), cos(sh[i]), so, cto);
+  float sp = m.s * sqrt(PI / 8.0);
+  float e = exp(-v.x / sp);
+  float trim = 1.0 / (1.0 + exp(-PI / sp)) - 1.0 / (1.0 + exp(PI / sp));
+  float n = e / (sp * (1.0 + e) * (1.0 + e)) / trim;
+  return acc * n;
+}
+
+bool bary(float px, float py, Vertex a, Vertex b, Vertex c,
+          out float wa, out float wb, out float wc) {
+  float d = (b.sy - c.sy) * (a.sx - c.sx) + (c.sx - b.sx) * (a.sy - c.sy);
+  if (abs(d) < 1e-8) return false;
+  wa = ((b.sy - c.sy) * (px - c.sx) + (c.sx - b.sx) * (py - c.sy)) / d;
+  wb = ((c.sy - a.sy) * (px - c.sx) + (a.sx - c.sx) * (py - c.sy)) / d;
+  wc = 1.0 - wa - wb;
+  return wa >= 0.0 && wb >= 0.0 && wc >= 0.0;
+}
+
+Vertex lerp3(Vertex a, Vertex b, Vertex c, float wa, float wb, float wc) {
+  Vertex r;
+  r.sx = wa*a.sx + wb*b.sx + wc*c.sx;
+  r.sy = wa*a.sy + wb*b.sy + wc*c.sy;
+  r.ti = wa*a.ti + wb*b.ti + wc*c.ti;
+  r.to = wa*a.to + wb*b.to + wc*c.to;
+  r.go = wa*a.go + wb*b.go + wc*c.go;
+  r.gt = wa*a.gt + wb*b.gt + wc*c.gt;
+  r.x  = wa*a.x  + wb*b.x  + wc*c.x;
+  return r;
+}
+
+void main() {
+  ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+  if (p.x >= imageWidth || p.y >= imageHeight) return;
+  float px = p.x + 0.5, py = p.y + 0.5;
+  vec3 acc = vec3(0.02);
+  for (int i = 0; i < quadCount; ++i) {
+    Vertex v0 = vertices[i*4], v1 = vertices[i*4+1];
+    Vertex v2 = vertices[i*4+2], v3 = vertices[i*4+3];
+    float xmin = min(min(v0.sx, v1.sx), min(v2.sx, v3.sx));
+    float xmax = max(max(v0.sx, v1.sx), max(v2.sx, v3.sx));
+    float ymin = min(min(v0.sy, v1.sy), min(v2.sy, v3.sy));
+    float ymax = max(max(v0.sy, v1.sy), max(v2.sy, v3.sy));
+    if (px < xmin || px > xmax || py < ymin || py > ymax) continue;
+    float wa, wb, wc;
+    if (!bary(px, py, v0, v1, v2, wa, wb, wc) &&
+        !bary(px, py, v0, v2, v3, wa, wb, wc)) continue;
+    Vertex v = lerp3(v0, v1, v2, wa, wb, wc);
+    float value = response(materials[i], v) * cos(v.to);
+    acc += vec3(0.11, 0.08, 0.05) * value;
+  }
+  acc = acc / (vec3(1.0) + acc);
+  imageStore(outImage, p, vec4(acc, 1.0));
+}

@@ -218,4 +218,34 @@ theorem rod3DotR_error (ax ay az x y z : ℝ) :
             3 * u32 * S := by rw [hS]; ring
         nlinarith [mul_nonneg hu0.le hS0]
 
+/-- Binary32 first cross-product component of the 3D pipeline. -/
+noncomputable def rod3CrossXR (ay az y z : ℝ) : ℝ :=
+  fl32 (fl32 (ay * z) - fl32 (az * y))
+
+/-- The rounded first cross-product component. -/
+theorem rod3CrossXR_error (ay az y z : ℝ) :
+    |rod3CrossXR ay az y z - (ay * z - az * y)| ≤
+      16 * u32 * (|ay * z| + |az * y|) := by
+  simpa [rod3CrossXR] using fl32_sub2_error (ay * z) (az * y)
+
+/-- Binary32 second cross-product component of the 3D pipeline. -/
+noncomputable def rod3CrossYR (az ax z x : ℝ) : ℝ :=
+  fl32 (fl32 (az * x) - fl32 (ax * z))
+
+/-- The rounded second cross-product component. -/
+theorem rod3CrossYR_error (az ax z x : ℝ) :
+    |rod3CrossYR az ax z x - (az * x - ax * z)| ≤
+      16 * u32 * (|az * x| + |ax * z|) := by
+  simpa [rod3CrossYR] using fl32_sub2_error (az * x) (ax * z)
+
+/-- Binary32 third cross-product component of the 3D pipeline. -/
+noncomputable def rod3CrossZR (ax ay x y : ℝ) : ℝ :=
+  fl32 (fl32 (ax * y) - fl32 (ay * x))
+
+/-- The rounded third cross-product component. -/
+theorem rod3CrossZR_error (ax ay x y : ℝ) :
+    |rod3CrossZR ax ay x y - (ax * y - ay * x)| ≤
+      16 * u32 * (|ax * y| + |ay * x|) := by
+  simpa [rod3CrossZR] using fl32_sub2_error (ax * y) (ay * x)
+
 end MtlxSpec

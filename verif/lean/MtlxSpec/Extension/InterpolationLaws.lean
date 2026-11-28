@@ -119,6 +119,13 @@ theorem remapQ_comp (x il ih ol oh ol2 oh2 : ℚ) (hih : il ≠ ih) (hoh : ol �
   field_simp [hih, hoh]
   ring
 
+/-- Linear remaps invert when the source and target intervals are swapped. -/
+theorem remapQ_inv (x il ih ol oh : ℚ) (hih : il ≠ ih) (hoh : ol ≠ oh) :
+    remapQ (remapQ x il ih ol oh) ol oh il ih = x := by
+  unfold remapQ
+  field_simp [hih, hoh]
+  ring
+
 /-- A zero contrast amount collapses to the pivot. -/
 theorem contrastQ_zero (x pivot : ℚ) : contrastQ x 0 pivot = pivot := by
   unfold contrastQ

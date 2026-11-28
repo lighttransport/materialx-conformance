@@ -21,5 +21,6 @@ import HairSpec.I0IntegralRepresentation
 import HairSpec.I0AdditionZero
 import HairSpec.I0BesselODE
 import HairSpec.I0AdditionF
+import HairSpec.I0Addition
 import HairSpec.TRRTDomain
 import HairSpec.ExtContract

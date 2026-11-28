@@ -52,8 +52,11 @@ The Bessel ODE `I₀'' + I₀'/u = I₀` and the `I₁' = I₀ − I₁/u` recur
 proved in `HairSpec/I0BesselODE.lean`; the transform
 `F(a,b)=∫e^{−as}I₀(b√(1−s²))`, its `a`/`b` derivatives, and the radial PDE
 `a F_b = b F_a` (integral form) are proved in `HairSpec/I0AdditionF.lean`.
-The remaining ingredient is the one-dimensional radial argument
-`H(t)=F(c cos t, c sin t) ⇒ H'=0`, which needs the two-variable chain rule.
+The one-dimensional radial argument
+`H(t)=F(c cos t, c sin t) ⇒ H'=0` is now proved in `HairSpec/I0Addition.lean`
+(`hasDerivAt_hairAddF_curve`, `hairAddF_circle`), giving the exact general
+identity `hairAddF_eq_sqrt`:
+`F(a,b) = 2 sinh √(a²+b²) / √(a²+b²)` for `√(a²+b²) > 0`.
 
 ### Concrete remaining route (verified algebraically)
 

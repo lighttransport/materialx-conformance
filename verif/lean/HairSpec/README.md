@@ -57,20 +57,25 @@ ctest --test-dir build -R 'hair' --output-on-failure
 The fast BSDF error budget and drift gates are
 `tests/hair_fast_compare.py` and `scripts/gen-hair-fast-table.py --check`.
 
-## Known gaps
+## Resolved gaps
 
-- The exact `I₀` integral identity is not proved (mathlib has no modified
-  Bessel integral theorem); see `doc/validation/hair-i0-normalization-status-2026-11-27.md`
-  and `doc/validation/hair-analytic-gaps-2026-11-28.md`.
-  `HairLongitudinalNormalized` remains a proved hypothesis.
+- The exact `I₀` addition identity is **proved** (`I0Addition.lean`,
+  `I0AdditionTheta.lean`), and `HairLongitudinalNormalized` is **constructed**
+  from `0 < hairSampleV q p` (`ConcreteEnergy.lean`). Note that the normalized
+  density carries the `max 0 (cos θ)` Jacobian: the unweighted
+  `∫ M_p dθ` is not 1. See
+  `doc/validation/hair-i0-normalization-status-2026-11-27.md`.
+
+## Remaining scope
+
 - The fast kernel's `exp` LUT, logistic error propagation, `sinh` log-asymptotic,
   log-domain composition, four-lobe response assembly and the `log I₀`
-  asymptotic (loose `≤ 10`, `LogI0Asymptotic.lean`) are now proved bounds. The
+  asymptotic (loose `≤ 10`, `LogI0Asymptotic.lean`) are proved bounds. The
   measured `≈1.9e-3` `log I₀` error remains the practical value; the table is
   explicitly labeled `fitted-non-rigorous`.
-- `scripts/check-hair-analytic-identities.py` (50-digit `mpmath`) certifies the
-  exact `I₀` identity (residual `3.8e-50`), the `log I₀` bound
-  (`1.902259e-3 ≤ 2e-3`) and the attenuation bound. These are numerical
-  certificates, not Lean proofs.
+- `scripts/check-hair-analytic-identities.py` (50-digit `mpmath`) independently
+  certifies the addition identity (residual `3.8e-50`), the `log I₀` bound
+  (`1.902259e-3 ≤ 2e-3`) and the attenuation bound; it is a numerical
+  cross-check of the Lean theorems, not a proof source.
 - No native LightRT/LightUSD hair path was added; LightUSD had unrelated
   uncommitted work during this effort.

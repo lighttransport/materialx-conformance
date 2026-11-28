@@ -30,6 +30,16 @@ def samples():
         (2.1, 0.3, 0.004, 0.004, 0.01, 0.05, 0.2, -0.8, 0.8, -0.9, 0.5, -1.5),
         (1.3, 0.0, 0.02, 0.008, 0.05, 0.2, 0.1, 0.3, -0.2, 0.4, 0.25, 0.3),
     ]
+    # Deterministic boundary grid: near-grazing exitance/azimuth, extreme
+    # roughness, unit IOR and saturated absorption.  All keep |sin(to)/eta|<1.
+    for to in (-1.45, 0.0, 1.45):
+        for go in (-1.5, 0.0, 1.5):
+            for gt in (-1.45, 0.0, 1.45):
+                cases.append((1.0 if to < 0 else 2.1,
+                              0.6 if go > 0 else 0.0,
+                              0.004, 0.004, 0.01, 0.05,
+                              -0.2 if gt < 0 else 0.2,
+                              -0.8, to, go, gt, 3.0 if go > 0 else -3.0))
     for _ in range(256):
         cases.append((
             rng.uniform(1.3, 2.1), rng.uniform(0.0, 0.6),

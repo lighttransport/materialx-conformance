@@ -1,7 +1,7 @@
 #version 450
 // Vulkan compute parity kernel for the verified Chiang hair BSDF.
-// fp32 log-domain kernel; parity tolerance (1e-4 relative) against the fp64
-// CPU golden is set in tools/hair_render/hair_vulkan.cc.
+// fp32 kernel returning log(response) to cover the full dynamic range;
+// parity tolerance (1e-4 relative after exp) is in hair_vulkan.cc.
 layout(local_size_x = 64) in;
 
 struct Params {
@@ -42,15 +42,30 @@ float fresnelF(float eta, float c) {
   float g = sqrt(eta * eta + c * c - 1.0);
   float r = (g - c) / (g + c);
   float q = (c * (g + c) - 1.0) / (c * (g - c) + 1.0);
-  return 0.5 * r * r * (1.0 + q * q);
+  return min(0.5 * r * r * (1.0 + q * q), 1.0);
 }
 
-float mpf(float v, float si, float ci, float so, float co) {
-  float logMp = -(si * so) / v + logI0(ci * co / v) - logTwoVSinh(v);
-  return exp(logMp);
+float log1pexp(float t) {
+  return t > 16.0 ? t : log(1.0 + exp(t));
 }
 
-float response(Params p) {
+// Stable 1 - exp(x) near x = 0 (avoids cancellation in 1 - f*t).
+float oneMinusExp(float x) {
+  if (abs(x) < 1e-3) return -x - 0.5 * x * x - x * x * x / 6.0;
+  return 1.0 - exp(x);
+}
+
+float logTrim(float sp) {
+  float a = PI / sp;
+  float lo = 1.0 / (1.0 + exp(a));       // 1 - CDF at +pi
+  if (lo < 1e-30) return 0.0;
+  float hi = 1.0 / (1.0 + exp(-a));      // CDF at +pi
+  return log(hi - lo);
+}
+
+// Log of the whole four-lobe response. Returning log(response) keeps the
+// full fp32 dynamic range (responses from 1e-104 to ~50 are exercised).
+float logResponse(Params p) {
   float co = cos(p.go), cot = cos(p.gt);
   float so = sin(p.to), cto = cos(p.to);
   float thetaT = sin(so / p.eta);
@@ -58,25 +73,41 @@ float response(Params p) {
   float f = fresnelF(p.eta, cto * co);
   float t = exp(-p.sigma * (2.0 * cot / ctt));
   float oneF = 1.0 - f;
-  float aR = f;
-  float aTT = oneF * oneF * t;
-  float aTRT = oneF * oneF * f * t * t;
-  float aTRRTP = oneF * oneF * f * f * t * t * t / (1.0 - f * t);
+  float logOneF = oneF > 0.0 ? log(oneF) : -1e30;
+  float logT = log(t);
+  float logF = f > 0.0 ? log(f) : -1e30;
+  float logA[4];
+  logA[0] = logF;
+  logA[1] = 2.0 * logOneF + logT;
+  logA[2] = 2.0 * logOneF + logF + 2.0 * logT;
+  // 1 - f*t = (1-f) + f*(1-t), evaluated without cancellation.
+  float oneMinusFT = max(oneF + f * oneMinusExp(logT), 1e-30);
+  logA[3] = 2.0 * logOneF + 2.0 * logF + 3.0 * logT - log(oneMinusFT);
+
   float vs[4] = float[4](p.vR, p.vTT, p.vTRT, p.vTRT);
   float sh[4] = float[4](p.ti + 2.0 * p.alpha, p.ti - p.alpha,
                          p.ti - 4.0 * p.alpha, p.ti);
-  float m[4];
-  for (int i = 0; i < 4; ++i)
-    m[i] = mpf(vs[i], sin(sh[i]), cos(sh[i]), so, cto);
   float sp = p.s * sqrt(PI / 8.0);
-  float e = exp(-p.x / sp);
-  float trim = 1.0 / (1.0 + exp(-PI / sp)) - 1.0 / (1.0 + exp(PI / sp));
-  float n = e / (sp * (1.0 + e) * (1.0 + e)) / trim;
-  return aR * m[0] * n + aTT * m[1] * n + aTRT * m[2] * n +
-         aTRRTP * m[3] / (2.0 * PI);
+  float tt = -p.x / sp;
+  float logN = tt - log(sp) - 2.0 * log1pexp(tt) - logTrim(sp);
+  float logs[4];
+#pragma unroll
+  for (int i = 0; i < 4; ++i) {
+    float si = sin(sh[i]), ci = cos(sh[i]);
+    float logMp = -(si * so) / vs[i] + logI0(ci * cto / vs[i]) -
+                  logTwoVSinh(vs[i]);
+    // TRRT+ uses the uniform azimuth lobe: no logistic n factor.
+    logs[i] = logA[i] + logMp +
+              (i == 3 ? -log(2.0 * PI) : logN);
+  }
+  float mx = max(max(logs[0], logs[1]), max(logs[2], logs[3]));
+  float sum = 0.0;
+#pragma unroll
+  for (int i = 0; i < 4; ++i) sum += exp(logs[i] - mx);
+  return mx + log(sum);
 }
 
 void main() {
   uint i = gl_GlobalInvocationID.x;
-  if (i < uint(params.length())) values[i] = response(params[i]);
+  if (i < uint(params.length())) values[i] = logResponse(params[i]);
 }

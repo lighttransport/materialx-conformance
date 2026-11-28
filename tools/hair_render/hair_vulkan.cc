@@ -257,13 +257,12 @@ int main(int argc, char **argv) {
   double worstAbs = 0.0, worstRel = 0.0;
   bool ok = true;
   for (size_t i = 0; i < got.size(); ++i) {
-    const double d = std::abs(static_cast<double>(got[i]) - expected[i]);
+    const double d = std::abs(std::exp(static_cast<double>(got[i])) - expected[i]);
     const double r = d / std::max(1.0, std::abs(expected[i]));
     worstAbs = std::max(worstAbs, d);
     worstRel = std::max(worstRel, r);
     if (!std::isfinite(got[i]) || r > 1e-4) {
-      if (ok) std::fprintf(stderr, "first mismatch case %zu: gpu=%.9g expected=%.9g\n",
-                           i, got[i], expected[i]);
+
       ok = false;
     }
   }

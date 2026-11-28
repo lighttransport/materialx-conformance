@@ -515,3 +515,4 @@ import MtlxSpec.Extension.GraphFlattenPremises
 import MtlxSpec.Extension.GraphFlattenNested
 import MtlxSpec.Extension.GraphNestedCompose
 import MtlxSpec.Extension.InterpolationLaws
+import MtlxSpec.Extension.MaskRange

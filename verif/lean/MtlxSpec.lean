@@ -510,4 +510,5 @@ import MtlxSpec.Extension.ConcreteRpChain
 import MtlxSpec.Extension.ConcreteMaskFl
 import MtlxSpec.Extension.CertifiedCapMassTable
 import MtlxSpec.Extension.NormalizedSheen
+import MtlxSpec.Extension.BlendRange
 import MtlxSpec.Extension.GraphFlattenPremises

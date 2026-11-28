@@ -611,6 +611,13 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Small-gap batch 28 (2026-11-28): `BlendRange.lean` proves blend-node
+endpoint and range laws: `screenQ_zero_left`, `screenQ_one_left`,
+`screenQ_range` (maps `[0,1]×[0,1]` into `[0,1]`), `overlayQ_zero`,
+`overlayQ_one`, `overlayQ_range`, and the complement symmetry
+`overlayQ (1-f) (1-b) = 1 - overlayQ f b`. Axiom-clean; audit
+**58,681 theorems in 1,260 modules**.
+
 Small-gap batch 27 (2026-11-28): `ClampRange` gains `clampQ_of_mem`
 (`lo ≤ x ≤ hi ⇒ clampQ x lo hi = x`) and `clampQ_idempotent`
 (`lo ≤ hi ⇒ clampQ (clampQ x lo hi) lo hi = clampQ x lo hi`). Axiom-clean;

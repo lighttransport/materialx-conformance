@@ -616,9 +616,16 @@ Small-gap batch 37 (2026-11-28): 3D Rodrigues product/sum rounding pieces.
 difference rounding bounds), `rod3DotR_error`: the binary32 dot product of the
 3D pipeline is within `100u` of the exact dot product, and
 `rod3CrossXR_error`/`rod3CrossYR_error`/`rod3CrossZR_error` for the three cross
-components, and `rod3FactorR_error` for the `dot·(1-c)` factor rounding. These
-instantiate the product/sum part of `rod3_error`, complementing
-`rot2_binary32_error`. Axiom-clean; audit **58,774 theorems in 1,265 modules**.
+components, and `rod3FactorR_error` for the `dot·(1-c)` factor rounding, and
+`rod3CoordXR_error_of_pieces` + `rod3CoordXR_full_error` for the full first
+coordinate: the concrete `fl32` 3D pipeline `rod3CoordXR` is within
+`16u·M + e1 + e2 + e3` of the exact Rodrigues first coordinate (pieces), hence
+within `(|x|+|a×p|+|a(a·p)|)(δ+ε) + η` for any `η ≥ 16u·M + e1 + e2 + e3`
+(angle/trig via `trig_lincomb_error`). Remaining scope: a single numeric `K`
+and instantiating `M,e1,e2,e3`; optional pre-rounding of `x,y,z,ax,ay,az` and
+rounding `1-c` inside `factor` are separate `u` terms; Float32 op order /
+`ratToFloat32`/`float32ToRat` are not bit-exact. Axiom-clean; audit
+**58,777 theorems in 1,265 modules**.
 
 Small-gap batch 36 (2026-11-28): blend length and endpoint laws.
 `BlendRange` adds `blend_length` (a successful blend keeps the foreground

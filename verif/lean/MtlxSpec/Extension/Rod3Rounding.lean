@@ -275,4 +275,80 @@ theorem rod3FactorR_error (ax ay az x y z c : ℝ) :
         rw [abs_mul]
         exact mul_le_mul_of_nonneg_right hDerr (abs_nonneg _)
 
+/-- Binary32 first-coordinate pipeline of the 3D pipeline. -/
+noncomputable def rod3CoordXR (ax ay az x y z c s : ℝ) : ℝ :=
+  fl32 (fl32 (fl32 (x * c) + fl32 (rod3CrossXR ay az y z * s)) +
+    fl32 (ax * rod3FactorR ax ay az x y z c))
+
+/-- Full 3D first-coordinate product/sum composition: the concrete `fl32`
+pipeline is within `16u·M + e1 + e2 + e3` of the exact Rodrigues first
+coordinate, given bounds on the three rounded terms and a bound `M`. -/
+theorem rod3CoordXR_error_of_pieces (ax ay az x y z c s M e1 e2 e3 : ℝ)
+    (hM : 0 ≤ M)
+    (hP1 : |fl32 (x * c)| ≤ M)
+    (hP2 : |fl32 (rod3CrossXR ay az y z * s)| ≤ M)
+    (hP3 : |fl32 (ax * rod3FactorR ax ay az x y z c)| ≤ M)
+    (h1 : |fl32 (x * c) - x * c| ≤ e1)
+    (h2 : |fl32 (rod3CrossXR ay az y z * s) - (ay * z - az * y) * s| ≤ e2)
+    (h3 : |fl32 (ax * rod3FactorR ax ay az x y z c) -
+        ax * (ax * x + ay * y + az * z) * (1 - c)| ≤ e3) :
+    |rod3CoordXR ax ay az x y z c s -
+        (x * c + (ay * z - az * y) * s + ax * (ax * x + ay * y + az * z) * (1 - c))|
+      ≤ 16 * u32 * M + e1 + e2 + e3 := by
+  have hu0 := u32_pos
+  set P1 := fl32 (x * c) with hP1def
+  set P2 := fl32 (rod3CrossXR ay az y z * s) with hP2def
+  set P3 := fl32 (ax * rod3FactorR ax ay az x y z c) with hP3def
+  have hsum := fl32_add3_error P1 P2 P3 M hM hP1 hP2 hP3
+  have hsplit : rod3CoordXR ax ay az x y z c s -
+      (x * c + (ay * z - az * y) * s + ax * (ax * x + ay * y + az * z) * (1 - c)) =
+      (fl32 (fl32 (P1 + P2) + P3) - (P1 + P2 + P3)) +
+        ((P1 - x * c) + (P2 - (ay * z - az * y) * s) +
+          (P3 - ax * (ax * x + ay * y + az * z) * (1 - c))) := by
+    rw [rod3CoordXR, ← hP1def, ← hP2def, ← hP3def]; ring
+  rw [hsplit]
+  have h1' : |P1 - x * c| ≤ e1 := h1
+  have h2' : |P2 - (ay * z - az * y) * s| ≤ e2 := h2
+  have h3' : |P3 - ax * (ax * x + ay * y + az * z) * (1 - c)| ≤ e3 := h3
+  have hX0 : 0 ≤ u32 * M := mul_nonneg hu0.le hM
+  calc |(fl32 (fl32 (P1 + P2) + P3) - (P1 + P2 + P3)) +
+        ((P1 - x * c) + (P2 - (ay * z - az * y) * s) +
+          (P3 - ax * (ax * x + ay * y + az * z) * (1 - c)))|
+      ≤ |fl32 (fl32 (P1 + P2) + P3) - (P1 + P2 + P3)| +
+        |P1 - x * c| + |P2 - (ay * z - az * y) * s| +
+          |P3 - ax * (ax * x + ay * y + az * z) * (1 - c)| := by
+        have h1a := abs_add_le (fl32 (fl32 (P1 + P2) + P3) - (P1 + P2 + P3))
+          ((P1 - x * c) + (P2 - (ay * z - az * y) * s) +
+            (P3 - ax * (ax * x + ay * y + az * z) * (1 - c)))
+        have h2a := abs_add_le ((P1 - x * c) + (P2 - (ay * z - az * y) * s))
+          (P3 - ax * (ax * x + ay * y + az * z) * (1 - c))
+        have h3a := abs_add_le (P1 - x * c) (P2 - (ay * z - az * y) * s)
+        linarith
+    _ ≤ 16 * u32 * M + e1 + e2 + e3 := by
+        nlinarith [hsum, h1', h2', h3', hX0]
+
+/-- Full 3D first-coordinate bound: the concrete `fl32` pipeline is within the
+`rod3_error` angle/trig envelope plus `η`, where `η` covers the instantiated
+product/sum rounding (`16u·M + e1 + e2 + e3 ≤ η`). -/
+theorem rod3CoordXR_full_error
+    (θ θ' c s ax ay az x y z M e1 e2 e3 δ ε η : ℝ)
+    (hθ : |θ' - θ| ≤ δ) (hc : |c - cos θ'| ≤ ε) (hs : |s - sin θ'| ≤ ε)
+    (hM : 0 ≤ M)
+    (hP1 : |fl32 (x * c)| ≤ M)
+    (hP2 : |fl32 (rod3CrossXR ay az y z * s)| ≤ M)
+    (hP3 : |fl32 (ax * rod3FactorR ax ay az x y z c)| ≤ M)
+    (h1 : |fl32 (x * c) - x * c| ≤ e1)
+    (h2 : |fl32 (rod3CrossXR ay az y z * s) - (ay * z - az * y) * s| ≤ e2)
+    (h3 : |fl32 (ax * rod3FactorR ax ay az x y z c) -
+        ax * (ax * x + ay * y + az * z) * (1 - c)| ≤ e3)
+    (hη : 16 * u32 * M + e1 + e2 + e3 ≤ η) :
+    |rod3CoordXR ax ay az x y z c s - (rod3 θ ax ay az x y z).1| ≤
+      (|x| + |ay * z - az * y| + |ax * (ax * x + ay * y + az * z)|) * (δ + ε) + η := by
+  have hp := rod3CoordXR_error_of_pieces ax ay az x y z c s M e1 e2 e3 hM hP1 hP2 hP3 h1 h2 h3
+  have ho : |rod3CoordXR ax ay az x y z c s -
+      (x * c + (ay * z - az * y) * s + ax * (ax * x + ay * y + az * z) * (1 - c))| ≤ η :=
+    hp.trans hη
+  simpa [rod3] using trig_lincomb_error θ θ' c s x (ay * z - az * y)
+    (ax * (ax * x + ay * y + az * z)) (rod3CoordXR ax ay az x y z c s) δ ε η hθ hc hs ho
+
 end MtlxSpec

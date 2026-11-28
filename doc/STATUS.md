@@ -611,6 +611,13 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Small-gap batch 37 (2026-11-28): 3D Rodrigues product/sum rounding pieces.
+`Rod3Rounding` adds `fl32_add3_error` and `fl32_sub2_error` (three-term and
+difference rounding bounds) and `rod3DotR_error`: the binary32 dot product of
+the 3D pipeline is within `100u` of the exact dot product. These instantiate
+the product/sum part of `rod3_error`, complementing `rot2_binary32_error`.
+Axiom-clean; audit **58,766 theorems in 1,265 modules**.
+
 Small-gap batch 36 (2026-11-28): blend length and endpoint laws.
 `BlendRange` adds `blend_length` (a successful blend keeps the foreground
 length), `blend_mix_one` (unit mix is the channelwise operator) and

@@ -516,3 +516,4 @@ import MtlxSpec.Extension.GraphFlattenNested
 import MtlxSpec.Extension.GraphNestedCompose
 import MtlxSpec.Extension.InterpolationLaws
 import MtlxSpec.Extension.MaskRange
+import MtlxSpec.Extension.Rod3Rounding

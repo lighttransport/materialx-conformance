@@ -41,4 +41,9 @@ theorem mixQ_self (a m : ℚ) : mixQ a a m = a := by
   unfold mixQ
   ring
 
+/-- Swapping foreground and background mirrors the mixing parameter. -/
+theorem mixQ_swap (fg bg m : ℚ) : mixQ fg bg m = mixQ bg fg (1 - m) := by
+  unfold mixQ
+  ring
+
 end MtlxSpec

@@ -611,6 +611,10 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Small-gap batch 39 (2026-11-29): `mixQ_swap` in `MixRange` — swapping
+foreground and background mirrors the mix parameter. Axiom-clean; audit
+**58,790 theorems in 1,265 modules**.
+
 Small-gap batch 38 (2026-11-29): `magnitudeQExact` soundness.
 `Ops` adds `magnitudeQExact_sound`, `magnitudeQExact_nil`,
 `magnitudeQExact_none_iff`, `magnitudeQExact_complete` and

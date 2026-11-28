@@ -611,6 +611,17 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Small-gap batch 30 (2026-11-28): structural multiple-call flattening.
+`GraphFlattenNested` composes verified sequences and output-equivalent bodies
+(`VerifiedPortFlattenSequence.trans`, `FlattenedBody.refl/trans`), proves the
+membership/operation preservation facts for `flattenCallPorts`
+(`flattenCallPorts_mem_of_mem`, `flattenCallPorts_call_op_mem`), and discharges
+the `hnocall` premise previously assumed by `tryFlattenCalls_preserves_drop`:
+`tryFlattenCalls_no_call_mem` and `tryFlattenCalls_preserves_drop_of_covers`
+need only a coverage list of the initial call nodes plus the procedure's own
+non-recursive-body check. Axiom-clean; audit **58,699 theorems in 1,261
+modules**.
+
 Small-gap batch 29 (2026-11-28): conditional odd-row grid invariance.
 `GridOffsetInvariance` adds `gridFactorQ_true_eq_detect` (a `gridDetect`
 normal form for the staggered factor) and

@@ -24,6 +24,10 @@ source, or vendored `materialx/1.39/` file.
   device-form BSDF and a per-pixel ribbon rasteriser; compiled offline with
   both `nvcc` (`--fmad=false`) and `hipcc`. Golden-vector parity and a GPU
   render path are included.
+- **Vulkan compute** (`tools/hair_render/hair_bsdf.comp`,
+  `hair_vulkan.cc`): fp32 log-domain kernel (to avoid fp32 overflow of
+  `I₀(250)`), `std430` buffers. On the local RADV device it matches all 260
+  golden vectors to worst relative `2.775e-05` (tolerance `1e-4`).
 
 ## How to run
 
@@ -40,9 +44,10 @@ when a usable device is present. Build artifacts go to
 ## Current limitation
 
 This machine has no working NVIDIA driver (`nvidia-smi` cannot communicate),
-so GPU **runtime** parity is skipped; only the CUDA/HIP offline compile checks
-ran. Run `scripts/check-hair-renderer.sh` on a GPU host to exercise the device
-kernel. Vulkan compute is planned as a second phase.
+so CUDA/HIP **runtime** parity is skipped; only their offline compile checks
+ran. Vulkan runtime parity did run on the local RADV GPU. Run
+`scripts/check-hair-renderer.sh` on an NVIDIA host to exercise the CUDA/HIP
+device path.
 
 ## Status of claims
 

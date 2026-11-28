@@ -54,4 +54,15 @@ else
   echo "GPU runtime parity: SKIP (no NVIDIA device driver)"
 fi
 
+echo "== Vulkan compute parity =="
+if command -v glslangValidator >/dev/null 2>&1 && \
+   echo '#include <vulkan/vulkan.h>' | g++ -std=c++17 -x c++ -fsyntax-only - >/dev/null 2>&1; then
+  glslangValidator -V "$src/hair_bsdf.comp" -o "$build/hair_bsdf.spv"
+  g++ -std=c++17 -O2 -o "$build/hair_vulkan_check" \
+    "$src/hair_vulkan.cc" -lvulkan
+  "$build/hair_vulkan_check" "$golden" "$build/hair_bsdf.spv"
+else
+  echo "Vulkan parity: SKIP (glslangValidator or Vulkan headers unavailable)"
+fi
+
 echo "hair renderer verification: ALL GATES PASSED"

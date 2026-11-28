@@ -611,6 +611,13 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Small-gap batch 33 (2026-11-28): interpolation-node laws.
+`InterpolationLaws` proves `smoothstepQ_le_low`, `smoothstepQ_ge_high`,
+`smoothstepCubic_nonneg`, `smoothstepCubic_le_one`, `smoothstepCubic_mono`,
+`smoothstepQ_mono` (the node is monotone on `[lo,hi]`) and `remapQ_range`
+(`remap` maps `[il,ih]` into `[ol,oh]` for `il < ih`, `ol ≤ oh`). Axiom-clean;
+audit **58,745 theorems in 1,263 modules**.
+
 Small-gap batch 32 (2026-11-28): 3D unified-noise rotation completeness.
 `NoiseRotation` adds `rod3_add_nat_mul_two_pi` (full-turn periodicity),
 `rod3_jitter_period` (jitter period `1/250`), `rod3_jitter_one` (identity at

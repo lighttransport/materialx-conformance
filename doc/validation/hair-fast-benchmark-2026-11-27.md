@@ -53,11 +53,15 @@ error numbers above are empirical.
   error is at most `1/128`.
 - `expLut512_error_le`: for the actual clamped cell lookup (`k = min ⌊64x⌋ 511`)
   the pointwise error on the whole domain `[0, 8]` is at most `1/128`.
+- `linearInterp_error_le_of_node_error` and `exp_lut_512_cell_error_of_nodes`:
+  if the stored node values are within `δ` of `exp(-a_k)`, the interpolated
+  value is within `δ + 1/128`. This separates the fitted-table rounding error
+  from the interpolation error.
 
-These bound the *interpolation* error only, independent of the fitted node
-data. Still empirical/non-rigorous: Float rounding of the stored node values,
-the `log`/asymptotic `I₀` and `sinh` approximations, and the response
-composition.
+These bound the *interpolation* and *node-perturbation* errors only; the
+stored table's `δ` is measured empirically by `scripts/gen-hair-fast-table.py`.
+Still empirical/non-rigorous: the `log`/asymptotic `I₀` and `sinh`
+approximations and the response composition.
 
 ## Next optimization
 

@@ -5,11 +5,12 @@ import Mathlib.Analysis.Calculus.MeanValue
 # Rigor for the fast `exp` LUT
 
 The fast hair kernel uses a uniformly spaced piecewise-linear LUT for
-`exp(-x)` on `[0, 8]`. This module starts the rigorous error analysis: it proves
-that `exp(-x)` is 1-Lipschitz on the nonnegative axis. Combined with the
-standard interpolation estimate, a uniform cell of width `h` has pointwise
-error at most `h/2`, which for the generated 512-cell table is below the
-declared empirical budget. No axioms, no `sorry`.
+`exp(-x)` on `[0, 8]`. This module proves the rigorous error analysis: it shows
+that `exp(-x)` is 1-Lipschitz on the nonnegative axis, that a uniform cell of
+width `h` has pointwise interpolation error at most `h/2`, and that fitted node
+values with error `δ` contribute only `δ` on top. For the generated 512-cell
+table (`h = 1/64`) the interpolation part is at most `1/128`. No axioms, no
+`sorry`.
 -/
 
 namespace HairSpec
@@ -142,5 +143,64 @@ theorem expLut512_error_le {x : ℝ} (hx0 : 0 ≤ x) (hx8 : x ≤ 8) :
     constructor <;> linarith
   have h := exp_lut_512_cell_error (a := (k : ℝ) / 64) (x := x) ha0 hxmem
   simpa [expLut512, hk] using h
+
+/-- Linear interpolation is stable under node perturbations: if both nodes are
+within `δ` of the true values, the interpolant is within `δ + h/2` of the true
+function. This isolates the fitted-table rounding error from the interpolation
+error. -/
+theorem linearInterp_error_le_of_node_error {f : ℝ → ℝ} {a b fa fb x δ : ℝ}
+    (hab : a < b) (hx : x ∈ Set.Icc a b)
+    (hfa : |fa - f a| ≤ δ) (hfb : |fb - f b| ≤ δ)
+    (hlip : ∀ u ∈ Set.Icc a b, ∀ v ∈ Set.Icc a b, |f u - f v| ≤ |u - v|) :
+    |linearInterp a b fa fb x - f x| ≤ δ + (b - a) / 2 := by
+  have htrue : |linearInterp a b (f a) (f b) x - f x| ≤ (b - a) / 2 :=
+    linearInterp_error_le_half hab hx hlip
+  have hba : 0 < b - a := sub_pos.mpr hab
+  have hw0 : 0 ≤ (b - x) / (b - a) := div_nonneg (sub_nonneg.mpr hx.2) hba.le
+  have hw1 : 0 ≤ (x - a) / (b - a) := div_nonneg (sub_nonneg.mpr hx.1) hba.le
+  have hwsum : (b - x) / (b - a) + (x - a) / (b - a) = 1 := by
+    field_simp [ne_of_gt hba]
+    ring
+  have hnode : |linearInterp a b fa fb x - linearInterp a b (f a) (f b) x| ≤ δ := by
+    have hsplit :
+        linearInterp a b fa fb x - linearInterp a b (f a) (f b) x =
+          (b - x) / (b - a) * (fa - f a) + (x - a) / (b - a) * (fb - f b) := by
+      unfold linearInterp
+      field_simp [ne_of_gt hba]
+      ring
+    rw [hsplit]
+    calc
+      |(b - x) / (b - a) * (fa - f a) + (x - a) / (b - a) * (fb - f b)| ≤
+          |(b - x) / (b - a) * (fa - f a)| +
+            |(x - a) / (b - a) * (fb - f b)| := abs_add_le _ _
+      _ = (b - x) / (b - a) * |fa - f a| +
+            (x - a) / (b - a) * |fb - f b| := by
+        rw [abs_mul, abs_mul, abs_of_nonneg hw0, abs_of_nonneg hw1]
+      _ ≤ (b - x) / (b - a) * δ + (x - a) / (b - a) * δ := by gcongr
+      _ = δ := by rw [← add_mul, hwsum, one_mul]
+  calc
+    |linearInterp a b fa fb x - f x| =
+        |(linearInterp a b fa fb x - linearInterp a b (f a) (f b) x) +
+          (linearInterp a b (f a) (f b) x - f x)| := by
+      congr 1
+      ring
+    _ ≤ |linearInterp a b fa fb x - linearInterp a b (f a) (f b) x| +
+          |linearInterp a b (f a) (f b) x - f x| := abs_add_le _ _
+    _ ≤ δ + (b - a) / 2 := add_le_add hnode htrue
+
+/-- Per-cell `exp(-x)` LUT error with perturbed node values: `δ` from the stored
+table plus the proved interpolation bound `1/128`. -/
+theorem exp_lut_512_cell_error_of_nodes {a fa fb x δ : ℝ} (ha : 0 ≤ a)
+    (hx : x ∈ Set.Icc a (a + 1 / 64))
+    (hfa : |fa - exp (-a)| ≤ δ) (hfb : |fb - exp (-(a + 1 / 64))| ≤ δ) :
+    |linearInterp a (a + 1 / 64) fa fb x - exp (-x)| ≤ δ + 1 / 128 := by
+  have h := linearInterp_error_le_of_node_error (f := fun t : ℝ => exp (-t))
+    (a := a) (b := a + 1 / 64) (fa := fa) (fb := fb) (x := x) (δ := δ)
+    (by linarith) hx hfa hfb
+    (fun u hu v hv =>
+      exp_neg_lipschitz (by linarith [hu.1, ha]) (by linarith [hv.1, ha]))
+  have hhalf : (a + 1 / 64 - a) / 2 = 1 / 128 := by norm_num
+  rw [hhalf] at h
+  exact h
 
 end HairSpec

@@ -17,7 +17,7 @@ namespace HairSpec
 
 open Real MeasureTheory
 
-set_option maxHeartbeats 2000000 in
+set_option maxHeartbeats 400000 in
 theorem integral_cos_exp_sin_hairBesselI0 (v si ci : ℝ) (hv : 0 < v)
     (hsq : si ^ 2 + ci ^ 2 = 1) :
     (∫ θ in (-(π / 2))..(π / 2),

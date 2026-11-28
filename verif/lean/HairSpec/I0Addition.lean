@@ -18,7 +18,7 @@ namespace HairSpec
 
 open Real MeasureTheory
 
-set_option maxHeartbeats 4000000 in
+set_option maxHeartbeats 400000 in
 theorem hasDerivAt_hairAddF_curve (c t : ℝ) :
     HasDerivAt (fun t => hairAddF (c * cos t) (c * sin t))
       (∫ s in (-1:ℝ)..1,
@@ -193,7 +193,7 @@ theorem hasDerivAt_hairAddF_curve (c t : ℝ) :
     (by filter_upwards with t' ht'; exact fun x hx => hbdd x hx t' ht')
     hInt' hdiff).2
 
-set_option maxHeartbeats 4000000 in
+set_option maxHeartbeats 400000 in
 theorem hasDerivAt_hairAddF_circle_zero (c t : ℝ) (hc : 0 < c) (hsin : sin t ≠ 0) :
     HasDerivAt (fun t => hairAddF (c * cos t) (c * sin t)) 0 t := by
   have h := hasDerivAt_hairAddF_curve c t
@@ -255,7 +255,7 @@ theorem eq_of_hasDerivAt_eq_zero {f : ℝ → ℝ} {a b : ℝ} (hab : a < b)
     · exact absurd h hb
   linarith
 
-set_option maxHeartbeats 2000000 in
+set_option maxHeartbeats 400000 in
 theorem hairAddF_circle (c t : ℝ) (hc : 0 < c) (h0 : 0 ≤ t) (hpi : t ≤ π) :
     hairAddF (c * cos t) (c * sin t) = 2 * sinh c / c := by
   have hGcont : Continuous fun t => hairAddF (c * cos t) (c * sin t) :=
@@ -286,7 +286,7 @@ theorem hairAddF_even_second (a b : ℝ) : hairAddF a b = hairAddF a (-b) := by
   rw [show (-b) * Real.sqrt (1 - s ^ 2) = -(b * Real.sqrt (1 - s ^ 2)) by ring,
     hairBesselI0_even]
 
-set_option maxHeartbeats 2000000 in
+set_option maxHeartbeats 400000 in
 theorem hairAddF_eq_sqrt (a b : ℝ) (hc : 0 < Real.sqrt (a ^ 2 + b ^ 2)) :
     hairAddF a b =
       2 * sinh (Real.sqrt (a ^ 2 + b ^ 2)) / Real.sqrt (a ^ 2 + b ^ 2) := by

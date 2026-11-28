@@ -19,7 +19,7 @@ namespace HairSpec
 
 open Real MeasureTheory
 
-set_option maxHeartbeats 2000000 in
+set_option maxHeartbeats 400000 in
 theorem hasDerivAt_integral_exp_cos (z : ℝ) :
     HasDerivAt (fun z => ∫ θ in (-π)..π, exp (z * cos θ))
       (∫ θ in (-π)..π, cos θ * exp (z * cos θ)) z := by

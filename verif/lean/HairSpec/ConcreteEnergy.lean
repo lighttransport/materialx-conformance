@@ -87,7 +87,7 @@ theorem continuous_hairLongitudinalDensity (q : HairSample) (p : Lobe) :
     · exact continuous_hairBesselI0.comp (by fun_prop)
   · exact continuous_const.max Real.continuous_cos
 
-set_option maxHeartbeats 2000000 in
+set_option maxHeartbeats 400000 in
 theorem hairLongitudinalDensity_integral_one (q : HairSample) (p : Lobe)
     (hv : 0 < hairSampleV q p) :
     ∫ theta, hairLongitudinalDensity q p theta ∂longitudinalMeasure = 1 := by

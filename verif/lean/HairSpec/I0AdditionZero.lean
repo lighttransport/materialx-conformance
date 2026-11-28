@@ -104,7 +104,7 @@ theorem tsum_even_inv_odd_factorial (b : ℝ) (hb : b ≠ 0) :
       ring]
   exact htsum
 
-set_option maxHeartbeats 2000000 in
+set_option maxHeartbeats 400000 in
 theorem integral_i0_zero (b : ℝ) (hb : b ≠ 0) :
     (∫ s in (-1:ℝ)..1, hairBesselI0 (b * Real.sqrt (1 - s ^ 2))) =
       2 * sinh b / b := by

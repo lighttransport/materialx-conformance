@@ -60,7 +60,7 @@ theorem abs_hairBesselI1_le_exp (z : ℝ) : |hairBesselI1 z| ≤ exp |z| := by
 
 
 
-set_option maxHeartbeats 3000000 in
+set_option maxHeartbeats 400000 in
 theorem hasDerivAt_F_a (a b : ℝ) :
     HasDerivAt (fun a => hairAddF a b)
       (∫ s in (-1:ℝ)..1, -s * exp (-a * s) * hairBesselI0 (b * Real.sqrt (1 - s ^ 2))) a := by
@@ -163,7 +163,7 @@ theorem hasDerivAt_F_a (a b : ℝ) :
 
 
 
-set_option maxHeartbeats 3000000 in
+set_option maxHeartbeats 400000 in
 theorem hasDerivAt_F_b (a b : ℝ) :
     HasDerivAt (fun b => hairAddF a b)
       (∫ s in (-1:ℝ)..1, exp (-a * s) * Real.sqrt (1 - s ^ 2) *
@@ -274,7 +274,7 @@ theorem hasDerivAt_F_b (a b : ℝ) :
 
 
 
-set_option maxHeartbeats 4000000 in
+set_option maxHeartbeats 400000 in
 theorem integral_F_pde (a b : ℝ) (hb : b ≠ 0) :
     a * (∫ s in (-1:ℝ)..1, exp (-a * s) * Real.sqrt (1 - s ^ 2) *
         hairBesselI1 (b * Real.sqrt (1 - s ^ 2))) +

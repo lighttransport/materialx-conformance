@@ -9,8 +9,9 @@ The fast hair kernel uses a uniformly spaced piecewise-linear LUT for
 that `exp(-x)` is 1-Lipschitz on the nonnegative axis, that a uniform cell of
 width `h` has pointwise interpolation error at most `h/2`, and that fitted node
 values with error `δ` contribute only `δ` on top. For the generated 512-cell
-table (`h = 1/64`) the interpolation part is at most `1/128`. No axioms, no
-`sorry`.
+table (`h = 1/64`) the interpolation part is at most `1/128`. The same error
+propagates through the trimmed logistic with a `1/s` Lipschitz factor. No
+axioms, no `sorry`.
 -/
 
 namespace HairSpec
@@ -108,6 +109,22 @@ theorem exp_lut_512_cell_error {a x : ℝ} (ha : 0 ≤ a)
   norm_num at h ⊢
   exact h
 
+/-- A convex combination of two positive node values is positive. -/
+theorem linearInterp_pos {a b fa fb x : ℝ} (hab : a < b) (hx : x ∈ Set.Icc a b)
+    (hfa : 0 < fa) (hfb : 0 < fb) : 0 < linearInterp a b fa fb x := by
+  have hba : 0 < b - a := sub_pos.mpr hab
+  have hw0 : 0 ≤ (b - x) / (b - a) := div_nonneg (sub_nonneg.mpr hx.2) hba.le
+  have hw1 : 0 ≤ (x - a) / (b - a) := div_nonneg (sub_nonneg.mpr hx.1) hba.le
+  have hsum : (b - x) / (b - a) + (x - a) / (b - a) = 1 := by
+    field_simp [ne_of_gt hba]
+    ring
+  unfold linearInterp
+  by_cases hw : 0 < (b - x) / (b - a)
+  · nlinarith [mul_pos hw hfa, mul_nonneg hw1 hfb.le]
+  · have hw0' : (b - x) / (b - a) = 0 := le_antisymm (le_of_not_gt hw) hw0
+    have hw1pos : 0 < (x - a) / (b - a) := by linarith
+    nlinarith [mul_pos hw1pos hfb, mul_nonneg hw0 hfa.le]
+
 /-- The generated 512-cell, step-`1/64` linear LUT for `exp(-x)`, with the
 cell index clamped to the last cell, mirroring `fast_exp_neg` on `[0, 8]`. -/
 noncomputable def expLut512 (x : ℝ) : ℝ :=
@@ -115,34 +132,49 @@ noncomputable def expLut512 (x : ℝ) : ℝ :=
   let a : ℝ := (k : ℝ) / 64
   linearInterp a (a + 1 / 64) (exp (-a)) (exp (-(a + 1 / 64))) x
 
-/-- Domain-wide error of the 512-cell LUT: on `[0, 8]` the interpolation is
-within `1/128` of `exp(-x)`, independently of the fitted node data. -/
-theorem expLut512_error_le {x : ℝ} (hx0 : 0 ≤ x) (hx8 : x ≤ 8) :
-    |expLut512 x - exp (-x)| ≤ 1 / 128 := by
+/-- The 512-cell lookup's cell always contains the argument on `[0, 8]`. -/
+theorem expLut512_cell_mem {x : ℝ} (hx0 : 0 ≤ x) (hx8 : x ≤ 8) :
+    x ∈ Set.Icc (((min (Nat.floor (x * 64)) 511 : ℕ) : ℝ) / 64)
+      (((min (Nat.floor (x * 64)) 511 : ℕ) : ℝ) / 64 + 1 / 64) := by
   have hp0 : 0 ≤ x * 64 := by positivity
-  set k : ℕ := min (Nat.floor (x * 64)) 511 with hk
-  have hk_le : (k : ℝ) ≤ x * 64 := by
-    have h1 : (k : ℝ) ≤ (Nat.floor (x * 64) : ℝ) := by
+  have hk_le : ((min (Nat.floor (x * 64)) 511 : ℕ) : ℝ) ≤ x * 64 := by
+    have h1 : ((min (Nat.floor (x * 64)) 511 : ℕ) : ℝ) ≤
+        (Nat.floor (x * 64) : ℝ) := by
       exact_mod_cast min_le_left (Nat.floor (x * 64)) 511
     have h2 : (Nat.floor (x * 64) : ℝ) ≤ x * 64 := Nat.floor_le hp0
     linarith
-  have hk_up : x * 64 ≤ (k : ℝ) + 1 := by
+  have hk_up : x * 64 ≤ ((min (Nat.floor (x * 64)) 511 : ℕ) : ℝ) + 1 := by
     by_cases hc : Nat.floor (x * 64) ≤ 511
-    · have hk' : k = Nat.floor (x * 64) := by simp [hk, min_eq_left hc]
+    · have hk' : min (Nat.floor (x * 64)) 511 = Nat.floor (x * 64) :=
+        min_eq_left hc
       rw [hk']
       have := Nat.lt_floor_add_one (x * 64)
       linarith
-    · have hk' : k = 511 := by
-        simp [hk, min_eq_right (le_of_lt (not_le.mp hc))]
+    · have hk' : min (Nat.floor (x * 64)) 511 = 511 :=
+        min_eq_right (le_of_lt (not_le.mp hc))
       rw [hk']
       have : x * 64 ≤ 512 := by nlinarith [hx8]
       norm_num
       linarith
-  have ha0 : 0 ≤ (k : ℝ) / 64 := by positivity
-  have hxmem : x ∈ Set.Icc ((k : ℝ) / 64) ((k : ℝ) / 64 + 1 / 64) := by
-    constructor <;> linarith
-  have h := exp_lut_512_cell_error (a := (k : ℝ) / 64) (x := x) ha0 hxmem
-  simpa [expLut512, hk] using h
+  constructor <;> linarith
+
+/-- Domain-wide error of the 512-cell LUT: on `[0, 8]` the interpolation is
+within `1/128` of `exp(-x)`, independently of the fitted node data. -/
+theorem expLut512_error_le {x : ℝ} (hx0 : 0 ≤ x) (hx8 : x ≤ 8) :
+    |expLut512 x - exp (-x)| ≤ 1 / 128 := by
+  have hmem := expLut512_cell_mem hx0 hx8
+  have ha0 : 0 ≤ ((min (Nat.floor (x * 64)) 511 : ℕ) : ℝ) / 64 := by positivity
+  have h := exp_lut_512_cell_error
+    (a := ((min (Nat.floor (x * 64)) 511 : ℕ) : ℝ) / 64) (x := x) ha0 hmem
+  simpa [expLut512] using h
+
+/-- The LUT value is positive on its domain. -/
+theorem expLut512_pos {x : ℝ} (hx0 : 0 ≤ x) (hx8 : x ≤ 8) : 0 < expLut512 x := by
+  have hmem := expLut512_cell_mem hx0 hx8
+  have hab : ((min (Nat.floor (x * 64)) 511 : ℕ) : ℝ) / 64 <
+      ((min (Nat.floor (x * 64)) 511 : ℕ) : ℝ) / 64 + 1 / 64 := by linarith
+  unfold expLut512
+  exact linearInterp_pos hab hmem (Real.exp_pos _) (Real.exp_pos _)
 
 /-- Linear interpolation is stable under node perturbations: if both nodes are
 within `δ` of the true values, the interpolant is within `δ + h/2` of the true
@@ -202,5 +234,68 @@ theorem exp_lut_512_cell_error_of_nodes {a fa fb x δ : ℝ} (ha : 0 ≤ a)
   have hhalf : (a + 1 / 64 - a) / 2 = 1 / 128 := by norm_num
   rw [hhalf] at h
   exact h
+
+/-- The normalized logistic is 1-Lipschitz in the exponential variable. -/
+theorem hairLogistic_exp_lipschitz {s e e' : ℝ} (hs : 0 < s) (he : 0 ≤ e) (he' : 0 ≤ e') :
+    |e' / (s * (1 + e') ^ 2) - e / (s * (1 + e) ^ 2)| ≤ |e' - e| / s := by
+  have hcore : |e' / (1 + e') ^ 2 - e / (1 + e) ^ 2| ≤ |e' - e| := by
+    have hden : (0 : ℝ) < (1 + e) ^ 2 * (1 + e') ^ 2 := by positivity
+    have hdiff : e' / (1 + e') ^ 2 - e / (1 + e) ^ 2 =
+        (e' - e) * (1 - e * e') / ((1 + e) ^ 2 * (1 + e') ^ 2) := by
+      field_simp
+      ring
+    have hb : |1 - e * e'| ≤ (1 + e) ^ 2 * (1 + e') ^ 2 := by
+      have hden1 : (1 : ℝ) ≤ (1 + e) ^ 2 * (1 + e') ^ 2 := by
+        nlinarith [sq_nonneg e, sq_nonneg e', sq_nonneg (e * e')]
+      have hbase : e * e' ≤ (1 + e) * (1 + e') := by
+        nlinarith [mul_nonneg he he']
+      have hprod : (1 + e) * (1 + e') ≤ (1 + e) ^ 2 * (1 + e') ^ 2 := by
+        apply mul_le_mul
+        · nlinarith
+        · nlinarith
+        · positivity
+        · positivity
+      have hkey : e * e' ≤ (1 + e) ^ 2 * (1 + e') ^ 2 := hbase.trans hprod
+      have hnn : 0 ≤ e * e' := mul_nonneg he he'
+      rcases le_or_gt (e * e') 1 with hle | hgt
+      · have hpos : 0 ≤ 1 - e * e' := by linarith
+        rw [abs_of_nonneg hpos]
+        linarith [hden1, hle, hnn]
+      · have hneg : 1 - e * e' < 0 := by linarith
+        rw [abs_of_neg hneg]
+        have hmono : e * e' - 1 ≤ (1 + e) ^ 2 * (1 + e') ^ 2 := by
+          linarith [hkey, hgt]
+        linarith
+    rw [hdiff, abs_div, abs_mul, abs_of_pos hden]
+    rw [div_le_iff₀ hden]
+    exact mul_le_mul_of_nonneg_left hb (abs_nonneg _)
+  have heq : e' / (s * (1 + e') ^ 2) - e / (s * (1 + e) ^ 2)
+      = (e' / (1 + e') ^ 2 - e / (1 + e) ^ 2) / s := by
+    field_simp
+  rw [heq, abs_div, abs_of_pos hs]
+  exact div_le_div_of_nonneg_right hcore hs.le
+
+/-- The trimmed logistic inherits the exponential error: replacing
+`exp(-x/s)` by an approximation within `ε` changes the logistic by at most
+`ε/s`. -/
+theorem hairLogistic_perturb {x s e ε : ℝ} (hs : 0 < s) (he : 0 ≤ e)
+    (hε : |e - exp (-x / s)| ≤ ε) :
+    |e / (s * (1 + e) ^ 2) - hairLogistic x s| ≤ ε / s := by
+  calc
+    |e / (s * (1 + e) ^ 2) - hairLogistic x s| =
+        |e / (s * (1 + e) ^ 2) -
+          exp (-x / s) / (s * (1 + exp (-x / s)) ^ 2)| := by rw [hairLogistic]
+    _ ≤ |e - exp (-x / s)| / s :=
+      hairLogistic_exp_lipschitz hs (Real.exp_pos _).le he
+    _ ≤ ε / s := by gcongr
+
+/-- LUT-induced error in the trimmed logistic on the table domain: the proved
+`1/128` exponential error propagates with the `1/s` Lipschitz factor. -/
+theorem hairLogistic_expLut512_error {x s : ℝ} (hs : 0 < s)
+    (hx0 : 0 ≤ x / s) (hx8 : x / s ≤ 8) :
+    |expLut512 (x / s) / (s * (1 + expLut512 (x / s)) ^ 2) - hairLogistic x s| ≤
+      (1 / 128) / s :=
+  hairLogistic_perturb hs (le_of_lt (expLut512_pos hx0 hx8))
+    (by simpa [neg_div] using expLut512_error_le hx0 hx8)
 
 end HairSpec

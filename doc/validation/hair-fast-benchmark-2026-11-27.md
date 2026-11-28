@@ -57,6 +57,10 @@ error numbers above are empirical.
   if the stored node values are within `δ` of `exp(-a_k)`, the interpolated
   value is within `δ + 1/128`. This separates the fitted-table rounding error
   from the interpolation error.
+- `hairLogistic_exp_lipschitz` and `hairLogistic_expLut512_error`: the trimmed
+  logistic is 1-Lipschitz in the exponential variable, so the proved `1/128`
+  exponential error propagates with a `1/s` factor:
+  `|logistic_lut − logistic| ≤ (1/128)/s`.
 
 These bound the *interpolation* and *node-perturbation* errors only; the
 stored table's `δ` is measured empirically by `scripts/gen-hair-fast-table.py`.

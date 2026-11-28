@@ -248,4 +248,31 @@ theorem rod3CrossZR_error (ax ay x y : ℝ) :
       16 * u32 * (|ax * y| + |ay * x|) := by
   simpa [rod3CrossZR] using fl32_sub2_error (ax * y) (ay * x)
 
+/-- Binary32 `factor` of the 3D pipeline: `dotR * (1 - c)`, rounded.
+(`unifiedRotate3dBinary32` also rounds `1 - c`; that extra `u` term is separate.) -/
+noncomputable def rod3FactorR (ax ay az x y z c : ℝ) : ℝ :=
+  fl32 (rod3DotR ax ay az x y z * (1 - c))
+
+/-- The rounded `factor` differs from the exact `dot * (1 - c)`. -/
+theorem rod3FactorR_error (ax ay az x y z c : ℝ) :
+    |rod3FactorR ax ay az x y z c - (ax * x + ay * y + az * z) * (1 - c)| ≤
+      u32 * |rod3DotR ax ay az x y z * (1 - c)| +
+        (100 * u32 * (|ax * x| + |ay * y| + |az * z|)) * |1 - c| := by
+  have hu0 := u32_pos
+  set D := rod3DotR ax ay az x y z with hD
+  set dotE := ax * x + ay * y + az * z with hdotE
+  have hDerr : |D - dotE| ≤ 100 * u32 * (|ax * x| + |ay * y| + |az * z|) := by
+    rw [hD, hdotE]; exact rod3DotR_error ax ay az x y z
+  have hprod : |fl32 (D * (1 - c)) - D * (1 - c)| ≤ u32 * |D * (1 - c)| := fl32_error _
+  have hsplit : fl32 (D * (1 - c)) - dotE * (1 - c) =
+      (fl32 (D * (1 - c)) - D * (1 - c)) + (D - dotE) * (1 - c) := by ring
+  rw [rod3FactorR, ← hD, hsplit]
+  calc |(fl32 (D * (1 - c)) - D * (1 - c)) + (D - dotE) * (1 - c)|
+      ≤ |fl32 (D * (1 - c)) - D * (1 - c)| + |(D - dotE) * (1 - c)| := abs_add_le _ _
+    _ ≤ u32 * |D * (1 - c)| +
+        (100 * u32 * (|ax * x| + |ay * y| + |az * z|)) * |1 - c| := by
+        apply add_le_add hprod
+        rw [abs_mul]
+        exact mul_le_mul_of_nonneg_right hDerr (abs_nonneg _)
+
 end MtlxSpec

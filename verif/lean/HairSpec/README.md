@@ -26,7 +26,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `I0Bound.lean` | rigorous pointwise fallback bound for the longitudinal kernel |
 | `I0IntegralBound.lean` | measurability and rigorous two-sided bounds (with bracket) for the longitudinal kernel |
 | `PhysicalMeasure.lean` | `cos θ`-weighted BCSDF measure, `max`-free density, total mass `4π`, and `cos`-weighted energy bound |
-| `FastRigor.lean` | LUT error bounds (`h/2`, node `δ`, domain-wide `δ + 1/128`) and logistic error propagation |
+| `FastRigor.lean` | LUT bounds (`h/2`, node `δ`, domain `δ + 1/128`), logistic propagation, and `sinh` log-asymptotic error |
 | `Test.lean` | runtime Float checks, including fast-kernel parity |
 | `Reference.lean` | exact Float BCSDF oracle used by the Python parity gate |
 
@@ -40,7 +40,7 @@ cd verif/lean
 lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 lake exe mtlxspec-hair-test           # 33/33 runtime checks
 lake exe mtlxspec-hair-reference      # exact Float reference table
-lake env lean Audit/HairAxioms.lean   # 300 theorems, allowed axioms only
+lake env lean Audit/HairAxioms.lean   # 302 theorems, allowed axioms only
 cd ..
 ctest --test-dir build -R 'hair' --output-on-failure
 ```

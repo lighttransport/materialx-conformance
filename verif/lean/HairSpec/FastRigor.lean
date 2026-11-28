@@ -298,4 +298,70 @@ theorem hairLogistic_expLut512_error {x s : ℝ} (hs : 0 < s)
   hairLogistic_perturb hs (le_of_lt (expLut512_pos hx0 hx8))
     (by simpa [neg_div] using expLut512_error_le hx0 hx8)
 
+/-- A concrete numeric bound: `exp(-8) ≤ 1/256`. -/
+theorem exp_neg_eight_le_inv_256 : exp (-8 : ℝ) ≤ 1 / 256 := by
+  have h2 : (2 : ℝ) ≤ exp 1 := by linarith [Real.add_one_le_exp 1]
+  have h8 : (256 : ℝ) ≤ exp 8 := by
+    calc
+      (256 : ℝ) = 2 ^ 8 := by norm_num
+      _ ≤ (exp 1) ^ 8 := by gcongr
+      _ = exp 8 := by
+        rw [← Real.exp_nat_mul]
+        norm_num
+  rw [Real.exp_neg]
+  have h := one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 256) h8
+  simpa [one_div] using h
+
+/-- Rigorous error of the large-argument `sinh` log-asymptotic used by the fast
+kernel: for `y ≥ 4` the difference between `y - log 2` and `log (sinh y)` is at
+most `1/128`. -/
+theorem log_sinh_asymptotic_error {y : ℝ} (hy : 4 ≤ y) :
+    |y - log 2 - log (sinh y)| ≤ 1 / 128 := by
+  have h8err : exp (-(2 * y)) ≤ exp (-8) := by
+    apply Real.exp_le_exp.mpr
+    nlinarith
+  have htiny : exp (-(2 * y)) ≤ 1 / 256 :=
+    h8err.trans exp_neg_eight_le_inv_256
+  have ht0 : 0 ≤ exp (-(2 * y)) := (Real.exp_pos _).le
+  have ht_half : exp (-(2 * y)) ≤ 1 / 2 := by linarith
+  have ht1 : 1 - exp (-(2 * y)) > 0 := by linarith
+  have hsinh : sinh y = exp y * (1 - exp (-(2 * y))) / 2 := by
+    rw [Real.sinh_eq]
+    have h : exp (-y) = exp y * exp (-(2 * y)) := by
+      rw [← Real.exp_add]
+      ring_nf
+    rw [h]
+    ring
+  have hlog : log (sinh y) = y + log (1 - exp (-(2 * y))) - log 2 := by
+    rw [hsinh]
+    rw [Real.log_div (by positivity) (by norm_num)]
+    rw [Real.log_mul (Real.exp_pos _).ne' ht1.ne']
+    rw [Real.log_exp]
+  rw [hlog]
+  have hsimp : y - log 2 - (y + log (1 - exp (-(2 * y))) - log 2)
+      = -log (1 - exp (-(2 * y))) := by ring
+  rw [hsimp]
+  have hlog_le : log (1 - exp (-(2 * y))) ≤ 0 := by
+    apply Real.log_nonpos (by linarith)
+    linarith
+  have hlow : 0 ≤ -log (1 - exp (-(2 * y))) := by linarith
+  have hup : -log (1 - exp (-(2 * y))) ≤ 2 * exp (-(2 * y)) := by
+    have hinv : -log (1 - exp (-(2 * y))) = log ((1 - exp (-(2 * y)))⁻¹) := by
+      rw [Real.log_inv]
+    rw [hinv]
+    have hbound := Real.log_le_sub_one_of_pos (inv_pos.mpr ht1)
+    have heq : (1 - exp (-(2 * y)))⁻¹ - 1
+        = exp (-(2 * y)) / (1 - exp (-(2 * y))) := by
+      field_simp
+      ring
+    rw [heq] at hbound
+    have hratio : exp (-(2 * y)) / (1 - exp (-(2 * y))) ≤ 2 * exp (-(2 * y)) := by
+      rw [div_le_iff₀ ht1]
+      nlinarith [ht_half, ht0]
+    linarith
+  have hconst : 2 * exp (-(2 * y)) ≤ 1 / 128 := by
+    nlinarith [htiny, ht0]
+  rw [abs_of_nonneg hlow]
+  linarith
+
 end HairSpec

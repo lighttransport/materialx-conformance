@@ -63,15 +63,22 @@ error numbers above are empirical.
   `|logistic_lut − logistic| ≤ (1/128)/s`.
 - `log_sinh_asymptotic_error`: for `y ≥ 4` the large-argument approximation
   `log sinh y ≈ y − log 2` has error at most `1/128`.
+- `FastLogError.exp_hairMp_log` / `hairMp_log_error`: the exact log identity and
+  the composition rule `|direct − exact| ≤ exact·(exp(ε₁+ε₂) − 1)` for log
+  errors `ε₁` in `I₀` and `ε₂` in `sinh`. `hairMp_log_error_sinh` substitutes
+  the proved `sinh` bound, leaving the `log I₀` asymptotic as the sole analytic
+  input for the longitudinal lobe.
 
-These bound the *interpolation* and *node-perturbation* errors only; the
-stored table's `δ` is measured empirically by `scripts/gen-hair-fast-table.py`.
-The 513 node entries round-trip to the same doubles as `math.exp(-k/64)`; the
-largest half-ulp is `1.11e-16`, so `δ ≤ 1e-15` is a safe measured value (not a
-Lean proof, since it relies on the host `exp`). Even with `δ = 1e-9`, the
-interpolation term `1/128` dominates the LUT error. The `sinh` log-asymptotic
-is now rigorous (`≤ 1/128` for `y ≥ 4`); the remaining non-rigorous pieces are
-the `log I₀` asymptotic and the response composition.
+The stored table's `δ` is measured empirically by
+`scripts/gen-hair-fast-table.py`: the 513 node entries round-trip to the same
+doubles as `math.exp(-k/64)`, and the largest half-ulp is `1.11e-16`, so
+`δ ≤ 1e-15` is a safe measured value (not a Lean proof, since it relies on the
+host `exp`). Even with `δ = 1e-9`, the interpolation term `1/128` dominates the
+LUT error.
+
+These bound the *interpolation*, *node-perturbation*, *logistic* and *log-domain*
+errors. The only remaining non-rigorous pieces are the `log I₀` asymptotic and
+the outer multi-lobe response assembly.
 
 ## Next optimization
 

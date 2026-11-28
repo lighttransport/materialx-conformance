@@ -27,6 +27,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `I0IntegralBound.lean` | measurability and rigorous two-sided bounds (with bracket) for the longitudinal kernel |
 | `PhysicalMeasure.lean` | `cos θ`-weighted BCSDF measure, `max`-free density, total mass `4π`, and `cos`-weighted energy bound |
 | `FastRigor.lean` | LUT bounds (`h/2`, node `δ`, domain `δ + 1/128`), logistic propagation, and `sinh` log-asymptotic error |
+| `FastLogError.lean` | exact log form of `M_p` and log-error composition `exp(ε₁+ε₂)-1` for the fast kernel |
 | `Test.lean` | runtime Float checks, including fast-kernel parity |
 | `Reference.lean` | exact Float BCSDF oracle used by the Python parity gate |
 
@@ -40,7 +41,7 @@ cd verif/lean
 lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 lake exe mtlxspec-hair-test           # 33/33 runtime checks
 lake exe mtlxspec-hair-reference      # exact Float reference table
-lake env lean Audit/HairAxioms.lean   # 302 theorems, allowed axioms only
+lake env lean Audit/HairAxioms.lean   # 314 theorems, allowed axioms only
 cd ..
 ctest --test-dir build -R 'hair' --output-on-failure
 ```
@@ -53,7 +54,9 @@ The fast BSDF error budget and drift gates are
 - The exact `I₀` integral identity is not proved (mathlib has no modified
   Bessel integral theorem); see `doc/validation/hair-i0-normalization-status-2026-11-27.md`.
   `HairLongitudinalNormalized` remains a proved hypothesis.
-- The fast kernel uses fitted/empirical log-asymptotics; its error numbers are
-  not proved bounds. The table is explicitly labeled `fitted-non-rigorous`.
+- The fast kernel's `exp` LUT, logistic error propagation, `sinh` log-asymptotic
+  and the log-domain composition are now proved bounds. The remaining
+  non-rigorous inputs are the `log I₀` asymptotic and the outer multi-lobe
+  response assembly; the table is explicitly labeled `fitted-non-rigorous`.
 - No native LightRT/LightUSD hair path was added; LightUSD had unrelated
   uncommitted work during this effort.

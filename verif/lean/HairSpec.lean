@@ -13,6 +13,7 @@ import HairSpec.I0Bound
 import HairSpec.MeasureConnection
 import HairSpec.PhysicalMeasure
 import HairSpec.FastRigor
+import HairSpec.FastLogError
 import HairSpec.I0IntegralBound
 import HairSpec.TRRTDomain
 import HairSpec.ExtContract

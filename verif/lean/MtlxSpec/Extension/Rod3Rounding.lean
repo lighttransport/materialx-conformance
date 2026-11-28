@@ -95,6 +95,41 @@ theorem fl32_sub2_error (a b : ℝ) :
         have hsum : 0 ≤ |a| + |b| := by positivity
         nlinarith [hXb, hYb, hZb, mul_nonneg hu0.le hsum]
 
+/-- A binary32-rounded factor is at most twice its input. -/
+theorem fl32_abs_le_two (a : ℝ) : |fl32 a| ≤ 2 * |a| := by
+  have h := fl32_abs_le a
+  have hu : u32 ≤ 1 := by linarith [u32_le]
+  nlinarith [abs_nonneg a]
+
+/-- A product with one binary32-rounded factor is at most twice the exact
+product. -/
+theorem fl32_mul_abs_le_two (a b : ℝ) : |fl32 a * b| ≤ 2 * |a * b| := by
+  rw [abs_mul, abs_mul]
+  calc |fl32 a| * |b| ≤ (2 * |a|) * |b| :=
+        mul_le_mul_of_nonneg_right (fl32_abs_le_two a) (abs_nonneg b)
+    _ = 2 * (|a| * |b|) := by ring
+
+/-- A rounded product of a rounded factor is within `3u` of the exact product. -/
+theorem rounded_prod_pair_error (a b : ℝ) :
+    |fl32 (fl32 a * b) - a * b| ≤ 3 * u32 * |a * b| := by
+  have hu0 := u32_pos
+  have h1 : |fl32 (fl32 a * b) - fl32 a * b| ≤ u32 * |fl32 a * b| := fl32_error _
+  have h2 : |fl32 a * b - a * b| ≤ u32 * |a * b| := by
+    rw [show fl32 a * b - a * b = (fl32 a - a) * b by ring, abs_mul, abs_mul]
+    calc |fl32 a - a| * |b| ≤ (u32 * |a|) * |b| :=
+          mul_le_mul_of_nonneg_right (fl32_error a) (abs_nonneg b)
+      _ = u32 * (|a| * |b|) := by ring
+  have h3 : |fl32 a * b| ≤ 2 * |a * b| := fl32_mul_abs_le_two a b
+  have hs : fl32 (fl32 a * b) - a * b =
+      (fl32 (fl32 a * b) - fl32 a * b) + (fl32 a * b - a * b) := by ring
+  rw [hs]
+  calc |(fl32 (fl32 a * b) - fl32 a * b) + (fl32 a * b - a * b)|
+      ≤ |fl32 (fl32 a * b) - fl32 a * b| + |fl32 a * b - a * b| := abs_add_le _ _
+    _ ≤ u32 * |fl32 a * b| + u32 * |a * b| := add_le_add h1 h2
+    _ ≤ u32 * (2 * |a * b|) + u32 * |a * b| := by
+        exact add_le_add (mul_le_mul_of_nonneg_left h3 hu0.le) le_rfl
+    _ = 3 * u32 * |a * b| := by ring
+
 /-- Binary32 dot product of the 3D pipeline. -/
 noncomputable def rod3DotR (ax ay az x y z : ℝ) : ℝ :=
   fl32 (fl32 (fl32 (fl32 ax * x) + fl32 (fl32 ay * y)) + fl32 (fl32 az * z))
@@ -114,21 +149,9 @@ theorem rod3DotR_error (ax ay az x y z : ℝ) :
   set P := fl32 (fl32 ax * x) with hPdef
   set Q := fl32 (fl32 ay * y) with hQdef
   set R := fl32 (fl32 az * z) with hRdef
-  have hax2 : |fl32 ax| ≤ 2 * |ax| := by nlinarith [fl32_abs_le ax, abs_nonneg ax]
-  have hay2 : |fl32 ay| ≤ 2 * |ay| := by nlinarith [fl32_abs_le ay, abs_nonneg ay]
-  have haz2 : |fl32 az| ≤ 2 * |az| := by nlinarith [fl32_abs_le az, abs_nonneg az]
-  have hP2 : |fl32 ax * x| ≤ 2 * |ax * x| := by
-    rw [abs_mul, abs_mul]
-    calc |fl32 ax| * |x| ≤ (2 * |ax|) * |x| := mul_le_mul_of_nonneg_right hax2 (abs_nonneg x)
-      _ = 2 * (|ax| * |x|) := by ring
-  have hQ2 : |fl32 ay * y| ≤ 2 * |ay * y| := by
-    rw [abs_mul, abs_mul]
-    calc |fl32 ay| * |y| ≤ (2 * |ay|) * |y| := mul_le_mul_of_nonneg_right hay2 (abs_nonneg y)
-      _ = 2 * (|ay| * |y|) := by ring
-  have hR2 : |fl32 az * z| ≤ 2 * |az * z| := by
-    rw [abs_mul, abs_mul]
-    calc |fl32 az| * |z| ≤ (2 * |az|) * |z| := mul_le_mul_of_nonneg_right haz2 (abs_nonneg z)
-      _ = 2 * (|az| * |z|) := by ring
+  have hP2 : |fl32 ax * x| ≤ 2 * |ax * x| := fl32_mul_abs_le_two ax x
+  have hQ2 : |fl32 ay * y| ≤ 2 * |ay * y| := fl32_mul_abs_le_two ay y
+  have hR2 : |fl32 az * z| ≤ 2 * |az * z| := fl32_mul_abs_le_two az z
   have hP : |P| ≤ 4 * S := by
     have h := fl32_abs_le (fl32 ax * x)
     rw [hPdef]
@@ -142,59 +165,11 @@ theorem rod3DotR_error (ax ay az x y z : ℝ) :
     rw [hRdef]
     nlinarith [abs_nonneg (az * z)]
   have hPprod : |P - ax * x| ≤ 3 * u32 * |ax * x| := by
-    rw [hPdef]
-    have h1 : |fl32 (fl32 ax * x) - fl32 ax * x| ≤ u32 * |fl32 ax * x| := fl32_error _
-    have h2 : |fl32 ax * x - ax * x| ≤ u32 * |ax * x| := by
-      rw [show fl32 ax * x - ax * x = (fl32 ax - ax) * x by ring, abs_mul, abs_mul]
-      calc |fl32 ax - ax| * |x| ≤ (u32 * |ax|) * |x| :=
-            mul_le_mul_of_nonneg_right (fl32_error ax) (abs_nonneg x)
-        _ = u32 * (|ax| * |x|) := by ring
-    have h3 : |fl32 ax * x| ≤ 2 * |ax * x| := hP2
-    have hs : fl32 (fl32 ax * x) - ax * x =
-        (fl32 (fl32 ax * x) - fl32 ax * x) + (fl32 ax * x - ax * x) := by ring
-    rw [hs]
-    calc |(fl32 (fl32 ax * x) - fl32 ax * x) + (fl32 ax * x - ax * x)|
-        ≤ |fl32 (fl32 ax * x) - fl32 ax * x| + |fl32 ax * x - ax * x| := abs_add_le _ _
-      _ ≤ u32 * |fl32 ax * x| + u32 * |ax * x| := add_le_add h1 h2
-      _ ≤ u32 * (2 * |ax * x|) + u32 * |ax * x| := by
-          exact add_le_add (mul_le_mul_of_nonneg_left h3 hu0.le) le_rfl
-      _ = 3 * u32 * |ax * x| := by ring
+    rw [hPdef]; exact rounded_prod_pair_error ax x
   have hQprod : |Q - ay * y| ≤ 3 * u32 * |ay * y| := by
-    rw [hQdef]
-    have h1 : |fl32 (fl32 ay * y) - fl32 ay * y| ≤ u32 * |fl32 ay * y| := fl32_error _
-    have h2 : |fl32 ay * y - ay * y| ≤ u32 * |ay * y| := by
-      rw [show fl32 ay * y - ay * y = (fl32 ay - ay) * y by ring, abs_mul, abs_mul]
-      calc |fl32 ay - ay| * |y| ≤ (u32 * |ay|) * |y| :=
-            mul_le_mul_of_nonneg_right (fl32_error ay) (abs_nonneg y)
-        _ = u32 * (|ay| * |y|) := by ring
-    have h3 : |fl32 ay * y| ≤ 2 * |ay * y| := hQ2
-    have hs : fl32 (fl32 ay * y) - ay * y =
-        (fl32 (fl32 ay * y) - fl32 ay * y) + (fl32 ay * y - ay * y) := by ring
-    rw [hs]
-    calc |(fl32 (fl32 ay * y) - fl32 ay * y) + (fl32 ay * y - ay * y)|
-        ≤ |fl32 (fl32 ay * y) - fl32 ay * y| + |fl32 ay * y - ay * y| := abs_add_le _ _
-      _ ≤ u32 * |fl32 ay * y| + u32 * |ay * y| := add_le_add h1 h2
-      _ ≤ u32 * (2 * |ay * y|) + u32 * |ay * y| := by
-          exact add_le_add (mul_le_mul_of_nonneg_left h3 hu0.le) le_rfl
-      _ = 3 * u32 * |ay * y| := by ring
+    rw [hQdef]; exact rounded_prod_pair_error ay y
   have hRprod : |R - az * z| ≤ 3 * u32 * |az * z| := by
-    rw [hRdef]
-    have h1 : |fl32 (fl32 az * z) - fl32 az * z| ≤ u32 * |fl32 az * z| := fl32_error _
-    have h2 : |fl32 az * z - az * z| ≤ u32 * |az * z| := by
-      rw [show fl32 az * z - az * z = (fl32 az - az) * z by ring, abs_mul, abs_mul]
-      calc |fl32 az - az| * |z| ≤ (u32 * |az|) * |z| :=
-            mul_le_mul_of_nonneg_right (fl32_error az) (abs_nonneg z)
-        _ = u32 * (|az| * |z|) := by ring
-    have h3 : |fl32 az * z| ≤ 2 * |az * z| := hR2
-    have hs : fl32 (fl32 az * z) - az * z =
-        (fl32 (fl32 az * z) - fl32 az * z) + (fl32 az * z - az * z) := by ring
-    rw [hs]
-    calc |(fl32 (fl32 az * z) - fl32 az * z) + (fl32 az * z - az * z)|
-        ≤ |fl32 (fl32 az * z) - fl32 az * z| + |fl32 az * z - az * z| := abs_add_le _ _
-      _ ≤ u32 * |fl32 az * z| + u32 * |az * z| := add_le_add h1 h2
-      _ ≤ u32 * (2 * |az * z|) + u32 * |az * z| := by
-          exact add_le_add (mul_le_mul_of_nonneg_left h3 hu0.le) le_rfl
-      _ = 3 * u32 * |az * z| := by ring
+    rw [hRdef]; exact rounded_prod_pair_error az z
   have hsum := fl32_add3_error P Q R (4 * S) (by positivity) hP hQ hR
   have hsplit : rod3DotR ax ay az x y z - (ax * x + ay * y + az * z) =
       (fl32 (fl32 (P + Q) + R) - (P + Q + R)) +

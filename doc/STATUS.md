@@ -611,6 +611,12 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Proof simplification (2026-11-29): `Rod3Rounding` factors reusable
+`fl32_abs_le_two`, `fl32_mul_abs_le_two`, `rounded_prod_pair_error` lemmas and
+removes the duplicated `hPprod`/`hQprod`/`hRprod`, `hP2`/`hQ2`/`hR2`,
+`hax2`/`hay2`/`haz2` proofs; fewer `nlinarith`, smaller file, `lake build
+MtlxSpec` green. Axiom-clean; audit **58,782 theorems in 1,265 modules**.
+
 Small-gap batch 37 (2026-11-28): 3D Rodrigues product/sum rounding pieces.
 `Rod3Rounding` adds `fl32_add3_error` and `fl32_sub2_error` (three-term and
 difference rounding bounds), `rod3DotR_error`: the binary32 dot product of the

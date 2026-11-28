@@ -18,5 +18,6 @@ import HairSpec.ResponseRigor
 import HairSpec.I0IntegralBound
 import HairSpec.LogI0Asymptotic
 import HairSpec.I0IntegralRepresentation
+import HairSpec.I0AdditionZero
 import HairSpec.TRRTDomain
 import HairSpec.ExtContract

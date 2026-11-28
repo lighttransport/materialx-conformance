@@ -20,11 +20,14 @@ integrals (`integral_sin_pow_even` exists) plus the addition identities.
 
 **What is proved instead:** the integral representation
 `I₀(z) = (1/2π)∫_{−π}^{π} e^{z cos θ} dθ` is now a Lean theorem
-(`HairSpec/I0IntegralRepresentation.lean`, `integral_exp_cos_eq`), together
-with measurability, the pointwise bounds `1 ≤ I₀(x) ≤ e^x`, the exact
-elementary lower bound `2v sinh(s_i/v)/s_i`, the upper bounds
-`2e^{1/v+1/(4v²)}` and `2e^{2/v}` (small-`v` improved), and the two-sided
-bracket `longitudinal_kernel_integral_bracket`.
+(`HairSpec/I0IntegralRepresentation.lean`, `integral_exp_cos_eq`), and the
+normal-incidence (`a = 0`) addition case
+`∫_{−1}^{1} I₀(b√(1−s²)) ds = 2 sinh b / b` is proved in
+`HairSpec/I0AdditionZero.lean` (`integral_i0_zero`). Also proved: measurability,
+the pointwise bounds `1 ≤ I₀(x) ≤ e^x`, the exact elementary lower bound
+`2v sinh(s_i/v)/s_i`, the upper bounds `2e^{1/v+1/(4v²)}` and `2e^{2/v}`
+(small-`v` improved), and the two-sided bracket
+`longitudinal_kernel_integral_bracket`.
 
 The remaining missing step for the addition identity is the spherical integral
 `∫_{S²} e^{⟨v,u⟩} dσ(u) = 4π sinh|v|/|v|` (or an equivalent termwise

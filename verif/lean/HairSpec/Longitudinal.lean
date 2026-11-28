@@ -161,4 +161,11 @@ theorem hairMp_cosSignI (v si ci so co : ℝ) :
   have h : (-ci) * co / v = -(ci * co / v) := by ring
   rw [h, hairBesselI0_even]
 
+/-- Longitudinal reciprocity: swapping the incident and exitant directions
+leaves the kernel unchanged. -/
+theorem hairMp_swap (v si ci so co : ℝ) :
+    hairMp v si ci so co = hairMp v so co si ci := by
+  unfold hairMp
+  ring_nf
+
 end HairSpec

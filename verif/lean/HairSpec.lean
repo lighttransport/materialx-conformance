@@ -16,5 +16,6 @@ import HairSpec.FastRigor
 import HairSpec.FastLogError
 import HairSpec.ResponseRigor
 import HairSpec.I0IntegralBound
+import HairSpec.LogI0Asymptotic
 import HairSpec.TRRTDomain
 import HairSpec.ExtContract

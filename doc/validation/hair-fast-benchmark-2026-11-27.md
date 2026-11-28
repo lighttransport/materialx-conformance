@@ -88,8 +88,9 @@ LUT error.
 
 These bound the *interpolation*, *node-perturbation*, *logistic*, *log-domain*
 and *response-assembly* errors (`ResponseRigor.lean`; see
-`doc/validation/hair-response-error-2026-11-28.md`). The only remaining
-non-rigorous input is the `log I₀` asymptotic.
+`doc/validation/hair-response-error-2026-11-28.md`). The `log I₀` asymptotic
+now also has a rigorous (loose `≤ 10`) Lean bound (`LogI0Asymptotic.lean`);
+the measured `1.9e-3` remains the practical value.
 
 ## Next optimization
 

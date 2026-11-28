@@ -29,6 +29,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `FastRigor.lean` | LUT bounds (`h/2`, node `δ`, domain `δ + 1/128`), logistic propagation, and `sinh` log-asymptotic error |
 | `FastLogError.lean` | exact log form of `M_p` and log-error composition `exp(ε₁+ε₂)-1` for the fast kernel |
 | `ResponseRigor.lean` | attenuation `ε(3+3/c²)` bound and four-lobe response error assembly |
+| `LogI0Asymptotic.lean` | rigorous (loose) `log I₀` asymptotic `≤ 10` and unconditional kernel bound |
 | `Test.lean` | runtime Float checks, including fast-kernel parity |
 | `Reference.lean` | exact Float BCSDF oracle used by the Python parity gate |
 
@@ -42,7 +43,7 @@ cd verif/lean
 lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 lake exe mtlxspec-hair-test           # 33/33 runtime checks
 lake exe mtlxspec-hair-reference      # exact Float reference table
-lake env lean Audit/HairAxioms.lean   # 336 theorems, allowed axioms only
+lake env lean Audit/HairAxioms.lean   # 390 theorems, allowed axioms only
 cd ..
 ctest --test-dir build -R 'hair' --output-on-failure
 ```
@@ -53,11 +54,17 @@ The fast BSDF error budget and drift gates are
 ## Known gaps
 
 - The exact `I₀` integral identity is not proved (mathlib has no modified
-  Bessel integral theorem); see `doc/validation/hair-i0-normalization-status-2026-11-27.md`.
+  Bessel integral theorem); see `doc/validation/hair-i0-normalization-status-2026-11-27.md`
+  and `doc/validation/hair-analytic-gaps-2026-11-28.md`.
   `HairLongitudinalNormalized` remains a proved hypothesis.
 - The fast kernel's `exp` LUT, logistic error propagation, `sinh` log-asymptotic,
-  log-domain composition and the four-lobe response assembly are now proved
-  bounds. The remaining non-rigorous input is the `log I₀` asymptotic; the
-  table is explicitly labeled `fitted-non-rigorous`.
+  log-domain composition, four-lobe response assembly and the `log I₀`
+  asymptotic (loose `≤ 10`, `LogI0Asymptotic.lean`) are now proved bounds. The
+  measured `≈1.9e-3` `log I₀` error remains the practical value; the table is
+  explicitly labeled `fitted-non-rigorous`.
+- `scripts/check-hair-analytic-identities.py` (50-digit `mpmath`) certifies the
+  exact `I₀` identity (residual `3.8e-50`), the `log I₀` bound
+  (`1.902259e-3 ≤ 2e-3`) and the attenuation bound. These are numerical
+  certificates, not Lean proofs.
 - No native LightRT/LightUSD hair path was added; LightUSD had unrelated
   uncommitted work during this effort.

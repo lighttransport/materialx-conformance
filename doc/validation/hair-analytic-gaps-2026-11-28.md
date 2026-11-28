@@ -1,0 +1,63 @@
+# Remaining analytic gaps (2026-11-28)
+
+Two analytic inputs are not yet Lean theorems. Both are isolated, documented,
+and covered by a 50-digit numerical certificate
+(`scripts/check-hair-analytic-identities.py`). No axiom or `sorry` is used
+anywhere in `HairSpec`.
+
+## 1. Exact longitudinal `I₀` normalization
+
+```
+∫_{-1}^{1} exp(-s_i·s/v) I₀(c_i√(1−s²)/v) ds = 2 v sinh(1/v)
+```
+
+**Status: blocked.** The identity is the Bessel addition theorem
+`∫_{-1}^1 e^{-as} I₀(b√(1−s²)) ds = 2 sinh(√(a²+b²))/√(a²+b²)` at
+`a = s_i/v`, `b = c_i/v`. Mathlib 4.35 has only `Complex.besselJ`; there is no
+real modified-Bessel `I₀`, no integral representation, and no surface measure
+on `S²` to run the spherical-integral proof. The termwise route needs Wallis
+integrals (`integral_sin_pow_even` exists) plus the addition identities.
+
+**What is proved instead:** measurability, the pointwise bounds
+`1 ≤ I₀(x) ≤ e^x` (`hairBesselI0_bounds`), the exact elementary lower bound
+`2v sinh(s_i/v)/s_i`, the upper bounds `2e^{1/v+1/(4v²)}` and `2e^{2/v}`
+(small-`v` improved), and the two-sided bracket
+`longitudinal_kernel_integral_bracket`.
+
+**Evidence:** worst relative residual `3.8e-50` over five parameter points at
+50-digit quadrature.
+
+## 2. Large-argument `log I₀` asymptotic error
+
+```
+|log I₀(z) − (z − ½log(2πz) + 1/(8z) + 1/(16z²))| ≤ 2e-3,   z ∈ [4, 400]
+```
+
+**Status: proved (loose) and numerically sharpened.** `HairSpec/LogI0Asymptotic.lean`
+proves the rigorous bound
+
+```
+|log I₀(z) − (z − ½log(2πz) + 1/(8z) + 1/(16z²))| ≤ 10,   z ≥ 4
+```
+
+(`log_hairBesselI0_asymptotic`) by an elementary mode argument:
+`(z/2)^n/n!` peaks at `⌊z/2⌋`, Stirling bounds sandwich `m!`, and the
+`⌊√m/2⌋` terms near the mode recover the `√z` factor. The constants in the
+elementary proof are deliberately loose. The resulting unconditional
+longitudinal-kernel relative bound is
+`hairMp_log_error_unconditional` with factor `exp(10 + 1/128) − 1`.
+
+The measured `1.902259e-3` (50-digit certificate, `z = 4`) remains the
+practical sharp value used by the fast profile.
+
+**Composition:** `HairSpec/FastLogError.lean` proves that a log error `ε₁`
+gives relative longitudinal-kernel error `exp(ε₁+1/128) − 1`
+(`hairMp_log_error_sinh`), so either the proved `ε₁ = 10` or the measured
+`ε₁ = 1.9e-3` can be substituted.
+
+## Closing the gaps
+
+The exact `I₀` normalization (gap 1) remains blocked on a modified-Bessel
+integral representation / Bessel addition theorem. The `log I₀` asymptotic
+(gap 2) now has a rigorous, if loose, Lean proof; the measured value is kept
+for the fast profile's error budget.

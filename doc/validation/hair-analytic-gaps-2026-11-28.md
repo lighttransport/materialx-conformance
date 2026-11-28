@@ -48,9 +48,10 @@ Thus `F` is constant on circles `a²+b² = c²`: for
 `H(t) = F(c cos t, c sin t)`, `H'(t) = −b F_a + a F_b = 0`, so
 `F(a,b) = F(c,0) = ∫_{−1}^{1} e^{−cs} ds = 2 sinh c / c`.
 
-The remaining Lean ingredients are `I₁` (or `I₀'`), the Bessel ODE
-`I₀'' + I₀'/u = I₀`, and differentiation under the integral for `F_a`, `F_b`.
-This avoids the double-series/Fubini work entirely.
+The Bessel ODE `I₀'' + I₀'/u = I₀` and the `I₁' = I₀ − I₁/u` recurrence are
+now proved in `HairSpec/I0BesselODE.lean`. The remaining ingredients are the
+differentiation under the integral for `F_a`, `F_b`, the integration by parts
+`a F_b = b F_a`, and the one-dimensional radial argument.
 
 ### Concrete remaining route (verified algebraically)
 

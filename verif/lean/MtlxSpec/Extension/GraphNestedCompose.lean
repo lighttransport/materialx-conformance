@@ -224,6 +224,177 @@ theorem tryFlattenCalls_two_layer_preserves
     innerCalls nodes₁ outs₁ nodes₂ outs₂ hcovInner hInner
   exact (h₁ name value).trans (h₂ name value)
 
+/-! ## Arbitrary-depth layer stack -/
+
+/-- One operation layer in a nested flattening stack. -/
+structure FlattenLayer (V : Type) where
+  op : Str
+  body : List (GNode V)
+  interfaceMap : List (Str × Str)
+  outputs : List (GOutput V)
+  declared : List (Str × Ty)
+  calls : List Str
+
+/-- Semantics of a stack of call layers over a base semantics.  The head layer
+is the outermost operation; its body is evaluated under the tail stack. -/
+noncomputable def stackSem (iface : Str → Option V) : List (FlattenLayer V) → Sem V → Sem V
+  | [], sem => sem
+  | l :: ls, sem =>
+      graphCallSemWithInputs (stackSem iface ls sem) l.op l.body iface l.interfaceMap l.outputs
+
+/-- A certificate that a stack of layers was flattened bottom-up: the head run
+uses the tail stack as its base semantics, and the tail runs start from the head
+run's output. -/
+inductive LayerRuns (sig : GraphSignatures) (iface : Str → Option Val) (sem : Sem Val) :
+    List (FlattenLayer Val) → List (GNode Val) → List (GOutput Val) →
+      List (GNode Val) → List (GOutput Val) → Prop
+  | nil (nodes : List (GNode Val)) (outs : List (GOutput Val)) :
+      LayerRuns sig iface sem [] nodes outs nodes outs
+  | cons (l : FlattenLayer Val) (ls : List (FlattenLayer Val))
+      {nodes : List (GNode Val)} {outs : List (GOutput Val)}
+      {nodes₁ : List (GNode Val)} {outs₁ : List (GOutput Val)}
+      {nodes₂ : List (GNode Val)} {outs₂ : List (GOutput Val)}
+      (hrun : tryFlattenCalls sig iface l.op l.body l.interfaceMap l.outputs l.declared
+        l.calls nodes outs = some (nodes₁, outs₁))
+      (hcov : ∀ nd ∈ nodes, nd.op = l.op → nd.name ∈ l.calls)
+      (hcheck : checkGraphNoOperation l.body l.op = true)
+      (hsound : GraphSemOutputSound sig
+        (graphCallSemWithInputs (stackSem iface ls sem) l.op l.body iface l.interfaceMap l.outputs))
+      (hprog : ∀ caller callNode, checkGraphInputTypes sig caller iface = true →
+        findNode caller callNode.name = some callNode → callNode.op = l.op →
+        GraphDemandTypedProgress sig
+          (graphCallSemWithInputs (stackSem iface ls sem) l.op l.body iface l.interfaceMap l.outputs)
+          caller callNode.name)
+      (htail : LayerRuns sig iface sem ls nodes₁ outs₁ nodes₂ outs₂) :
+      LayerRuns sig iface sem (l :: ls) nodes outs nodes₂ outs₂
+
+/-- An arbitrary-depth stack of covering runs preserves the caller outputs of the
+original graph under the full stack semantics. -/
+theorem LayerRuns.preserves (sig : GraphSignatures) (iface : Str → Option Val) (sem : Sem Val) :
+    ∀ (ls : List (FlattenLayer Val)) (nodes : List (GNode Val)) (outs : List (GOutput Val))
+      (nodes₂ : List (GNode Val)) (outs₂ : List (GOutput Val)),
+      LayerRuns sig iface sem ls nodes outs nodes₂ outs₂ →
+      ∀ name value,
+        DenotesGraphOutput (stackSem iface ls sem) nodes iface outs name value ↔
+        DenotesGraphOutput sem nodes₂ iface outs₂ name value := by
+  intro ls
+  induction ls with
+  | nil =>
+    intro nodes outs nodes₂ outs₂ h name value
+    cases h
+    exact Iff.rfl
+  | cons l ls ih =>
+    intro nodes outs nodes₂ outs₂ h name value
+    cases h with
+    | cons l ls hrun hcov hcheck hsound hprog htail =>
+      have hhead := tryFlattenCalls_preserves_drop_of_covers sig iface (stackSem iface ls sem)
+        l.op l.body l.interfaceMap l.outputs l.declared hsound hprog hcheck l.calls
+        nodes outs _ _ hcov hrun
+      have htail' := ih _ _ nodes₂ outs₂ htail name value
+      exact (hhead name value).trans htail'
+
+/-- Executable multi-layer driver: run each layer's covering `tryFlattenCalls`
+on the current graph, feeding the result into the next layer. -/
+def runLayers (sig : GraphSignatures) (iface : Str → Option Val)
+    (layers : List (FlattenLayer Val)) :
+    List (GNode Val) → List (GOutput Val) → Option (List (GNode Val) × List (GOutput Val))
+  | nodes, outs =>
+    match layers with
+    | [] => some (nodes, outs)
+    | l :: ls =>
+      match tryFlattenCalls sig iface l.op l.body l.interfaceMap l.outputs l.declared
+          l.calls nodes outs with
+      | none => none
+      | some (nodes₁, outs₁) => runLayers sig iface ls nodes₁ outs₁
+
+@[simp] theorem runLayers_nil (sig : GraphSignatures) (iface : Str → Option Val)
+    (nodes : List (GNode Val)) (outs : List (GOutput Val)) :
+    runLayers sig iface [] nodes outs = some (nodes, outs) := rfl
+
+theorem runLayers_cons (sig : GraphSignatures) (iface : Str → Option Val)
+    (l : FlattenLayer Val) (ls : List (FlattenLayer Val))
+    (nodes : List (GNode Val)) (outs : List (GOutput Val)) :
+    runLayers sig iface (l :: ls) nodes outs =
+      (match tryFlattenCalls sig iface l.op l.body l.interfaceMap l.outputs l.declared
+          l.calls nodes outs with
+      | none => none
+      | some (nodes₁, outs₁) => runLayers sig iface ls nodes₁ outs₁) := rfl
+
+/-- A successful executable run produces the `LayerRuns` certificate, given the
+per-layer semantic contracts, the coverage premise for the graph the layer is
+applied to, and the body non-recursion checks. -/
+theorem runLayers_layerRuns
+    (sig : GraphSignatures) (iface : Str → Option Val) (sem : Sem Val)
+    (layers : List (FlattenLayer Val)) (nodes : List (GNode Val)) (outs : List (GOutput Val))
+    (nodes' : List (GNode Val)) (outs' : List (GOutput Val))
+    (hsound : ∀ (l : FlattenLayer Val) (ls : List (FlattenLayer Val)),
+      GraphSemOutputSound sig
+        (graphCallSemWithInputs (stackSem iface ls sem) l.op l.body iface l.interfaceMap l.outputs))
+    (hprog : ∀ (l : FlattenLayer Val) (ls : List (FlattenLayer Val)) caller callNode,
+      checkGraphInputTypes sig caller iface = true →
+      findNode caller callNode.name = some callNode → callNode.op = l.op →
+      GraphDemandTypedProgress sig
+        (graphCallSemWithInputs (stackSem iface ls sem) l.op l.body iface l.interfaceMap l.outputs)
+        caller callNode.name)
+    (hcov : ∀ (l : FlattenLayer Val) (ls : List (FlattenLayer Val))
+      (nodes : List (GNode Val)) (outs : List (GOutput Val))
+      (nodes₁ : List (GNode Val)) (outs₁ : List (GOutput Val)),
+      tryFlattenCalls sig iface l.op l.body l.interfaceMap l.outputs l.declared l.calls nodes outs =
+        some (nodes₁, outs₁) →
+      ∀ nd ∈ nodes, nd.op = l.op → nd.name ∈ l.calls)
+    (hcheck : ∀ l : FlattenLayer Val, checkGraphNoOperation l.body l.op = true)
+    (hrun : runLayers sig iface layers nodes outs = some (nodes', outs')) :
+    LayerRuns sig iface sem layers nodes outs nodes' outs' := by
+  induction layers generalizing nodes outs with
+  | nil =>
+    rw [runLayers_nil] at hrun
+    simp only [Option.some.injEq, Prod.mk.injEq] at hrun
+    obtain ⟨rfl, rfl⟩ := hrun
+    exact LayerRuns.nil nodes outs
+  | cons l ls ih =>
+    rw [runLayers_cons] at hrun
+    cases ht : tryFlattenCalls sig iface l.op l.body l.interfaceMap l.outputs l.declared
+      l.calls nodes outs with
+    | none =>
+      rw [ht] at hrun
+      cases hrun
+    | some p =>
+      obtain ⟨nodes₁, outs₁⟩ := p
+      rw [ht] at hrun
+      exact LayerRuns.cons l ls ht (hcov l ls nodes outs nodes₁ outs₁ ht)
+        (hcheck l) (hsound l ls) (hprog l ls) (ih nodes₁ outs₁ hrun)
+
+/-- The executable driver preserves outputs: a successful `runLayers` under the
+full stack semantics denotes the same named outputs as the final graph under
+the base semantics. -/
+theorem runLayers_preserves
+    (sig : GraphSignatures) (iface : Str → Option Val) (sem : Sem Val)
+    (layers : List (FlattenLayer Val)) (nodes : List (GNode Val)) (outs : List (GOutput Val))
+    (nodes' : List (GNode Val)) (outs' : List (GOutput Val))
+    (hsound : ∀ (l : FlattenLayer Val) (ls : List (FlattenLayer Val)),
+      GraphSemOutputSound sig
+        (graphCallSemWithInputs (stackSem iface ls sem) l.op l.body iface l.interfaceMap l.outputs))
+    (hprog : ∀ (l : FlattenLayer Val) (ls : List (FlattenLayer Val)) caller callNode,
+      checkGraphInputTypes sig caller iface = true →
+      findNode caller callNode.name = some callNode → callNode.op = l.op →
+      GraphDemandTypedProgress sig
+        (graphCallSemWithInputs (stackSem iface ls sem) l.op l.body iface l.interfaceMap l.outputs)
+        caller callNode.name)
+    (hcov : ∀ (l : FlattenLayer Val) (ls : List (FlattenLayer Val))
+      (nodes : List (GNode Val)) (outs : List (GOutput Val))
+      (nodes₁ : List (GNode Val)) (outs₁ : List (GOutput Val)),
+      tryFlattenCalls sig iface l.op l.body l.interfaceMap l.outputs l.declared l.calls nodes outs =
+        some (nodes₁, outs₁) →
+      ∀ nd ∈ nodes, nd.op = l.op → nd.name ∈ l.calls)
+    (hcheck : ∀ l : FlattenLayer Val, checkGraphNoOperation l.body l.op = true)
+    (hrun : runLayers sig iface layers nodes outs = some (nodes', outs'))
+    (name : Str) (value : Val) :
+    DenotesGraphOutput (stackSem iface layers sem) nodes iface outs name value ↔
+    DenotesGraphOutput sem nodes' iface outs' name value :=
+  LayerRuns.preserves sig iface sem layers nodes outs nodes' outs'
+    (runLayers_layerRuns sig iface sem layers nodes outs nodes' outs'
+      hsound hprog hcov hcheck hrun) name value
+
 /-! ## Interface independence of the executable run -/
 
 /-- Successful `tryFlattenCalls` runs at two interface environments produce the

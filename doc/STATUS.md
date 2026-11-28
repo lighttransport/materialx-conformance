@@ -620,12 +620,17 @@ proves arbitrary-depth same-semantics nesting: `BodyChain`,
 `BodyChain.to_flattenedBody`, `flatten_nested_preserves_comp` and
 `flatten_nested_chain_preserves`. The cross-semantics side composes too:
 `BodyEquivAt.trans` and `BodyEquivChain.to_bodyEquivAt`, so one operation layer
-can be peeled at a time, and `tryFlattenCalls_two_layer_preserves` composes two
-concrete covering runs (outer operation first, inner operation second) into a
-single output-preservation theorem. `tryFlattenCalls_outputs_iface_indep` and
-`tryFlattenCalls_outputs_unique` show a successful run's nodes/outputs do not
-depend on the interface environment. Axiom-clean; audit **58,713 theorems in
-1,262 modules**. Residual, recorded not claimed: turning the cross-semantics
+can be peeled at a time; `tryFlattenCalls_two_layer_preserves` composes two
+concrete covering runs (outer operation first, inner operation second), and
+`FlattenLayer`/`stackSem`/`LayerRuns.preserves` handle an arbitrary-depth stack
+of covering runs (each head run uses the tail stack as its base semantics). The
+executable `runLayers` driver calls `tryFlattenCalls` layer by layer;
+`runLayers_layerRuns` turns a successful run (with per-layer semantic contracts,
+coverage and body checks) into the `LayerRuns` certificate, and
+`runLayers_preserves` gives the resulting output preservation.
+`tryFlattenCalls_outputs_iface_indep` and `tryFlattenCalls_outputs_unique` show
+a successful run's nodes/outputs do not depend on the interface environment.
+Axiom-clean; audit **58,722 theorems in 1,262 modules**. Residual, recorded not claimed: turning the cross-semantics
 equivalence into a same-semantics `FlattenedBody` requires the outer base
 semantics to already interpret the inner operation (a semantics-stack
 condition); a fully recursive multi-operation driver still has to supply it.

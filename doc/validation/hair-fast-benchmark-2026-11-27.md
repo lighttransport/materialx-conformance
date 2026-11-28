@@ -86,9 +86,10 @@ doubles as `math.exp(-k/64)`, and the largest half-ulp is `1.11e-16`, so
 host `exp`). Even with `δ = 1e-9`, the interpolation term `1/128` dominates the
 LUT error.
 
-These bound the *interpolation*, *node-perturbation*, *logistic* and *log-domain*
-errors. The only remaining non-rigorous pieces are the `log I₀` asymptotic and
-the outer multi-lobe response assembly.
+These bound the *interpolation*, *node-perturbation*, *logistic*, *log-domain*
+and *response-assembly* errors (`ResponseRigor.lean`; see
+`doc/validation/hair-response-error-2026-11-28.md`). The only remaining
+non-rigorous input is the `log I₀` asymptotic.
 
 ## Next optimization
 

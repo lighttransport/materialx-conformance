@@ -14,6 +14,7 @@ import HairSpec.MeasureConnection
 import HairSpec.PhysicalMeasure
 import HairSpec.FastRigor
 import HairSpec.FastLogError
+import HairSpec.ResponseRigor
 import HairSpec.I0IntegralBound
 import HairSpec.TRRTDomain
 import HairSpec.ExtContract

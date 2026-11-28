@@ -46,4 +46,15 @@ theorem mixQ_swap (fg bg m : ℚ) : mixQ fg bg m = mixQ bg fg (1 - m) := by
   unfold mixQ
   ring
 
+/-- A convex mix lies between its two inputs. -/
+theorem mixQ_between (fg bg m : ℚ) (hm0 : 0 ≤ m) (hm1 : m ≤ 1) :
+    min fg bg ≤ mixQ fg bg m ∧ mixQ fg bg m ≤ max fg bg := by
+  unfold mixQ
+  by_cases h : fg ≤ bg
+  · rw [min_eq_left h, max_eq_right h]
+    constructor <;> nlinarith
+  · have h' : bg ≤ fg := le_of_not_ge h
+    rw [min_eq_right h', max_eq_left h']
+    constructor <;> nlinarith
+
 end MtlxSpec

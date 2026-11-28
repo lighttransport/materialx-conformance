@@ -611,6 +611,9 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Small-gap batch 40 (2026-11-29): `mixQ_between` — a convex mix lies between
+its two inputs. Axiom-clean; audit **58,792 theorems in 1,265 modules**.
+
 Small-gap batch 39 (2026-11-29): `mixQ_swap` in `MixRange` — swapping
 foreground and background mirrors the mix parameter. Axiom-clean; audit
 **58,790 theorems in 1,265 modules**.

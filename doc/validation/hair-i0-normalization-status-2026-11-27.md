@@ -1,6 +1,24 @@
 # HAIR-GAP-001 status — longitudinal I₀ normalization (2026-11-27)
 
-## Exact statement still open
+## Status: CLOSED (2026-11-28)
+
+The identity below is now proved in Lean, axiom-free:
+
+- `HairSpec/I0Addition.lean` — `hairAddF_eq_sqrt`:
+  `∫_{-1}^{1} e^{-as} I₀(b√(1-s²)) ds = 2 sinh √(a²+b²)/√(a²+b²)`
+  (radial PDE `a F_b = b F_a` + the radial constancy argument).
+- `HairSpec/I0AdditionTheta.lean` — `integral_cos_exp_sin_hairBesselI0`:
+  the angle form with the `cos θ` Jacobian, via change of variables
+  `s = sin θ`.
+- `HairSpec/ConcreteEnergy.lean` — `hairLongitudinalDensity_integral_one`
+  and `hairLongitudinalNormalized`; `HairLongitudinalNormalized` is now
+  constructed from `0 < hairSampleV q p`, and `hairConcreteEnergy_le_one`
+  takes only that positivity hypothesis.
+
+Note: the *unweighted* integral `∫ M_p dθ` is not 1; the `cos θ` Jacobian is
+part of the normalized density (`max 0 (cos θ)`).
+
+## The identity (formerly open)
 
 With `I0(x) = Σ (x²/4)^n/(n!)²`, for `v > 0` and a tilted longitudinal
 incidence `s_i = sin θ_iᵖ`, `c_i = cos θ_iᵖ`:

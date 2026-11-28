@@ -27,7 +27,7 @@ python3 "$root/tests/hair_fast_compare.py"
 python3 "$root/scripts/gen-hair-fast-table.py" --check
 python3 "$root/scripts/check-hair-analytic-identities.py"
 
-echo "== ctest hair subset =="
-ctest --test-dir "$root/build" -R 'hair' --output-on-failure
+# Lean build/proof gates are already run directly above; ctest only runs
+# non-Lean conformance tests now (see scripts/run-lean-tests.sh).
 
 echo "hair verification: ALL GATES PASSED"

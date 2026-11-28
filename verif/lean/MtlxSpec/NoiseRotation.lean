@@ -154,6 +154,33 @@ theorem rod3_jitter_501_500 (x y z : ℝ) :
   · linear_combination (2 * x / 10 + 2 * y) * hu
   · simp
 
+/-- Rotations by `n` full turns are the identity. -/
+theorem rod3_add_nat_mul_two_pi (n : ℕ) (θ ax ay az x y z : ℝ) :
+    rod3 (θ + n * (2 * π)) ax ay az x y z = rod3 θ ax ay az x y z := by
+  simp only [rod3, cos_add_nat_mul_two_pi, sin_add_nat_mul_two_pi]
+
+/-- The 3D rotation is the same at jitters one period (`1/250`) apart. -/
+theorem rod3_jitter_period (j ax ay az x y z : ℝ) :
+    rod3 (unifiedAngle (j + 1 / 250)) ax ay az x y z =
+      rod3 (unifiedAngle j) ax ay az x y z := by
+  rw [unifiedAngle_period]
+  simpa using rod3_add_nat_mul_two_pi 1 (unifiedAngle j) ax ay az x y z
+
+/-- Rotation at jitter 1 is the identity. -/
+theorem rod3_jitter_one (ax ay az x y z : ℝ) :
+    rod3 (unifiedAngle 1) ax ay az x y z = (x, y, z) := by
+  rw [unifiedAngle_one, rod3_zero]
+
+/-- Jitter `5/4` is 62.5 turns, hence the same half turn as `501/500`, in 3D too. -/
+theorem rod3_jitter_5_4 (x y z : ℝ) :
+    rod3 (unifiedAngle (5 / 4)) unifiedAxis.1 unifiedAxis.2.1 unifiedAxis.2.2 x y z =
+      ((-99 / 101) * x + (20 / 101) * y, (20 / 101) * x + (99 / 101) * y, -z) := by
+  have h : unifiedAngle (5 / 4) = unifiedAngle (501 / 500) + (62 : ℕ) * (2 * π) := by
+    rw [unifiedAngle_eq, unifiedAngle_eq]
+    push_cast
+    ring
+  rw [h, rod3_add_nat_mul_two_pi, rod3_jitter_501_500]
+
 /-! ### Implementation error (angle, cosine/sine and product rounding as parameters) -/
 
 /-- Error of any trig-linear form `p cos θ + q sin θ + r (1 - cos θ)` evaluated with an angle

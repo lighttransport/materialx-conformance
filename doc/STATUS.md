@@ -611,6 +611,15 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Small-gap batch 32 (2026-11-28): 3D unified-noise rotation completeness.
+`NoiseRotation` adds `rod3_add_nat_mul_two_pi` (full-turn periodicity),
+`rod3_jitter_period` (jitter period `1/250`), `rod3_jitter_one` (identity at
+jitter 1) and `rod3_jitter_5_4`: jitter `5/4` is the same half turn as
+`501/500` in 3D as well, with the exact rational matrix
+`((-99/101)x + (20/101)y, (20/101)x + (99/101)y, -z)`. This closes the exact
+3D special-case table without changing the executable rotation path.
+Axiom-clean; audit **58,738 theorems in 1,262 modules**.
+
 Small-gap batch 31 (2026-11-28): nested graph-call flattening composition.
 `GraphNestedCompose` adds the pointwise `BodyEquivAt` predicate and derives it
 from a verified sequence with no remaining call (`BodyEquivAt.of_sequence_drop`)

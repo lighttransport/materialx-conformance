@@ -30,6 +30,24 @@ The remaining missing step for the addition identity is the spherical integral
 `∫_{S²} e^{⟨v,u⟩} dσ(u) = 4π sinh|v|/|v|` (or an equivalent termwise
 Bessel-addition argument); mathlib has no surface measure on `S²`.
 
+### Concrete remaining route (verified algebraically)
+
+Termwise in `b²`, with
+`S_k(a) = Σ_{m≥k} C(m,k) a^{2(m-k)}/(2m+1)!`, the coefficient identity is
+
+```
+J_k(a) = ∫_{-1}^1 e^{-as}(1−s²)^k ds = 4^k (k!)² · 2 S_k(a).
+```
+
+The recurrence `J_{k+1} = J_k − J_k''` is equivalent to
+`4(k+1)² S_{k+1} = S_k − S_k''`, and the coefficient of `a^{2j}` is
+`4(k+1)(k+j+1)·C(k+j,k)` on both sides (checked by hand). Rearranging the
+double series then gives
+`Σ_k (b²/4)^k/(k!)² J_k(a) = 2 Σ_m (a²+b²)^m/(2m+1)! = 2 sinh(c)/c`.
+The missing formal step is the Fubini/rearrangement of the double power series
+plus the factorial/binomial algebra — no new analysis, but a substantial
+standalone formalization.
+
 **Evidence:** worst relative residual `3.8e-50` over five parameter points at
 50-digit quadrature.
 

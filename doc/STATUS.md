@@ -611,6 +611,16 @@ channels give unit-range `checkerboardR` channels); `RoundHalfAway` gains
 half-cell `mx` shift. All axiom-clean; audit **58,647 theorems in 1,258
 modules**.
 
+Small-gap batch 29 (2026-11-28): conditional odd-row grid invariance.
+`GridOffsetInvariance` adds `gridFactorQ_true_eq_detect` (a `gridDetect`
+normal form for the staggered factor) and
+`gridFactorQ_offset_int_staggered_odd_of_detection`: on the interior rows, if
+the detection predicate is unchanged across the half-cell shift, the whole
+staggered factor is unchanged. `half_shift_detection_flip_witness` proves the
+predicate can flip (`mx = 1/8`, `thickness = 3/5`), so the hypothesis is
+necessary and the unconditional equality is genuinely false. Axiom-clean; audit
+**58,699 theorems in 1,261 modules**.
+
 Small-gap batch 28 (2026-11-28): `BlendRange.lean` proves blend-node
 endpoint and range laws: `screenQ_zero_left`, `screenQ_one_left`,
 `screenQ_range` (maps `[0,1]×[0,1]` into `[0,1]`), `overlayQ_zero`,

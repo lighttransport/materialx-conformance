@@ -266,4 +266,59 @@ theorem half_shift_detection_value_down (mx : ℚ) :
   congr 1
   ring
 
+/-- The per-axis staggered detection value used by `gridFactorQ`. -/
+def gridDetect (mx thickness : ℚ) : ℚ :=
+  if abs (2 * mx - 1) > 1 - thickness then 0 else 1
+
+/-- `gridFactorQ` with `staggered = true`, written in terms of `gridDetect` and
+the explicit row shift. -/
+theorem gridFactorQ_true_eq_detect (texcoord tiling offset : ℚ × ℚ) (thickness : ℚ) :
+    gridFactorQ texcoord tiling offset thickness true =
+      1 - min
+        (gridDetect (moduloQ (texcoord.1 * tiling.1 - offset.1 +
+          (if 1 < moduloQ (texcoord.2 * tiling.2 - offset.2) 2 then 1 / 2 else 0)) 1) thickness)
+        (gridDetect (moduloQ (texcoord.2 * tiling.2 - offset.2) 1) thickness) := by
+  unfold gridFactorQ gridDetect
+  dsimp
+  simp only [Bool.true_and, decide_eq_true_eq]
+
+/-- Conditional odd-offset invariance on the interior rows.  On both interior
+branches (`0 < row < 1` and `1 < row < 2`) the two half-cell shifts are `0` and
+`1/2`, so the `mx` argument differs by a half cell.  If the detection predicate
+happens to be unchanged across that half-cell move, the whole staggered factor is
+unchanged.  The detection predicate can flip, so this hypothesis is necessary
+(see `half_shift_detection_flip_witness`). -/
+theorem gridFactorQ_offset_int_staggered_odd_of_detection
+    (texcoord tiling offset : ℚ × ℚ) (thickness : ℚ) (k l : ℤ)
+    (hl : l % 2 = 1)
+    (hdet :
+      gridDetect (moduloQ (texcoord.1 * tiling.1 - offset.1 +
+        (if 1 < moduloQ ((texcoord.2 * tiling.2 - offset.2) - 1) 2 then 1 / 2 else 0)) 1) thickness =
+      gridDetect (moduloQ (texcoord.1 * tiling.1 - offset.1 +
+        (if 1 < moduloQ (texcoord.2 * tiling.2 - offset.2) 2 then 1 / 2 else 0)) 1) thickness) :
+    gridFactorQ texcoord tiling (offset.1 + (k : ℚ), offset.2 + (l : ℚ)) thickness true =
+      gridFactorQ texcoord tiling offset thickness true := by
+  rw [gridFactorQ_true_eq_detect, gridFactorQ_true_eq_detect]
+  dsimp only
+  have hmy : moduloQ (texcoord.2 * tiling.2 - (offset.2 + (l : ℚ))) 1 =
+      moduloQ (texcoord.2 * tiling.2 - offset.2) 1 :=
+    moduloQ_sub_offset_int (texcoord.2 * tiling.2) offset.2 l
+  have hrow : moduloQ (texcoord.2 * tiling.2 - (offset.2 + (l : ℚ))) 2 =
+      moduloQ ((texcoord.2 * tiling.2 - offset.2) - 1) 2 := by
+    rw [show texcoord.2 * tiling.2 - (offset.2 + (l : ℚ)) =
+        (texcoord.2 * tiling.2 - offset.2) - (l : ℚ) by ring]
+    exact moduloQ_sub_odd_eq_sub_one _ l hl
+  rw [hrow, hmy]
+  rw [moduloQ_sub_offset_int_add (texcoord.1 * tiling.1) offset.1
+        (if 1 < moduloQ ((texcoord.2 * tiling.2 - offset.2) - 1) 2 then 1 / 2 else 0) k]
+  rw [hdet]
+
+/-- The detection predicate is not invariant under the half-cell shift in
+general: at `mx = 1/8` and `thickness = 3/5` the shifted and unshifted
+predicates differ.  This is the irreducible residual of the odd-offset case. -/
+theorem half_shift_detection_flip_witness :
+    (if abs (2 * ((1 : ℚ) / 8 + 1 / 2) - 1) > 1 - 3 / 5 then (0 : ℚ) else 1) ≠
+      (if abs (2 * ((1 : ℚ) / 8) - 1) > 1 - 3 / 5 then (0 : ℚ) else 1) := by
+  norm_num
+
 end MtlxSpec

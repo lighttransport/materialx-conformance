@@ -30,7 +30,8 @@ source, or vendored `materialx/1.39/` file.
   golden vectors to worst relative `2.775e-05` (tolerance `1e-4`).
 - **Vulkan ribbon render** (`hair_render.comp`, `hair_vulkan_render.cc`):
   consumes the same CPU tessellation and writes an RGBA8 image; its 256×256
-  curtain render differs from the CPU PPM by at most **1/255** per channel.
+  `curtain` and `helix` renders (256×256, fixed seeds) each differ from the
+  corresponding CPU PPM by at most **1/255** per channel.
 
 ## How to run
 

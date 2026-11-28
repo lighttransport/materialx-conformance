@@ -93,4 +93,29 @@ else
   echo "Vulkan render comparison: SKIP"
 fi
 
+echo "== Vulkan ribbon render: helix scene =="
+if command -v glslangValidator >/dev/null 2>&1 && \
+   echo '#include <vulkan/vulkan.h>' | g++ -std=c++17 -x c++ -fsyntax-only - >/dev/null 2>&1; then
+  "$build/hair_render" --scene helix --width 256 --height 256 \
+    --seed 777 --out "$build/helix-cpu.ppm"
+  "$build/hair_vulkan_render" helix 256 256 777 \
+    "$build/hair_render.spv" "$build/helix-vulkan.ppm"
+  python3 - "$build/helix-cpu.ppm" "$build/helix-vulkan.ppm" <<'HELIX'
+from pathlib import Path
+import sys
+
+def body(path):
+    data = Path(path).read_bytes()
+    return data[data.index(b'\n255\n') + 5:]
+
+a, b = body(sys.argv[1]), body(sys.argv[2])
+worst = max(abs(x - y) for x, y in zip(a, b)) if len(a) == len(b) else 255
+if len(a) != len(b) or worst > 2:
+    raise SystemExit(f'helix CPU/Vulkan mismatch: {worst}/255')
+print(f'hair renderer helix CPU vs Vulkan image: max channel diff {worst}/255')
+HELIX
+else
+  echo "Vulkan helix comparison: SKIP"
+fi
+
 echo "hair renderer verification: ALL GATES PASSED"

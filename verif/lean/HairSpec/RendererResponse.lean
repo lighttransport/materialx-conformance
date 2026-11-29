@@ -40,4 +40,25 @@ theorem hairRendererResponse_eq_closure (q : HairSample) (i : Fin 3) :
   unfold hairRendererAzimuth hairSampleN hairNp hairNTrrt
   cases hairLobeOf p <;> rfl
 
+/-- The renderer sample is nonnegative for physical inputs. -/
+theorem hairRendererResponse_nonneg (q : HairSample) (i : Fin 3)
+    (hv : ∀ p : Lobe, 0 < hairSampleV q p)
+    (hs : 0 < q.s) (hEta : 1 ≤ q.eta)
+    (hCos : 0 ≤ cos q.thetaO * cos q.gammaO)
+    (hSigma : 0 < q.absorption i) (hGamma : 0 < cos q.gammaT)
+    (hTheta : 0 < cos q.thetaT)
+    (hTint0 : ∀ p : Lobe, 0 ≤ q.tint p i) (_hTint1 : ∀ p : Lobe, q.tint p i ≤ 1) :
+    0 ≤ hairRendererResponse q i q.phi := by
+  rw [hairRendererResponse_eq_closure, hairClosure_response_eq]
+  unfold hairResponse
+  apply Finset.sum_nonneg
+  intro p hp
+  have hHyp := hairSampleEnergyHypotheses q i hEta hCos hSigma.le hGamma.le hTheta
+  rcases hHyp with ⟨hF0, hF1, hT0, hT1⟩
+  have h := hairLobeResponse_nonneg q (hairLobeOf p) i (hv _) hs (hTint0 _)
+      hF0 hF1 hT0 hT1 (hairSample_den_pos q i hEta hCos hSigma hGamma hTheta)
+  unfold hairLobeResponse at h
+  convert h using 1
+  ring
+
 end HairSpec

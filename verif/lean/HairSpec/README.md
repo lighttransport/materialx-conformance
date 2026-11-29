@@ -18,7 +18,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `Bsdf.lean` | four-lobe `MtlxSpec.Bsdf`, nonnegative response, opacity |
 | `Wrap.lean` | `wrap_angle`, wrapped `N_p` and its normalization on `[-π,π)` |
 | `Fresnel.lean` | `0 ≤ F ≤ 1` for physical IOR and incidence cosine |
-| `RendererDomain.lean` | Physical conditions (`η ≥ 1`, positive absorption/cosines) implying `0 < 1 − F·T` for the renderer's TRRT+ lobe |
+| `RendererDomain.lean` | Physical conditions (`η ≥ 1`, positive absorption/cosines) implying `0 < 1 − F·T` for the renderer's TRRT+ lobe, plus the energy bound without an explicit `hDen` |
 | `Energy.lean` | abstract product-domain energy via `integral_prod_mul` |
 | `ConcreteEnergy.lean` | concrete longitudinal/azimuthal unit densities |
 | `MeasureConnection.lean` | cosθ-weighted physical measure energy bound |
@@ -50,7 +50,7 @@ cd verif/lean
 lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 lake exe mtlxspec-hair-test           # 33/33 runtime checks
 lake exe mtlxspec-hair-reference      # exact Float reference table
-lake env lean Audit/HairAxioms.lean   # 481 theorems, allowed axioms only
+lake env lean Audit/HairAxioms.lean   # 482 theorems, allowed axioms only
 cd ..
 ctest --test-dir build -R 'hair' --output-on-failure
 ```

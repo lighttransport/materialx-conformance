@@ -62,4 +62,21 @@ theorem hairSample_den_pos (q : HairSample) (i : Fin 3)
     hEta hCos hSigma hGamma hTheta
   linarith
 
+/-- The four-lobe energy bound without a separate denominator hypothesis:
+physically positive absorption/cosines discharge it. -/
+theorem hairConcreteEnergy_le_one_of_physical (q : HairSample) (i : Fin 3)
+    (hv : ∀ p : Lobe, 0 < hairSampleV q p)
+    (hs : 0 < q.s) (hEta : 1 ≤ q.eta)
+    (hCos : 0 ≤ cos q.thetaO * cos q.gammaO)
+    (hSigma : 0 < q.absorption i) (hGamma : 0 < cos q.gammaT)
+    (hTheta : 0 < cos q.thetaT)
+    (hTint0 : ∀ p : Lobe, 0 ≤ q.tint p i) (hTint1 : ∀ p : Lobe, q.tint p i ≤ 1) :
+    (∫ z : ℝ × ℝ,
+      (lobes.map (fun p => q.tint p i * hairAttenuation p (hairSampleF q) (hairSampleT q i) *
+        (hairLongitudinalDensity q p) z.1 *
+        (hairLogistic z.2 (hairLogisticScale q.s) / hairLogisticTrim q.s))).sum
+        ∂(longitudinalMeasure.prod azimuthMeasure)) ≤ 1 := by
+  exact hairConcreteEnergy_le_one q i hv hs hEta hCos hSigma.le hGamma.le hTheta
+    (hairSample_den_pos q i hEta hCos hSigma hGamma hTheta) hTint0 hTint1
+
 end HairSpec

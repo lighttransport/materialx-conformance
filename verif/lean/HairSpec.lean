@@ -13,6 +13,7 @@ import HairSpec.ConcreteEnergy
 import HairSpec.I0Bound
 import HairSpec.MeasureConnection
 import HairSpec.PhysicalMeasure
+import HairSpec.PhysicalEnergyNoDen
 import HairSpec.FastRigor
 import HairSpec.FastLogError
 import HairSpec.ResponseRigor

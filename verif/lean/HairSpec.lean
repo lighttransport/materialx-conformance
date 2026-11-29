@@ -14,6 +14,7 @@ import HairSpec.I0Bound
 import HairSpec.MeasureConnection
 import HairSpec.PhysicalMeasure
 import HairSpec.PhysicalEnergyNoDen
+import HairSpec.DensityNonneg
 import HairSpec.FastRigor
 import HairSpec.FastLogError
 import HairSpec.ResponseRigor

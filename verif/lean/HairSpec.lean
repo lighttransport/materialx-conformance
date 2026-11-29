@@ -17,6 +17,7 @@ import HairSpec.PhysicalEnergyNoDen
 import HairSpec.DensityNonneg
 import HairSpec.IntegrableWeight
 import HairSpec.EnergyIntegrable
+import HairSpec.RendererResponse
 import HairSpec.FastRigor
 import HairSpec.FastLogError
 import HairSpec.ResponseRigor

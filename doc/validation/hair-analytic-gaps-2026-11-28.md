@@ -158,3 +158,12 @@ a two-sided proved residual of 2 instead of the earlier 8. The remaining
 `≈1.9e-3` measured residual is still **not** proved; a sharper Laplace/Riemann
 sum or full asymptotic series would be needed. No fitted value is claimed as a
 theorem.
+
+## 2026-12-01 refinement
+
+`HairSpec/I0LaplaceSharp.lean` proves `log(π/2) ≤ 1/2` (via a Taylor lower
+bound on `exp(1/2)`) and sharpens the Laplace lower error from `1` to `3/4`.
+With the proved upper `1/2` and small correction shift, the two-sided residual
+at `z ≥ 16` is now **≤ 4/5**, improving on `≤ 2`. Reaching the measured
+`≈1.9e-3` would need a multi-interval Gaussian lower sum plus a sharper upper
+bound; still not proved and not claimed.

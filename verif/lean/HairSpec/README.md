@@ -41,6 +41,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `LogI0Tight.lean` | Strictly tighter proved log-I0 error bound (≤8 for z ≥ 16) |
 | `LogI0UpperSharp.lean` | Upper side of log-I0 asymptotic sharpened to 1/2 for z ≥ 16 |
 | `I0LaplaceLower.lean` | Laplace-method lower bound and two-sided residual ≤2 for z ≥ 16 |
+| `I0LaplaceSharp.lean` | Refined Laplace lower error 3/4 and two-sided residual 4/5 |
 | `I0IntegralRepresentation.lean` | `I₀(z) = (1/2π)∫_{−π}^{π} e^{z cos θ} dθ` via termwise integration and cosine moments |
 | `I0AdditionZero.lean` | normal-incidence addition case `∫_{−1}^{1} I₀(b√(1−s²)) ds = 2 sinh b / b` |
 | `I0BesselODE.lean` | `I₀'' + I₀'/z = I₀` from the integral representation, and the `I₁' = I₀ − I₁/z` recurrence |

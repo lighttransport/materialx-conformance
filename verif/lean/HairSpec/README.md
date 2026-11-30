@@ -24,6 +24,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `IntegrableWeight.lean` | `|cos θ| ≤ 1` preserves integrability; energy bounds needing only `hf` |
 | `EnergyIntegrable.lean` | Integrability of the four-lobe density from continuity/Fubini; energy bounds from physical inputs alone |
 | `RendererResponse.lean` | Renderer sample formula equals the spec closure response and is nonnegative |
+| `WrappedBridge.lean` | Wrapped azimuth lobe equals `hairNp` on the fundamental window and is normalized on `azimuthMeasure` |
 | `Energy.lean` | abstract product-domain energy via `integral_prod_mul` |
 | `ConcreteEnergy.lean` | concrete longitudinal/azimuthal unit densities |
 | `MeasureConnection.lean` | cosθ-weighted physical measure energy bound |
@@ -55,7 +56,7 @@ cd verif/lean
 lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 lake exe mtlxspec-hair-test           # 33/33 runtime checks
 lake exe mtlxspec-hair-reference      # exact Float reference table
-lake env lean Audit/HairAxioms.lean   # 499 theorems, allowed axioms only
+lake env lean Audit/HairAxioms.lean   # 501 theorems, allowed axioms only
 cd ..
 ctest --test-dir build -R 'hair' --output-on-failure
 ```

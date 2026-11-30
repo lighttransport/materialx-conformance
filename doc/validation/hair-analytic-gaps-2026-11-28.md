@@ -129,3 +129,15 @@ The exact `I₀` normalization (gap 1) is **closed**: the radial-PDE route gives
 longitudinal normalization is now a theorem (`ConcreteEnergy.lean`). The
 `log I₀` asymptotic (gap 2) has a rigorous, if loose, Lean proof; the measured
 value is kept for the fast profile's error budget.
+
+## 2026-11-30 update on the log-I0 residual
+
+`HairSpec/LogI0UpperSharp.lean` sharpens the proved upper side to
+`log I0(z) ≤ z − log(2πz)/2 + 1/2` for `z ≥ 16` (using `⌊z/2⌋ ≥ 7z/16` and a
+Taylor lower bound `exp 1 ≥ 16/7`). The lower side still comes from
+`LogI0Tight.lean` (`z − log z/2 − 6`), so the two-sided proved residual remains
+well above the measured `≈1.9e-3`. A sharp two-sided proof would require a
+formal Laplace/asymptotic-series argument (or a tight Stirling-series lower
+bound) and is **not** achieved here; the measured value is not claimed as a
+theorem. The fast profile's numeric error budget therefore still rests on the
+numerical certificate, while all propagation lemmas remain proved.

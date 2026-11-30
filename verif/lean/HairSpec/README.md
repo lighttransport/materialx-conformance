@@ -39,6 +39,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `ResponseRigor.lean` | attenuation `ε(3+3/c²)` bound and four-lobe response error assembly |
 | `LogI0Asymptotic.lean` | rigorous (loose) `log I₀` asymptotic `≤ 10` and unconditional kernel bound |
 | `LogI0Tight.lean` | Strictly tighter proved log-I0 error bound (≤8 for z ≥ 16) |
+| `LogI0UpperSharp.lean` | Upper side of log-I0 asymptotic sharpened to 1/2 for z ≥ 16 |
 | `I0IntegralRepresentation.lean` | `I₀(z) = (1/2π)∫_{−π}^{π} e^{z cos θ} dθ` via termwise integration and cosine moments |
 | `I0AdditionZero.lean` | normal-incidence addition case `∫_{−1}^{1} I₀(b√(1−s²)) ds = 2 sinh b / b` |
 | `I0BesselODE.lean` | `I₀'' + I₀'/z = I₀` from the integral representation, and the `I₁' = I₀ − I₁/z` recurrence |
@@ -58,7 +59,7 @@ cd verif/lean
 lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 lake exe mtlxspec-hair-test           # 33/33 runtime checks
 lake exe mtlxspec-hair-reference      # exact Float reference table
-lake env lean Audit/HairAxioms.lean   # 1030 theorems, allowed axioms only
+lake env lean Audit/HairAxioms.lean   # 1031 theorems, allowed axioms only
 cd ..
 ctest --test-dir build -R 'hair' --output-on-failure
 ```

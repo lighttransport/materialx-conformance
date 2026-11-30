@@ -19,6 +19,7 @@ import HairSpec.IntegrableWeight
 import HairSpec.EnergyIntegrable
 import HairSpec.RendererResponse
 import HairSpec.WrappedBridge
+import HairSpec.WrappedEnergy
 import HairSpec.FastRigor
 import HairSpec.FastLogError
 import HairSpec.ResponseRigor

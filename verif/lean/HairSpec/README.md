@@ -58,7 +58,7 @@ cd verif/lean
 lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 lake exe mtlxspec-hair-test           # 33/33 runtime checks
 lake exe mtlxspec-hair-reference      # exact Float reference table
-lake env lean Audit/HairAxioms.lean   # 516 theorems, allowed axioms only
+lake env lean Audit/HairAxioms.lean   # 1030 theorems, allowed axioms only
 cd ..
 ctest --test-dir build -R 'hair' --output-on-failure
 ```
@@ -67,6 +67,8 @@ The fast BSDF error budget and drift gates are
 `tests/hair_fast_compare.py` and `scripts/gen-hair-fast-table.py --check`.
 
 ## Resolved gaps
+
+| `LutNodeCertCommon.lean`, `LutNodeCert0..5.lean` | All 513 fitted `exp(-x)` LUT nodes certified in Lean to `1e-10` of the exact exponential |
 
 - The exact `I₀` addition identity is **proved** (`I0Addition.lean`,
   `I0AdditionTheta.lean`), and `HairLongitudinalNormalized` is **constructed**

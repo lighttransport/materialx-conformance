@@ -98,7 +98,8 @@ standalone formalization.
 |log I₀(z) − (z − ½log(2πz) + 1/(8z) + 1/(16z²))| ≤ 2e-3,   z ∈ [4, 400]
 ```
 
-**Status: proved (loose) and numerically sharpened.** `HairSpec/LogI0Asymptotic.lean`
+**Status: proved, progressively tightened; numerical residual still not proved.** `HairSpec/LogI0Asymptotic.lean` (≤10 for z ≥ 4) and
+`HairSpec/LogI0Tight.lean` (≤8 for z ≥ 16)
 proves the rigorous bound
 
 ```

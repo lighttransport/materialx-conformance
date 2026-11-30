@@ -167,3 +167,37 @@ With the proved upper `1/2` and small correction shift, the two-sided residual
 at `z ≥ 16` is now **≤ 4/5**, improving on `≤ 2`. Reaching the measured
 `≈1.9e-3` would need a multi-interval Gaussian lower sum plus a sharper upper
 bound; still not proved and not claimed.
+
+## 2026-12-01 — Gaussian two-sided residual `≤ 1/20`
+
+`HairSpec/I0LaplaceGaussian.lean` replaces the single-rectangle Laplace bound
+with Gaussian bounds on
+`J(z) = √(z/(2π)) ∫_{−π}^{π} exp(−z(1−cos θ)) dθ`, so that
+`log I₀(z) = z − log(2πz)/2 + log J(z)`.
+
+* **Lower side (`99/100 ≤ J`).** `1 − cos θ ≤ θ²/2` gives
+  `∫ ≥ ∫_{−π}^{π} exp(−(z/2)θ²) dθ`; the finite Gaussian integral plus the
+  linear tail `∫_{π}^{∞} exp(−bπθ) dθ` is bounded below by
+  `√(π/b) − (2/(bπ))exp(−bπ²) ≥ (99/100)√(2π/z)`, and `log(99/100) ≥ −1/20`.
+* **Upper side (`J ≤ 21/20`).** With `c = 11/24`:
+  `1 − cos x ≥ (11/24)x²` on `[−1,1]` and `1 − cos x ≥ 11/24` on `[1,π]`.
+  Splitting the integral at `±1` and using evenness,
+  `∫ ≤ √(π/(cz)) + 2(π−1)exp(−cz)`, hence
+  `J ≤ √(12/11) + 2(π−1)√(z/(2π))exp(−11z/24) ≤ 1.045 + 1/200 = 21/20`
+  (the tail term uses `√(z/(2π))exp(−cz) ≤ √(16/(2π))exp(−22/3)` via the
+  factorization `z = 16 + w`, `√(1+w/16) ≤ 1+w/16`, and
+  `exp(−cw) ≤ 1/(1+cw)`; the constants `√(16/(2π)) ≤ 8/5`,
+  `exp(−22/3) ≤ 1/1400`, `2(π−1) ≤ 43/10` are proved with the decimal
+  bounds `π > 3.14`, `π < 3.15`, `exp 1 > 2.7182818283` and
+  `exp(1/3) ≥ 4/3`).
+
+The resulting theorem is
+`log_hairBesselI0_residual_gaussian`:
+
+    |log I₀(z) − (z − log(2πz)/2)| ≤ 1/20      (z ≥ 16),
+
+improving the previous two-sided `≤ 4/5` (`I0LaplaceSharp.lean`) and `≤ 2`
+(`I0LaplaceLower.lean`). The measured `≈1.9e-3` residual is still not proved;
+reaching it would need the `1/(8z) + 1/(16z²)` expansion terms with a
+matching Gaussian or asymptotic-series argument. No fitted value is claimed
+as a theorem.

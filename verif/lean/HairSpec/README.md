@@ -42,6 +42,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `LogI0UpperSharp.lean` | Upper side of log-I0 asymptotic sharpened to 1/2 for z ≥ 16 |
 | `I0LaplaceLower.lean` | Laplace-method lower bound and two-sided residual ≤2 for z ≥ 16 |
 | `I0LaplaceSharp.lean` | Refined Laplace lower error 3/4 and two-sided residual 4/5 |
+| `I0LaplaceGaussian.lean` | Gaussian tail/interval bounds `99/100 ≤ J(z) ≤ 21/20` and two-sided residual `≤ 1/20` for z ≥ 16 |
 | `I0IntegralRepresentation.lean` | `I₀(z) = (1/2π)∫_{−π}^{π} e^{z cos θ} dθ` via termwise integration and cosine moments |
 | `I0AdditionZero.lean` | normal-incidence addition case `∫_{−1}^{1} I₀(b√(1−s²)) ds = 2 sinh b / b` |
 | `I0BesselODE.lean` | `I₀'' + I₀'/z = I₀` from the integral representation, and the `I₁' = I₀ − I₁/z` recurrence |
@@ -61,7 +62,7 @@ cd verif/lean
 lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 lake exe mtlxspec-hair-test           # 33/33 runtime checks
 lake exe mtlxspec-hair-reference      # exact Float reference table
-lake env lean Audit/HairAxioms.lean   # 1038 theorems, allowed axioms only
+lake env lean Audit/HairAxioms.lean   # 1055 theorems, allowed axioms only
 cd ..
 ctest --test-dir build -R 'hair' --output-on-failure
 ```

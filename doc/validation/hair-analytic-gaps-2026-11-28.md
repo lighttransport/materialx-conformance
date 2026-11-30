@@ -141,3 +141,20 @@ formal Laplace/asymptotic-series argument (or a tight Stirling-series lower
 bound) and is **not** achieved here; the measured value is not claimed as a
 theorem. The fast profile's numeric error budget therefore still rests on the
 numerical certificate, while all propagation lemmas remain proved.
+
+## 2026-12-01 update — Laplace lower side closes most of the gap
+
+`HairSpec/I0LaplaceLower.lean` proves, for `z ≥ 1`,
+
+    log I₀(z) ≥ z − log(2πz)/2 − 1
+
+from the integral representation and `cos θ ≥ 1 − θ²/2`, integrating the
+constant `exp(z − 1/2)` over `[-1/√z, 1/√z]`. Together with
+`LogI0UpperSharp` (upper `+1/2`) and a proved shift bound (`≤1`), it gives
+
+    |log I₀(z) − (z − log(2πz)/2 + 1/(8z) + 1/(16z²))| ≤ 2   (z ≥ 16),
+
+a two-sided proved residual of 2 instead of the earlier 8. The remaining
+`≈1.9e-3` measured residual is still **not** proved; a sharper Laplace/Riemann
+sum or full asymptotic series would be needed. No fitted value is claimed as a
+theorem.

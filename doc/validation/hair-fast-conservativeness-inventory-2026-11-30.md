@@ -8,10 +8,10 @@ Nothing here changes the exact denotation in `verif/lean/HairSpec/`.
 |---|---|---|
 | Linear interpolation error from node errors | **Proved** | `FastRigor.linearInterp_error_le_of_node_error`, `linearInterp_error_le_half`, `linearInterp_pos` |
 | 512-cell exp(-x) LUT, cell index/monotonicity | **Proved** | `FastRigor.expLut512_cell_mem`, `exp_lut_512_cell_error_of_nodes` |
-| Actual LUT node values (fitted table) | **Fitted, non-rigorous** | `materialx/hair/1.0/hair_fast_table.json`: `kind = fitted-non-rigorous`, `empirical_max_abs_error = 3.026e-05`, SHA-256 + drift gate only |
+| Actual LUT node values (fitted table) | **Node values now proved; interpolation budget still empirical** | `LutNodeCert0..5.lean`: all 513 nodes within `1e-10` of `exp(-k/64)`; `hair-lut-node-certification-2026-11-30.md` records scope |
 | exp error propagation into trimmed logistic | **Proved conditional on node error** | `FastRigor.hairLogistic_perturb`, `hairLogistic_expLut512_error`, `hairLogistic_exp_lipschitz` |
 | sinh log-asymptotic error | **Proved (loose) + numeric tail** | `FastRigor.log_sinh_asymptotic_error`, `exp_neg_eight_le_inv_256`; measured `1.9e-3` is numeric |
-| log-I0 approximation error | **Proved (loose), numerically sharpened** | `LogI0Asymptotic.log_hairBesselI0_asymptotic` (≤10), `LogI0Tight.log_hairBesselI0_asymptotic_tight` (≤8 for z ≥ 16); measured `1.902e-3` is numeric |
+| log-I0 approximation error | **Proved (loose), upper side sharpened; residual numeric** | `LogI0Asymptotic` (≤10), `LogI0Tight` (≤8 for z ≥ 16), `LogI0UpperSharp` (upper ≤1/2 for z ≥ 16); measured `1.902e-3` is numeric |
 | Longitudinal kernel error from log errors | **Proved** | `FastLogError.hairMp_log_error`, `hairMp_log_error_sinh`, `hairMp_log_error_unconditional` |
 | Four-lobe attenuation perturbation | **Proved** | `ResponseRigor.hairAttenuation_R/TT/TRT/TRRT_error`, `hairAttenuation_error` |
 | Four-lobe response composition | **Proved** | `ResponseRigor.hairResponse_error` |

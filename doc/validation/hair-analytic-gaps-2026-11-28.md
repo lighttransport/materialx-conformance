@@ -122,7 +122,9 @@ gives relative longitudinal-kernel error `exp(ε₁+1/128) − 1`
 
 ## Closing the gaps
 
-The exact `I₀` normalization (gap 1) remains blocked on a modified-Bessel
-integral representation / Bessel addition theorem. The `log I₀` asymptotic
-(gap 2) now has a rigorous, if loose, Lean proof; the measured value is kept
-for the fast profile's error budget.
+The exact `I₀` normalization (gap 1) is **closed**: the radial-PDE route gives
+`hairAddF_eq_sqrt` (`verif/lean/HairSpec/I0Addition.lean`), its angle form
+`integral_cos_exp_sin_hairBesselI0` (`I0AdditionTheta.lean`), and the
+longitudinal normalization is now a theorem (`ConcreteEnergy.lean`). The
+`log I₀` asymptotic (gap 2) has a rigorous, if loose, Lean proof; the measured
+value is kept for the fast profile's error budget.

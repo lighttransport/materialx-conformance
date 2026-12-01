@@ -255,3 +255,43 @@ Closing the remaining factor of four (towards the measured `≈1.9e-3`) still
 needs the quartic correction `1 - cos x = x²/2 - x⁴/24 ± …` together with the
 `1/(8z) + 1/(16z²)` series terms; the leading `√(12/11) = 1.0445` floor of the
 quadratic middle bound alone prevents `1/20` below `z ≈ 11`.
+
+## 2026-12-01 — moments for the corrected expansion (partial item)
+
+`HairSpec/I0LaplaceGaussianSharp.lean` proves the analytic ingredients needed to
+pin the `1/(8z)` term of `log I₀`:
+
+* `x^{2n} e^{-bx²} → 0` and `x^{2n+1} e^{-bx²} → 0` at `+∞`;
+* the FTC recurrence
+  `∫₀^∞ x^{2k} e^{-bx²} = ((2k-1)/(2b)) ∫₀^∞ x^{2k-2} e^{-bx²}`;
+* the closed moments `∫₀^∞ x² e^{-bx²} = √(π/b)/(4b)`,
+  `x⁴ → 3√(π/b)/(8b²)`, `x⁸ → 105√(π/b)/(32b⁴)`.
+
+With the already-proved quartic bound `1 - cos θ ≥ θ²/2 - θ⁴/24` (valid on
+`|θ| ≤ 2`, from `cos_le_one_sub_sq_div_two_add_pow_four`) these give the
+pointwise expansion
+
+```
+exp(-z(1-cos θ)) ≤ exp(-zθ²/2) + (z/24) θ⁴ exp(-zθ²/2) + (1/2)(z/24)² θ⁸ exp(-zθ²/2 + zθ⁴/24)
+```
+
+for `|θ| ≤ 1`. Integrating against the Gaussian moments evaluates the first
+correction exactly:
+
+```
+J(z) = 1 + 1/(8z) + O(1/z²)   (upper: second term ≤ 18√(12/11)/(121 z) ≈ 0.156/z;
+                               lower: exact 1/(8z))
+```
+
+which would give the *corrected* residual
+`|log I₀(z) - (z - log(2πz)/2 + 1/(8z) + 1/(16z²))| ≤ 1/100` at `z ≥ 16`
+(upper ≈ `0.0097`, lower ≈ `8e-4`), and `≈ 1/1000` if the second-order
+`(1/2)(z/24)²θ⁸` term is integrated as well (coefficient `≈ 0.135/z²`).
+
+**Status: the moment layer is proved and committed; the assembly theorem is
+not yet formalized.** The remaining work is purely bookkeeping over the
+integrals: (i) the pointwise inequality above, (ii) the `∫₀¹ ≤ ∫_{Ioi 0}`
+comparisons and the Gaussian tails `∫₁^∞ e^{-zθ²/2} ≤ (2/z)e^{-z/2}`,
+`∫₁^∞ θ⁴e^{-zθ²/2} ≤ e^{-4}(4/z)e^{-z/4}`, and (iii) the final scaling by
+`√(z/2π)`. The previously announced sharper constants (measured `1.9e-3` at
+`z = 4`) still require the full asymptotic series and are not claimed.

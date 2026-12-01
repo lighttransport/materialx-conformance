@@ -75,10 +75,18 @@ error numbers above are empirical.
 (in `sinh`) give relative longitudinal-kernel error at most
 `exp(ε₁+ε₂) − 1`. The `sinh` term is proved `≤ 1/128`
 (`log_sinh_asymptotic_error`). The remaining `I₀` input is measured by
-`tests/hair_fast_compare.py`: worst `|log I₀ error| = 1.902259e-03` on
-`z ∈ [4, 400]`, so the conditional relative bound is
-`exp(1.902259e-03 + 1/128) − 1 ≈ 9.76e-3` (≈1%). The input is measured, not
-proved; the composition inequality itself is `hairMp_log_error_sinh`.
+`tests/hair_fast_compare.py`. **Update 2026-12-01:** the `I₀` input is now proved.
+The kernel uses the three-term asymptote
+`z − log(2πz)/2 + 1/(8z) + 1/(16z²) + 25/(384z³)` for `z > 4`;
+`HairSpec.logI0_asymptotic_three_term_bound` proves
+`|A₃ − log I₀| ≤ 5/(16z⁴) ≤ 5/4096` for all `z ≥ 4` (Riccati comparison, see
+`hair-riccati-plan-2026-12-01.md`), and `HairSpec.hairMp_fast_branch3_error_one_percent`
+gives a relative kernel error `≤ exp(5/4096 + 1/128) − 1 < 1 %` with no measured
+input. The sampled check now reports worst `8.850e-04` (at `z = 4`) against the proved
+budget `5/4096 = 1.2207e-03`.
+(Historical, two-term asymptote: measured worst `1.902259e-03`, conditional bound
+`exp(1.902259e-03 + 1/128) − 1 ≈ 9.76e-3`; the composition inequality itself is
+`hairMp_log_error_sinh`.)
 
 The stored table's `δ` is measured empirically by`scripts/gen-hair-fast-table.py`: the 513 node entries round-trip to the same
 doubles as `math.exp(-k/64)`, and the largest half-ulp is `1.11e-16`, so

@@ -23,6 +23,7 @@ subtracts `1/(8z) + 1/(16z²)`):
 | z ≥ 8  | ≤ 1/20  | ≤ 1/40 | `I0LaplaceGaussianSharp2` |
 | z ≥ 4  | ≤ 1/11  | ≤ 1/20 | `I0LaplaceGaussianFour` (window [-2,2]) |
 | z ≥ 2  | ≤ 1/3   | ≤ 1/4  | `I0LaplaceGaussianZ2` |
+| z ≥ 4 (Riccati) | — | `\|A₃ − log I₀\| ≤ 5/(16z⁴)` (`≤ 5/4096`), `A₃` = three-term asymptote | `I0Riccati*`, `I0SeriesI1`, `LogI0RiccatiFast` |
 
 Fast-kernel corollaries for each range are in `LogI0GaussianFastTight`
 (`hairMp_log_error_unconditional_gaussian_tight` `exp(1/100+1/128)-1`,
@@ -49,8 +50,8 @@ Key ingredients: sextic bound `1-cos x ≤ x²/2 - x⁴/24 + x⁶/720` (|x| ≤ 
 
 ```sh
 cd verif/lean
-LEAN_JOBS=4 LEAN_NUM_THREADS=4 lake build HairSpec          # 9110 jobs OK
-LEAN_NUM_THREADS=4 lake env lean Audit/HairAxioms.lean      # 1331 theorems, 61 modules
+LEAN_JOBS=4 LEAN_NUM_THREADS=4 lake build HairSpec          # 9111 jobs OK
+LEAN_NUM_THREADS=4 lake env lean Audit/HairAxioms.lean      # 1341 theorems, 62 modules
 cd ../..
 LEAN_JOBS=4 LEAN_NUM_THREADS=4 bash scripts/check-hair-all.sh     # ALL GATES PASSED
 bash scripts/check-hair-renderer.sh                               # ALL GATES PASSED
@@ -63,27 +64,23 @@ bash scripts/check-hair-renderer.sh                               # ALL GATES PA
 
 ## Remaining items
 
-Riccati route (plan `doc/validation/hair-riccati-plan-2026-12-01.md`, option (b) three-term
-asymptote chosen): **M1-M5 done** (`I0Riccati`, `I0RiccatiBarrier`, `I0SeriesI1`, `I0RiccatiInit`,
-`I0RiccatiBound`, `I0RiccatiLimit`; headline `logI0_asymptotic_three_term_bound :
-|A₃ − log I₀| ≤ 5/(16z⁴)` for `z ≥ 4`). Next only M6 (corollaries; also
-add the `25/(384z³)` term to `fast_log_i0` in `tests/hair_fast_compare.py`).
+**Riccati route finished (M1-M6, 2026-12-01).** Plan and log:
+`doc/validation/hair-riccati-plan-2026-12-01.md`. Result:
+`logI0_asymptotic_three_term_bound : |A₃ − log I₀| ≤ 5/(16z⁴)` for `z ≥ 4`, and
+`hairMp_fast_branch3_error_one_percent` (fast kernel within 1 %, no measured input).
+The kernel (`fast_log_i0` in `tests/hair_fast_compare.py` and
+`scripts/check-hair-analytic-identities.py`) now includes the `25/(384z³)` term and
+`I0_LOG_BUDGET = 5/4096`.
 
-Done 2026-12-01 (after the first refresh): kernel-branch theorem
-(`FastKernelBranch.lean`, `hairMp_fast_branch_error`); the degree-10 polynomial
-inequality was tested in a scratch file and is easy (`nlinarith`, β = 7/10 or 16/25).
-Details in the last section of the residual doc.
-
-1. **t-substitution (optional, low value).** Polynomial part is solved; remaining cost
-   is change of variables with the `t^{-1/2}` weight plus Γ(1/2), Γ(3/2), Γ(5/2)
-   moments. Gain ≈ 20 % on the 1/z² term only (`1/20` → ≈ `0.042` at z ≥ 4).
-2. **Rigorous ≈ 2e-3 log-I0 residual at z ≥ 4.** Not reachable with the Laplace
-   method (proved bounds are 25-1000x above the true residual). Needs the Riccati
-   comparison route for `r = I₁/I₀` or a verified grid plus Lipschitz bound.
-   Until then the measured `1.9e-3` stays labelled non-rigorous.
-3. **Merge/push coordination.** Tip pushed to `hair-logi0`; a PR needs the user's
-   go-ahead. The full branch (~247 commits ahead of `origin/main`) is unpushed.
-4. **Environment gap.** Full conformance `ctest` is still SKIP here
+1. **Optional: tighter proved bound near z = 4.** True three-term residual is `8.85e-4`
+   vs proved `1.22e-3`; a barrier `c/z⁵ + c'/z⁶` or `c = 6/5` would shave ~10 %. Low value.
+2. **Optional: below z = 4.** The kernel is exact for `z ≤ 4`, so nothing is needed.
+3. **Optional: reduce the `1/128` sinh term** (now the dominant part of the kernel error
+   `exp(5/4096+1/128)-1`); it comes from `log_sinh_asymptotic_error` with `1/v ≥ 4`.
+4. **Merge/push coordination.** Tip pushed earlier to `hair-logi0` (at `ca426ff`);
+   everything since is local. A PR needs the user's go-ahead; the full branch
+   (~250 commits ahead of `origin/main`) is unpushed.
+5. **Environment gap.** Full conformance `ctest` is still SKIP here
    (`verified_trig_constants.glsl` missing).
 
 ## Lean pitfalls (kept for future work)

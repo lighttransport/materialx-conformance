@@ -1,6 +1,6 @@
 # Plan: rigorous log-I0 residual at z >= 4 via the Riccati equation
 
-Status: **M1-M5 done** (`I0Riccati.lean`, `I0RiccatiBarrier.lean`; option (b), three-term asymptote chosen by the user). M6 open. Written 2026-12-01 at `b7f71cf`.
+Status: **COMPLETE (M1-M6)** (`I0Riccati.lean`, `I0RiccatiBarrier.lean`; option (b), three-term asymptote chosen by the user). Written 2026-12-01 at `b7f71cf`.
 Goal: replace the `1/20` (z >= 4) residual bound by a bound within ~15 % of the true
 two-term residual `1.9e-3` (z = 4), so the measured `I0_LOG_BUDGET = 2e-3` in
 `tests/hair_fast_compare.py` becomes (almost) a theorem, and the rigorous fast-kernel
@@ -96,5 +96,8 @@ in M2.
   `b = 7/(96z³)`), then `log J → 0` and `R → 0`. Result:
   `logI0_asymptotic_three_term_bound : |A₃(z) - log I₀(z)| ≤ 5/(16z⁴)` for `z ≥ 4`
   (`1.22e-3` at `z = 4`, versus measured `8.85e-4`). Audit 1331 / 61.
-* Next: M6 (corollaries into `hairLogI0Fast`, kernel term in
-  `tests/hair_fast_compare.py`, docs).
+* M6 done: `LogI0RiccatiFast.lean` (`hairLogI0Fast3`, error `≤ 5/4096`,
+  `hairMp_fast_branch3_error`, `≤ 1 %` corollary). Kernel edit: `fast_log_i0` in
+  `tests/hair_fast_compare.py` and `scripts/check-hair-analytic-identities.py` gained
+  `+ 25/(384 z³)`; `I0_LOG_BUDGET` set to the proved `5/4096`. Measured worst
+  `8.850e-04` at z = 4; kernel response worst `5.72e-4` unchanged.

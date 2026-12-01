@@ -26,13 +26,17 @@ NODES = TABLE['nodes']
 XMAX = TABLE['domain'][1]
 CELLS = TABLE['cells']
 BUDGET = 0.002  # declared absolute response budget; empirical, not proved
-I0_LOG_BUDGET = 2e-3  # measured absolute log-I0 error budget; empirical
+# Absolute log-I0 error budget for z >= 4.  Proved in Lean:
+# HairSpec.logI0_asymptotic_three_term_bound gives |fast_log_i0 - log I0| <= 5/(16 z^4)
+# <= 5/4096 for z >= 4, and HairSpec.hairMp_fast_branch3_error turns it into a
+# relative kernel error exp(5/4096 + 1/128) - 1 < 1%.
+I0_LOG_BUDGET = 5 / 4096
 
 
 def fast_log_i0(z):
     """Log-domain asymptotic used for large arguments of the fast kernel."""
     return (z - 0.5 * math.log(2 * math.pi * z) +
-            1 / (8 * z) + 1 / (16 * z * z))
+            1 / (8 * z) + 1 / (16 * z * z) + 25 / (384 * z ** 3))
 
 
 def fast_exp_neg(x):
@@ -143,8 +147,9 @@ def check_log_i0_asymptotic(samples=4000, zmin=4.0, zmax=400.0):
     """Measure the remaining empirical input of the fast longitudinal kernel.
 
     The Lean composition theorem turns an absolute log-I0 error `eps` into a
-    relative kernel error `exp(eps + 1/128) - 1`; this records the measured
-    `eps` and fails if it exceeds the declared budget.
+    relative kernel error `exp(eps + 1/128) - 1`.  The budget is the proved
+    bound (`5/4096`); this sampled check must stay below it (it is a sanity
+    check of the transcription, not the source of the guarantee).
     """
     worst = 0.0
     worst_z = zmin

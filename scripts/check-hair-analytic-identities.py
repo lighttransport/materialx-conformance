@@ -8,8 +8,9 @@ formalization:
    with a = si/v, b = ci/v, c = sqrt(a^2+b^2) = 1/v.
 
 2. The large-argument log-I0 asymptotic error used by the fast kernel
-       |log I0(z) - (z - log(2 pi z)/2 + 1/(8z) + 1/(16z^2))| <= 2e-3
-   on z in [4, 400].
+       |log I0(z) - (z - log(2 pi z)/2 + 1/(8z) + 1/(16z^2) + 25/(384 z^3))| <= 5/4096
+   on z in [4, 400] (proved for all z >= 4 in Lean:
+   HairSpec.logI0_asymptotic_three_term_bound; this is a transcription check).
 
 3. The attenuation error bound from HairSpec/ResponseRigor.lean
        |A_p(F,T') - A_p(F,T)| <= eps (3 + 3/c^2),  c <= 1-FT, 1-FT'.
@@ -29,11 +30,11 @@ except ImportError:  # pragma: no cover
     sys.exit(0)
 
 mp.mp.dps = 50
-I0_LOG_BUDGET = mp.mpf('2e-3')
+I0_LOG_BUDGET = mp.mpf(5) / 4096
 
 
 def fast_log_i0(z):
-    return z - mp.log(2 * mp.pi * z) / 2 + 1 / (8 * z) + 1 / (16 * z * z)
+    return z - mp.log(2 * mp.pi * z) / 2 + 1 / (8 * z) + 1 / (16 * z * z) + 25 / (384 * z ** 3)
 
 
 def check_log_i0():

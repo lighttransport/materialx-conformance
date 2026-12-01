@@ -295,3 +295,27 @@ comparisons and the Gaussian tails `∫₁^∞ e^{-zθ²/2} ≤ (2/z)e^{-z/2}`,
 `∫₁^∞ θ⁴e^{-zθ²/2} ≤ e^{-4}(4/z)e^{-z/4}`, and (iii) the final scaling by
 `√(z/2π)`. The previously announced sharper constants (measured `1.9e-3` at
 `z = 4`) still require the full asymptotic series and are not claimed.
+
+## 2026-12-01 — plain residual `≤ 1/100` (from `1/20`)
+
+`HairSpec/I0LaplaceGaussianSharp2.lean` implements the first half of the
+corrected expansion and already tightens the *plain* residual:
+
+* `one_sub_cos_ge_quartic`: `1 - cos θ ≥ θ²/2 - θ⁴/24` on `[-1,1]`;
+* `exp_le_one_add_add_sq_mul_exp`: `e^u ≤ 1 + u + (u²/2)e^u` for `u ≥ 0`;
+* pointwise `e^{-z(1-cos θ)} ≤ e^{-zθ²/2} + (z/24)θ⁴e^{-zθ²/2} + (1/2)(z/24)²θ⁸e^{-(11/24)zθ²}`,
+  whose three integrals are evaluated with `gaussian_Ioi_form`,
+  `gaussian_Ioi_pow4_form` and `gaussian_Ioi_pow8_form`;
+* `hairI0LaplaceJ_middle_upper`: the middle piece is
+  `≤ √(2π/z)(1 + 1/(8z) + 1/(5z²))` after scaling;
+* `hairI0LaplaceJ_tail_le`: the `[1,π]` tails are `≤ 1/5000`;
+* `hairI0LaplaceJ_lower_cheap`: `J ≥ 1 - 1/4000`;
+* `log_hairBesselI0_residual_gaussian_tight`:
+  `|log I₀(z) - (z - log(2πz)/2)| ≤ 1/100` for `z ≥ 16`
+  (previously `1/20`).
+
+The corrected form `|log I₀(z) - (z - log(2πz)/2 + 1/(8z) + 1/(16z²))| ≤ ε`
+still needs the `θ⁴` term in the *lower* bound (`∫_{|θ|≤1} θ⁴ e^{-zθ²/2}` with
+the `1/(8z)` coefficient and the truncated-Gaussian tails `T₁`, `T₄`); the
+pieces `integral_Ioi_one_exp_le` and `integral_Ioi_one_pow4_le` for those tails
+are proved, and the expected constants give `ε ≈ 1/1500`…`1/1000` at `z ≥ 16`.

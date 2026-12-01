@@ -174,11 +174,10 @@ theorem sqrt_pi_div_mul_sqrt {z : ℝ} (hz : 0 < z) :
   ring
 
 /-- The second-order term is at most `1/(5z²)`. -/
-theorem second_order_term_le {z : ℝ} (hz : 16 ≤ z) :
+theorem second_order_term_le {z : ℝ} (hzpos : 0 < z) :
     Real.sqrt (z / (2 * π)) *
         ((1 / 2) * (z / 24) ^ 2 * (2 * (105 * Real.sqrt (π / (11 * z / 24)) /
           (32 * (11 * z / 24) ^ 4)))) ≤ 1 / (5 * z ^ 2) := by
-  have hzpos : 0 < z := by linarith
   have hsp := sqrt_pi_div_mul_sqrt hzpos
   have heq : Real.sqrt (z / (2 * π)) *
       ((1 / 2) * (z / 24) ^ 2 * (2 * (105 * Real.sqrt (π / (11 * z / 24)) /
@@ -202,13 +201,12 @@ theorem second_order_term_le {z : ℝ} (hz : 16 ≤ z) :
   refine hstep.trans ?_
   rw [le_div_iff₀ (by positivity : (0 : ℝ) < 5 * z ^ 2)]
   field_simp
-  nlinarith [sq_nonneg z, hz]
+  nlinarith [sq_nonneg z, hzpos]
 
 /-- Upper bound for the middle piece of `J`. -/
-theorem hairI0LaplaceJ_middle_upper {z : ℝ} (hz : 16 ≤ z) :
+theorem hairI0LaplaceJ_middle_upper {z : ℝ} (hzpos : 0 < z) :
     Real.sqrt (z / (2 * π)) * (∫ x in (-1 : ℝ)..1, Real.exp (-z * (1 - Real.cos x))) ≤
       1 + 1 / (8 * z) + 1 / (5 * z ^ 2) := by
-  have hzpos : 0 < z := by linarith
   -- pointwise bound on [0,1]
   have hpoint : ∀ x ∈ Set.Icc (0 : ℝ) 1, Real.exp (-z * (1 - Real.cos x)) ≤
       Real.exp (-z * x ^ 2 / 2) + (z / 24) * (x ^ 4 * Real.exp (-z * x ^ 2 / 2)) +
@@ -336,7 +334,7 @@ theorem hairI0LaplaceJ_middle_upper {z : ℝ} (hz : 16 ≤ z) :
   have hsq : Real.sqrt (z / (2 * π)) * Real.sqrt (2 * π / z) = 1 := by
     rw [← Real.sqrt_mul (by positivity : (0 : ℝ) ≤ z / (2 * π)) (2 * π / z)]
     rw [show (z / (2 * π)) * (2 * π / z) = 1 by field_simp, Real.sqrt_one]
-  have h3 := second_order_term_le hz
+  have h3 := second_order_term_le hzpos
   have h1le : Real.sqrt (z / (2 * π)) * (2 * (Real.sqrt (2 * π / z) / 2)) ≤ 1 := by
     rw [show Real.sqrt (z / (2 * π)) * (2 * (Real.sqrt (2 * π / z) / 2)) =
         Real.sqrt (z / (2 * π)) * Real.sqrt (2 * π / z) by ring]
@@ -475,10 +473,11 @@ theorem hairI0LaplaceJ_tail_le {z : ℝ} (hz : 16 ≤ z) :
       2 * (Real.sqrt (z / (2 * π)) * ((π / 2) * Real.exp (-z))) := by ring
   linarith [h1, h2, hdist]
 
-/-- Assembled upper bound: `J(z) ≤ 1 + 1/(8z) + 1/(5z²) + 1/5000` for `z ≥ 16`. -/
-theorem hairI0LaplaceJ_upper_sharp {z : ℝ} (hz : 16 ≤ z) :
-    hairI0LaplaceJ z ≤ 1 + 1 / (8 * z) + 1 / (5 * z ^ 2) + 1 / 5000 := by
-  have hzpos : 0 < z := by linarith
+/-- Upper bound core: any tail estimate `ε` for `[1,π]` gives `J ≤ 1 + 1/(8z) + 1/(5z²) + ε`. -/
+theorem hairI0LaplaceJ_upper_core {z ε : ℝ} (hzpos : 0 < z)
+    (htail2 : 2 * (Real.sqrt (z / (2 * π)) * (Real.exp (-z * (1 - Real.cos 1)) / (z * Real.sin 1) +
+      (π / 2) * Real.exp (-z))) ≤ ε) :
+    hairI0LaplaceJ z ≤ 1 + 1 / (8 * z) + 1 / (5 * z ^ 2) + ε := by
   have hJdef : hairI0LaplaceJ z = Real.sqrt (z / (2 * π)) *
       ∫ x in (-π)..π, Real.exp (-z * (1 - Real.cos x)) := rfl
   have hcont : Continuous (fun x : ℝ => Real.exp (-z * (1 - Real.cos x))) := by fun_prop
@@ -512,8 +511,7 @@ theorem hairI0LaplaceJ_upper_sharp {z : ℝ} (hz : 16 ≤ z) :
         = (∫ x in 1..π, Real.exp (-z * (1 - Real.cos (-x)))) := hcomp.symm
       _ = (∫ x in 1..π, Real.exp (-z * (1 - Real.cos x))) := heven
   have htail := exp_neg_one_sub_cos_tail hzpos
-  have hmid := hairI0LaplaceJ_middle_upper hz
-  have htail2 := hairI0LaplaceJ_tail_le hz
+  have hmid := hairI0LaplaceJ_middle_upper hzpos
   have hint : (∫ x in (-π)..π, Real.exp (-z * (1 - Real.cos x))) ≤
       (∫ x in (-1)..1, Real.exp (-z * (1 - Real.cos x))) +
         2 * (Real.exp (-z * (1 - Real.cos 1)) / (z * Real.sin 1) + (π / 2) * Real.exp (-z)) := by
@@ -529,6 +527,11 @@ theorem hairI0LaplaceJ_upper_sharp {z : ℝ} (hz : 16 ≤ z) :
           (Real.exp (-z * (1 - Real.cos 1)) / (z * Real.sin 1) + (π / 2) * Real.exp (-z))) := by
     ring
   linarith [h1, h2, hmid, htail2]
+
+/-- Assembled upper bound: `J(z) ≤ 1 + 1/(8z) + 1/(5z²) + 1/5000` for `z ≥ 16`. -/
+theorem hairI0LaplaceJ_upper_sharp {z : ℝ} (hz : 16 ≤ z) :
+    hairI0LaplaceJ z ≤ 1 + 1 / (8 * z) + 1 / (5 * z ^ 2) + 1 / 5000 :=
+  hairI0LaplaceJ_upper_core (by linarith) (hairI0LaplaceJ_tail_le hz)
 
 /-- `∫₁^∞ e^{-zθ²/2} ≤ (2/z) e^{-z/2}`. -/
 theorem integral_Ioi_one_exp_le {z : ℝ} (hz : 0 < z) :
@@ -864,10 +867,14 @@ theorem gaussian_Ioi_pow8_form' {z : ℝ} (hz : 0 < z) :
   exact h
 
 set_option maxHeartbeats 1600000 in
-/-- Sixth-order-corrected lower bound: `1 + 1/(8z) - 1/1500 ≤ J(z)` for `z ≥ 16`. -/
-theorem hairI0LaplaceJ_lower_sharp {z : ℝ} (hz : 16 ≤ z) :
-    1 + 1 / (8 * z) - 1 / 1500 ≤ hairI0LaplaceJ z := by
-  have hzpos : 0 < z := by linarith
+/-- Lower bound core: tail/moment error estimates `e1,e4,a,b` give
+`1 + 1/(8z) - (e1+e4+a+b) ≤ J(z)`. -/
+theorem hairI0LaplaceJ_lower_core {z e1 e4 a b : ℝ} (hzpos : 0 < z)
+    (hErr1 : 2 * (Real.sqrt (z / (2 * π)) * ∫ x in Set.Ioi (1 : ℝ), Real.exp (-z * x ^ 2 / 2)) ≤ e1)
+    (hErr4 : (59 * z / 720) * (Real.sqrt (z / (2 * π)) *
+      ∫ x in Set.Ioi (1 : ℝ), x ^ 4 * Real.exp (-z * x ^ 2 / 2)) ≤ e4)
+    (hsmall1 : 1 / (480 * z) ≤ a) (hsmall2 : 7 / (96 * z ^ 3) ≤ b) :
+    1 + 1 / (8 * z) - (e1 + e4 + a + b) ≤ hairI0LaplaceJ z := by
   have hJdef : hairI0LaplaceJ z = Real.sqrt (z / (2 * π)) *
       ∫ x in (-π)..π, Real.exp (-z * (1 - Real.cos x)) := rfl
   have hcont : Continuous (fun x : ℝ => Real.exp (-z * (1 - Real.cos x))) := by fun_prop
@@ -990,8 +997,6 @@ theorem hairI0LaplaceJ_lower_sharp {z : ℝ} (hz : 16 ≤ z) :
     linarith
   have hval0 := gaussian_Ioi_form hzpos
   have hval4 := gaussian_Ioi_pow4_form hzpos
-  have hT1 := integral_Ioi_one_exp_le hzpos
-  have hT4 := integral_Ioi_one_pow4_le hz
   have hmidval1 : (∫ x in (-1 : ℝ)..1, Real.exp (-z * x ^ 2 / 2)) =
       Real.sqrt (2 * π / z) - 2 * ∫ x in Set.Ioi (1 : ℝ), Real.exp (-z * x ^ 2 / 2) := by
     rw [heven1, ← hioi1, hval0]
@@ -1004,64 +1009,6 @@ theorem hairI0LaplaceJ_lower_sharp {z : ℝ} (hz : 16 ≤ z) :
   have hsq : Real.sqrt (z / (2 * π)) * Real.sqrt (2 * π / z) = 1 := by
     rw [← Real.sqrt_mul (by positivity : (0 : ℝ) ≤ z / (2 * π)) (2 * π / z)]
     rw [show (z / (2 * π)) * (2 * π / z) = 1 by field_simp, Real.sqrt_one]
-  have hsq10 : Real.sqrt (z / (2 * π)) / z ≤ 1 / 10 := by
-    have hsz : Real.sqrt (2 * π * z) ≥ 10 := by
-      apply Real.le_sqrt_of_sq_le
-      nlinarith [hz, Real.pi_gt_d2]
-    have hid : Real.sqrt (z / (2 * π)) / z = 1 / Real.sqrt (2 * π * z) := by
-      have h := sqrt_div_two_pi_div (z := z) (s := (1 : ℝ)) hzpos (by norm_num)
-      simpa using h
-    rw [hid]
-    exact one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 10) hsz
-  have hSle : Real.sqrt (z / (2 * π)) ≤ z / 10 := by
-    have := (div_le_iff₀ hzpos).1 hsq10
-    linarith
-  have he8 := exp_neg_eight_le
-  have hErr1 : 2 * (Real.sqrt (z / (2 * π)) * ∫ x in Set.Ioi (1 : ℝ), Real.exp (-z * x ^ 2 / 2)) ≤
-      1 / 7000 := by
-    have hexp8 : Real.exp (-z / 2) ≤ Real.exp (-8) := by
-      apply Real.exp_le_exp.2
-      linarith
-    calc 2 * (Real.sqrt (z / (2 * π)) * ∫ x in Set.Ioi (1 : ℝ), Real.exp (-z * x ^ 2 / 2))
-        ≤ 2 * (Real.sqrt (z / (2 * π)) * ((2 / z) * Real.exp (-z / 2))) := by
-          apply mul_le_mul_of_nonneg_left _ (by norm_num)
-          exact mul_le_mul_of_nonneg_left hT1 (Real.sqrt_nonneg _)
-      _ = 4 * ((Real.sqrt (z / (2 * π)) / z) * Real.exp (-z / 2)) := by ring
-      _ ≤ 4 * ((1 / 10) * Real.exp (-8)) := by
-          have hnn : (0 : ℝ) ≤ Real.exp (-z / 2) := (Real.exp_pos _).le
-          have h1 : Real.sqrt (z / (2 * π)) / z * Real.exp (-z / 2) ≤
-              (1 / 10) * Real.exp (-z / 2) :=
-            mul_le_mul_of_nonneg_right hsq10 hnn
-          have h2 : (1 / 10) * Real.exp (-z / 2) ≤ (1 / 10) * Real.exp (-8) := by
-            apply mul_le_mul_of_nonneg_left hexp8 (by norm_num)
-          nlinarith [h1, h2]
-      _ ≤ 1 / 7000 := by nlinarith [he8]
-  have hErr4 : (59 * z / 720) * (Real.sqrt (z / (2 * π)) *
-      ∫ x in Set.Ioi (1 : ℝ), x ^ 4 * Real.exp (-z * x ^ 2 / 2)) ≤ 1 / 5500 := by
-    have hS0 := Real.sqrt_nonneg (z / (2 * π))
-    have hze := mul_exp_neg_quarter_le hz
-    have hc : Real.exp (-4) * Real.exp (-4) = Real.exp (-8) := by
-      rw [← Real.exp_add]
-      norm_num
-    have hc0 : 0 < Real.exp (-4) := Real.exp_pos _
-    have hE0 : 0 < Real.exp (-z / 4) := Real.exp_pos _
-    calc (59 * z / 720) * (Real.sqrt (z / (2 * π)) *
-          ∫ x in Set.Ioi (1 : ℝ), x ^ 4 * Real.exp (-z * x ^ 2 / 2))
-        ≤ (59 * z / 720) * (Real.sqrt (z / (2 * π)) *
-            (Real.exp (-4) * ((4 / z) * Real.exp (-z / 4)))) := by
-          apply mul_le_mul_of_nonneg_left _ (by positivity)
-          exact mul_le_mul_of_nonneg_left hT4 hS0
-      _ = (59 / 180) * (Real.sqrt (z / (2 * π)) * (Real.exp (-4) * Real.exp (-z / 4))) := by
-          field_simp
-          norm_num
-      _ ≤ (59 / 180) * ((z / 10) * (Real.exp (-4) * Real.exp (-z / 4))) := by
-          apply mul_le_mul_of_nonneg_left _ (by norm_num)
-          exact mul_le_mul_of_nonneg_right hSle (by positivity)
-      _ = (59 / 1800) * Real.exp (-4) * (z * Real.exp (-z / 4)) := by ring
-      _ ≤ (59 / 1800) * Real.exp (-4) * (16 * Real.exp (-4)) := by
-          apply mul_le_mul_of_nonneg_left hze (by positivity)
-      _ = (944 / 1800) * Real.exp (-8) := by rw [← hc]; ring
-      _ ≤ 1 / 5500 := by nlinarith [he8]
   have hA : Real.sqrt (z / (2 * π)) * ((59 * z / 1440) * (3 * Real.sqrt (2 * π / z) / z ^ 2)) =
       1 / (8 * z) - 1 / (480 * z) := by
     calc Real.sqrt (z / (2 * π)) * ((59 * z / 1440) * (3 * Real.sqrt (2 * π / z) / z ^ 2))
@@ -1080,14 +1027,7 @@ theorem hairI0LaplaceJ_lower_sharp {z : ℝ} (hz : 16 ≤ z) :
           field_simp
           ring
       _ = 7 / (96 * z ^ 3) := by rw [hsq]; ring
-  have hsmall1 : 1 / (480 * z) ≤ 1 / 7680 :=
-    one_div_le_one_div_of_le (by norm_num) (by linarith)
-  have hsmall2 : 7 / (96 * z ^ 3) ≤ 1 / 56000 := by
-    have h3 : (16 : ℝ) ^ 3 ≤ z ^ 3 := pow_le_pow_left₀ (by norm_num) hz 3
-    have h16 : (16 : ℝ) ^ 3 = 4096 := by norm_num
-    rw [div_le_div_iff₀ (by positivity) (by norm_num)]
-    linarith [h3, h16]
-  have hmain : 1 + 1 / (8 * z) - 1 / 1500 ≤
+  have hmain : 1 + 1 / (8 * z) - (e1 + e4 + a + b) ≤
       Real.sqrt (z / (2 * π)) * (∫ x in (-1 : ℝ)..1, Real.exp (-z * (1 - Real.cos x))) := by
     have h2 := mul_le_mul_of_nonneg_left hmid (Real.sqrt_nonneg (z / (2 * π)))
     rw [hsplit, hmidval1, hmidval4] at h2
@@ -1157,6 +1097,82 @@ theorem log_hairBesselI0_residual_gaussian_tight {z : ℝ} (hz : 16 ≤ z) :
     ring_nf
   rw [hfinal]
   exact habs
+
+set_option maxHeartbeats 1600000 in
+/-- Sixth-order-corrected lower bound: `1 + 1/(8z) - 1/1500 ≤ J(z)` for `z ≥ 16`. -/
+theorem hairI0LaplaceJ_lower_sharp {z : ℝ} (hz : 16 ≤ z) :
+    1 + 1 / (8 * z) - 1 / 1500 ≤ hairI0LaplaceJ z := by
+  have hzpos : 0 < z := by linarith
+  have hT1 := integral_Ioi_one_exp_le hzpos
+  have hT4 := integral_Ioi_one_pow4_le hz
+  have hsq10 : Real.sqrt (z / (2 * π)) / z ≤ 1 / 10 := by
+    have hsz : Real.sqrt (2 * π * z) ≥ 10 := by
+      apply Real.le_sqrt_of_sq_le
+      nlinarith [hz, Real.pi_gt_d2]
+    have hid : Real.sqrt (z / (2 * π)) / z = 1 / Real.sqrt (2 * π * z) := by
+      have h := sqrt_div_two_pi_div (z := z) (s := (1 : ℝ)) hzpos (by norm_num)
+      simpa using h
+    rw [hid]
+    exact one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 10) hsz
+  have hSle : Real.sqrt (z / (2 * π)) ≤ z / 10 := by
+    have := (div_le_iff₀ hzpos).1 hsq10
+    linarith
+  have he8 := exp_neg_eight_le
+  have hErr1 : 2 * (Real.sqrt (z / (2 * π)) * ∫ x in Set.Ioi (1 : ℝ), Real.exp (-z * x ^ 2 / 2)) ≤
+      1 / 7000 := by
+    have hexp8 : Real.exp (-z / 2) ≤ Real.exp (-8) := by
+      apply Real.exp_le_exp.2
+      linarith
+    calc 2 * (Real.sqrt (z / (2 * π)) * ∫ x in Set.Ioi (1 : ℝ), Real.exp (-z * x ^ 2 / 2))
+        ≤ 2 * (Real.sqrt (z / (2 * π)) * ((2 / z) * Real.exp (-z / 2))) := by
+          apply mul_le_mul_of_nonneg_left _ (by norm_num)
+          exact mul_le_mul_of_nonneg_left hT1 (Real.sqrt_nonneg _)
+      _ = 4 * ((Real.sqrt (z / (2 * π)) / z) * Real.exp (-z / 2)) := by ring
+      _ ≤ 4 * ((1 / 10) * Real.exp (-8)) := by
+          have hnn : (0 : ℝ) ≤ Real.exp (-z / 2) := (Real.exp_pos _).le
+          have h1 : Real.sqrt (z / (2 * π)) / z * Real.exp (-z / 2) ≤
+              (1 / 10) * Real.exp (-z / 2) :=
+            mul_le_mul_of_nonneg_right hsq10 hnn
+          have h2 : (1 / 10) * Real.exp (-z / 2) ≤ (1 / 10) * Real.exp (-8) := by
+            apply mul_le_mul_of_nonneg_left hexp8 (by norm_num)
+          nlinarith [h1, h2]
+      _ ≤ 1 / 7000 := by nlinarith [he8]
+  have hErr4 : (59 * z / 720) * (Real.sqrt (z / (2 * π)) *
+      ∫ x in Set.Ioi (1 : ℝ), x ^ 4 * Real.exp (-z * x ^ 2 / 2)) ≤ 1 / 5500 := by
+    have hS0 := Real.sqrt_nonneg (z / (2 * π))
+    have hze := mul_exp_neg_quarter_le hz
+    have hc : Real.exp (-4) * Real.exp (-4) = Real.exp (-8) := by
+      rw [← Real.exp_add]
+      norm_num
+    have hc0 : 0 < Real.exp (-4) := Real.exp_pos _
+    have hE0 : 0 < Real.exp (-z / 4) := Real.exp_pos _
+    calc (59 * z / 720) * (Real.sqrt (z / (2 * π)) *
+          ∫ x in Set.Ioi (1 : ℝ), x ^ 4 * Real.exp (-z * x ^ 2 / 2))
+        ≤ (59 * z / 720) * (Real.sqrt (z / (2 * π)) *
+            (Real.exp (-4) * ((4 / z) * Real.exp (-z / 4)))) := by
+          apply mul_le_mul_of_nonneg_left _ (by positivity)
+          exact mul_le_mul_of_nonneg_left hT4 hS0
+      _ = (59 / 180) * (Real.sqrt (z / (2 * π)) * (Real.exp (-4) * Real.exp (-z / 4))) := by
+          field_simp
+          norm_num
+      _ ≤ (59 / 180) * ((z / 10) * (Real.exp (-4) * Real.exp (-z / 4))) := by
+          apply mul_le_mul_of_nonneg_left _ (by norm_num)
+          exact mul_le_mul_of_nonneg_right hSle (by positivity)
+      _ = (59 / 1800) * Real.exp (-4) * (z * Real.exp (-z / 4)) := by ring
+      _ ≤ (59 / 1800) * Real.exp (-4) * (16 * Real.exp (-4)) := by
+          apply mul_le_mul_of_nonneg_left hze (by positivity)
+      _ = (944 / 1800) * Real.exp (-8) := by rw [← hc]; ring
+      _ ≤ 1 / 5500 := by nlinarith [he8]
+  have hsmall1 : 1 / (480 * z) ≤ 1 / 7680 :=
+    one_div_le_one_div_of_le (by norm_num) (by linarith)
+  have hsmall2 : 7 / (96 * z ^ 3) ≤ 1 / 56000 := by
+    have h3 : (16 : ℝ) ^ 3 ≤ z ^ 3 := pow_le_pow_left₀ (by norm_num) hz 3
+    have h16 : (16 : ℝ) ^ 3 = 4096 := by norm_num
+    rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+    linarith [h3, h16]
+  have hc := hairI0LaplaceJ_lower_core hzpos hErr1 hErr4 hsmall1 hsmall2
+  have hnum : (1 / 7000 + 1 / 5500 + 1 / 7680 + 1 / 56000 : ℝ) ≤ 1 / 1500 := by norm_num
+  linarith
 
 /-- Corrected two-sided `log I₀` residual `≤ 1/1000` for `z ≥ 16`. -/
 theorem log_hairBesselI0_residual_gaussian_corrected {z : ℝ} (hz : 16 ≤ z) :
@@ -1284,3 +1300,357 @@ theorem log_hairBesselI0_residual_gaussian_corrected_decay {z : ℝ} (hz : 16 �
       linarith
     have h5 : (1 : ℝ) / 5000 ≤ 1 / 1400 := by norm_num
     linarith [hlogJupp, this, h5]
+/-- `∫₁^∞ x⁴ e^{-zθ²/2} ≤ e^{-2} (4/z) e^{-z/4}` for `z ≥ 8`. -/
+theorem integral_Ioi_one_pow4_le_eight {z : ℝ} (hz : 8 ≤ z) :
+    ∫ x in Set.Ioi (1 : ℝ), x ^ 4 * Real.exp (-z * x ^ 2 / 2) ≤
+      Real.exp (-2) * ((4 / z) * Real.exp (-z / 4)) := by
+  have hzpos : 0 < z := by linarith
+  have hpoint : ∀ x ∈ Set.Ioi (1 : ℝ), x ^ 4 * Real.exp (-z * x ^ 2 / 2) ≤
+      Real.exp (-2) * Real.exp (-(z / 4) * x) := by
+    intro x hx
+    have hx1 : (1 : ℝ) ≤ x := le_of_lt hx
+    have hx0 : 0 < x := by linarith
+    have hlog : Real.log x ≤ (x ^ 2 - 1) / 2 := by
+      have h1 : Real.log x ≤ x - 1 := Real.log_le_sub_one_of_pos hx0
+      nlinarith [sq_nonneg (x - 1)]
+    -- `x ^ 4 ≤ exp (2 x ^ 2 - 2)`
+    have hx4 : x ^ 4 ≤ Real.exp (2 * x ^ 2 - 2) := by
+      have h4 : Real.log (x ^ 4) = 4 * Real.log x := by
+        rw [Real.log_pow]
+        push_cast
+        ring
+      rw [← Real.log_le_iff_le_exp (by positivity : (0 : ℝ) < x ^ 4)]
+      rw [h4]
+      nlinarith [hlog]
+    -- `x ^ 4 * exp (-z x²/4) ≤ exp (-2)`
+    have hmain : x ^ 4 * Real.exp (-z * x ^ 2 / 4) ≤ Real.exp (-2) := by
+      have hb : Real.exp (-z * x ^ 2 / 4) ≤ Real.exp (-2 * x ^ 2) := by
+        apply Real.exp_le_exp.2
+        nlinarith [hz, sq_nonneg x]
+      calc x ^ 4 * Real.exp (-z * x ^ 2 / 4)
+          ≤ Real.exp (2 * x ^ 2 - 2) * Real.exp (-2 * x ^ 2) :=
+            mul_le_mul hx4 hb (Real.exp_pos _).le (Real.exp_pos _).le
+        _ = Real.exp (-2) := by
+            rw [← Real.exp_add]
+            ring_nf
+    calc x ^ 4 * Real.exp (-z * x ^ 2 / 2)
+        = (x ^ 4 * Real.exp (-z * x ^ 2 / 4)) * Real.exp (-z * x ^ 2 / 4) := by
+            rw [show Real.exp (-z * x ^ 2 / 2) =
+              Real.exp (-z * x ^ 2 / 4) * Real.exp (-z * x ^ 2 / 4) by
+                rw [← Real.exp_add]
+                ring_nf]
+            ring_nf
+      _ ≤ Real.exp (-2) * Real.exp (-z * x ^ 2 / 4) :=
+          mul_le_mul_of_nonneg_right hmain (Real.exp_pos _).le
+      _ ≤ Real.exp (-2) * Real.exp (-(z / 4) * x) := by
+          apply mul_le_mul_of_nonneg_left _ (Real.exp_pos _).le
+          apply Real.exp_le_exp.2
+          nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ x) (by linarith : (0 : ℝ) ≤ x - 1), hz]
+  have hf : IntegrableOn (fun x : ℝ => x ^ 4 * Real.exp (-z * x ^ 2 / 2)) (Set.Ioi (1 : ℝ)) := by
+    have h0 : IntegrableOn (fun x : ℝ => x ^ 4 * Real.exp (-z * x ^ 2 / 2)) (Set.Ioi (0 : ℝ)) := by
+      have h := integrableOn_rpow_mul_exp_neg_mul_sq (b := z / 2) (by positivity : 0 < z / 2)
+        (s := (4 : ℝ)) (by norm_num)
+      have h1 : (fun x : ℝ => x ^ (4 : ℝ) * Real.exp (-(z / 2) * x ^ 2)) =
+          (fun x : ℝ => x ^ 4 * Real.exp (-z * x ^ 2 / 2)) := by
+        funext x
+        rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) from by norm_num, Real.rpow_natCast]
+        congr 1
+        ring
+      rw [h1] at h
+      exact h
+    exact h0.mono_set (Set.Ioi_subset_Ioi (by norm_num : (0 : ℝ) ≤ 1))
+  have hmono : ∫ x in Set.Ioi (1 : ℝ), x ^ 4 * Real.exp (-z * x ^ 2 / 2) ≤
+      ∫ x in Set.Ioi (1 : ℝ), Real.exp (-2) * Real.exp (-(z / 4) * x) := by
+    apply setIntegral_mono_on hf
+    · exact (exp_neg_integrableOn_Ioi 1 (by positivity : 0 < z / 4)).const_mul _
+    · exact measurableSet_Ioi
+    · intro x hx
+      exact hpoint x hx
+  have hval := integral_exp_mul_Ioi (a := -(z / 4)) (by linarith) 1
+  have hconst : ∫ x in Set.Ioi (1 : ℝ), Real.exp (-2) * Real.exp (-(z / 4) * x) =
+      Real.exp (-2) * ∫ x in Set.Ioi (1 : ℝ), Real.exp (-(z / 4) * x) :=
+    integral_const_mul _ _
+  rw [hconst, hval] at hmono
+  calc ∫ x in Set.Ioi (1 : ℝ), x ^ 4 * Real.exp (-z * x ^ 2 / 2) ≤
+        Real.exp (-2) * (-Real.exp (-(z / 4) * 1) / -(z / 4)) := hmono
+    _ = Real.exp (-2) * ((4 / z) * Real.exp (-z / 4)) := by
+        field_simp
+
+
+/-- `exp(-11/3) ≤ 1/30`. -/
+theorem exp_neg_11_3_le : Real.exp (-(11 / 3 : ℝ)) ≤ 1 / 30 := by
+  have he1 : (2.7182818283 : ℝ) ≤ Real.exp 1 := le_of_lt Real.exp_one_gt_d9
+  have h3 : (20 : ℝ) ≤ Real.exp 3 := by
+    have h : Real.exp 3 = Real.exp 1 ^ 3 := by
+      rw [← Real.exp_nat_mul 1 3]
+      norm_num
+    rw [h]
+    have : (20 : ℝ) ≤ (2.7182818283 : ℝ) ^ 3 := by norm_num
+    exact this.trans (pow_le_pow_left₀ (by positivity) he1 3)
+  have h23 : (5 / 3 : ℝ) ≤ Real.exp (2 / 3) := by
+    have h := Real.add_one_le_exp (2 / 3 : ℝ)
+    linarith
+  have hprod : Real.exp (11 / 3 : ℝ) = Real.exp 3 * Real.exp (2 / 3) := by
+    rw [← Real.exp_add]
+    norm_num
+  have hge : (30 : ℝ) ≤ Real.exp (11 / 3 : ℝ) := by
+    rw [hprod]
+    have hnum : (30 : ℝ) ≤ 20 * (5 / 3) := by norm_num
+    exact hnum.trans (mul_le_mul h3 h23 (by norm_num) (by positivity))
+  rw [Real.exp_neg]
+  have hle : (Real.exp (11 / 3 : ℝ))⁻¹ ≤ ((30 : ℝ))⁻¹ :=
+    (inv_le_inv₀ (Real.exp_pos _) (by norm_num)).mpr hge
+  simpa [one_div] using hle
+
+/-- `z e^{-z/4} ≤ 8 e^{-2}` for `z ≥ 8`. -/
+theorem mul_exp_neg_quarter_le_eight {z : ℝ} (hz : 8 ≤ z) :
+    z * Real.exp (-z / 4) ≤ 8 * Real.exp (-2) := by
+  have hF := Real.add_one_le_exp ((z - 8) / 4)
+  have hEF : Real.exp (-z / 4) * Real.exp ((z - 8) / 4) = Real.exp (-2) := by
+    rw [← Real.exp_add]
+    congr 1
+    ring
+  have hE : 0 < Real.exp (-z / 4) := Real.exp_pos _
+  rw [← hEF]
+  have : 0 ≤ Real.exp (-z / 4) * (8 * Real.exp ((z - 8) / 4) - z) :=
+    mul_nonneg hE.le (by linarith)
+  nlinarith [this]
+
+/-- Tail estimate for `z ≥ 8`: the `[1,π]` pieces are at most `1/70` after scaling. -/
+theorem hairI0LaplaceJ_tail_le_eight {z : ℝ} (hz : 8 ≤ z) :
+    2 * (Real.sqrt (z / (2 * π)) * (Real.exp (-z * (1 - Real.cos 1)) / (z * Real.sin 1) +
+      (π / 2) * Real.exp (-z))) ≤ 1 / 70 := by
+  have hzpos : 0 < z := by linarith
+  have ha : (11 / 24 : ℝ) ≤ 1 - Real.cos 1 := one_sub_cos_one_ge
+  have hsin : (5 / 6 : ℝ) ≤ Real.sin 1 := sin_one_ge
+  have hsinpos : 0 < Real.sin 1 := sin_one_pos
+  have hA : Real.exp (-z * (1 - Real.cos 1)) ≤ 1 / 30 := by
+    have h1 : (11 / 3 : ℝ) ≤ z * (1 - Real.cos 1) := by
+      have h := mul_le_mul hz ha (by norm_num) (by linarith : (0 : ℝ) ≤ z)
+      linarith
+    rw [show -z * (1 - Real.cos 1) = -(z * (1 - Real.cos 1)) by ring]
+    exact (Real.exp_le_exp.2 (by linarith)).trans exp_neg_11_3_le
+  have hze : z * Real.exp (-z) ≤ 8 * Real.exp (-8) := by
+    have h1 : z - 7 ≤ Real.exp (z - 8) := by
+      have h := Real.add_one_le_exp (z - 8)
+      linarith
+    have h2 : z ≤ 8 * Real.exp (z - 8) := by linarith
+    have h3 : z * Real.exp (-(z - 8)) ≤ 8 := by
+      calc z * Real.exp (-(z - 8)) ≤ (8 * Real.exp (z - 8)) * Real.exp (-(z - 8)) :=
+            mul_le_mul_of_nonneg_right h2 (Real.exp_pos _).le
+        _ = 8 * (Real.exp (z - 8) * Real.exp (-(z - 8))) := by ring
+        _ = 8 * Real.exp ((z - 8) + -(z - 8)) := by rw [Real.exp_add]
+        _ = 8 := by simp
+    calc z * Real.exp (-z) = Real.exp (-8) * (z * Real.exp (-(z - 8))) := by
+          rw [show -z = -8 + -(z - 8) by ring, Real.exp_add]
+          ring
+      _ ≤ Real.exp (-8) * 8 := mul_le_mul_of_nonneg_left h3 (Real.exp_pos _).le
+      _ = 8 * Real.exp (-8) := by ring
+  have hsqrt : Real.sqrt (z / (2 * π)) / z ≤ 1 / 7 := by
+    have hsz : Real.sqrt (2 * π * z) ≥ 7 := by
+      apply Real.le_sqrt_of_sq_le
+      nlinarith [hz, Real.pi_gt_d2]
+    have hid : Real.sqrt (z / (2 * π)) / z = 1 / Real.sqrt (2 * π * z) := by
+      have h := sqrt_div_two_pi_div (z := z) (s := (1 : ℝ)) hzpos (by norm_num)
+      simpa using h
+    rw [hid]
+    exact one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 7) hsz
+  have h1 : 2 * (Real.sqrt (z / (2 * π)) * (Real.exp (-z * (1 - Real.cos 1)) / (z * Real.sin 1))) ≤
+      1 / 87 := by
+    have hstep : 2 * (Real.sqrt (z / (2 * π)) *
+        (Real.exp (-z * (1 - Real.cos 1)) / (z * Real.sin 1))) ≤
+        2 * ((Real.sqrt (z / (2 * π)) / z) * (1 / (5 / 6)) * (1 / 30)) := by
+      have : Real.exp (-z * (1 - Real.cos 1)) / (z * Real.sin 1) ≤
+          (1 / 30) / (z * (5 / 6)) := by
+        apply div_le_div₀ (by norm_num) hA (by positivity) _
+        · nlinarith [hzpos, hsin]
+      calc 2 * (Real.sqrt (z / (2 * π)) * (Real.exp (-z * (1 - Real.cos 1)) / (z * Real.sin 1)))
+          ≤ 2 * (Real.sqrt (z / (2 * π)) * ((1 / 30) / (z * (5 / 6)))) := by
+            apply mul_le_mul_of_nonneg_left _ (by norm_num)
+            exact mul_le_mul_of_nonneg_left this (Real.sqrt_nonneg _)
+        _ = 2 * ((Real.sqrt (z / (2 * π)) / z) * (1 / (5 / 6)) * (1 / 30)) := by
+            field_simp
+    refine hstep.trans ?_
+    nlinarith [hsqrt]
+  have h2 : 2 * (Real.sqrt (z / (2 * π)) * ((π / 2) * Real.exp (-z))) ≤ 1 / 450 := by
+    have hsq4 : Real.sqrt (z / (2 * π)) ≤ z / 4 := by
+      apply Real.sqrt_le_iff.2
+      constructor
+      · positivity
+      · rw [div_le_iff₀ (by positivity : (0 : ℝ) < 2 * π)]
+        nlinarith [hz, Real.pi_gt_three, sq_nonneg z]
+    have hpi : (π / 2) ≤ (63 : ℝ) / 40 := by
+      have h := Real.pi_lt_d2
+      linarith
+    have he8 := exp_neg_eight_le
+    calc 2 * (Real.sqrt (z / (2 * π)) * ((π / 2) * Real.exp (-z)))
+        ≤ 2 * ((z / 4) * ((63 / 40) * (8 * Real.exp (-8) / z))) := by
+          have hz4 : Real.sqrt (z / (2 * π)) * ((π / 2) * Real.exp (-z)) ≤
+              (z / 4) * ((63 / 40) * (8 * Real.exp (-8) / z)) := by
+            apply mul_le_mul hsq4 _ (by positivity) (by positivity)
+            apply mul_le_mul hpi _ (Real.exp_pos _).le (by norm_num)
+            rw [le_div_iff₀ hzpos]
+            linarith [hze]
+          exact mul_le_mul_of_nonneg_left hz4 (by norm_num)
+      _ = 4 * (63 / 40) * Real.exp (-8) := by
+          field_simp [hzpos.ne']
+          ring
+      _ ≤ 4 * (63 / 40) * (1 / 2980) := by
+          have := mul_le_mul_of_nonneg_left he8 (by norm_num : (0 : ℝ) ≤ 4 * (63 / 40))
+          linarith [this]
+      _ ≤ 1 / 450 := by norm_num
+  have hdist : 2 * (Real.sqrt (z / (2 * π)) * (Real.exp (-z * (1 - Real.cos 1)) / (z * Real.sin 1) +
+      (π / 2) * Real.exp (-z))) =
+      2 * (Real.sqrt (z / (2 * π)) * (Real.exp (-z * (1 - Real.cos 1)) / (z * Real.sin 1))) +
+      2 * (Real.sqrt (z / (2 * π)) * ((π / 2) * Real.exp (-z))) := by ring
+  linarith [h1, h2, hdist]
+
+/-- Upper bound for `z ≥ 8`: `J(z) ≤ 1 + 1/(8z) + 1/(5z²) + 1/70`. -/
+theorem hairI0LaplaceJ_upper_sharp_eight {z : ℝ} (hz : 8 ≤ z) :
+    hairI0LaplaceJ z ≤ 1 + 1 / (8 * z) + 1 / (5 * z ^ 2) + 1 / 70 :=
+  hairI0LaplaceJ_upper_core (by linarith) (hairI0LaplaceJ_tail_le_eight hz)
+
+/-- Lower bound for `z ≥ 8`: `1 + 1/(8z) - 1/50 ≤ J(z)`. -/
+theorem hairI0LaplaceJ_lower_sharp_eight {z : ℝ} (hz : 8 ≤ z) :
+    1 + 1 / (8 * z) - 1 / 50 ≤ hairI0LaplaceJ z := by
+  have hzpos : 0 < z := by linarith
+  have hT1 := integral_Ioi_one_exp_le hzpos
+  have hT4 := integral_Ioi_one_pow4_le_eight hz
+  have hsq10 : Real.sqrt (z / (2 * π)) / z ≤ 1 / 7 := by
+    have hsz : Real.sqrt (2 * π * z) ≥ 7 := by
+      apply Real.le_sqrt_of_sq_le
+      nlinarith [hz, Real.pi_gt_d2]
+    have hid : Real.sqrt (z / (2 * π)) / z = 1 / Real.sqrt (2 * π * z) := by
+      have h := sqrt_div_two_pi_div (z := z) (s := (1 : ℝ)) hzpos (by norm_num)
+      simpa using h
+    rw [hid]
+    exact one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 7) hsz
+  have hSle : Real.sqrt (z / (2 * π)) ≤ z / 7 := by
+    have := (div_le_iff₀ hzpos).1 hsq10
+    linarith
+  have he4 := exp_neg_four_le
+  have hErr1 : 2 * (Real.sqrt (z / (2 * π)) * ∫ x in Set.Ioi (1 : ℝ), Real.exp (-z * x ^ 2 / 2)) ≤
+      1 / 90 := by
+    have hexp4 : Real.exp (-z / 2) ≤ Real.exp (-4) := by
+      apply Real.exp_le_exp.2
+      linarith
+    calc 2 * (Real.sqrt (z / (2 * π)) * ∫ x in Set.Ioi (1 : ℝ), Real.exp (-z * x ^ 2 / 2))
+        ≤ 2 * (Real.sqrt (z / (2 * π)) * ((2 / z) * Real.exp (-z / 2))) := by
+          apply mul_le_mul_of_nonneg_left _ (by norm_num)
+          exact mul_le_mul_of_nonneg_left hT1 (Real.sqrt_nonneg _)
+      _ = 4 * ((Real.sqrt (z / (2 * π)) / z) * Real.exp (-z / 2)) := by ring
+      _ ≤ 4 * ((1 / 7) * Real.exp (-4)) := by
+          have hnn : (0 : ℝ) ≤ Real.exp (-z / 2) := (Real.exp_pos _).le
+          have h1 : Real.sqrt (z / (2 * π)) / z * Real.exp (-z / 2) ≤
+              (1 / 7) * Real.exp (-z / 2) :=
+            mul_le_mul_of_nonneg_right hsq10 hnn
+          have h2 : (1 / 7) * Real.exp (-z / 2) ≤ (1 / 7) * Real.exp (-4) := by
+            apply mul_le_mul_of_nonneg_left hexp4 (by norm_num)
+          nlinarith [h1, h2]
+      _ ≤ 1 / 90 := by nlinarith [he4]
+  have hErr4 : (59 * z / 720) * (Real.sqrt (z / (2 * π)) *
+      ∫ x in Set.Ioi (1 : ℝ), x ^ 4 * Real.exp (-z * x ^ 2 / 2)) ≤ 1 / 140 := by
+    have hS0 := Real.sqrt_nonneg (z / (2 * π))
+    have hze := mul_exp_neg_quarter_le_eight hz
+    have hc : Real.exp (-2) * Real.exp (-2) = Real.exp (-4) := by
+      rw [← Real.exp_add]
+      norm_num
+    have hc0 : 0 < Real.exp (-2) := Real.exp_pos _
+    have hE0 : 0 < Real.exp (-z / 4) := Real.exp_pos _
+    calc (59 * z / 720) * (Real.sqrt (z / (2 * π)) *
+          ∫ x in Set.Ioi (1 : ℝ), x ^ 4 * Real.exp (-z * x ^ 2 / 2))
+        ≤ (59 * z / 720) * (Real.sqrt (z / (2 * π)) *
+            (Real.exp (-2) * ((4 / z) * Real.exp (-z / 4)))) := by
+          apply mul_le_mul_of_nonneg_left _ (by positivity)
+          exact mul_le_mul_of_nonneg_left hT4 hS0
+      _ = (59 / 180) * (Real.sqrt (z / (2 * π)) * (Real.exp (-2) * Real.exp (-z / 4))) := by
+          field_simp
+          norm_num
+      _ ≤ (59 / 180) * ((z / 7) * (Real.exp (-2) * Real.exp (-z / 4))) := by
+          apply mul_le_mul_of_nonneg_left _ (by norm_num)
+          exact mul_le_mul_of_nonneg_right hSle (by positivity)
+      _ = (59 / 1260) * Real.exp (-2) * (z * Real.exp (-z / 4)) := by ring
+      _ ≤ (59 / 1260) * Real.exp (-2) * (8 * Real.exp (-2)) := by
+          apply mul_le_mul_of_nonneg_left hze (by positivity)
+      _ = (472 / 1260) * Real.exp (-4) := by rw [← hc]; ring
+      _ ≤ 1 / 140 := by nlinarith [he4]
+  have hsmall1 : 1 / (480 * z) ≤ 1 / 3840 :=
+    one_div_le_one_div_of_le (by norm_num) (by linarith)
+  have hsmall2 : 7 / (96 * z ^ 3) ≤ 1 / 7000 := by
+    have h3 : (8 : ℝ) ^ 3 ≤ z ^ 3 := pow_le_pow_left₀ (by norm_num) hz 3
+    have h8 : (8 : ℝ) ^ 3 = 512 := by norm_num
+    rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+    linarith [h3, h8]
+  have hc := hairI0LaplaceJ_lower_core hzpos hErr1 hErr4 hsmall1 hsmall2
+  have hnum : (1 / 90 + 1 / 140 + 1 / 3840 + 1 / 7000 : ℝ) ≤ 1 / 50 := by norm_num
+  linarith
+
+/-- Corrected two-sided `log I₀` residual `≤ 1/40` for `z ≥ 8`. -/
+theorem log_hairBesselI0_residual_gaussian_corrected_eight {z : ℝ} (hz : 8 ≤ z) :
+    |Real.log (hairBesselI0 z) -
+        (z - Real.log (2 * π * z) / 2 + 1 / (8 * z) + 1 / (16 * z ^ 2))| ≤ 1 / 40 := by
+  have hzpos : 0 < z := by linarith
+  have hlogJ := log_hairBesselI0_eq_logJ hzpos
+  have hlow := hairI0LaplaceJ_lower_sharp_eight hz
+  have hupp := hairI0LaplaceJ_upper_sharp_eight hz
+  have hJpos := hairI0LaplaceJ_pos hzpos
+  have hu0 : 0 < 1 / (8 * z) := by positivity
+  have hu64 : 1 / (8 * z) ≤ (1 : ℝ) / 64 := by
+    rw [div_le_iff₀ (by positivity : (0 : ℝ) < 8 * z)]
+    nlinarith
+  have hw0 : (0 : ℝ) ≤ 1 / (16 * z ^ 2) := by positivity
+  have hq : 1 / (16 * z ^ 2) ≤ (1 : ℝ) / 1024 := by
+    rw [div_le_iff₀ (by positivity : (0 : ℝ) < 16 * z ^ 2)]
+    nlinarith [hz, sq_nonneg z]
+  have hq5 : 1 / (5 * z ^ 2) ≤ (1 : ℝ) / 320 := by
+    rw [div_le_iff₀ (by positivity : (0 : ℝ) < 5 * z ^ 2)]
+    nlinarith [hz, sq_nonneg z]
+  set t : ℝ := 1 / (8 * z) - 1 / 50 with htdef
+  have h0 : -(1 / 50 : ℝ) ≤ t := by rw [htdef]; linarith
+  have htpos : 0 < 1 + t := by linarith
+  have hlogJlow : t - (11 / 10) * t ^ 2 ≤ Real.log (hairI0LaplaceJ z) := by
+    have h1 : Real.log (1 + t) ≤ Real.log (hairI0LaplaceJ z) :=
+      Real.log_le_log htpos (by rw [htdef]; linarith)
+    have h2 := Real.one_sub_inv_le_log_of_pos htpos
+    have h3 : 1 - (1 + t)⁻¹ = t / (1 + t) := by
+      field_simp
+      ring
+    have h4 : t - (11 / 10) * t ^ 2 ≤ t / (1 + t) := by
+      rw [le_div_iff₀ htpos]
+      nlinarith [mul_nonneg (sq_nonneg t) (by linarith : (0 : ℝ) ≤ 1 / 10 + 11 / 10 * t)]
+    rw [h3] at h2
+    linarith
+  have hlogJupp : Real.log (hairI0LaplaceJ z) ≤ 1 / (8 * z) + 1 / (5 * z ^ 2) + 1 / 70 := by
+    have h1 : Real.log (hairI0LaplaceJ z) ≤ hairI0LaplaceJ z - 1 :=
+      Real.log_le_sub_one_of_pos hJpos
+    linarith [h1, hupp]
+  have hfinal : Real.log (hairBesselI0 z) -
+        (z - Real.log (2 * π * z) / 2 + 1 / (8 * z) + 1 / (16 * z ^ 2)) =
+      Real.log (hairI0LaplaceJ z) - (1 / (8 * z) + 1 / (16 * z ^ 2)) := by
+    rw [hlogJ]
+    ring
+  have ht2 : t ^ 2 ≤ 1 / 2500 := by
+    have h1 : t ≤ 1 / 64 - 1 / 50 := by rw [htdef]; linarith
+    nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ t + 1 / 50)
+      (by linarith : (0 : ℝ) ≤ 1 / 50 - t)]
+  rw [hfinal, abs_le]
+  constructor
+  · rw [htdef] at hlogJlow ht2
+    linarith
+  · linarith
+
+/-- Plain `log I₀` residual `≤ 1/20` for `z ≥ 8` (previously `z ≥ 11`). -/
+theorem log_hairBesselI0_residual_gaussian_eight {z : ℝ} (hz : 8 ≤ z) :
+    |Real.log (hairBesselI0 z) - (z - Real.log (2 * π * z) / 2)| ≤ (1 : ℝ) / 20 := by
+  have hzpos : 0 < z := by linarith
+  have hc := log_hairBesselI0_residual_gaussian_corrected_eight hz
+  have hu64 : 1 / (8 * z) ≤ (1 : ℝ) / 64 := by
+    rw [div_le_iff₀ (by positivity : (0 : ℝ) < 8 * z)]
+    nlinarith
+  have hq : 1 / (16 * z ^ 2) ≤ (1 : ℝ) / 1024 := by
+    rw [div_le_iff₀ (by positivity : (0 : ℝ) < 16 * z ^ 2)]
+    nlinarith [hz, sq_nonneg z]
+  have hu0 : 0 < 1 / (8 * z) := by positivity
+  have hw0 : (0 : ℝ) ≤ 1 / (16 * z ^ 2) := by positivity
+  rw [abs_le] at hc ⊢
+  constructor <;> linarith [hc.1, hc.2]

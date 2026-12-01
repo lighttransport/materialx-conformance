@@ -344,3 +344,24 @@ New in `I0LaplaceGaussianSharp2.lean`:
   constant from the first plan would give `1.013e-3`, just over budget);
   the achieved worst case is ≈ `9.7e-4`, so the margin is thin.
 * Upper side: `(1/5 - 1/16)/z² + 1/5000 ≈ 7.6e-4`.
+
+## Extension to `z ≥ 8` (proved, 2026-12-01)
+
+The `z ≥ 16` proofs were split into `z`-agnostic cores
+(`hairI0LaplaceJ_upper_core`, `hairI0LaplaceJ_lower_core`; `middle_upper` and
+`second_order_term_le` now only need `0 < z`) that take the `[1,π]` tail and the
+`x⁴/x⁸` error estimates as hypotheses. The `z ≥ 16` theorems are thin wrappers; the
+`*_eight` theorems supply the `z ≥ 8` constants:
+
+* `hairI0LaplaceJ_tail_le_eight`: scaled `[1,π]` tails `≤ 1/70`
+  (`e^{-11/3} ≤ 1/30`, `√(z/2π) ≤ z/7`-type bounds, `z e^{-z} ≤ 8e^{-8}`);
+* `integral_Ioi_one_pow4_le_eight`: `∫₁^∞ x⁴e^{-zx²/2} ≤ e^{-2}(4/z)e^{-z/4}`;
+* `hairI0LaplaceJ_lower_sharp_eight`: `J ≥ 1 + 1/(8z) - 1/50`
+  (`1/90 + 1/140 + 1/3840 + 1/7000 ≈ 0.0187`);
+* `log_hairBesselI0_residual_gaussian_corrected_eight`: corrected residual `≤ 1/40`;
+* `log_hairBesselI0_residual_gaussian_eight`: plain residual `≤ 1/20` for `z ≥ 8`
+  (was `z ≥ 11`).
+
+The constants are much weaker than at `z = 16` because the truncation tail
+`e^{-z/2}` at `z = 8` is only `e^{-4}`; below `z ≈ 8` the Gaussian-tail approach
+would need a larger truncation window or the full asymptotic series.

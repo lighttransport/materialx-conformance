@@ -1,6 +1,6 @@
 # Plan: rigorous log-I0 residual at z >= 4 via the Riccati equation
 
-Status: **M1, M2 and M3 done** (`I0Riccati.lean`, `I0RiccatiBarrier.lean`; option (b), three-term asymptote chosen by the user). M4-M6 open. Written 2026-12-01 at `b7f71cf`.
+Status: **M1-M4 done** (`I0Riccati.lean`, `I0RiccatiBarrier.lean`; option (b), three-term asymptote chosen by the user). M5-M6 open. Written 2026-12-01 at `b7f71cf`.
 Goal: replace the `1/20` (z >= 4) residual bound by a bound within ~15 % of the true
 two-term residual `1.9e-3` (z = 4), so the measured `I0_LOG_BUDGET = 2e-3` in
 `tests/hair_fast_compare.py` becomes (almost) a theorem, and the rigorous fast-kernel
@@ -86,4 +86,8 @@ in M2.
   `0 ≤ ρ(4) ≤ K(4)` (`hairRicRho_four_bounds`). Margin: true `r(4) = 0.863523` against
   the window `[0.863251, 0.864471]`, so the tight side was `2.7e-4`; 8 series terms
   plus a `1/20` geometric tail were enough. Audit now 1290 theorems / 59 modules.
-* Next: M4 (comparison on `[4,∞)`), M5 (`R → 0`), M6 (corollaries + kernel term).
+* M4 (`I0RiccatiBound.lean`) proved: `0 ≤ ρ(z) ≤ 5/(4z⁵)` for `z ≥ 4`
+  (`hairRicRho_bounds`), so `R = A - log I₀` is monotone on `[4,∞)` and
+  `R(Z) - R(z) ≤ 5/(16z⁴) - 5/(16Z⁴)` (`hairRicResid_increment_le`). Audit 1304 / 60.
+  With `R(Z) → 0` (M5) this yields `-5/(16z⁴) ≤ R(z) ≤ 0`.
+* Next: M5 (`R → 0`), M6 (corollaries + kernel term).

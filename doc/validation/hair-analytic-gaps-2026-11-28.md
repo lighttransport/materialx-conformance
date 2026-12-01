@@ -425,3 +425,27 @@ With `t = h(x) = x²/2 - x⁴/24` one has `∫₀² e^{-zh(x)}dx = ∫₀^{4/3} 
   upper bound would improve by ~0.01 at `z = 4`, while the `[2,π]` tail (`1/90`) and
   the `u ≈ 1/(8z)` first-order term are unchanged, so the corrected residual
   (`1/20` at `z ≥ 4`) improves by well under 30 %. Not pursued.
+
+## Follow-up 2026-12-01: kernel-branch theorem, polynomial test, third-term study
+
+* **Kernel branch (done).** `FastKernelBranch.lean` adds `hairLogI0Fast` (asymptote
+  for `z > 4`, exact `log I₀` otherwise, as in `fast_mp`) with
+  `|hairLogI0Fast z - log I₀ z| ≤ 1/20` for every `z`, and
+  `hairMp_fast_branch_error`: kernel error `≤ exp(1/20+1/128) - 1` whenever `1/v ≥ 4`.
+  The `2e-3` budget is still a measured number; this is the rigorous bound.
+* **Degree-10 polynomial inequality (feasible).** For `s ∈ [0,4]`,
+  `1 - s/12 ≤ (1-s/6)² (1 + t/4 + β t²)²` with `t = s/2 - s²/24` holds for
+  `β ≥ 0.63` (numeric). A standalone Lean test proved it with plain `nlinarith`
+  (hints: powers of `s` and `s^k (4-s)`) for `β = 7/10` and `β = 16/25` in ~10-15 s.
+  The remaining substitution cost is the change of variables and Gamma moments.
+  Gain: second-order coefficient `3β/4 = 0.48` vs `0.6` (20 %), i.e. the `z ≥ 4`
+  corrected bound moves from `1/20` to about `0.042`. Not pursued.
+* **Rigorous `1.9e-3` at `z = 4` (not feasible with the Laplace route).** Exact
+  two-term residuals: `1.14e-2` (`z=2`), `4.9e-3` (3), `1.90e-3` (4), `4.3e-4` (6),
+  `1.6e-4` (8), `1.8e-5` (16); adding `25/(384 z³)` gives `8.9e-4` at `z = 4`.
+  Our proved bounds are 25x (z=4) to 1000x (z=16) above these because the loss is in
+  the window/inequality constants, not the number of terms, so more orders of the
+  same method will not reach `2e-3`. A different route is needed: the Riccati
+  equation `r' = 1 - r/z - r²` for `r = I₁/I₀` with a comparison argument
+  (needs `I₀' = I₁` and the ODE for the series definition), or rigorous interval
+  evaluation on a grid plus a monotonicity/Lipschitz bound. Left as future work.

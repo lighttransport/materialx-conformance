@@ -49,8 +49,8 @@ Key ingredients: sextic bound `1-cos x ≤ x²/2 - x⁴/24 + x⁶/720` (|x| ≤ 
 
 ```sh
 cd verif/lean
-LEAN_JOBS=4 LEAN_NUM_THREADS=4 lake build HairSpec          # 9103 jobs OK
-LEAN_NUM_THREADS=4 lake env lean Audit/HairAxioms.lean      # 1183 theorems, 54 modules
+LEAN_JOBS=4 LEAN_NUM_THREADS=4 lake build HairSpec          # 9104 jobs OK
+LEAN_NUM_THREADS=4 lake env lean Audit/HairAxioms.lean      # 1189 theorems, 55 modules
 cd ../..
 LEAN_JOBS=4 LEAN_NUM_THREADS=4 bash scripts/check-hair-all.sh     # ALL GATES PASSED
 bash scripts/check-hair-renderer.sh                               # ALL GATES PASSED
@@ -61,29 +61,24 @@ bash scripts/check-hair-renderer.sh                               # ALL GATES PA
   `1.902259e-3` (budget `2e-3`, **non-rigorous**, fast-profile only).
 * Renderer: CPU/Vulkan image diff ≤ 1/255.
 
-## Remaining items (proposed, none started)
+## Remaining items
 
-1. **Tighter constants on z ∈ [2,8]** (optional, large effort). Proved bounds there
-   are 10–50× above the true residual (true plain residual ≈ 0.09 at z = 2).
-   The loss is the `x⁸` second-order constant `3/(5z²)`. The `t = x²/2 − x⁴/24`
-   substitution study (residual doc, last section) shows a ceiling ~5× but provable
-   polynomial forms recover only 22–57%, needing a change-of-variables lemma with a
-   singular weight, Γ(1/2), Γ(3/2), Γ(5/2) moments and a degree-10 polynomial
-   inequality. Cheap first step if wanted: test that polynomial inequality alone
-   in a scratch Lean file.
-2. **Rigorous version of the measured 1.9e-3 log-I0 residual (z = 4).** Needs the
-   asymptotic series with explicit remainder (third and fourth terms), not just
-   two corrections. Until then the measured number stays labelled non-rigorous.
-3. **Wire the proved bounds into the fast-kernel budget.** The corollaries exist
-   per range, but the gate budget (`2e-3`) is still checked numerically. A
-   theorem connecting the range-specific `exp(ε+1/128)-1` bounds to the
-   kernel's actual operating range `[2, ∞)` would close that loop.
-4. **Merge/push coordination.** The branch is ~246 commits ahead of `origin/main`
-   (includes `MtlxSpec/Extension/*`, `web/kernel-demo/`, certificate data, one
-   >1 MB generated Lean file). Only the tip was pushed (`hair-logi0`). A PR from
-   `hair-logi0` needs the user's go-ahead.
-5. **Environment gap.** Full conformance `ctest` is still SKIP here
-   (`verified_trig_constants.glsl` missing); the hair lanes are the two scripts above.
+Done 2026-12-01 (after the first refresh): kernel-branch theorem
+(`FastKernelBranch.lean`, `hairMp_fast_branch_error`); the degree-10 polynomial
+inequality was tested in a scratch file and is easy (`nlinarith`, β = 7/10 or 16/25).
+Details in the last section of the residual doc.
+
+1. **t-substitution (optional, low value).** Polynomial part is solved; remaining cost
+   is change of variables with the `t^{-1/2}` weight plus Γ(1/2), Γ(3/2), Γ(5/2)
+   moments. Gain ≈ 20 % on the 1/z² term only (`1/20` → ≈ `0.042` at z ≥ 4).
+2. **Rigorous ≈ 2e-3 log-I0 residual at z ≥ 4.** Not reachable with the Laplace
+   method (proved bounds are 25-1000x above the true residual). Needs the Riccati
+   comparison route for `r = I₁/I₀` or a verified grid plus Lipschitz bound.
+   Until then the measured `1.9e-3` stays labelled non-rigorous.
+3. **Merge/push coordination.** Tip pushed to `hair-logi0`; a PR needs the user's
+   go-ahead. The full branch (~247 commits ahead of `origin/main`) is unpushed.
+4. **Environment gap.** Full conformance `ctest` is still SKIP here
+   (`verified_trig_constants.glsl` missing).
 
 ## Lean pitfalls (kept for future work)
 

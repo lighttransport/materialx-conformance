@@ -1,4 +1,4 @@
-import HairSpec.I0LaplaceGaussianSharp2
+import HairSpec.I0LaplaceGaussianFour
 import HairSpec.FastLogError
 
 /-!
@@ -10,6 +10,7 @@ Feeds the proved residuals of `I0LaplaceGaussianSharp2` into
 * plain asymptote, residual `≤ 1/100`: kernel error `exp(1/100 + 1/128) - 1`;
 * asymptote with `1/(8z) + 1/(16z²)`, residual `≤ 1/1000`:
   kernel error `exp(1/1000 + 1/128) - 1 ≈ 0.88 %`;
+* `z ≥ 4`, corrected asymptote, residual `≤ 1/20`: `exp(1/20 + 1/128) - 1 ≈ 5.9 %`;
 * `z ≥ 8`, corrected asymptote, residual `≤ 1/40`: `exp(1/40 + 1/128) - 1 ≈ 3.3 %`.
 
 No axioms, no `sorry`.
@@ -68,5 +69,23 @@ theorem hairMp_log_error_unconditional_gaussian_corrected_eight {v si ci so co :
         log (2 * v) - (1 / v - log 2)) - hairMp v si ci so co| ≤
       hairMp v si ci so co * (exp (1 / 40 + 1 / 128) - 1) :=
   hairMp_log_error_sinh hv hy (logI0_asymptotic_corrected_gaussian_eight hz)
+
+/-- Corrected asymptote, `|asym - log I₀| ≤ 1/20` for `z ≥ 4`. -/
+theorem logI0_asymptotic_corrected_gaussian_four {z : ℝ} (hz : 4 ≤ z) :
+    |(z - log (2 * π * z) / 2 + 1 / (8 * z) + 1 / (16 * z ^ 2)) -
+        log (hairBesselI0 z)| ≤ (1 : ℝ) / 20 := by
+  rw [abs_sub_comm]
+  exact log_hairBesselI0_residual_gaussian_corrected_four hz
+
+/-- Fast longitudinal-kernel error with the corrected asymptote for `z ≥ 4`:
+`exp(1/20 + 1/128) - 1 ≈ 5.9 %`. -/
+theorem hairMp_log_error_unconditional_gaussian_corrected_four {v si ci so co : ℝ}
+    (hv : 0 < v) (hy : 4 ≤ 1 / v) (hz : 4 ≤ ci * co / v) :
+    |exp (-(si * so) / v +
+        (ci * co / v - log (2 * π * (ci * co / v)) / 2 +
+          1 / (8 * (ci * co / v)) + 1 / (16 * (ci * co / v) ^ 2)) -
+        log (2 * v) - (1 / v - log 2)) - hairMp v si ci so co| ≤
+      hairMp v si ci so co * (exp (1 / 20 + 1 / 128) - 1) :=
+  hairMp_log_error_sinh hv hy (logI0_asymptotic_corrected_gaussian_four hz)
 
 end HairSpec

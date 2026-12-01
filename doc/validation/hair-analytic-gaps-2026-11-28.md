@@ -365,3 +365,22 @@ The `z ≥ 16` proofs were split into `z`-agnostic cores
 The constants are much weaker than at `z = 16` because the truncation tail
 `e^{-z/2}` at `z = 8` is only `e^{-4}`; below `z ≈ 8` the Gaussian-tail approach
 would need a larger truncation window or the full asymptotic series.
+
+## Extension to `z ≥ 4` (proved, 2026-12-01)
+
+At `z = 4` the window `[-1,1]` is useless: `e^{-z/2} = e^{-2}` and the scaled tails
+exceed `0.1`. `I0LaplaceGaussianFour.lean` therefore widens the window to `[-2,2]`
+(the cosine bounds `cos x ≤ 1 - x²/2 + x⁴/24` and the new sextic lower bound are valid
+on `[0,2]`), so truncation tails decay like `e^{-2z}` / `e^{-7z/5}`:
+
+* lower: `J ≥ 1 + 1/(8z) - 1/300` (`1/7000 + 1/700 + 1/1920 + 1/870`);
+* upper: `J ≤ 1 + 1/(8z) + 3/(5z²) + 1/90`. With `1 - x⁴/24·... ≥ z/3` in the
+  exponent the `x⁸` term costs `3/(5z²)` (vs `1/(5z²)`), tail on `[2,π]` via
+  `cos 2 ≤ -2/5`: `∫₂^π ≤ (π-2)e^{-7z/5}`;
+* `log_hairBesselI0_residual_gaussian_corrected_four`: `≤ 1/20` for `z ≥ 4`;
+* `log_hairBesselI0_residual_gaussian_four_tight`: plain residual `≤ 1/11` for `z ≥ 4`
+  (was `1/5`).
+
+The proved `1/20` is still ~25× above the measured `1.9e-3` at `z = 4`; the dominant
+slack is the `3/(5z²)` second-order constant (true coefficient `9/128 ≈ 0.07`) from
+the `x⁴ ≤ 4x²` simplification on the wider window.

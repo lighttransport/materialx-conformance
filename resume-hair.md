@@ -48,7 +48,7 @@ Chain of improvements: `≤ 2` (`I0LaplaceLower`) → `≤ 4/5` (`I0LaplaceSharp
 ```sh
 cd verif/lean
 LEAN_JOBS=4 LEAN_NUM_THREADS=4 lake build HairSpec          # 9100 jobs OK
-LEAN_NUM_THREADS=4 lake env lean Audit/HairAxioms.lean      # 1124 theorems, 51 modules
+LEAN_NUM_THREADS=4 lake env lean Audit/HairAxioms.lean      # 1128 theorems, 52 modules
 cd ../..
 LEAN_JOBS=4 LEAN_NUM_THREADS=4 bash scripts/check-hair-all.sh     # ALL GATES PASSED
 bash scripts/check-hair-renderer.sh                               # ALL GATES PASSED

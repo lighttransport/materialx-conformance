@@ -116,7 +116,7 @@ theorem log_hairBesselI0_eq_logJ {z : ℝ} (hz : 0 < z) :
 
 /-! ## Lower bound: J ≥ 99/100 -/
 
-theorem hairI0LaplaceJ_lower {z : ℝ} (hz : 16 ≤ z) :
+theorem hairI0LaplaceJ_lower {z : ℝ} (hz : 4 ≤ z) :
     (99 : ℝ) / 100 ≤ hairI0LaplaceJ z := by
   have hzpos : 0 < z := by linarith
   set b := z / 2 with hb
@@ -207,54 +207,41 @@ theorem hairI0LaplaceJ_lower {z : ℝ} (hz : 16 ≤ z) :
     rw [← Real.sqrt_mul (by positivity : 0 ≤ z/(2*π)) (π/b)]
     rw [hexpr]
     rw [Real.sqrt_one]
-  -- tail small
+  -- tail small: √(z/2π)/(bπ) ≤ 1/6 and exp(-bπ²) ≤ 1/40 for z ≥ 4
   have htailsmall : Real.sqrt (z / (2 * π)) * (1 / (b * π)) * Real.exp (-b * π ^ 2) ≤ 1 / 200 := by
-    -- First show sqrt(z/(2π))*(1/(bπ)) = 2/(π*sqrt(2πz)) ≤ 1/10
-    have hsqrt : Real.sqrt (z / (2 * π)) * (1 / (b * π)) ≤ 1 / 10 := by
-      have hb' : b = z / 2 := hb
-      rw [hb']
-      field_simp [hzpos.ne']
-      have ha : 0 ≤ 2 * Real.sqrt (z / (2 * π)) * 10 := by positivity
-      have hb0 : 0 ≤ z * π := by positivity
-      have hsq : (2 * Real.sqrt (z / (2 * π)) * 10) ^ 2 ≤ (z * π) ^ 2 := by
-        have h1 : (2 * Real.sqrt (z / (2 * π)) * 10) ^ 2 = 400 * z / (2 * π) := by
-          have hsq : 0 ≤ z / (2 * π) := by (have : 0 < 2 * π := mul_pos (by norm_num : (0:ℝ) < 2) Real.pi_pos; exact le_of_lt (div_pos hzpos this))
-          calc (2 * Real.sqrt (z / (2 * π)) * 10) ^ 2
-              = (2 * Real.sqrt (z / (2 * π))) ^ 2 * 10 ^ 2 := by simp [mul_pow]
-            _ = (4 * (Real.sqrt (z / (2 * π))) ^ 2) * 100 := by ring
-            _ = 4 * (z / (2 * π)) * 100 := by simp [Real.sq_sqrt (by (have : 0 < 2 * π := mul_pos (by norm_num : (0:ℝ) < 2) Real.pi_pos; exact le_of_lt (div_pos hzpos this)))]
-            _ = 400 * z / (2 * π) := by ring
-        rw [h1]
-        have h2 : 400 * z / (2 * π) ≤ (z * π) ^ 2 := by
-          have hπ3 : (27 : ℝ) ≤ π ^ 3 := by
-            have hπ : (3 : ℝ) ≤ π := le_of_lt Real.pi_gt_three
-            nlinarith [hπ, mul_nonneg (le_of_lt Real.pi_pos) (le_of_lt Real.pi_pos)]
-          have hz16 : (16 : ℝ) ≤ z := hz
-          have hprod : (27 : ℝ) * 16 ≤ π ^ 3 * z := mul_le_mul hπ3 hz16 (by norm_num) (le_of_lt (pow_pos Real.pi_pos 3))
-          have h200 : (200 : ℝ) ≤ π ^ 3 * z := by nlinarith [hprod]
-          have h400 : 400 * z ≤ 2 * z ^ 2 * π ^ 3 := by
-            have h := mul_le_mul_of_nonneg_left h200 (by positivity : 0 ≤ 2 * z)
-            nlinarith [h]
-          have hpos : 0 < 2 * π := by positivity
-          have heq : 2 * z ^ 2 * π ^ 3 = (z * π) ^ 2 * (2 * π) := by ring
-          exact (div_le_iff₀ hpos).mpr (h400.trans (le_of_eq heq))
-        exact h2
-      exact (sq_le_sq (a := 2 * Real.sqrt (z / (2 * π)) * 10) (b := z * π)).mp hsq |> (fun h => by rwa [abs_of_nonneg ha, abs_of_nonneg hb0] at h)
-    have hexp : Real.exp (-b * π ^ 2) ≤ 1 / 20 := by
-      have hge20 : (20 : ℝ) ≤ Real.exp (b * π ^ 2) := by
-        have h1 : b * π ^ 2 + 1 ≤ Real.exp (b * π ^ 2) := Real.add_one_le_exp (b * π ^ 2)
-        have h2 : (20 : ℝ) ≤ b * π ^ 2 + 1 := by
-          have hb' : b = z / 2 := hb
-          rw [hb']
-          nlinarith [hz, Real.pi_gt_three, sq_nonneg π]
-        exact le_trans h2 h1
-      rw [show -b * π ^ 2 = -(b * π ^ 2) by ring]
-      rw [Real.exp_neg (b * π ^ 2)]
-      simpa [one_div] using (inv_le_inv₀ (Real.exp_pos _) (by norm_num : (0:ℝ) < 20)).mpr hge20
+    have hsqrt : Real.sqrt (z / (2 * π)) * (1 / (b * π)) ≤ 1 / 6 := by
+      have hzpos' : 0 < z := hzpos
+      have hsqrtle : Real.sqrt (z / (2 * π)) ≤ z / 4 := by
+        apply Real.sqrt_le_iff.2
+        constructor
+        · positivity
+        · rw [div_le_iff₀ (by positivity : (0 : ℝ) < 2 * π)]
+          nlinarith [hz, Real.pi_gt_three, sq_nonneg z]
+      calc Real.sqrt (z / (2 * π)) * (1 / (b * π)) ≤ (z / 4) * (1 / (b * π)) := by
+            apply mul_le_mul_of_nonneg_right hsqrtle (by positivity)
+        _ = (z / 4) * (2 / (z * π)) := by rw [hb]; ring
+        _ = 1 / (2 * π) := by field_simp [hzpos'.ne']; ring
+        _ ≤ 1 / 6 :=
+            one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 6)
+              (by linarith [Real.pi_gt_three] : (6 : ℝ) ≤ 2 * π)
+    have hexp : Real.exp (-b * π ^ 2) ≤ 1 / 40 := by
+      have hge : (40 : ℝ) ≤ Real.exp (b * π ^ 2) := by
+        have h1 : (19.7192 : ℝ) ≤ b * π ^ 2 := by
+          rw [hb]
+          nlinarith [hz, Real.pi_gt_d2]
+        have h2 : (40 : ℝ) ≤ Real.exp 19.7192 := by
+          have hsum := Real.sum_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 19.7192) 3
+          have h3 : (40 : ℝ) ≤ ∑ i ∈ Finset.range 3, (19.7192 : ℝ) ^ i / i.factorial := by
+            norm_num [Finset.sum_range_succ, Nat.factorial]
+          linarith
+        exact h2.trans (Real.exp_le_exp.2 h1)
+      rw [show -b * π ^ 2 = -(b * π ^ 2) by ring, Real.exp_neg]
+      have hpos : 0 < Real.exp (b * π ^ 2) := Real.exp_pos _
+      simpa [one_div] using (inv_le_inv₀ hpos (by norm_num : (0 : ℝ) < 40)).mpr hge
     have hnonneg1 : 0 ≤ Real.sqrt (z / (2 * π)) * (1 / (b * π)) := by positivity
-    have hnonneg2 : 0 ≤ Real.exp (-b * π ^ 2) := Real.exp_pos _ |>.le
-    have := mul_le_mul hsqrt hexp hnonneg2 (by norm_num : (0 : ℝ) ≤ 1 / 10)
-    exact this.trans (le_of_eq (by norm_num : ((1 : ℝ) / 10) * (1 / 20) = 1 / 200))
+    have hnonneg2 : 0 ≤ Real.exp (-b * π ^ 2) := (Real.exp_pos _).le
+    have := mul_le_mul hsqrt hexp hnonneg2 (by norm_num : (0 : ℝ) ≤ 1 / 6)
+    exact this.trans (by norm_num : ((1 : ℝ) / 6) * (1 / 40) ≤ 1 / 200)
   -- assemble
   have hJdef : hairI0LaplaceJ z = Real.sqrt (z / (2 * π)) *
       ∫ θ in (-π)..π, Real.exp (-z * (1 - Real.cos θ)) := rfl
@@ -517,7 +504,7 @@ theorem log_hairBesselI0_residual_gaussian {z : ℝ} (hz : 16 ≤ z) :
     |Real.log (hairBesselI0 z) - (z - Real.log (2 * π * z) / 2)| ≤ (1 : ℝ) / 20 := by
   have hzpos : 0 < z := by linarith
   have hlogJ := log_hairBesselI0_eq_logJ hzpos
-  have hlow := hairI0LaplaceJ_lower hz
+  have hlow := hairI0LaplaceJ_lower (by linarith : 4 ≤ z)
   have hupp := hairI0LaplaceJ_upper hz
   have hJpos := hairI0LaplaceJ_pos hzpos
   have hloglow : -(1 : ℝ) / 20 ≤ Real.log (hairI0LaplaceJ z) := by

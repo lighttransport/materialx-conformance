@@ -220,3 +220,38 @@ exp(1/20 + 1/128) − 1 ≈ 5.95%      (z = cᵢcₒ/v ≥ 16, 1/v ≥ 4)
 
 instead of `exp(10 + 1/128) − 1 ≈ 2.2e4`. Both are unconditional theorems; the
 `≈1.9e-3` measured `log I₀` error is still not claimed.
+
+## 2026-12-01 — residual `≤ 1/5` for `z ≥ 4`, `≤ 1/20` for `z ≥ 11`
+
+`HairSpec/I0LaplaceGaussianMedium.lean` replaces the constant tail bound
+`1 - cos x ≥ 11/24` on `[1, π]` (which only pays off for `z ≥ 16`) by a split
+that is accurate for smaller `z`:
+
+* on `[1, π/2]` use the tangent line at `x = 1`,
+  `1 - cos x ≥ (1 - cos 1) + sin 1 (x - 1)` (valid because `sin` is increasing
+  there), so the piece is `≤ exp(-z(1-cos 1))/(z sin 1)`;
+* on `[π/2, π]` use `cos ≤ 0`, so the piece is `≤ (π/2) exp(-z)`.
+
+The middle piece keeps the Gaussian bound `∫_{-1}^{1} ≤ √(π/(11z/24))`.
+Hence, with `√(12/11) ≤ 209/200`,
+
+```
+J(z) ≤ 209/200 + 2·√(z/2π)·exp(-z(1-cos 1))/(z sin 1) + 2·√(z/2π)·(π/2)e^{-z}.
+```
+
+Evaluating the two tail terms with `z e^{-z} ≤ 4 e^{-4}` (resp. `≤ 11 e^{-11}`)
+gives
+
+* `J(z) ≤ 6/5` for `z ≥ 4`, so `|log I₀(z) - (z - log(2πz)/2)| ≤ 1/5`;
+* `J(z) ≤ 21/20` for `z ≥ 11`, so the same residual is `≤ 1/20` — the `z ≥ 16`
+  threshold of `I0LaplaceGaussian.lean` drops to `z ≥ 11`.
+
+The lower side `J ≥ 99/100` now also holds for `z ≥ 4` (the numeric tail step
+in `hairI0LaplaceJ_lower` was tightened: `√(z/2π) ≤ z/4` and
+`exp(-zπ²/2) ≤ 1/40` for `z ≥ 4`). The `[4, 11)` range is therefore covered by
+`≤ 1/5` instead of the previous `≤ 8`/`≤ 10`.
+
+Closing the remaining factor of four (towards the measured `≈1.9e-3`) still
+needs the quartic correction `1 - cos x = x²/2 - x⁴/24 ± …` together with the
+`1/(8z) + 1/(16z²)` series terms; the leading `√(12/11) = 1.0445` floor of the
+quadratic middle bound alone prevents `1/20` below `z ≈ 11`.

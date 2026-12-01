@@ -37,6 +37,8 @@ import HairSpec.LogI0GaussianFastTight
 import HairSpec.FastKernelBranch
 import HairSpec.I0Riccati
 import HairSpec.I0RiccatiBarrier
+import HairSpec.I0SeriesI1
+import HairSpec.I0RiccatiInit
 import HairSpec.I0LaplaceGaussianMedium
 import HairSpec.I0LaplaceGaussianSharp
 import HairSpec.I0LaplaceGaussianSharp2

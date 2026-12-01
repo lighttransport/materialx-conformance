@@ -53,6 +53,8 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `FastKernelBranch.lean` | `hairLogI0Fast` (corrected asymptote for `z > 4`, exact `log I₀` otherwise; mirrors `fast_mp`): `|hairLogI0Fast z − log I₀ z| ≤ 1/20` for all `z`, and end-to-end kernel error `exp(1/20+1/128)-1` (`hairMp_fast_branch_error`) |
 | `I0Riccati.lean` | Riccati calculus (plan: `doc/validation/hair-riccati-plan-2026-12-01.md`, M1): `r = I₁/I₀`, `r' = 1 - r/z - r²`; three-term asymptote `hairAsym3` with derivative `hairAsym3Deriv`; exact defect `hairRicDelta = 13/(16z⁵)+33/(512z⁶)+25/(512z⁷)+625/(16384z⁸) > 0`; `ρ = a - r = (A - log I₀)'` satisfies `ρ' = δ - (1/z+2a)ρ + ρ²` (`hasDerivAt_hairRicRho`) |
 | `I0RiccatiBarrier.lean` | M2: `K = 5/(4z⁵)` is a strict supersolution on `z ≥ 4` (`hairRicK_strict`); `0` is a strict subsolution (`hairRicDelta_pos`) |
+| `I0SeriesI1.lean` | M3a: `I₁ = ∑ₙ besselI0TermDeriv z n` by termwise differentiation of the `I₀` series (`hasDerivAt_hairBesselI0_tsum`, `hairBesselI1_eq_tsum`) |
+| `I0RiccatiInit.lean` | M3b: partial-sum-plus-geometric-tail lemma (`tsum_le_partial_add_tail`), rational enclosures `I₀(4) ∈ [11.301, 11.302]`, `I₁(4) ∈ [9.759, 9.760]`, and the initial data `0 ≤ ρ(4) ≤ K(4)` (`hairRicRho_four_bounds`) |
 | `I0IntegralRepresentation.lean` | `I₀(z) = (1/2π)∫_{−π}^{π} e^{z cos θ} dθ` via termwise integration and cosine moments |
 | `I0AdditionZero.lean` | normal-incidence addition case `∫_{−1}^{1} I₀(b√(1−s²)) ds = 2 sinh b / b` |
 | `I0BesselODE.lean` | `I₀'' + I₀'/z = I₀` from the integral representation, and the `I₁' = I₀ − I₁/z` recurrence |
@@ -72,7 +74,7 @@ cd verif/lean
 lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 lake exe mtlxspec-hair-test           # 33/33 runtime checks
 lake exe mtlxspec-hair-reference      # exact Float reference table
-lake env lean Audit/HairAxioms.lean   # 1246 theorems, allowed axioms only
+lake env lean Audit/HairAxioms.lean   # 1290 theorems, allowed axioms only
 cd ..
 ctest --test-dir build -R 'hair' --output-on-failure
 ```

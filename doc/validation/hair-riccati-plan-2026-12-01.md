@@ -1,6 +1,6 @@
 # Plan: rigorous log-I0 residual at z >= 4 via the Riccati equation
 
-Status: **M1 and M2 done** (`I0Riccati.lean`, `I0RiccatiBarrier.lean`; option (b), three-term asymptote chosen by the user). M3-M6 open. Written 2026-12-01 at `b7f71cf`.
+Status: **M1, M2 and M3 done** (`I0Riccati.lean`, `I0RiccatiBarrier.lean`; option (b), three-term asymptote chosen by the user). M4-M6 open. Written 2026-12-01 at `b7f71cf`.
 Goal: replace the `1/20` (z >= 4) residual bound by a bound within ~15 % of the true
 two-term residual `1.9e-3` (z = 4), so the measured `I0_LOG_BUDGET = 2e-3` in
 `tests/hair_fast_compare.py` becomes (almost) a theorem, and the rigorous fast-kernel
@@ -80,4 +80,10 @@ in M2.
   `|R| ≤ c/(4z⁴) = 5/(16z⁴) ≈ 1.2e-3` at `z = 4`.
 * Audit count rose 1189 → 1246 theorems because the new modules import
   `I0BesselODE`, which brings it (and its imports) under the audit; all pass.
-* Next: M3 (initial data `0 ≤ ρ(4) ≤ K(4)` needs an `I₁` series), M4 (comparison), M5 (`R → 0`).
+* M3 (`I0SeriesI1.lean`, `I0RiccatiInit.lean`) proved: `I₁` series by termwise
+  differentiation (`hasDerivAt_tsum_of_isPreconnected`), enclosures
+  `I₀(4) ∈ [11.301, 11.302]`, `I₁(4) ∈ [9.759, 9.760]`, hence
+  `0 ≤ ρ(4) ≤ K(4)` (`hairRicRho_four_bounds`). Margin: true `r(4) = 0.863523` against
+  the window `[0.863251, 0.864471]`, so the tight side was `2.7e-4`; 8 series terms
+  plus a `1/20` geometric tail were enough. Audit now 1290 theorems / 59 modules.
+* Next: M4 (comparison on `[4,∞)`), M5 (`R → 0`), M6 (corollaries + kernel term).

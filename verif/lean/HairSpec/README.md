@@ -51,6 +51,8 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `I0LaplaceGaussianZ2.lean` | `z ≥ 2` tail estimates on top of the window-`[-2,2]` cores: `J ≥ 1+1/(8z)-1/19`, `J ≤ 1+1/(8z)+3/(5z²)+1/11`, corrected residual `≤ 1/4`, plain residual `≤ 1/3` |
 | `LogI0GaussianFastTight.lean` | Fast-kernel error from the sharpened residuals: `exp(1/100+1/128)-1` (plain) and `exp(1/1000+1/128)-1 ≈ 0.88 %` (corrected asymptote), z ≥ 16; `exp(1/40+1/128)-1 ≈ 3.3 %` for z ≥ 8 |
 | `FastKernelBranch.lean` | `hairLogI0Fast` (corrected asymptote for `z > 4`, exact `log I₀` otherwise; mirrors `fast_mp`): `|hairLogI0Fast z − log I₀ z| ≤ 1/20` for all `z`, and end-to-end kernel error `exp(1/20+1/128)-1` (`hairMp_fast_branch_error`) |
+| `I0Riccati.lean` | Riccati calculus (plan: `doc/validation/hair-riccati-plan-2026-12-01.md`, M1): `r = I₁/I₀`, `r' = 1 - r/z - r²`; three-term asymptote `hairAsym3` with derivative `hairAsym3Deriv`; exact defect `hairRicDelta = 13/(16z⁵)+33/(512z⁶)+25/(512z⁷)+625/(16384z⁸) > 0`; `ρ = a - r = (A - log I₀)'` satisfies `ρ' = δ - (1/z+2a)ρ + ρ²` (`hasDerivAt_hairRicRho`) |
+| `I0RiccatiBarrier.lean` | M2: `K = 5/(4z⁵)` is a strict supersolution on `z ≥ 4` (`hairRicK_strict`); `0` is a strict subsolution (`hairRicDelta_pos`) |
 | `I0IntegralRepresentation.lean` | `I₀(z) = (1/2π)∫_{−π}^{π} e^{z cos θ} dθ` via termwise integration and cosine moments |
 | `I0AdditionZero.lean` | normal-incidence addition case `∫_{−1}^{1} I₀(b√(1−s²)) ds = 2 sinh b / b` |
 | `I0BesselODE.lean` | `I₀'' + I₀'/z = I₀` from the integral representation, and the `I₁' = I₀ − I₁/z` recurrence |
@@ -70,7 +72,7 @@ cd verif/lean
 lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 lake exe mtlxspec-hair-test           # 33/33 runtime checks
 lake exe mtlxspec-hair-reference      # exact Float reference table
-lake env lean Audit/HairAxioms.lean   # 1189 theorems, allowed axioms only
+lake env lean Audit/HairAxioms.lean   # 1246 theorems, allowed axioms only
 cd ..
 ctest --test-dir build -R 'hair' --output-on-failure
 ```

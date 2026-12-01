@@ -49,8 +49,8 @@ Key ingredients: sextic bound `1-cos x ≤ x²/2 - x⁴/24 + x⁶/720` (|x| ≤ 
 
 ```sh
 cd verif/lean
-LEAN_JOBS=4 LEAN_NUM_THREADS=4 lake build HairSpec          # 9104 jobs OK
-LEAN_NUM_THREADS=4 lake env lean Audit/HairAxioms.lean      # 1189 theorems, 55 modules
+LEAN_JOBS=4 LEAN_NUM_THREADS=4 lake build HairSpec          # 9106 jobs OK
+LEAN_NUM_THREADS=4 lake env lean Audit/HairAxioms.lean      # 1246 theorems, 57 modules
 cd ../..
 LEAN_JOBS=4 LEAN_NUM_THREADS=4 bash scripts/check-hair-all.sh     # ALL GATES PASSED
 bash scripts/check-hair-renderer.sh                               # ALL GATES PASSED
@@ -62,6 +62,11 @@ bash scripts/check-hair-renderer.sh                               # ALL GATES PA
 * Renderer: CPU/Vulkan image diff ≤ 1/255.
 
 ## Remaining items
+
+Riccati route (plan `doc/validation/hair-riccati-plan-2026-12-01.md`, option (b) three-term
+asymptote chosen): **M1 and M2 done** (`I0Riccati`, `I0RiccatiBarrier`). Next M3
+(`I1` series, `0 ≤ ρ(4) ≤ K(4)`), M4 (comparison), M5 (`R → 0`), M6 (corollaries; also
+add the `25/(384z³)` term to `fast_log_i0` in `tests/hair_fast_compare.py`).
 
 Done 2026-12-01 (after the first refresh): kernel-branch theorem
 (`FastKernelBranch.lean`, `hairMp_fast_branch_error`); the degree-10 polynomial

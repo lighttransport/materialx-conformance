@@ -403,3 +403,25 @@ cheap lever found is `1 - cos x ≥ (sin²1/2)x²` in place of `x²/3`, which mo
 about `1/2` (≈17 %), too little to justify new pointwise machinery. A real gain
 (true coefficient `≈ 0.07`) needs a different technique for the exponential factor
 `e^{z x⁴/24}`, e.g. a change of variable `t = x²/2 - x⁴/24`.
+
+### Follow-up: the `t = x²/2 - x⁴/24` substitution (numeric study, not formalized)
+
+With `t = h(x) = x²/2 - x⁴/24` one has `∫₀² e^{-zh(x)}dx = ∫₀^{4/3} e^{-zt} F(t)/√(2t) dt`,
+`F(t) = √(1 - s/12)/(1 - s/6)·(1/√(1 - s/12))…` i.e. `F = √(2t/s)/(1 - s/6)`, `s = 6 - √(36-24t)`,
+`F(0)=1`, `F'(0)=1/4` (reproducing the exact `1/(8z)` term), `F(4/3) = √6 ≈ 2.449`.
+
+* **Ceiling.** The exact quartic integral `2√(z/2π)∫₀² e^{-zh}` exceeds `1 + 1/(8z)` by
+  `0.0072` at `z = 4` (`0.0018` at `z = 8`), about 5× below the current `3/(5z²)`
+  (`0.0375`, `0.0094`). So the loss is in the `e^{u}` bound, not in the quartic exponent.
+* **Provable polynomial forms recover only part of it.** Bounding `F(t) ≤ 1 + t/4 + βt²`
+  needs `β ≈ 0.63` on all of `[0,4/3]` (`F` blows up towards `s = 6`), giving a second-order
+  coefficient `3β/4 ≈ 0.47` instead of `0.6` (~22 % at `z = 4`). A two-piece bound
+  (quadratic on `[0,1.1]`, constant `√6` beyond, tail via `∫ e^{-zt}/√(2t)`) gives excess
+  `0.024` at `z = 4` (36 % better) and `0.004` at `z = 8` (57 % better).
+* **Cost.** Formalizing needs the change-of-variables lemma
+  (`MeasureTheory.integral_image_eq_integral_abs_deriv_smul` with the singular
+  `t^{-1/2}` weight), Gamma moments `Γ(1/2), Γ(3/2), Γ(5/2)`, and a degree-10
+  polynomial inequality `√(1-s/12) ≤ (1-s/6)(1 + h/4 + βh²)` on `s ∈ [0,4]`. The
+  upper bound would improve by ~0.01 at `z = 4`, while the `[2,π]` tail (`1/90`) and
+  the `u ≈ 1/(8z)` first-order term are unchanged, so the corrected residual
+  (`1/20` at `z ≥ 4`) improves by well under 30 %. Not pursued.

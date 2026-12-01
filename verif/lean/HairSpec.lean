@@ -30,6 +30,7 @@ import HairSpec.LogI0UpperSharp
 import HairSpec.I0LaplaceLower
 import HairSpec.I0LaplaceSharp
 import HairSpec.I0LaplaceGaussian
+import HairSpec.LogI0GaussianFast
 import HairSpec.I0IntegralRepresentation
 import HairSpec.I0AdditionZero
 import HairSpec.I0BesselODE

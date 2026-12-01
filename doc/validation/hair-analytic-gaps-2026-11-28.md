@@ -201,3 +201,22 @@ improving the previous two-sided `≤ 4/5` (`I0LaplaceSharp.lean`) and `≤ 2`
 reaching it would need the `1/(8z) + 1/(16z²)` expansion terms with a
 matching Gaussian or asymptotic-series argument. No fitted value is claimed
 as a theorem.
+
+## 2026-12-01 — `1/20` residual wired into the fast-kernel budget
+
+`HairSpec/LogI0GaussianFast.lean` replaces the `ε₁ = 10` input of
+`hairMp_log_error_unconditional` with the proved `ε₁ = 1/20`:
+
+* `logI0_sub_asymptotic_gaussian` restates the residual in the orientation used
+  by `hairMp_log_error_sinh`;
+* `logI0_asymptotic_corrected_gaussian` adds the `1/(8z) + 1/(16z²)`
+  corrections, bounding the residual by `1/20 + 1/(8z) + 1/(16z²)`;
+* `hairMp_log_error_unconditional_gaussian` (plain asymptote) and
+  `..._corrected` give the unconditional longitudinal-kernel relative error
+
+```
+exp(1/20 + 1/128) − 1 ≈ 5.95%      (z = cᵢcₒ/v ≥ 16, 1/v ≥ 4)
+```
+
+instead of `exp(10 + 1/128) − 1 ≈ 2.2e4`. Both are unconditional theorems; the
+`≈1.9e-3` measured `log I₀` error is still not claimed.

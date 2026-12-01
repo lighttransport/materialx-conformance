@@ -925,10 +925,13 @@ if(LIGHTUSD_ROOT AND LIGHTRT_ROOT)
       --source ${LIGHTRT_ROOT}/examples/mtlxrender)
     set_tests_properties(verified_sincos_ftz PROPERTIES LABELS "lean;conformance" TIMEOUT 1800)
     # CPU Vulkan driver (lavapipe) by default: no GPU is used.
-    conf_test(verified_sincos_vulkan ${Python3_EXECUTABLE} ${SRC}/tests/verified_sincos_vulkan.py
-      --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-sincos
-      --lightrt ${LIGHTRT_ROOT})
-    set_tests_properties(verified_sincos_vulkan PROPERTIES DEPENDS ${LEAN_CTEST_DEPENDS} LABELS "lean;conformance" TIMEOUT 600)
+    # Needs a LightRT checkout that has the GLSL port (vk/shaders/verified_trig_constants.glsl).
+    if(EXISTS ${LIGHTRT_ROOT}/vk/shaders/verified_trig_constants.glsl)
+      conf_test(verified_sincos_vulkan ${Python3_EXECUTABLE} ${SRC}/tests/verified_sincos_vulkan.py
+        --oracle ${LEAN_DIR}/.lake/build/bin/mtlxspec-sincos
+        --lightrt ${LIGHTRT_ROOT})
+      set_tests_properties(verified_sincos_vulkan PROPERTIES DEPENDS ${LEAN_CTEST_DEPENDS} LABELS "lean;conformance" TIMEOUT 600)
+    endif()
     option(MTLX_EXHAUSTIVE_TESTS "Register multi-minute exhaustive binary32 sweeps" OFF)
     if(MTLX_EXHAUSTIVE_TESTS)
       conf_test(verified_sincos_exhaustive ${Python3_EXECUTABLE} ${SRC}/tests/verified_sincos_exhaustive.py

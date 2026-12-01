@@ -45,3 +45,5 @@ the LightRT `main` checkout at `/mnt/nvme02/work/lightrt/vk/shaders/`. The path 
 passes against the `lightrt` checkout (65570 inputs bit-identical on llvmpipe). Evidence,
 origin and a hardening plan: `hair-future-work-2026-12-01.md` section B. The "full ctest
 SKIP" statement above applies only to that checkout choice.
+Option B was applied the same day: the test now SKIPs (exit 77) or is not registered when the
+shader is absent.

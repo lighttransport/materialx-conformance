@@ -26,7 +26,12 @@ def main():
     shaders = args.lightrt / 'vk' / 'shaders'
     source = args.lightrt / 'examples' / 'mtlxrender'
     generated = subprocess.check_output([str(args.oracle), '--glsl'])
-    if (shaders / 'verified_trig_constants.glsl').read_bytes() != generated:
+    constants = shaders / 'verified_trig_constants.glsl'
+    if not constants.exists():
+        # Older LightRT checkouts (e.g. branch mtlx-conformance) predate the GLSL port.
+        print(f'SKIP: {constants} not found; use a LightRT checkout with vk/shaders/verified_sincos.glsl')
+        return 77
+    if constants.read_bytes() != generated:
         raise SystemExit('verified_trig_constants.glsl drift: regenerate with mtlxspec-sincos --glsl')
     cc, glslc = shutil.which('cc'), shutil.which('glslc')
     if not cc or not glslc:

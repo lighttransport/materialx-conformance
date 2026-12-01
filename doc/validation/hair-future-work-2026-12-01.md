@@ -43,7 +43,13 @@ needs it.
 
 ## B. Plan: the `verified_sincos_vulkan` ctest and `verified_trig_constants.glsl`
 
-Status: **plan only; no CMake/test changes made; no foreign checkout modified.**
+Status: **option B applied 2026-12-01** (`tests/verified_sincos_vulkan.py` returns 77
+when the GLSL file is absent; `CMakeLists.txt` registers `verified_sincos_vulkan` only if
+`${LIGHTRT_ROOT}/vk/shaders/verified_trig_constants.glsl` exists). Verified: with
+`LIGHTRT_ROOT=/mnt/nvme02/work/lightrt` the test is registered (111 tests) and
+`ctest -R verified_sincos_vulkan` passes; with `.../lightrt-mtlx` it is not registered
+(110 tests) and the script alone prints SKIP and exits 77. No foreign checkout was
+modified.
 
 ### B1. Origin (not a mistake)
 
@@ -89,7 +95,7 @@ Only this one test was examined; the full `ctest` was not run.
   `verified-binary32.md`. Not recommended: it discards the only GPU-shader parity check
   and the file is not erroneous.
 
-### B4. Steps if B is approved
+### B4. Steps (done for B; step 4 doc updates included)
 
 1. Apply the two edits in B3-B.
 2. `cmake -S . -B <scratch build> -DLIGHTRT_ROOT=... -DLIGHTUSD_ROOT=...` and run

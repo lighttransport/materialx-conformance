@@ -374,8 +374,7 @@ exceed `0.1`. `I0LaplaceGaussianFour.lean` therefore widens the window to `[-2,2
 on `[0,2]`), so truncation tails decay like `e^{-2z}` / `e^{-7z/5}`:
 
 * lower: `J ≥ 1 + 1/(8z) - 1/300` (`1/7000 + 1/700 + 1/1920 + 1/870`);
-* upper: `J ≤ 1 + 1/(8z) + 3/(5z²) + 1/90`. With `1 - x⁴/24·... ≥ z/3` in the
-  exponent the `x⁸` term costs `3/(5z²)` (vs `1/(5z²)`), tail on `[2,π]` via
+* upper: `J ≤ 1 + 1/(8z) + 3/(5z²) + 1/90`. Since `x⁴ ≤ 4x²` on `[0,2]`, the exponent is bounded by `-(z/3)x²`, so the `x⁸` term costs `3/(5z²)` (vs `1/(5z²)`), tail on `[2,π]` via
   `cos 2 ≤ -2/5`: `∫₂^π ≤ (π-2)e^{-7z/5}`;
 * `log_hairBesselI0_residual_gaussian_corrected_four`: `≤ 1/20` for `z ≥ 4`;
 * `log_hairBesselI0_residual_gaussian_four_tight`: plain residual `≤ 1/11` for `z ≥ 4`

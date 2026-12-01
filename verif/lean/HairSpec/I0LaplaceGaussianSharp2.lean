@@ -80,7 +80,7 @@ theorem integral_neg_one_one_eq_two_mul {f : ℝ → ℝ} (hc : Continuous f)
     ∫ x in (-1 : ℝ)..1, f x = 2 * ∫ x in (0 : ℝ)..1, f x := by
   have hcomp : (∫ x in (0 : ℝ)..1, f (-x)) = ∫ x in (-1 : ℝ)..(0 : ℝ), f x := by
     have h := intervalIntegral.integral_comp_neg (f := f) (a := (0 : ℝ)) (b := 1)
-    simpa using h
+    simpa only [neg_zero] using h
   rw [show (fun x : ℝ => f (-x)) = f from funext hfe] at hcomp
   have hadj := intervalIntegral.integral_add_adjacent_intervals (μ := volume)
     (hc.intervalIntegrable (-1 : ℝ) 0) (hc.intervalIntegrable (0 : ℝ) 1)
@@ -463,7 +463,8 @@ theorem hairI0LaplaceJ_tail_le {z : ℝ} (hz : 16 ≤ z) :
             linarith [hze]
           exact mul_le_mul_of_nonneg_left hz4 (by norm_num)
       _ = 8 * (63 / 40) * Real.exp (-16) := by
-          field_simp [hzpos.ne'] <;> ring
+          field_simp [hzpos.ne']
+          ring
       _ ≤ 8 * (63 / 40) * (1 / 8000000) := by
           have := mul_le_mul_of_nonneg_left hexp16 (by norm_num : (0 : ℝ) ≤ 8 * (63 / 40))
           linarith [this]
@@ -552,7 +553,7 @@ theorem integral_Ioi_one_exp_le {z : ℝ} (hz : 0 < z) :
   have hval := integral_exp_mul_Ioi (a := -(z / 2)) (by linarith) 1
   rw [hval] at hmono
   calc ∫ x in Set.Ioi (1 : ℝ), Real.exp (-z * x ^ 2 / 2) ≤ -Real.exp (-(z / 2) * 1) / -(z / 2) := hmono
-    _ = (2 / z) * Real.exp (-z / 2) := by field_simp <;> ring
+    _ = (2 / z) * Real.exp (-z / 2) := by field_simp
 
 /-- `∫₁^∞ x⁴ e^{-zθ²/2} ≤ e^{-4} (4/z) e^{-z/4}`. -/
 theorem integral_Ioi_one_pow4_le {z : ℝ} (hz : 16 ≤ z) :
@@ -628,7 +629,7 @@ theorem integral_Ioi_one_pow4_le {z : ℝ} (hz : 16 ≤ z) :
   calc ∫ x in Set.Ioi (1 : ℝ), x ^ 4 * Real.exp (-z * x ^ 2 / 2) ≤
         Real.exp (-4) * (-Real.exp (-(z / 4) * 1) / -(z / 4)) := hmono
     _ = Real.exp (-4) * ((4 / z) * Real.exp (-z / 4)) := by
-        field_simp <;> ring
+        field_simp
 
 /-- Cheap lower bound from the even Gaussian only: `1 - 1/4000 ≤ J(z)` for `z ≥ 16`. -/
 theorem hairI0LaplaceJ_lower_cheap {z : ℝ} (hz : 16 ≤ z) :

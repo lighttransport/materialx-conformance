@@ -50,8 +50,8 @@ Key ingredients: sextic bound `1-cos x ≤ x²/2 - x⁴/24 + x⁶/720` (|x| ≤ 
 
 ```sh
 cd verif/lean
-LEAN_JOBS=4 LEAN_NUM_THREADS=4 lake build HairSpec          # 9111 jobs OK
-LEAN_NUM_THREADS=4 lake env lean Audit/HairAxioms.lean      # 1341 theorems, 62 modules
+LEAN_JOBS=4 LEAN_NUM_THREADS=4 lake build HairSpec          # 9112 jobs OK
+LEAN_NUM_THREADS=4 lake env lean Audit/HairAxioms.lean      # 1346 theorems, 63 modules
 cd ../..
 LEAN_JOBS=4 LEAN_NUM_THREADS=4 bash scripts/check-hair-all.sh     # ALL GATES PASSED
 bash scripts/check-hair-renderer.sh                               # ALL GATES PASSED
@@ -78,8 +78,9 @@ The kernel (`fast_log_i0` in `tests/hair_fast_compare.py` and
 1. **Optional: tighter proved bound near z = 4.** True three-term residual is `8.85e-4`
    vs proved `1.22e-3`; a barrier `c/z⁵ + c'/z⁶` or `c = 6/5` would shave ~10 %. Low value.
 2. **Optional: below z = 4.** The kernel is exact for `z ≤ 4`, so nothing is needed.
-3. **Optional: reduce the `1/128` sinh term** (now the dominant part of the kernel error
-   `exp(5/4096+1/128)-1`); it comes from `log_sinh_asymptotic_error` with `1/v ≥ 4`.
+3. ~~Reduce the `1/128` sinh term~~ **done** (`LogSinhSharp.lean`: `1/2900`; kernel error
+   `exp(5/4096+1/2900)-1 ≈ 0.157 %`, `hairMp_fast_branch3_error_sharp`). The `I₀` term
+   `5/4096` is now the larger part (A1 in the future-work doc).
 4. **Merge/push coordination.** Tip pushed earlier to `hair-logi0` (at `ca426ff`);
    everything since is local. A PR needs the user's go-ahead; the full branch
    (~250 commits ahead of `origin/main`) is unpushed.

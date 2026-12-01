@@ -82,7 +82,9 @@ The kernel uses the three-term asymptote
 `|A₃ − log I₀| ≤ 5/(16z⁴) ≤ 5/4096` for all `z ≥ 4` (Riccati comparison, see
 `hair-riccati-plan-2026-12-01.md`), and `HairSpec.hairMp_fast_branch3_error_one_percent`
 gives a relative kernel error `≤ exp(5/4096 + 1/128) − 1 < 1 %` with no measured
-input. The sampled check now reports worst `8.850e-04` (at `z = 4`) against the proved
+input. With the sharp sinh bound (`HairSpec.log_sinh_asymptotic_error_sharp`, `1/2900`
+instead of `1/128`; true error `3.355e-4` at `y = 4`) this tightens to
+`exp(5/4096 + 1/2900) − 1 = 1.567e-3` (`hairMp_fast_branch3_error_sharp_div_600`, `≤ 1/600`). The sampled check now reports worst `8.850e-04` (at `z = 4`) against the proved
 budget `5/4096 = 1.2207e-03`.
 (Historical, two-term asymptote: measured worst `1.902259e-03`, conditional bound
 `exp(1.902259e-03 + 1/128) − 1 ≈ 9.76e-3`; the composition inequality itself is

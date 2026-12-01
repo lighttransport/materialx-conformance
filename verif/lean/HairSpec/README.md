@@ -58,6 +58,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `I0RiccatiBound.lean` | M4: barrier comparison on `[4,∞)` (`image_le_of_deriv_right_lt_deriv_boundary'`): `0 ≤ ρ ≤ 5/(4z⁵)` (`hairRicRho_bounds`); `hairRicResid = A - log I₀` is monotone on `[4,∞)` and `hairRicResid_increment_le : R(Z) - R(z) ≤ 5/(16z⁴) - 5/(16Z⁴)` |
 | `I0RiccatiLimit.lean` | M5: `J → 1` (explicit `|J-1| ≤ hairJDevBound` from the upper/lower Laplace cores with `z`-dependent constants), `log J → 0`, `hairRicResid → 0`; then `-5/(16z⁴) ≤ R ≤ 0` on `[4,∞)` and **`logI0_asymptotic_three_term_bound : |A₃(z) - log I₀(z)| ≤ 5/(16z⁴)` for `z ≥ 4`** (`≈ 1.2e-3` at `z = 4`) |
 | `LogI0RiccatiFast.lean` | M6: `hairLogI0Fast3` (three-term asymptote for `z > 4`, exact otherwise; matches `fast_log_i0`), `hairLogI0Fast3_error : ≤ 5/4096` for every `z`, `hairMp_fast_branch3_error` (kernel error `exp(5/4096+1/128)-1`) and `hairMp_fast_branch3_error_one_percent` (`≤ 1 %`, no measured input) |
+| `LogSinhSharp.lean` | `log_sinh_asymptotic_error_sharp : \|y - log 2 - log sinh y\| ≤ 1/2900` for `y ≥ 4` (true `3.355e-4`; was `1/128`), `hairMp_log_error_sinh_sharp`, and the end-to-end `hairMp_fast_branch3_error_sharp` (kernel error `exp(5/4096+1/2900)-1 ≈ 0.157 %`) with `hairMp_fast_branch3_error_sharp_div_600` (`≤ hairMp/600`) |
 | `I0IntegralRepresentation.lean` | `I₀(z) = (1/2π)∫_{−π}^{π} e^{z cos θ} dθ` via termwise integration and cosine moments |
 | `I0AdditionZero.lean` | normal-incidence addition case `∫_{−1}^{1} I₀(b√(1−s²)) ds = 2 sinh b / b` |
 | `I0BesselODE.lean` | `I₀'' + I₀'/z = I₀` from the integral representation, and the `I₁' = I₀ − I₁/z` recurrence |
@@ -77,7 +78,7 @@ cd verif/lean
 lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 lake exe mtlxspec-hair-test           # 33/33 runtime checks
 lake exe mtlxspec-hair-reference      # exact Float reference table
-lake env lean Audit/HairAxioms.lean   # 1341 theorems, allowed axioms only
+lake env lean Audit/HairAxioms.lean   # 1346 theorems, allowed axioms only
 cd ..
 ctest --test-dir build -R 'hair' --output-on-failure
 ```

@@ -20,7 +20,12 @@ Entry points: `HairSpec/I0RiccatiBarrier.lean` (`hairRicK`, `barrier_poly`,
 margin `2.7e-4`), `I0RiccatiBound.lean`, `I0RiccatiLimit.lean`
 (`logI0_asymptotic_three_term_bound`).
 
-### A2. Shrink the sinh term  (medium)
+### A2. Shrink the sinh term  (**DONE 2026-12-01**, `LogSinhSharp.lean`)
+
+Result: `log_sinh_asymptotic_error_sharp` (`≤ 1/2900`, true `3.355e-4` at `y = 4`) and
+`hairMp_fast_branch3_error_sharp`: kernel error `exp(5/4096 + 1/2900) - 1 = 1.567e-3`
+(`≤ 1/600`), down from `9.07e-3`. The remaining text is the original plan.
+
 
 The `1/128` from `log_sinh_asymptotic_error` (at `1/v ≥ 4`) is now the dominant part of
 the rigorous kernel error `exp(5/4096 + 1/128) - 1 ≈ 0.91 %`. A sharper sinh bound

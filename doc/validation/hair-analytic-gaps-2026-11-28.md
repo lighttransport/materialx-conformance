@@ -383,3 +383,23 @@ on `[0,2]`), so truncation tails decay like `e^{-2z}` / `e^{-7z/5}`:
 The proved `1/20` is still ~25× above the measured `1.9e-3` at `z = 4`; the dominant
 slack is the `3/(5z²)` second-order constant (true coefficient `9/128 ≈ 0.07`) from
 the `x⁴ ≤ 4x²` simplification on the wider window.
+
+## Extension to `z ≥ 2` and the `x⁸` constant (2026-12-01)
+
+`I0LaplaceGaussianZ2.lean` reuses the `z`-agnostic window-`[-2,2]` cores with `z ≥ 2`
+numerics (`√(z/2π) ≤ 2z/7`, `z e^{-2z} ≤ 2e^{-4}`, `z e^{-7z/5} ≤ 2e^{-14/5}`, and
+`∫₂^∞ x⁴e^{-zx²/2} ≤ 16e^{-2z}/(z-1)`):
+
+* `J ≥ 1 + 1/(8z) - 1/19`, `J ≤ 1 + 1/(8z) + 3/(5z²) + 1/11`;
+* corrected residual `≤ 1/4`, plain residual `≤ 1/3` for `z ≥ 2` (true plain residual at
+  `z = 2` is about `0.09`).
+
+**Why the `x⁸` constant `3/5` was not tightened.** It comes from `x⁴ ≤ 4x²` on `[0,2]`
+(exponent `-(z/3)x²`). Splitting the window so the second-order term sees only
+`[0,1]` (`a = 11z/24`, coefficient `≈ 0.13`) forces the mass on `[1,2]` to be bounded
+crudely; estimating those bounds at `z = 4` gives `≈ 0.105` total versus the current
+`3/(5·16) + 1/90 ≈ 0.049`, so the single-window bound is better where it matters. The only
+cheap lever found is `1 - cos x ≥ (sin²1/2)x²` in place of `x²/3`, which moves `3/5` to
+about `1/2` (≈17 %), too little to justify new pointwise machinery. A real gain
+(true coefficient `≈ 0.07`) needs a different technique for the exponential factor
+`e^{z x⁴/24}`, e.g. a change of variable `t = x²/2 - x⁴/24`.

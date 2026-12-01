@@ -32,6 +32,7 @@ import HairSpec.I0LaplaceSharp
 import HairSpec.I0LaplaceGaussian
 import HairSpec.LogI0GaussianFast
 import HairSpec.I0LaplaceGaussianFour
+import HairSpec.I0LaplaceGaussianZ2
 import HairSpec.LogI0GaussianFastTight
 import HairSpec.I0LaplaceGaussianMedium
 import HairSpec.I0LaplaceGaussianSharp

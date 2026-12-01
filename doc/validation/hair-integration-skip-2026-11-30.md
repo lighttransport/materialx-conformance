@@ -36,3 +36,12 @@ approximation is bounded in Lean by `LogI0Tight.lean` (error `≤ 8` for `z ≥ 
 versus the older `≤ 10`), but a formal fp32 interval-arithmetic envelope is not
 available in this budget and is not claimed. No fitted value is presented as a
 proved bound.
+
+## Correction (2026-12-01): the shader is not missing
+
+`verified_trig_constants.glsl` is a generated file (`mtlxspec-sincos --glsl`) committed in
+the LightRT `main` checkout at `/mnt/nvme02/work/lightrt/vk/shaders/`. The path above
+(`lightrt-mtlx`, branch `mtlx-conformance`) predates it. `verified_sincos_vulkan`
+passes against the `lightrt` checkout (65570 inputs bit-identical on llvmpipe). Evidence,
+origin and a hardening plan: `hair-future-work-2026-12-01.md` section B. The "full ctest
+SKIP" statement above applies only to that checkout choice.

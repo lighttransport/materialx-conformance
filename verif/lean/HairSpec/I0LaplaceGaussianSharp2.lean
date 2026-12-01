@@ -1221,3 +1221,66 @@ theorem log_hairBesselI0_residual_gaussian_corrected {z : ℝ} (hz : 16 ≤ z) :
   · rw [htdef] at hlogJlow ht2
     linarith
   · linarith
+
+/-- `z`-dependent corrected residual: `≤ 1/1400 + 1/(5z²)` for `z ≥ 16`. -/
+theorem log_hairBesselI0_residual_gaussian_corrected_decay {z : ℝ} (hz : 16 ≤ z) :
+    |Real.log (hairBesselI0 z) -
+        (z - Real.log (2 * π * z) / 2 + 1 / (8 * z) + 1 / (16 * z ^ 2))| ≤
+      1 / 1400 + 1 / (5 * z ^ 2) := by
+  have hzpos : 0 < z := by linarith
+  have hlogJ := log_hairBesselI0_eq_logJ hzpos
+  have hlow := hairI0LaplaceJ_lower_sharp hz
+  have hupp := hairI0LaplaceJ_upper_sharp hz
+  have hJpos := hairI0LaplaceJ_pos hzpos
+  have hu0 : 0 < 1 / (8 * z) := by positivity
+  have hu128 : 1 / (8 * z) ≤ (1 : ℝ) / 128 := by
+    rw [div_le_iff₀ (by positivity : (0 : ℝ) < 8 * z)]
+    nlinarith
+  have hu2 : (1 / (8 * z)) ^ 2 = 1 / (64 * z ^ 2) := by
+    field_simp
+    norm_num
+  have hq : 1 / (16 * z ^ 2) = 4 * (1 / (8 * z)) ^ 2 := by
+    rw [hu2]; field_simp; ring
+  have hq5 : 1 / (5 * z ^ 2) = (64 / 5) * (1 / (8 * z)) ^ 2 := by
+    rw [hu2]; field_simp
+  set u : ℝ := 1 / (8 * z) with hu
+  set t : ℝ := u - 1 / 1500 with htdef
+  have htpos : 0 < 1 + t := by rw [htdef]; linarith
+  have hlogJlow : t - (11 / 10) * t ^ 2 ≤ Real.log (hairI0LaplaceJ z) := by
+    have h1 : Real.log (1 + t) ≤ Real.log (hairI0LaplaceJ z) :=
+      Real.log_le_log htpos (by rw [htdef]; linarith)
+    have h2 := Real.one_sub_inv_le_log_of_pos htpos
+    have h3 : 1 - (1 + t)⁻¹ = t / (1 + t) := by
+      field_simp
+      ring
+    have h4 : t - (11 / 10) * t ^ 2 ≤ t / (1 + t) := by
+      rw [le_div_iff₀ htpos]
+      have h0 : -(1 / 1500 : ℝ) ≤ t := by rw [htdef]; linarith
+      nlinarith [mul_nonneg (sq_nonneg t) (by linarith : (0 : ℝ) ≤ 1 / 10 + 11 / 10 * t)]
+    rw [h3] at h2
+    linarith
+  have hlogJupp : Real.log (hairI0LaplaceJ z) ≤ u + 1 / (5 * z ^ 2) + 1 / 5000 := by
+    have h1 : Real.log (hairI0LaplaceJ z) ≤ hairI0LaplaceJ z - 1 :=
+      Real.log_le_sub_one_of_pos hJpos
+    linarith [h1, hupp]
+  have hfinal : Real.log (hairBesselI0 z) -
+        (z - Real.log (2 * π * z) / 2 + u + 1 / (16 * z ^ 2)) =
+      Real.log (hairI0LaplaceJ z) - (u + 1 / (16 * z ^ 2)) := by
+    rw [hlogJ]
+    ring
+  have ht2 : t ^ 2 ≤ u ^ 2 + 1 / 1500 ^ 2 := by
+    rw [htdef]; nlinarith [hu0]
+  have hc : (1 / 1500 : ℝ) + 11 / 10 * (1 / 1500 ^ 2) ≤ 1 / 1400 := by norm_num
+  rw [hfinal, abs_le]
+  constructor
+  · -- lower side
+    have : 5.1 * u ^ 2 ≤ 1 / (5 * z ^ 2) := by rw [hq5]; nlinarith [sq_nonneg u]
+    rw [htdef] at hlogJlow ht2
+    rw [hq]
+    nlinarith [hlogJlow, ht2, this, sq_nonneg u]
+  · -- upper side
+    have : 1 / (5 * z ^ 2) - 1 / (16 * z ^ 2) ≤ 1 / (5 * z ^ 2) := by
+      have : (0 : ℝ) ≤ 1 / (16 * z ^ 2) := by positivity
+      linarith
+    have h5 : (1 : ℝ) / 5000 ≤ 1 / 1400 := by norm_num
+    linarith [hlogJupp, this, h5]

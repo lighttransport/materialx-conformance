@@ -48,7 +48,7 @@ Chain of improvements: `≤ 2` (`I0LaplaceLower`) → `≤ 4/5` (`I0LaplaceSharp
 ```sh
 cd verif/lean
 LEAN_JOBS=4 LEAN_NUM_THREADS=4 lake build HairSpec          # 9100 jobs OK
-LEAN_NUM_THREADS=4 lake env lean Audit/HairAxioms.lean      # 1108 theorems, 51 modules
+LEAN_NUM_THREADS=4 lake env lean Audit/HairAxioms.lean      # 1124 theorems, 51 modules
 cd ../..
 LEAN_JOBS=4 LEAN_NUM_THREADS=4 bash scripts/check-hair-all.sh     # ALL GATES PASSED
 bash scripts/check-hair-renderer.sh                               # ALL GATES PASSED
@@ -62,7 +62,14 @@ bash scripts/check-hair-renderer.sh                               # ALL GATES PA
 * New modules build with 0 linter warnings (except the repo-wide
   "imports `Mathlib`" module-system notice).
 
-## Remaining items
+## Update 2026-12-01 (later)
+
+Items 1 and 2 below are DONE: `hairI0LaplaceJ_lower_sharp` and
+`log_hairBesselI0_residual_gaussian_corrected` (`≤ 1/1000`, z ≥ 16) are proved
+(see the last section of the residual doc; the plan's pointwise bound had the wrong
+sign, fixed with a sextic cos bound). Only push coordination (item 3) remains.
+
+## Remaining items (historical)
 
 ### 1. (main) Corrected two-sided residual `≤ 1/1000`
 

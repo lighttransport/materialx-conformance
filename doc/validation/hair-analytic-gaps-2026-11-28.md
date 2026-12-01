@@ -285,7 +285,7 @@ J(z) = 1 + 1/(8z) + O(1/z²)   (upper: second term ≤ 18√(12/11)/(121 z) ≈ 
 
 which would give the *corrected* residual
 `|log I₀(z) - (z - log(2πz)/2 + 1/(8z) + 1/(16z²))| ≤ 1/100` at `z ≥ 16`
-(upper ≈ `0.0097`, lower ≈ `8e-4`), and `≈ 1/1000` if the second-order
+(projected here as upper ≈ `0.0097`; the proved upper is in fact ≈ `7.4e-4`, see the final section), and `≈ 1/1000` if the second-order
 `(1/2)(z/24)²θ⁸` term is integrated as well (coefficient `≈ 0.135/z²`).
 
 **Status: the moment layer is proved and committed; the assembly theorem is
@@ -319,3 +319,28 @@ still needs the `θ⁴` term in the *lower* bound (`∫_{|θ|≤1} θ⁴ e^{-zθ
 the `1/(8z)` coefficient and the truncated-Gaussian tails `T₁`, `T₄`); the
 pieces `integral_Ioi_one_exp_le` and `integral_Ioi_one_pow4_le` for those tails
 are proved, and the expected constants give `ε ≈ 1/1500`…`1/1000` at `z ≥ 16`.
+
+## Corrected residual `≤ 1/1000` (proved, 2026-12-01)
+
+`log_hairBesselI0_residual_gaussian_corrected` (z ≥ 16):
+
+    |log I₀(z) - (z - log(2πz)/2 + 1/(8z) + 1/(16z²))| ≤ 1/1000.
+
+New in `I0LaplaceGaussianSharp2.lean`:
+
+* **Direction of the `θ⁴` bound.** A *lower* bound on `J` needs an *upper* bound
+  on `1 - cos`, i.e. `cos x ≥ 1 - x²/2 + x⁴/24 - x⁶/720` (the earlier quartic
+  `1 - cos ≥ x²/2 - x⁴/24` is the wrong direction and only helps the upper
+  bound). Proved by the derivative chain `sin ≤ x - x³/6 + x⁵/120`
+  (`sin_le_quintic`) → `cos_ge_sextic` → `one_sub_cos_le_sextic`, via the helper
+  `nonneg_of_deriv_Icc`.
+* The `x⁶` term is bounded by `x⁶ ≤ (x⁴ + x⁸)/2`, so only the existing `x⁴` and
+  `x⁸` Gaussian moments are used (`gaussian_Ioi_pow8_form'`). The integrand is
+  `g + (59z/1440) x⁴ g - (z/1440) x⁸ g`.
+* `hairI0LaplaceJ_lower_sharp`: `1 + 1/(8z) - 1/1500 ≤ J` for z ≥ 16.
+  Error budget at z = 16: tails `1/7000 + 1/5500`, lost `x⁴` mass `1/(480z) ≤ 1/7680`,
+  `x⁸` moment `7/(96z³) ≤ 1/56000` (total ≈ `4.7e-4 ≤ 1/1500`).
+* Lower side of the final log uses `log(1+t) ≥ t - (11/10)t²` (the `2t²`
+  constant from the first plan would give `1.013e-3`, just over budget);
+  the achieved worst case is ≈ `9.7e-4`, so the margin is thin.
+* Upper side: `(1/5 - 1/16)/z² + 1/5000 ≈ 7.6e-4`.

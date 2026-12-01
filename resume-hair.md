@@ -49,8 +49,8 @@ Key ingredients: sextic bound `1-cos x ≤ x²/2 - x⁴/24 + x⁶/720` (|x| ≤ 
 
 ```sh
 cd verif/lean
-LEAN_JOBS=4 LEAN_NUM_THREADS=4 lake build HairSpec          # 9109 jobs OK
-LEAN_NUM_THREADS=4 lake env lean Audit/HairAxioms.lean      # 1304 theorems, 60 modules
+LEAN_JOBS=4 LEAN_NUM_THREADS=4 lake build HairSpec          # 9110 jobs OK
+LEAN_NUM_THREADS=4 lake env lean Audit/HairAxioms.lean      # 1331 theorems, 61 modules
 cd ../..
 LEAN_JOBS=4 LEAN_NUM_THREADS=4 bash scripts/check-hair-all.sh     # ALL GATES PASSED
 bash scripts/check-hair-renderer.sh                               # ALL GATES PASSED
@@ -64,9 +64,9 @@ bash scripts/check-hair-renderer.sh                               # ALL GATES PA
 ## Remaining items
 
 Riccati route (plan `doc/validation/hair-riccati-plan-2026-12-01.md`, option (b) three-term
-asymptote chosen): **M1-M4 done** (`I0Riccati`, `I0RiccatiBarrier`, `I0SeriesI1`, `I0RiccatiInit`,
-`I0RiccatiBound`; `hairRicRho_bounds : 0 ≤ ρ ≤ 5/(4z⁵)` and
-`hairRicResid_increment_le` on `[4,∞)`). Next M5 (`R → 0`), M6 (corollaries; also
+asymptote chosen): **M1-M5 done** (`I0Riccati`, `I0RiccatiBarrier`, `I0SeriesI1`, `I0RiccatiInit`,
+`I0RiccatiBound`, `I0RiccatiLimit`; headline `logI0_asymptotic_three_term_bound :
+|A₃ − log I₀| ≤ 5/(16z⁴)` for `z ≥ 4`). Next only M6 (corollaries; also
 add the `25/(384z³)` term to `fast_log_i0` in `tests/hair_fast_compare.py`).
 
 Done 2026-12-01 (after the first refresh): kernel-branch theorem

@@ -40,6 +40,7 @@ import HairSpec.I0RiccatiBarrier
 import HairSpec.I0SeriesI1
 import HairSpec.I0RiccatiInit
 import HairSpec.I0RiccatiBound
+import HairSpec.I0RiccatiLimit
 import HairSpec.I0LaplaceGaussianMedium
 import HairSpec.I0LaplaceGaussianSharp
 import HairSpec.I0LaplaceGaussianSharp2

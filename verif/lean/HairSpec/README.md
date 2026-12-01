@@ -56,6 +56,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `I0SeriesI1.lean` | M3a: `I₁ = ∑ₙ besselI0TermDeriv z n` by termwise differentiation of the `I₀` series (`hasDerivAt_hairBesselI0_tsum`, `hairBesselI1_eq_tsum`) |
 | `I0RiccatiInit.lean` | M3b: partial-sum-plus-geometric-tail lemma (`tsum_le_partial_add_tail`), rational enclosures `I₀(4) ∈ [11.301, 11.302]`, `I₁(4) ∈ [9.759, 9.760]`, and the initial data `0 ≤ ρ(4) ≤ K(4)` (`hairRicRho_four_bounds`) |
 | `I0RiccatiBound.lean` | M4: barrier comparison on `[4,∞)` (`image_le_of_deriv_right_lt_deriv_boundary'`): `0 ≤ ρ ≤ 5/(4z⁵)` (`hairRicRho_bounds`); `hairRicResid = A - log I₀` is monotone on `[4,∞)` and `hairRicResid_increment_le : R(Z) - R(z) ≤ 5/(16z⁴) - 5/(16Z⁴)` |
+| `I0RiccatiLimit.lean` | M5: `J → 1` (explicit `|J-1| ≤ hairJDevBound` from the upper/lower Laplace cores with `z`-dependent constants), `log J → 0`, `hairRicResid → 0`; then `-5/(16z⁴) ≤ R ≤ 0` on `[4,∞)` and **`logI0_asymptotic_three_term_bound : |A₃(z) - log I₀(z)| ≤ 5/(16z⁴)` for `z ≥ 4`** (`≈ 1.2e-3` at `z = 4`) |
 | `I0IntegralRepresentation.lean` | `I₀(z) = (1/2π)∫_{−π}^{π} e^{z cos θ} dθ` via termwise integration and cosine moments |
 | `I0AdditionZero.lean` | normal-incidence addition case `∫_{−1}^{1} I₀(b√(1−s²)) ds = 2 sinh b / b` |
 | `I0BesselODE.lean` | `I₀'' + I₀'/z = I₀` from the integral representation, and the `I₁' = I₀ − I₁/z` recurrence |
@@ -75,7 +76,7 @@ cd verif/lean
 lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 lake exe mtlxspec-hair-test           # 33/33 runtime checks
 lake exe mtlxspec-hair-reference      # exact Float reference table
-lake env lean Audit/HairAxioms.lean   # 1304 theorems, allowed axioms only
+lake env lean Audit/HairAxioms.lean   # 1331 theorems, allowed axioms only
 cd ..
 ctest --test-dir build -R 'hair' --output-on-failure
 ```

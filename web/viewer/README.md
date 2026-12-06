@@ -40,10 +40,10 @@ directions while still being the bounded one:
 ## Rebuild
 
 ```sh
-bash web/kernel-demo/build.sh       # needs Emscripten; EMCC can override the path
-node pages/build.mjs                # regenerate the static site (link already in pages/src/index.md)
+bash web/viewer/build-wasm.sh   # needs Emscripten (emcc on PATH, or EMCC=/path/to/emcc)
+npm run build                   # copy the viewer into dist/viewer/ with the report site
 ```
 
-The generated JS and WASM are committed so the demo works on Cloudflare Pages without a
-build step for the worker. Verify locally with `python3 -m http.server` from `pages/` and
-open `/demo/kernels/index.html`.
+`kernel.js` and `kernel.wasm` are committed because the Cloudflare build has no Emscripten;
+rebuild and commit them after changing `kernel_eval.c` or `tests/generated/cert_surrogate_table.h`.
+Preview locally with `npm run preview` and open `/viewer/`.

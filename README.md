@@ -26,7 +26,7 @@ Current state: [doc/STATUS.md](doc/STATUS.md).
 | `scripts/` | Gates: issue tags, spec citations, native vector copy; oracle setup |
 | `doc/` | Status and dated validation reports |
 | `issues/` | Draft upstream issue reports |
-| `pages/` | Static report site builder |
+| `web/site/`, `web/viewer/` | Report site builder and WASM kernel viewer (Cloudflare; `npm run build` → `dist/`) |
 
 ## Quick start
 

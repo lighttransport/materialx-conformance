@@ -17,13 +17,20 @@ definitions generate test vectors, and turns "the three agree" into something a 
   tested against.
 - **[Findings](findings.html)** — where the specification, the reference and the model differ.
 - **[Status](status.html)** and the **[verification record](verification.html)**.
-- **[Kernel error explorer](demo/kernels/index.html)** — interactive WASM comparison of the
+- **[Kernel error explorer](viewer/index.html)** — interactive WASM comparison of the
   legacy binary32 GGX/Fresnel chain and the EXT-001 certified piecewise kernel (2D/3D plots;
   kernel analysis only, no rendering).
 
 ## Current status
 
-Phase 1 of 4 is complete: document format, values, XInclude, node definitions and node-graph
-structure. On 252 MaterialX library and test-suite documents, the Lean model, LightUSD and the
-reference library produce byte-identical resolved dumps. Node operations, the OpenPBR shading
-model and validation rendering are the next phases and are not covered yet.
+- **Documents.** On the MaterialX library and test-suite corpus, the Lean model, LightUSD and
+  the reference library (1.39.5) produce byte-identical resolved-document dumps.
+- **Nodes.** The standard operators are defined over exact rationals and over the reals, and
+  generate the test vectors that LightUSD and LightRT replay.
+- **Lean model.** The `MtlxSpec` audit reports 61,611 theorems in 1,424 modules, with no
+  `sorry` and only the three standard axioms.
+- **Energy.** Isotropic GGX albedo, Lambert and EON energy results are proved; the EXT-001
+  certified binary32 BSDF extension and its float certificates are in progress.
+- **Hair.** `HairSpec` formalizes `chiang_hair_bsdf` as a standalone library.
+
+Details, open items and how to reproduce are on the **[status page](status.html)**.

@@ -49,7 +49,7 @@ if grep -Eq '(\*\*\*Skipped|The following tests did not run)' "$conformance_log"
   failed=1
 fi
 printf '\nBuilding the published-style report\n' | tee -a "$log"
-if ! (cd "$root" && node pages/build.mjs) 2>&1 | tee -a "$log"; then failed=1; fi
+if ! (cd "$root" && node web/site/build.mjs) 2>&1 | tee -a "$log"; then failed=1; fi
 if (( failed )); then
   printf '\nVerification failed; review %s\n' "$log" | tee -a "$log" >&2
   exit 1

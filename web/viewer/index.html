@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>EXT-001 kernel error explorer — materialx-conformance</title>
-<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../style.css">
 <style>
   body { font: 15px/1.5 system-ui, sans-serif; margin: 0; background: #0d1117; color: #e6edf3; }
   .wrap { max-width: 1200px; margin: 0 auto; padding: 24px; }
@@ -39,7 +39,7 @@
 </head>
 <body>
 <div class="wrap">
-  <p><a href="../../index.html">&larr; materialx-conformance</a></p>
+  <p><a href="../index.html">&larr; materialx-conformance</a></p>
   <h1>Kernel error explorer (EXT-001)</h1>
   <p class="sub">WASM evaluation of the problematic binary32 GGX/Fresnel kernel and the
   proposed certified piecewise kernel. Kernel analysis only: no rendering, no shading.</p>
@@ -250,9 +250,9 @@ Critical angle:  1 - F is H&ouml;lder-1/2,  |d(1-F)/dc| ~ 1/sqrt(Delta)
   bound (1.67e-4 full scale) does not grow. A vertical marker shows the total-internal-reflection
   boundary when &eta; &gt; 1.</p>
 
-  <p class="note">Sources: <a href="../../../doc/validation/joint-weight-envelope.md">joint-weight derivation</a>,
-  <a href="../../../issues/spec-extension/EXT-001-certified-energy-bsdf.md">EXT-001 request draft</a>,
-  <a href="../../../web/kernel-demo/kernel_eval.c">WASM kernel source</a>.
+  <p class="note">Sources: <a href="https://github.com/lighttransport/materialx-conformance/blob/HEAD/doc/validation/joint-weight-envelope.md">joint-weight derivation</a>,
+  <a href="https://github.com/lighttransport/materialx-conformance/blob/HEAD/issues/spec-extension/EXT-001-certified-energy-bsdf.md">EXT-001 request draft</a>,
+  <a href="https://github.com/lighttransport/materialx-conformance/blob/HEAD/web/viewer/kernel_eval.c">WASM kernel source</a>.
   Rebuild with <code>bash web/kernel-demo/build.sh</code> (Emscripten).</p>
 </div>
 <script>var Module = { onRuntimeInitialized: function () { window.demoReady(); } };</script>

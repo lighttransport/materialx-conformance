@@ -21,6 +21,15 @@ against LightUSD, LightRT and the reference MaterialX library. See `README.md` f
 - After changing a generator run `lake exe mtlxspec-gen --out ../../tests/generated/lean` and
   refresh LightUSD's copy in `tests/core/generated/lean-mtlx/`.
 
+## Web site (Cloudflare)
+
+Sources: `web/site/` (report builder `build.mjs`, landing page `index.md`, `style.css`) and
+`web/viewer/` (WASM kernel error explorer). `npm run build` writes the site to `dist/`
+(gitignored); `npm run preview` serves it locally with wrangler. Cloudflare's deploy command
+`npx wrangler deploy` runs the build itself (`build.command` in `wrangler.jsonc`) and uploads
+`dist/`. `kernel.{js,wasm}` are committed because the Cloudflare build has no Emscripten:
+rerun `web/viewer/build-wasm.sh` and commit them after changing `kernel_eval.c`.
+
 ## Git
 
 Commit locally; ask the user before every push.
@@ -96,11 +105,11 @@ fi
 
 `build/`, `.lake/` (incl. `verif/lean/.lake/`), `*.olean`/`*.ilean`, `__pycache__/`, `*.pyc`,
 `node_modules/`, object files/libraries, `tools/gpu/` compiled binaries, and the generated Pages
-output (`pages/*.html`, `pages/{index,status,formalization,reflection,findings,verification}.md`).
+output (`dist/`, `.wrangler/`).
 
 ```bash
 git diff --name-only "$RANGE" \
-  | grep -E '(^|/)(build|\.lake|__pycache__|node_modules|CMakeFiles)/|\.(o|a|so|dylib|dll|obj|lib|pdb|pyc|olean|ilean|ninja_deps|ninja_log)$|^pages/[^/]+\.html$|^tools/gpu/(certify_albedo_gpu|hip_reflection_sweep|cpu_sweep)$' \
+  | grep -E '(^|/)(build|\.lake|__pycache__|node_modules|CMakeFiles)/|\.(o|a|so|dylib|dll|obj|lib|pdb|pyc|olean|ilean|ninja_deps|ninja_log)$|^(dist|\.wrangler)/|^tools/gpu/(certify_albedo_gpu|hip_reflection_sweep|cpu_sweep)$' \
   && { echo "ABORT: build artifacts staged for push"; exit 1; } \
   || echo "No obvious build artifacts in $RANGE"
 ```
@@ -109,7 +118,7 @@ git diff --name-only "$RANGE" \
 
 - Files over ~256 KB need a reason. Intentional, documented data: `scripts/lobe-error/*.json`,
   `doc/validation/*.json`, `verif/lean/certificates/**`, `verif/lean/MtlxSpec/AlbedoCertificates/**`,
-  `pages/demo/kernels/kernel.{js,wasm}`. Anything else large: ask the user.
+  `web/viewer/kernel.{js,wasm}`. Anything else large: ask the user.
 - Never commit AI-agent scratch: `.claude/`, `.codex/`, root-level goal prompts
   (`goal*.md`, `@goal*.md`), session notes, plan files.
 - No PDFs, `.blend`, `.fbx`, `.glb`, `.exr`, `.hdr`, `.tif` or ad-hoc captures.

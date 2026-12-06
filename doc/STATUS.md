@@ -213,7 +213,7 @@ It is locally validated and unsent. The `ext_tags` gate enforces the
 - **LightRT integration.** LightRT exposes `--energy-mode certified`, and its
   `cert_energy`, `white_furnace` and 1,408 composed-weight vectors pass. An
   explorer page for the kernel error is at
-  [`pages/demo/kernels/`](../pages/demo/kernels/index.html).
+  [`web/viewer/`](../web/viewer/README.md).
 - **Absolute bad-set energy theorem.** `SamplingSplitAbs` replaces the
   relative bound. `EnergyBeta` extends it to a parametric bad mass
   `β ≤ 7/20000`.

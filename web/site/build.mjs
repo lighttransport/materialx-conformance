@@ -1,29 +1,36 @@
 #!/usr/bin/env node
-// Static site builder for pages/.
+// Static site builder for the Cloudflare-hosted report site.
 //
 // Node built-ins only; zero npm dependencies, zero runtime JS on the output.
 // Markdown is converted to HTML at build time.
 //
-// Cloudflare Pages settings:
-//   Build command:           node pages/build.mjs
-//   Build output directory:  pages
+// Usage: node web/site/build.mjs   (or `npm run build`)
 //
-// Output: pages/<name>.html for humans and pages/<name>.md (same content,
-// raw markdown with rewritten absolute links) for AI agents.
+// Output goes to dist/ (gitignored), which wrangler.jsonc serves as static
+// assets on Cloudflare:
+//   dist/<name>.html   report pages for humans
+//   dist/<name>.md     same content as raw markdown for AI agents
+//   dist/style.css     copied from web/site/style.css
+//   dist/viewer/       the WASM kernel error explorer, copied from web/viewer/
+//   dist/404.html
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PAGES_DIR = path.join(REPO_ROOT, 'pages');
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const OUT_DIR = path.join(REPO_ROOT, 'dist');
+const SITE_DIR = path.join(REPO_ROOT, 'web', 'site');
+const VIEWER_DIR = path.join(REPO_ROOT, 'web', 'viewer');
+// Files of web/viewer/ that are served; sources (C, build script, README) are not.
+const VIEWER_FILES = ['index.html', 'app.js', 'kernel.js', 'kernel.wasm'];
 const GITHUB_BASE = 'https://github.com/lighttransport/materialx-conformance';
 const SITE_NAME = 'materialx-conformance';
 
 // Site manifest. `src` is repo-root-relative markdown; `out` is the output
 // base name. `label` is the nav label; `title` overrides <title>.
 const PAGES = [
-  { src: 'pages/src/index.md', out: 'index', label: 'Home', title: 'MaterialX: Lean formalization and conformance' },
+  { src: 'web/site/index.md', out: 'index', label: 'Home', title: 'MaterialX: Lean formalization and conformance' },
   { src: 'doc/STATUS.md', out: 'status', label: 'Status' },
   { src: 'verif/lean/README.md', out: 'formalization', label: 'Lean formalization' },
   { src: 'verif/lean/REFLECTION.md', out: 'reflection', label: 'Reflection' },
@@ -390,13 +397,18 @@ async function main() {
     prepared.push({ page: p, md: rewritten.join('\n') });
   }
 
-  // Convert and write.
-  await fs.mkdir(PAGES_DIR, { recursive: true });
+  // Convert and write into a fresh output directory.
+  await fs.rm(OUT_DIR, { recursive: true, force: true });
+  await fs.mkdir(path.join(OUT_DIR, 'viewer'), { recursive: true });
+  await fs.copyFile(path.join(SITE_DIR, 'style.css'), path.join(OUT_DIR, 'style.css'));
+  for (const f of VIEWER_FILES) {
+    await fs.copyFile(path.join(VIEWER_DIR, f), path.join(OUT_DIR, 'viewer', f));
+  }
   for (const { page, md } of prepared) {    anchorSeen = new Map();
     const firstH1 = md.match(/^#\s+(.+?)\s*$/m);
     const title = page.title ?? (firstH1 ? headingText(firstH1[1]).trim() : page.out);
     const body = blocks(md.replace(/\r\n?/g, '\n').split('\n'));
-    const nav = PAGES.map((q) => `<a href="./${q.out}.html"${q.out === page.out ? ' aria-current="page"' : ''}>${q.label}</a>`).join('\n    ');
+    const nav = [...PAGES.map((q) => `<a href="./${q.out}.html"${q.out === page.out ? ' aria-current="page"' : ''}>${q.label}</a>`), '<a href="./viewer/">Kernel viewer</a>'].join('\n    ');
     const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -427,11 +439,9 @@ ${body}
 </body>
 </html>
 `;
-    await fs.writeFile(path.join(PAGES_DIR, `${page.out}.html`), html, 'utf8');
-    if (page.src !== `pages/${page.out}.md`) {
-      await fs.writeFile(path.join(PAGES_DIR, `${page.out}.md`), `${md}\n`, 'utf8');
-    }
-    console.log(`wrote pages/${page.out}.html (${md.length} bytes markdown)`);
+    await fs.writeFile(path.join(OUT_DIR, `${page.out}.html`), html, 'utf8');
+    await fs.writeFile(path.join(OUT_DIR, `${page.out}.md`), `${md}\n`, 'utf8');
+    console.log(`wrote dist/${page.out}.html (${md.length} bytes markdown)`);
   }
 
   // 404 page (served by the Workers assets config's not_found_handling).
@@ -459,8 +469,8 @@ ${body}
 </body>
 </html>
 `;
-  await fs.writeFile(path.join(PAGES_DIR, '404.html'), notFound, 'utf8');
-  console.log('wrote pages/404.html');
+  await fs.writeFile(path.join(OUT_DIR, '404.html'), notFound, 'utf8');
+  console.log(`wrote dist/404.html and dist/viewer/ (${VIEWER_FILES.length} files)`);
 }
 
 main().then(

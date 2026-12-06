@@ -1,0 +1,11 @@
+{
+  "name": "materialx-conformance-site",
+  "private": true,
+  "description": "Static report site and kernel viewer, deployed to Cloudflare Workers (static assets).",
+  "type": "module",
+  "scripts": {
+    "build": "node web/site/build.mjs",
+    "preview": "node web/site/build.mjs && npx wrangler dev",
+    "deploy": "npx wrangler deploy"
+  }
+}

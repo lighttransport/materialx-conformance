@@ -12,6 +12,9 @@ across three implementations:
 Findings — places where the specification text, the reference implementation and LightUSD/LightRT
 disagree — are kept in a citation-checked registry (`verif/lean/ISSUES.md`).
 
+**Website: <https://materialx-conformance.lighttransport.workers.dev/>**: status, the Lean
+formalization, spec findings, and an interactive [kernel error viewer](https://materialx-conformance.lighttransport.workers.dev/viewer/).
+
 Current state: [doc/STATUS.md](doc/STATUS.md).
 
 ## Layout

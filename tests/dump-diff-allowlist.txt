@@ -1,0 +1,3 @@
+# Files whose reference dump is allowed to differ from the model:
+#   <path relative to its --root>  # reason (registry id)
+# Currently empty: the model, LightUSD and the reference agree on every file.

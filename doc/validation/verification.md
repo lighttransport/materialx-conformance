@@ -1,0 +1,94 @@
+# Verification record
+
+## Environment
+
+| Item | Value |
+| --- | --- |
+| Lean | 4.35.0, Mathlib v4.35.0 (`56a00585`) |
+| MaterialX corpus | `$WORK/MaterialX` at `9176de82cd993bace533b734e17f9ca738061714` (1.39.6) |
+| Reference library | PyPI `materialx==1.39.5`, CPython 3.14.4, Linux x86-64 |
+| LightUSD | branch `mtlx-conformance` (work tree on top of `35da898e4`), Release build `build_ninja` |
+
+The vendored specification is from MaterialX 1.39.6 while the reference wheel is 1.39.5 (the
+newest published). The corpus files come from the 1.39.6 checkout and are read by all three
+implementations, so the comparison is over identical inputs; behaviour that changed between the
+two library versions would show up as a reference difference, and none did.
+
+## Execution
+
+```
+ctest --test-dir build --output-on-failure      (MTLXSPEC_REQUIRE_FULL_SUITE=ON)
+100% tests passed, 0 tests failed out of 12
+Total Test time (real) = 208.80 sec
+```
+
+`lean_axioms`: "449 theorems (86 private) in 6 modules; allowed dependencies:
+[Classical.choice, Quot.sound, propext]" (the count includes compiler-generated equation
+lemmas; 42 theorems are stated in the sources).
+
+`native_lean_vectors`: "test_mtlx_lean_vectors: 183 checks, 0 failures".
+
+`dump_diff_corpus`: "252 files; LightUSD vs model: 252 identical, 0 different; reference vs
+model: 252 identical, 0 allowlisted, 0 unexpected".
+
+## Progression of the corpus comparison
+
+| Step | reference = model (of 252) | Cause of the remaining differences |
+| --- | --- | --- |
+| First run | 245 | see below |
+| Inherited output type, no-output nodedef, namespaces, exact-only resolution | 250 | interface tokens |
+| Interface tokens of enclosing elements and of the implemented nodedef | 252 | — |
+
+LightUSD matched the model on all 252 files at every step, because each model change was ported
+to `mtlx-resolve.cc` before the next run.
+
+## Reference behaviour reproduced for the registry
+
+Run against the wheel with small scripts (not kept in the repository):
+
+| Probe | Reference result | Registry |
+| --- | --- | --- |
+| float `1.0abc`, `0x10`; integer `1.7` | 1.0, 0.0, 1 | LEAN-001 |
+| color3 `1 2 3`, `1,,2,3`, `1,2,3,` | all (1, 2, 3) | LEAN-002 |
+| `isValidName` of `1abc`, empty, `a:b` | all true | LEAN-003 |
+| stringarray `a\,b, c` | 3 members | LEAN-005 |
+| two siblings named `d` | second dropped, no error | LEAN-006 |
+| local `shared` before an include defining `shared` | included one kept | LEAN-007 |
+| node version `2` against nodedef `2.0` | no definition found | LEAN-103 |
+| `multiply` color3 with no inputs | first signature; `validate()` true | LEAN-101 |
+
+LEAN-008 and LEAN-104 are exercised by TestSuite files (`token_graph.mtlx`, `_options.mtlx`)
+in the corpus comparison.
+
+## Phase 2a addendum — node evaluation
+
+```
+ctest --test-dir build      (MTLXSPEC_REQUIRE_FULL_SUITE=ON, LIGHTRT_ROOT set)
+100% tests passed, 0 tests failed out of 16
+```
+
+LightRT under test: worktree `$WORK/lightrt-mtlx`, branch `mtlx-conformance`,
+commit `ddefd1b` on top of `formal-lean` `83471f4`.
+
+| Run | LightRT sources | Vectors | Failures |
+| --- | --- | --- | --- |
+| Hand-written cases only | `83471f4` (unmodified) | 156 | 21 |
+| With the systematic per-definition cases | `83471f4` (unmodified) | 1,004 | 109 |
+| After the loader and evaluator fixes | `ddefd1b` | 1,004 | 0 |
+
+LightRT `node_truth`: 66 of 67 on `83471f4` (the failing case was `dot`), 67 of 67 on `ddefd1b`.
+An intermediate version that also applied the nodedef default of `lumacoeffs` failed two
+`node_truth` cases expecting Rec.709 luminance; the default was then left to the evaluator
+(LEAN-303).
+
+`nodegraph_formulas`: "172 agree, 16 differ, 18 graph undefined, 172 not modelled, 38 skipped";
+the 16 are `NG_switch_*` on the input set where `which` is 12 (model: `in10`; nodegraph: zero).
+
+LightUSD after re-vendoring: `ctest -R 'mtlx|materialx|Mtlx|lusdrender'` — 82 tests, 0 failed,
+6 skipped.
+
+## Noise addendum
+
+99 noise vectors added (1,103 total). LightRT `ddefd1b`: 4 failures, all `fractal3d` with a
+color3 output, channel 1. LightRT `581c9a6`: 0 failures; `node_truth` 67 of 67. LightUSD after
+re-vendoring `mtlx_eval.c`: 82 tests, 0 failed. Conformance suite: 16 of 16.

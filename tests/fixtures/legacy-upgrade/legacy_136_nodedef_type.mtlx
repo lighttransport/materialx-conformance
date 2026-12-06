@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<materialx version="1.36">
+  <nodedef name="ND_mynode_color3" node="mynode" type="color3" defaultinput="in">
+    <input name="in" type="color3" value="0.1, 0.2, 0.3" />
+  </nodedef>
+  <nodedef name="ND_multi" node="multi" type="multioutput">
+    <input name="in" type="float" value="1" />
+    <output name="a" type="float" />
+    <output name="b" type="float" />
+  </nodedef>
+  <nodegraph name="NG">
+    <mynode name="n1" type="color3">
+      <input name="in" type="color3" value="1, 0, 0" />
+    </mynode>
+    <output name="out" type="color3" nodename="n1" />
+  </nodegraph>
+</materialx>

@@ -1,0 +1,259 @@
+name = "mtlxspec"
+defaultTargets = ["MtlxSpec"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
+
+[[lean_lib]]
+name = "MtlxSpec"
+
+[[lean_lib]]
+name = "Gen"
+
+[[lean_lib]]
+name = "Check"
+
+[[lean_lib]]
+name = "Test"
+
+[[lean_lib]]
+name = "HairSpec"
+
+[[lean_exe]]
+name = "mtlxspec-gen"
+root = "Gen.Main"
+
+[[lean_exe]]
+name = "mtlxspec-test"
+root = "Test.Main"
+
+[[lean_exe]]
+name = "mtlxspec-check-corpus"
+root = "Check.Corpus"
+
+[[lean_exe]]
+name = "mtlxspec-check-direct-graphs"
+root = "Check.GraphImplementationCorpus"
+
+[[lean_exe]]
+name = "mtlxspec-binary32"
+root = "Check.Binary32"
+
+[[lean_exe]]
+name = "mtlxspec-sincos"
+root = "Check.SinCos"
+
+[[lean_exe]]
+name = "mtlxspec-bounds"
+root = "Check.Bounds"
+
+[[lean_exe]]
+name = "mtlxspec-ranges"
+root = "Check.Ranges"
+
+[[lean_exe]]
+name = "mtlxspec-normal-program"
+root = "Check.NormalProgram"
+
+[[lean_exe]]
+name = "mtlxspec-normal-certificate"
+root = "Check.NormalCertificate"
+
+[[lean_exe]]
+name = "mtlxspec-fixed"
+root = "Check.Fixed"
+
+[[lean_exe]]
+name = "mtlxspec-fixed-normal"
+root = "Check.FixedNormal"
+
+[[lean_exe]]
+name = "mtlxspec-joint-factor"
+root = "Check.JointFactor"
+
+[[lean_exe]]
+name = "mtlxspec-float-program"
+root = "Check.FloatProgram"
+
+[[lean_exe]]
+name = "mtlxspec-power-scale"
+root = "Check.PowerScale"
+
+[[lean_exe]]
+name = "mtlxspec-real-input"
+root = "Check.RealInput"
+
+[[lean_exe]]
+name = "mtlxspec-expanded-normal"
+root = "Check.ExpandedNormal"
+
+[[lean_exe]]
+name = "mtlxspec-ndf-sampling"
+root = "Check.NdfSampling"
+
+[[lean_exe]]
+name = "mtlxspec-uniform24"
+root = "Check.Uniform24"
+
+[[lean_exe]]
+name = "mtlxspec-ndf24"
+root = "Check.Ndf24"
+
+[[lean_exe]]
+name = "mtlxspec-ndf-direction"
+root = "Check.NdfDirection"
+
+[[lean_exe]]
+name = "mtlxspec-geometry-albedo"
+root = "Check.GeometryAlbedo"
+
+[[lean_exe]]
+name = "mtlxspec-shared-allocation"
+root = "Check.SharedAllocation"
+
+[[lean_exe]]
+name = "mtlxspec-branch-power"
+root = "Check.BranchPower"
+
+[[lean_exe]]
+name = "mtlxspec-branch-event"
+root = "Check.BranchEvent"
+
+[[lean_exe]]
+name = "mtlxspec-world-half"
+root = "Check.WorldHalf"
+
+[[lean_exe]]
+name = "mtlxspec-outgoing"
+root = "Check.Outgoing"
+
+[[lean_exe]]
+name = "mtlxspec-transmission"
+root = "Check.Transmission"
+
+[[lean_exe]]
+name = "mtlxspec-surface"
+root = "Check.Surface"
+
+[[lean_exe]]
+name = "mtlxspec-index-matched"
+root = "Check.IndexMatched"
+
+[[lean_exe]]
+name = "mtlxspec-ndf-collapsed"
+root = "Check.NdfCollapsed"
+
+[[lean_exe]]
+name = "mtlxspec-atomic-surface"
+root = "Check.AtomicSurface"
+
+[[lean_exe]]
+name = "mtlxspec-scaled-transmission"
+root = "Check.ScaledTransmission"
+
+[[lean_exe]]
+name = "mtlxspec-anisotropic-single"
+root = "Check.AnisotropicSingle"
+
+[[lean_exe]]
+name = "mtlxspec-anisotropic-local"
+root = "Check.AnisotropicLocal"
+
+[[lean_exe]]
+name = "mtlxspec-anisotropic-tir"
+root = "Check.AnisotropicTir"
+
+[[lean_exe]]
+name = "mtlxspec-anisotropic-horizon"
+root = "Check.AnisotropicHorizon"
+
+[[lean_exe]]
+name = "mtlxspec-anisotropic-null"
+root = "Check.AnisotropicNull"
+
+[[lean_exe]]
+name = "mtlxspec-anisotropic-matched"
+root = "Check.AnisotropicMatched"
+
+[[lean_exe]]
+name = "mtlxspec-transmission-horizon"
+root = "Check.TransmissionHorizon"
+
+[[lean_exe]]
+name = "mtlxspec-vndf-native"
+root = "Check.VndfNative"
+
+[[lean_exe]]
+name = "mtlxspec-material-integral"
+root = "Check.MaterialIntegralPartition"
+
+[[lean_exe]]
+name = "mtlxspec-memo-jet-compiler"
+root = "Check.MemoJetCompiler"
+
+[[lean_exe]]
+name = "mtlxspec-global-material-integral"
+root = "Check.GlobalMaterialIntegral"
+
+[[lean_exe]]
+name = "mtlxspec-shared-fresnel-response"
+root = "Check.SharedFresnelResponse"
+
+[[lean_exe]]
+name = "mtlxspec-albedo-lookup"
+root = "Check.AlbedoLookup"
+
+[[lean_exe]]
+name = "mtlxspec-albedo-partition"
+root = "Check.AlbedoPartition"
+
+[[lean_exe]]
+name = "mtlxspec-albedo-geometry"
+root = "Check.AlbedoGeometry"
+
+[[lean_exe]]
+name = "mtlxspec-albedo-uniform-integral"
+root = "Check.AlbedoUniformIntegral"
+
+[[lean_exe]]
+name = "mtlxspec-albedo-range-witness"
+root = "Check.AlbedoRangeWitness"
+
+[[lean_exe]]
+name = "mtlxspec-albedo-rational-certificate"
+root = "Check.AlbedoRationalCertificate"
+
+[[lean_exe]]
+name = "mtlxspec-albedo-range-program"
+root = "Check.AlbedoRangeProgram"
+
+[[lean_exe]]
+name = "mtlxspec-sliver-partition"
+root = "Check.SliverPartition"
+
+[[lean_exe]]
+name = "mtlxspec-cap-sliver-tree"
+root = "Check.CapSliverTree"
+
+[[lean_exe]]
+name = "mtlxspec-cap-sliver-cache"
+root = "Check.CapSliverCacheGen"
+
+[[lean_exe]]
+name = "mtlxspec-cap-sliver-scalar-tree"
+root = "Check.CapSliverScalarTree"
+
+
+[[lean_exe]]
+name = "mtlxspec-cap-sliver-second-tree"
+root = "Check.CapSliverSecondTree"
+
+[[lean_exe]]
+name = "mtlxspec-hair-test"
+root = "HairSpec.Test"
+
+[[lean_exe]]
+name = "mtlxspec-hair-reference"
+root = "HairSpec.Reference"

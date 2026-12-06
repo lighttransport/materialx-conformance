@@ -1,0 +1,493 @@
+# Status
+
+Status as of 2026-12-06.
+
+This page summarizes what the repository proves, tests and has found. The
+undated reports under [`validation/`](validation/) hold the detailed evidence,
+and the registries hold the findings:
+[`verif/lean/ISSUES.md`](../verif/lean/ISSUES.md),
+[`verif/lean/EXTENSIONS.md`](../verif/lean/EXTENSIONS.md),
+[`verif/lean/HAIR_ISSUES.md`](../verif/lean/HAIR_ISSUES.md),
+[`verif/lean/HAIR_EXTENSIONS.md`](../verif/lean/HAIR_EXTENSIONS.md) and [`issues/`](../issues/).
+
+Nothing here has been submitted upstream. Issue drafts, extension requests and
+patch series are local only.
+
+## 1. Test suite and how to run it
+
+The CMake/CTest suite registers Lean, registry, vector, native and image gates.
+Some gates are registered only when their implementation paths are configured.
+`-DMTLXSPEC_REQUIRE_FULL_SUITE=ON` rejects missing required paths, and
+`scripts/verify-local.sh` rejects conformance-test skips. For setup, see the
+[README](../README.md).
+
+| Gate family | Examples | What it checks |
+| --- | --- | --- |
+| Lean | `lean_build`, `lean_test`, `lean_vectors_check`, `lean_axioms` | The model and proofs compile, runtime checks pass, generated vectors show no drift, and the axiom audit passes |
+| Registries | `spec_citations`, `issue_tags`, `spec_provenance`, `ext_tags`, `hair_ext_tags` | Quoted spec text is at the cited lines, tags and registry rows match one to one, and vendored files match their hashes |
+| Native vectors | `native_vector_copy`, `native_lean_vectors`, `lightrt_vector_copy`, `lightrt_lean_vectors`, `lightrt_bsdf_response` | LightUSD and LightRT compile byte-identical vector copies and replay them |
+| Documents | `dump_diff_libraries`, `dump_diff_fixtures`, `dump_diff_corpus`, `upgrade_diff_legacy`, `reference_issue_replay` | Three-way resolved-document dumps, the legacy-upgrade differential, and replay of the confirmed findings against MaterialX 1.39.5 |
+| Graphs/OpenPBR | `nodegraph_formulas`, `openpbr_structure`, `openpbr_source_structure`, `openpbr_vectors` | Reference nodegraphs against node formulas, and OpenPBR 1.1.2 wiring and exact lobe weights |
+| Energy/certificates | `certified_albedo_selftest`, `albedo_lookup_lean_native`, `albedo_certificate_replay`, `cap_sliver_*`, `surrogate_table`, `gpu_kernel_compile` | Certified-numerics tooling, Lean/native table agreement, opt-in kernel certificates and generated-kernel drift |
+| Images | `materialxview_image_comparison`, `osl_image_comparison`, `gpu_furnace_energy` | Optional renderer differentials (see section 8) |
+| Hair | `hair*` (`scripts/check-hair-all.sh`, `scripts/check-hair-renderer.sh`) | HairSpec build, runtime checks, axiom audit, fast-kernel budget, LUT drift and renderer parity |
+
+The configured suite holds about 178 tests. The full-suite configuration
+(`MTLXSPEC_REQUIRE_FULL_SUITE=ON`) currently cannot be configured, for two
+reasons outside this repository:
+
+- it requires `LIGHTUSD_ROOT/src/core/mtlx-resolve.cc`, which LightUSD's C11
+  rewrite removed;
+- the MaterialXView image gate requires a separately built `MaterialXView`.
+
+The largest subset that does run, with the MaterialX 1.39.5 and OSL oracles
+configured, passes everything except `gpu_furnace_energy`. In that gate the
+`rt` and `hip` furnace cases pass, but the CPU `mtlxrender` back end reports
+`render failed` in this environment. This is an environment limitation, not a
+proof regression.
+
+`verified_sincos_vulkan` reports SKIP (exit 77) when the generated LightRT GLSL
+constants (`verified_trig_constants.glsl`, from `mtlxspec-sincos --glsl`) are absent.
+
+## 2. Document conformance
+
+The canonical resolved-document dump records, for every nodedef, nodegraph and
+node, the resolved definition and every input binding, with file prefixes,
+interface tokens and color spaces applied. Three implementations produce it
+independently: the Lean model, LightUSD (`lmtlxinfo`) and the reference
+MaterialX library (wheel 1.39.5). The dumps are compared byte for byte.
+
+| Corpus | Files | LightUSD = model | reference = model |
+| --- | --- | --- | --- |
+| MaterialX `libraries/` and `resources/Materials/` | 252 | 252 | 252 |
+| `tests/fixtures/` | 4 | 4 | 4 |
+
+The allowlist of tolerated reference differences is empty.
+
+- **Legacy upgrade.** `upgrade_diff_legacy` compares LightUSD's upgrade with the
+  reference upgrade on three inputs: the five TestSuite fixtures, eight authored
+  legacy fixtures, and every current document relabelled as 1.22–1.38 (about
+  1,700 comparisons). They are all identical, and `tests/upgrade-diff-allowlist.txt` is empty. The
+  divergences this found were fixed in LightUSD; see
+  [`issues/lightusd/02`](../issues/lightusd/02-legacy-upgrade-divergences.md) and
+  [`03`](../issues/lightusd/03-legacy-shader-upgrade-fidelity.md).
+- **Not covered by the dump.** Units, geometry assignment
+  (`look`/`materialassign`/`collection`) as applied to a scene, `typedef` struct
+  values and `implementation` elements.
+
+## 3. Node evaluation
+
+- **Standard nodes.** `MtlxSpec/Ops.lean` and `OpsReal.lean` define the standard
+  operators over exact rationals and over the reals, including the following:
+  - arithmetic, rounding, compositing, conditionals, `switch`, `convert` and matrices;
+  - powers, roots, logs and trigonometry;
+  - HSV, ramps, splits, `place2d`, `range`, `colorcorrect`;
+  - the procedural shapes: circle, line, checkerboard, grid, crosshatch, hexagon and cloverleaf.
+- **LightRT replay.** LightRT replays the node vectors through its real XML
+  reader: 1,139 exact and 210 approximate comparisons pass, and 56 exact rows
+  have no modeled expected value. LightUSD's Tydra constant folder replays all
+  263 approximate vectors.
+- **Reference nodegraphs.** `nodegraph_formulas` evaluates 212 reference
+  nodegraph instances with the model's graph semantics. 196 agree with the node
+  formulas; the other 16 are `switch` (LEAN-203).
+- **Noise.** `MtlxSpec/Noise.lean` transcribes `mx_noise.glsl`, including the
+  lookup3 hash, Perlin, fractal, cell, Worley Distance/Solid and unified noise.
+  LightRT's independent port agrees on all vectors, including unified noise
+  with non-default jitter. `NoiseRotationConcrete` bounds the unified-noise
+  jitter rotation through the verified sine/cosine, and `noise_rotation_verified`
+  replays it natively against MPFR.
+- **Textures.**
+  - Address modes, closest/linear/Catmull–Rom kernels and lower-left-origin 2D sampling;
+  - derivative-driven footprint supersampling, box-filtered mip pyramids and trilinear LOD;
+  - cmlib gamma/matrix color transforms.
+
+  LightRT and LightUSD both have native mip and derivative regressions.
+- **Graph semantics.** Evaluation is monotone in fuel, and ranked graphs denote
+  totally. `stdSem` is total and output-sound, including opaque custom types.
+  Single, multiple and nested graph-call flattening is checked and preserves
+  denotation. Deriving every structural flattening premise from general graph
+  well-formedness remains open.
+- **Implementation defects.** The registry lists 29 implementation defects
+  (IMPL-001 to IMPL-029) in LightRT and LightUSD, and all of them are fixed.
+  LightRT now applies nodedef defaults from a table generated by the Lean model.
+
+## 4. Lean model coverage
+
+The Lean model uses Lean and Mathlib `v4.35.0` (see
+[`verif/lean/README.md`](../verif/lean/README.md)).
+
+| Area | Modules | Status |
+| --- | --- | --- |
+| Names, values, XML, documents, nodedefs | `Name`, `Value`, `Xml`, `Doc`, `NodeDef` | Strict and reference readings both modeled, with separating witnesses. The XML reader is executable tooling, and its agreement with the printer is tested, not proved |
+| Graphs and evaluation | `Graph`, `GraphNested`, `GraphTotal`, `StdSound`, `Eval` | Fuel semantics, totality, congruence and flattening; see section 3 |
+| Standard nodes, noise, texture | `Ops`, `OpsReal`, `Noise`, `NoiseRotation*`, `Texture` | See section 3. No proved range bound for Perlin noise |
+| pbrlib BSDF/EDF/VDF | `Bsdf` | Pointwise equations and invariants for GGX, Smith G2, Fresnel, Oren–Nayar/EON, Burley, sheen, conductors, emission and Henyey–Greenstein, plus mix/layer algebra |
+| OpenPBR | `OpenPBR`, `OpenPbrResponse`, `OpenPBRIntegrated` | Mixture and coat formulas with unit-range proofs, 10 exact vectors and a conditional integrated-energy contract |
+| Integrated energy | `Energy*`, `Integrated*`, `HemisphereCoordinates` | See section 5 |
+| Finite arithmetic | `VerifiedSinCos*`, `Binary32*`, finite enclosures | See section 6 |
+| Extension (EXT-001) | `MtlxSpec/Extension/*` | See section 5 |
+
+**Axiom policy.** The model contains no `sorry`, no project axioms and no
+`native_decide`; `Audit/Axioms.lean` enforces this, and its only allowed
+dependencies are `propext`, `Classical.choice` and `Quot.sound`. The latest
+`MtlxSpec` audit reports **61,611 theorems in 1,424 modules**. Kernel-checked
+certificates use `decide +kernel`.
+
+The opt-in cap-sliver certificate data (`CapSliverCertData`) is not imported by
+the `MtlxSpec` umbrella. Its own gates (`cap_sliver_kernel`, `cap_sliver_axioms`)
+build and audit it.
+
+**Spec issues.** [`ISSUES.md`](../verif/lean/ISSUES.md) lists 26 `LEAN-*` rows,
+grouped by status:
+
+| Status | Rows | Meaning |
+| --- | --- | --- |
+| confirmed | 10 | Divergence reproduced by running the reference, replayed by `reference_issue_replay` |
+| derived | 8 | Derived from the reference's shipped sources or data |
+| candidate | 2 | Read off the reference source only |
+| note | 6 | Underspecification with no observable divergence |
+
+Several spec gaps now have explicit theorems:
+
+- LEAN-201: `roundQ` rounds halves away from zero (`RoundHalfAway`).
+- LEAN-207: the checkerboard phase toggle (`CheckerboardPhase`).
+- LEAN-501: the Catmull–Rom kernel is even, continuous and a partition of unity,
+  with range `[-2/27, 1]` (`CatmullRomPartition`).
+- Integer-shift laws for `floor`/`round`/`modulo` (`NodeArithmeticIdentities`).
+
+## 5. Certified energy and the EXT-001 extension
+
+**Proved energy results.**
+
+- Lambert normalization, and the isotropic GGX albedo ≤ 1 for every view
+  (`EnergyDisc`, `EnergyIsotropy`).
+- EON energy through exact grazing.
+- Normalization of the anisotropic visible-normal measure.
+- Passive polarized-film bounds.
+- Closure of integrated mixes, layers and finite stacks under explicit
+  integrability.
+- A concrete opaque GGX/EON/metal/coat OpenPBR specialization.
+
+The full OpenPBR theorem still takes contracts for the lobes it does not model.
+
+**Counterexamples.** The Conty–Kulla sheen lobe is not energy-conserving
+(LEAN-701: albedo 1.495). MaterialX's fitted GGX compensation creates up to
+8.9% energy at grazing angles
+([`issues/materialx/03`](../issues/materialx/03-ggx-albedo-fit-grazing-energy.md)).
+Native integrated-energy diagnostics cover 216 cases per renderer
+([`issues/lightrt/06`](../issues/lightrt/06-integrated-energy-budgets.md)).
+
+**Certified albedo table and conservative mode.**
+
+- `scripts/certify-albedo.py` produces interval and centred-form bounds of the
+  single-scatter dielectric albedo over (μ, α, η) cells.
+- LightRT and LightUSD offer an opt-in `--energy-mode conservative`. The default
+  reference mode is bit-identical to before, and all 26 LightRT goldens pass.
+- `AlbedoTableCert` and the albedo lookup/scale modules prove conservative-mode
+  soundness with the table as an oracle hypothesis. They also cover binary64
+  rounding, lookup and scale.
+- Native and Lean agree on all 87,352 lookup and scale cases, with a native
+  reserve of 1.5e-3.
+- Rational certificates discharge a few installed cells; most table entries are
+  still oracle data. See [certified albedo](validation/certified-albedo.md) and
+  [integrated energy](validation/integrated-energy.md).
+
+**EXT-001 (certified-energy BSDF).** This is a local extension request with a
+library and a request draft:
+
+- library: `materialx/lighttransport/1.0/lighttransport_defs.mtlx`;
+- request draft: [`issues/spec-extension/EXT-001`](../issues/spec-extension/EXT-001-certified-energy-bsdf.md).
+
+It is locally validated and unsent. The `ext_tags` gate enforces the
+`EXT-SUPPORT: EXT-001` tag bijection. The evidence so far:
+
+- **Joint-weight envelope.** The divergent binary32 lobe-error envelope comes
+  from factorwise relative error. The composed weights `F·G2/G1` and
+  `(1−F)·G2/G1` are jointly Lipschitz, apart from an integrable `1/√Δ` Hölder
+  point at the critical angle. `JointWeight`, `JointRatio` and `JointEnvelope`
+  prove the Smith-ratio sensitivity and the envelope.
+- **Surrogate kernel.** `scripts/lobe-error/gen_surrogates.py` emits 18
+  binary32 Chebyshev pieces as C, GLSL and CUDA/HIP code, each with at most
+  2⁻¹² full-scale error. A SHA-256 manifest is drift-checked (`surrogate_table`),
+  and `gpu_kernel_compile` compiles the GPU versions with glslc, nvcc and hipcc.
+- **LightRT integration.** LightRT exposes `--energy-mode certified`, and its
+  `cert_energy`, `white_furnace` and 1,408 composed-weight vectors pass. An
+  explorer page for the kernel error is at
+  [`pages/demo/kernels/`](../pages/demo/kernels/index.html).
+- **Absolute bad-set energy theorem.** `SamplingSplitAbs` replaces the
+  relative bound. `EnergyBeta` extends it to a parametric bad mass
+  `β ≤ 7/20000`.
+- **Grazing-sliver mass at one cell (α = 0.15, μ = 1/16).**
+  `CapSliverCertData` covers it with 796 kernel-checked leaves. The mass is
+  `27881965625/70368744177664 ≈ 3.96e-4`, and `CapSliverMassKernel` connects it
+  to the energy theorem. Provenance is in
+  [`certificates/cap-sliver/README.md`](../verif/lean/certificates/cap-sliver/README.md).
+- **Cap mass on the whole grid.** `capMassGrid` covers all 20 (α, μ) grid cells,
+  α ∈ {0.15, 0.3, 0.6, 1} and μ ∈ {1/16, 1/8, 1/4, 1/2, 1}. Eta does not affect
+  the incidence cosine, so these cover all 80 table cells. Each cell has a
+  kernel-checked box-tree bound ≤ 1.2e-4, and `sampling_energy_grid` feeds them
+  into the energy theorem.
+- **Concrete sampler.** `VndfSampler` and `VndfLaw` model the Dupuy–Benyoub
+  spherical-cap VNDF sampler, and its uniform law (`hlaw`) is proved.
+  `sampling_energy_vndf` discharges the sampler hypotheses.
+- **Parameter intervals.** `capMassRegionGrid` and `sampling_energy_region`
+  cover every real (α, μ) within a relative half-width of 2⁻¹⁶ around each node.
+  Wider parameter-free box covers are infeasible, because the sliver band moves
+  O(1) with (α, μ).
+- **Pointwise R+T bound.** `lobe_weight_sum_le_one` (`SmithMaskEnergy`) bounds
+  R+T pointwise. It closes the 80-cell interval R/T certificate, whose raw
+  quadrature enclosure alone overshoots.
+
+**Still open for EXT-001:** the extension BSDF nodes are not `stdNode`
+primitives; anisotropic and non-VNDF samplers; the renderer's own float `h·v`
+dot; lobe-weighted rather than unweighted mass; parameter regions wider than
+2⁻¹⁶; composition into a renderer-wide conservation theorem.
+
+## 6. Binary32 and float certification
+
+**Finite binary32 core.** The model has executable finite add, subtract,
+multiply, divide and sqrt, with global error bounds, subnormals, explicit
+overflow exclusion and correctly rounded square root. Special values (NaN,
+invalid operations, division by zero, signed zeros) are modeled, and
+`vf_special` replays them bit for bit natively. `sincos_finite_error` proves a
+`2⁻²⁰` absolute error for the verified sine and cosine on all finite inputs. Opt-in
+`--verified-math` routes graph evaluation through these operations in LightRT
+and LightUSD's CPU path; the default build uses libm. See
+[verified binary32](validation/verified-binary32.md) and
+[finite enclosures](validation/finite-enclosures.md).
+
+**Sampling inputs.** The 24-bit PCG word-to-float encoding and its floor-grid
+law are proved, and the encoding is replayed exhaustively over all 2²⁴ values
+([24-bit sampling](validation/uniform24-sampling.md)). Statistical independence
+of PCG is not claimed.
+
+**Float VNDF chain.** About 60 `Vndf*` modules prove the binary32 sampler's
+direction error against the real map. They match replayed `verified_vndf`
+traces ([VNDF real map](validation/vndf-real-map.md)). The model's isotropic
+sampler matches LightRT's `sample_conductor_vndf` structurally, and a float32
+harness (`scripts/lobe-error/vndf_lightrt/run.sh`) agrees with it to about 4e-5.
+
+**Float certification of the cap mass.** All 20 grid nodes have a float-level
+certificate:
+
+| Nodes | Chain | Neighbourhood | Main theorem |
+| --- | --- | --- | --- |
+| 12 μ < 1 nodes | 2⁻²⁰ stretched-view, 64 excluded rows | exact float inputs | `floatCells_bound` |
+| 4 μ < 1 nodes (α ∈ {0.3, 0.6}, μ ∈ {1/16, 1/8}) | 2⁻¹⁹ re-derived chain (`Vndf19Chain`), 128 rows | exact float inputs | `floatCells19_bound` |
+| 4 head-on nodes (μ = 1) | z-component transfer (`VndfZTransfer`) | exact float inputs | `floatCellsZ_bound` |
+| 16 μ < 1 nodes | 2⁻¹⁹ chain, region trees (`SafeFR19`) | ±1 ulp in α, view.x, view.z | `floatRegionR*_bound` |
+| 4 head-on nodes | z-component chain, region trees (`SafeZR`) | ±2 ulp in α | `floatRegionZ*_bound` |
+
+`floatBad_mass_le` and the grid counting lemma bound the float-bad mass on the
+24-bit grid, and `sampling_energy_float*` feed these bounds into the energy
+theorem. The generators live in `scripts/lobe-error/` (`gen_float_*.py`,
+`gen_cap_mass_*.py`). Build these modules sequentially
+(`scripts/lobe-error/lean_build_seq.sh`), because each needs about 6–8 GB.
+
+**Open.**
+
+- Float neighbourhoods wider than ±1–2 ulp. This needs a uniform proof of the
+  stretched-view premise instead of enumerating it.
+- Native lobe and transport rounding for the full renderer.
+
+**Measured, not proved.** The binary32 lobe-evaluation error is at most 2.56e-4
+relative (`f32_lobe_error`, gate 5e-4). This fits the 1e-3 reserve
+(`native_lobe_budget_ok`), with uniformity as a hypothesis.
+
+## 7. Hair BSDF (HairSpec)
+
+`verif/lean/HairSpec/` formalizes the MaterialX 1.39 `chiang_hair_bsdf`
+(PBRSpec L797–831, L2379–2477) as a standalone library. It imports
+`MtlxSpec.Bsdf` but never modifies it. Module list:
+[`HairSpec/README.md`](../verif/lean/HairSpec/README.md). Its audit
+(`Audit/HairAxioms.lean`) allows only the three standard axioms.
+
+**Proved.**
+
+- Positivity and bounds of `I₀`, the integral representation and Bessel ODE, and
+  the general `I₀` addition identity. From these, the longitudinal density is
+  normalized with its `cos θ` Jacobian.
+- Trimmed-logistic and wrapped azimuthal normalization.
+- Telescoping attenuation and four-lobe energy ≤ 1 from physical inputs alone,
+  with the TRRT+ denominator discharged.
+- The renderer response equals the specified closure.
+- The melanin/color absorption utilities.
+
+**Fast kernel.**
+
+- All 513 fitted `exp(-x)` LUT nodes are certified in Lean to within 1e-10.
+- A Riccati comparison argument gives the three-term asymptote error
+  `|A₃(z) − log I₀(z)| ≤ 5/(16z⁴)` for z ≥ 4
+  (`logI0_asymptotic_three_term_bound`).
+- With the sharpened `log sinh` bound (≤ 1/2900, `LogSinhSharp`), the fast
+  kernel's error is rigorously at most `exp(5/4096 + 1/2900) − 1 ≈ 0.157%`
+  (`hairMp_fast_branch3_error_sharp`), with no measured input.
+- Measured over 275 cases, the worst response error is 5.7e-4, within the 2e-3
+  budget, for a speedup of about 15×. The `tests/hair_fast_compare.py` and
+  `scripts/gen-hair-fast-table.py --check` gates check these.
+
+**Renderer verification.** `tools/hair_render/` contains CPU, CUDA/HIP and
+Vulkan kernels:
+
+- the CPU kernel matches 287 golden vectors to within 7e-15;
+- the Vulkan kernel, in the fp32 log domain, matches them to relative 2.8e-5;
+- CPU and Vulkan ribbon renders differ by at most 1/255.
+
+`scripts/check-hair-renderer.sh` runs these checks.
+
+**Findings.** HAIR-001 to HAIR-005 in
+[`HAIR_ISSUES.md`](../verif/lean/HAIR_ISSUES.md): `I₀` is undefined in the
+spec, the cuticle-angle remap is prose only, the absorption utilities have no
+equations, TRRT+ tint/roughness sharing is ambiguous, and the TRRT+ factor is
+undefined at `F·T = 1`.
+
+EXT-002 (certified and fast hair nodes, `materialx/hair/1.0/hair_defs.mtlx`,
+[draft](../issues/spec-extension/EXT-002-hair-bsdf.md)) is locally formalized
+and unsent.
+
+**Open (optional).**
+
+- A tighter proved bound near z = 4. The true residual is 8.85e-4; the proved
+  bound is 1.22e-3.
+- The LUT is still labelled fitted and non-rigorous for profiles that use the
+  measured `log I₀` residual.
+- There is no native LightRT or LightUSD hair path.
+
+## 8. Renderer differentials
+
+**LightRT.**
+
+- Node vectors, BSDF response vectors, texture/mip, view direction, conductor
+  anisotropy, white-furnace, `film_energy` and `interior_energy` tests pass.
+  All 26 goldens match at zero RMSE.
+- Energy fixes:
+  - thin film creating energy on glass:
+    [`issues/lightrt/07`](../issues/lightrt/07-thin-film-transmission-fresnel.md);
+  - rough-glass fireflies, rebalanced for rough glass only:
+    [`08`](../issues/lightrt/08-rough-transmission-fireflies.md);
+  - interior diffuse ignoring TIR, which gave an albedo of 1.403:
+    [`09`](../issues/lightrt/09-interior-diffuse-tir.md).
+- Conservative glass overflows at extreme grazing angles. A tested patch for
+  this exists but is not applied:
+  [`issues/lightrt/10`](../issues/lightrt/10-conservative-grazing-overflow.md).
+
+**LightUSD.**
+
+- Replays the document and node vectors and the legacy-upgrade differential.
+- Has a CPU `lusdrender --mtlx` path tracer with a quadrature energy CTest.
+- Colorspace-aware mip sampling for transfer-override textures, checked on the CPU.
+- GPU path-tracer findings:
+  - reflection energy, fixed locally: [`issues/lightusd/04`](../issues/lightusd/04-gpu-pt-reflection-energy.md);
+  - squared base colour in the Vulkan path tracers, fixed locally: [`07`](../issues/lightusd/07-vk-pt-base-color-squared.md);
+  - Vulkan ray-query dome lighting rendered flat, open: [`05`](../issues/lightusd/05-vk-rayquery-pt-dome-flat.md);
+  - Vulkan ray-query surfaces about 19% darker, cause unknown, open: [`06`](../issues/lightusd/06-vk-rayquery-pt-darker.md).
+
+**GPU white furnace.** `tests/gpu-furnace/furnace_sweep.py` compares the CPU,
+Vulkan RT and HIP renderers on OpenPBR configurations. The passivity gate
+passes on HIP. The known excess is Vulkan RT on rough glass (`glass_r03`,
+1.0136), which the EXT-001 evidence records. `film_metal` differs between the
+CPU (0.51) and the GPU renderers (about 0.997).
+
+**MaterialXView.** `materialxview_image_comparison` compares MaterialX 1.39.6
+`MaterialXView` with LightUSD's CPU MaterialX path tracer. The thresholds are
+linear RMSE ≤ 0.02 and mean error ≤ 0.01 per channel.
+
+- The scenes are controlled node/material cases plus the 15 official OpenPBR,
+  Standard Surface and USD Preview examples. The last full run passed.
+- The evaluator fixes it drove are recorded in [`issues/lightrt/01`–`05`](../issues/lightrt/).
+  One example: USD Preview `useSpecularWorkflow` defaults.
+
+**OSL.**
+
+- `scripts/setup-osl.sh` builds pinned OSL, OIIO and OCIO and applies
+  `patches/osl/0001-0004` (HDR zero-pdf fix, `--bsdl-single-scatter`, MaterialX
+  Airy thin film for `dielectric_bsdf`, `--no-path-regularization`).
+- `osl_image_comparison` gates LightRT against `testrender` (sRGB RMSE ≤ 0.04,
+  fitted exposure in [0.7, 1.3]). It passes 4/4 examples under a white
+  environment and 4/4 under an HDR environment.
+- Of 13 optional probes, 3 fail: coated and fuzzed transmission.
+- See [OSL comparison](validation/osl-comparison.md) and
+  [`issues/osl/`](../issues/osl/). The draft patch series is
+  [`issues/osl/04`](../issues/osl/04-patch-series-draft.md).
+
+**MaterialX reference findings.**
+
+- The OpenPBR graph applies the glass Fresnel twice
+  ([`issues/materialx/02`](../issues/materialx/02-openpbr-transmission-double-fresnel.md)).
+  Emulating the double Fresnel in LightRT gives 0.1287, against OSL's 0.1258.
+- The fitted GGX albedo creates up to 8.9% energy at grazing angles
+  ([`03`](../issues/materialx/03-ggx-albedo-fit-grazing-energy.md)).
+- The sheen albedo exceeds 1
+  ([`01`](../issues/materialx/01-sheen-brdf-albedo-exceeds-one.md)).
+- Airy thin film on a Schlick substrate (`issues/materialx/04-airy-schlick-substrate/`).
+
+## 9. Findings registries
+
+| Registry | Contents | Enforced by |
+| --- | --- | --- |
+| [`verif/lean/ISSUES.md`](../verif/lean/ISSUES.md) | 26 `LEAN-*` spec findings, plus IMPL-001 to IMPL-029 implementation defects | `issue_tags`, `spec_citations`, `reference_issue_replay` |
+| [`verif/lean/EXTENSIONS.md`](../verif/lean/EXTENSIONS.md) | EXT-001 certified-energy BSDF | `ext_tags` |
+| [`verif/lean/HAIR_ISSUES.md`](../verif/lean/HAIR_ISSUES.md) | HAIR-001 to HAIR-005 | `scripts/check-hair-issues.sh` |
+| [`verif/lean/HAIR_EXTENSIONS.md`](../verif/lean/HAIR_EXTENSIONS.md) | EXT-002 hair nodes | `hair_ext_tags` |
+| [`issues/`](../issues/) | Draft reports for LightRT, LightUSD, MaterialX and OSL, plus the extension requests | — |
+
+## 10. Open items and known limitations
+
+- **Full suite.** It is blocked by LightUSD's removed `mtlx-resolve.cc`
+  precondition and by the MaterialXView build requirement (section 1). The latest run of the largest feasible subset still has the
+  `gpu_furnace_energy` CPU-backend failure.
+- **GPU runtime parity.** Coverage is partial (the furnace sweep and the
+  hair Vulkan kernel). Production shaders are otherwise checked by offline
+  compilation only (glslc, NVRTC, HIPRTC). The Vulkan ray-query defects in
+  `issues/lightusd/05` and `06` are open.
+- **Renderer-wide conservation.** Neither renderer has a certified conservation
+  theorem. The pieces are:
+  - conservative mode, which is tested on layers but not certified;
+  - the certified albedo table, which is still mostly oracle data;
+  - anisotropic and refractive angular adapters, which are not finished;
+  - native lobe and transport rounding, which is measured, not proved.
+- **EXT-001 gaps.** See the open list at the end of section 5.
+- **Graph flattening.** Deriving every structural premise from general
+  well-formedness is open.
+- **Pre-1.39 coverage and scene application.** Coverage of pre-1.39 documents
+  beyond the upgrade differential is limited, and `look`/`materialassign` are
+  not applied to scenes.
+- **Noise.** There is no proved Perlin range bound, and some rotation
+  operations use the unbounded-exponent `fl32` model.
+- **OSL.** The coated and fuzzed transmission probes fail. Thin film does not
+  work in `testrender` without the patch
+  ([`issues/osl/01`](../issues/osl/01-testrender-materialx-thinfilm.md)).
+- **Hair.** The optional items are listed in section 7.
+
+## 11. How to reproduce
+
+```sh
+# Lean model, proofs, runtime checks, vectors, audit
+cd verif/lean && lake exe cache get && lake build && cd ../..
+cmake -S . -B build
+ctest --test-dir build -L lean
+ctest --test-dir build -R 'spec_citations|issue_tags|spec_provenance|ext_tags'
+
+# Full differential configuration
+scripts/setup-oracle.sh
+cmake -S . -B build -DMTLXSPEC_REQUIRE_FULL_SUITE=ON \
+  -DLIGHTUSD_ROOT=$LIGHTUSD_ROOT -DLIGHTUSD_BUILD_DIR=$LIGHTUSD_ROOT/build_ninja \
+  -DMATERIALX_ROOT=$MATERIALX_ROOT -DLIGHTRT_ROOT=$LIGHTRT_ROOT \
+  -DOSL_INSTALL=$OSL_INSTALL -DMATERIALX_VIEW=$MATERIALX_VIEW \
+  -DORACLE_PYTHON=python3 -DORACLE_PYTHONPATH=$PWD/build/materialx-oracle/site-packages
+ctest --test-dir build --output-on-failure
+scripts/verify-local.sh
+
+# Hair
+cd verif/lean && lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference \
+  && lake exe mtlxspec-hair-test && lake env lean Audit/HairAxioms.lean && cd ../..
+scripts/check-hair-all.sh && scripts/check-hair-renderer.sh
+
+# EXT-001 certificates (regenerate; build sequentially)
+python3 scripts/lobe-error/gen_cap_mass_tree.py --grid verif/lean/MtlxSpec/Extension
+python3 scripts/lobe-error/gen_cap_mass_region.py --all verif/lean/MtlxSpec/Extension
+python3 scripts/lobe-error/gen_float_cell_tree.py --all verif/lean/MtlxSpec/Extension
+```
+
+Run concurrent `lake` builds one at a time, for example through LightUSD's
+`scripts/xctest.sh`, because they share the Batteries package and can race.

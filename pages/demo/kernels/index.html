@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EXT-001 kernel error explorer — materialx-conformance</title>
+<link rel="stylesheet" href="../../style.css">
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; background: #0d1117; color: #e6edf3; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 26px; margin: 0 0 8px; }
+  h2 { font-size: 18px; margin: 24px 0 8px; }
+  a { color: #79c0ff; }
+  .sub { color: #9198a1; margin-bottom: 20px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+              background: #161b22; border: 1px solid #30363d; padding: 12px; border-radius: 8px; }
+  label { font-size: 13px; color: #c9d1d9; }
+  select, input[type=range] { margin-left: 6px; }
+  .views { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 16px; }
+  .panel { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 10px; }
+  canvas { background: #000; display: block; }
+  #heat { width: 520px; height: 420px; }
+  #surf { width: 520px; height: 420px; cursor: grab; }
+  #surf:active { cursor: grabbing; }
+  #stats { font-family: ui-monospace, monospace; font-size: 13px; white-space: pre; }
+  pre.math { white-space: pre-wrap; font-size: 12.5px; line-height: 1.45; color: #c9d1d9;
+             background: #0d1117; padding: 10px; border-radius: 6px; overflow: auto; }
+  code { color: #79c0ff; background: #21262d; padding: 1px 4px; border-radius: 3px; }
+  pre.math code { background: transparent; padding: 0; }
+  .metricdoc { margin-top: 14px; }
+  .metricdoc dt { font-family: ui-monospace, monospace; color: #79c0ff; }
+  .metricdoc dd { margin: 0 0 8px 18px; color: #c9d1d9; }
+  #analysis { font-family: ui-monospace, monospace; font-size: 13px; white-space: pre-wrap; }
+  .legendbar { height: 12px; width: 100%; border-radius: 3px; margin: 6px 0 2px; }
+  .ticks { display: flex; justify-content: space-between; font-size: 11px; color: #9198a1; }
+  .note { color: #9198a1; font-size: 13px; }
+  .warn { border-left: 3px solid #d29922; padding-left: 10px; color: #c9d1d9; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p><a href="../../index.html">&larr; materialx-conformance</a></p>
+  <h1>Kernel error explorer (EXT-001)</h1>
+  <p class="sub">WASM evaluation of the problematic binary32 GGX/Fresnel kernel and the
+  proposed certified piecewise kernel. Kernel analysis only: no rendering, no shading.</p>
+
+  <h2>0. What binary32 is (and why it matters here)</h2>
+  <div class="panel" style="padding:14px">
+    <p><strong>binary32</strong> is IEEE-754 single-precision floating point — the default
+    <code>float</code> in C/C++, GLSL, CUDA and HIP. One value occupies 32 bits:</p>
+<pre class="math">
+bit layout:  [ 1 sign | 8 exponent | 23 fraction ]
+value = (-1)^sign * (1.f) * 2^(exponent - 127)     (normal numbers)
+
+The leading 1 is implicit, so the significand has 24 bits. Consequence:
+  u = 2^-24 = 5.96e-8                              (relative rounding unit)
+  fl(r) = r (1 + delta),   |delta| &lt;= u          (normal range, nearest-even)
+  about 7 decimal digits of precision
+  range ~1.2e-38 .. 3.4e38; smaller values are subnormal (flushed less accurately)
+</pre>
+    <p><strong>binary64</strong> (C <code>double</code>) uses 52 fraction bits, so its rounding unit
+    is 2^-53 &asymp; 1.1e-16 — about 16 decimal digits. Every "exact" curve in this demo is a
+    binary64 evaluation of the same denotation; every blue/orange/green curve is a
+    <em>binary32</em> evaluation of it.</p>
+    <p>Two ways binary32 loses accuracy, both visible in the demo:</p>
+    <ol style="margin:6px 0 0;padding-left:22px">
+      <li><strong>Rounding</strong>: each operation adds at most one relative error u. Long
+      chains accumulate these (the envelope counts roughly <code>C · u</code> per factor).</li>
+      <li><strong>Cancellation</strong>: subtracting nearly equal binary32 numbers destroys
+      leading digits. Examples here: <code>sqrt(1+x²) − 1</code> for small x (Smith Λ),
+      <code>eta·c − t</code> at the critical angle (Fresnel rs), and <code>c − c_crit</code>
+      inside one ulp of the critical angle. After cancellation the error is governed by the
+      *absolute* ulp of the inputs, not by u times the small result — this is the source of
+      the `1/Delta` blowup.</li>
+    </ol>
+    <p style="margin-top:8px">GPUs overwhelmingly use binary32 for throughput, which is why the
+    certified kernel is designed to be evaluated in binary32 with a proved error budget instead
+    of quietly relying on higher precision.</p>
+  </div>
+
+  <h2>1. The equation both kernels are computing</h2>
+  <div class="panel" style="padding:14px">
+    <p>Isotropic GGX microfacet model, view <code>v</code>, light <code>l</code>, half vector
+    <code>h</code>, cosines <code>nv, nl &gt; 0</code>, <code>c = v·h</code>,
+    <code>eta = n_incident/n_transmitted</code>. Both kernels denote the <em>same</em> exact
+    functions; only the binary32 evaluation differs.</p>
+<pre class="math">
+D(h)   = alpha^2 / (pi ((alpha^2-1) nh^2 + 1)^2)          (GGX NDF)
+Lambda = (sqrt(1 + x^2) - 1) / 2,   x = alpha * tan(theta) (Smith)
+G2/G1  = (1 + Lambda_v) / (1 + Lambda_v + Lambda_l)        (height-correlated Smith)
+
+t      = sqrt(1 - eta^2 (1 - c^2))                        (Snell cosine)
+rs     = (eta c - t) / (eta c + t)
+rp     = (c - eta t) / (c + eta t)
+F      = (rs^2 + rp^2) / 2,   F = 1 if t^2 &lt;= 0          (TIR clamp)
+
+W_R    = F * (G2/G1)             sampled reflection weight
+W_T    = (1 - F) * (G2/G1)       sampled transmission weight
+R + T  = integral over visible normals of (W_R + W_T)     interface albedo
+</pre>
+    <p>The energy guarantee needs <code>R̂ + T̂ ≤ 1</code> for the <em>evaluated</em> weights.
+    The reserve available for evaluation error is <code>1.5e-3</code>.</p>
+  </div>
+
+  <h2>2. Why the direct binary32 chain is hard to certify</h2>
+  <div class="panel" style="padding:14px">
+<pre class="math">
+fl(r) = r (1 + delta),   |delta| &lt;= u = 2^-24          (binary32 rounding model)
+
+Legacy factorwise RELATIVE error of the pieces:
+  dot products : |delta(dot)| / |dot|   -> 1/c        (grazing c -> 0)
+  Smith Lambda : (sqrt(1+x^2)-1) cancels at small x
+  Snell t      : |delta(t)| / t         -> 1/Delta    (critical angle, Delta = 1-eta^2(1-c^2))
+  GGX D        : error ~ E / alpha^2                 (low roughness)
+
+Envelope used by the old proof attempt:
+  C * ( 1/c^2 + 1/Delta + 4/alpha^2 )   u
+</pre>
+    <p>That envelope has no finite uniform bound and is <em>not integrable</em> against the
+    visible-normal measure near grazing; the best Lean statement still needed the measured
+    hypothesis <code>|Rh + Th − (R + T)| ≤ 7/10000</code> (the <code>herr</code> hypothesis).
+    Switch the metric to <em>legacy envelope</em> to see the divergence directly.</p>
+  </div>
+
+  <h2>3. What the certified kernel changes</h2>
+  <div class="panel" style="padding:14px">
+<pre class="math">
+Non-cancelling Smith:  Lambda = x^2 / (2 (1 + sqrt(1+x^2)))
+Piecewise, alpha-universal pieces evaluated by Clenshaw (FMA) in binary32:
+  Lambda      : polynomial on x in [0,1], [1,4], rational tail in 1/x above 4
+  Fresnel F   : per-eta-band polynomials on c away from the critical angle
+  1 - F       : polynomial spline in q = sqrt(c - c_crit) on the critical band
+  F on TIR    : exact clamp F = 1  (no sqrt(1-eta^2(1-c^2)) evaluated at all)
+
+Per-piece bound: eps &lt;= 2^-12 full scale (measured worst 1.67e-4)
+Sum with one final rounding: ~1.05e-3 &lt; 1.5e-3 reserve
+</pre>
+    <p>Tradeoff: at <em>benign</em> directions the direct formula is often more accurate
+    pointwise (~1 ulp) than a deliberately coarse polynomial. What the certified kernel buys
+    is a <em>proved uniform bound</em>, no sqrt/pow/cancellation (~25–30 FLOPs, GPU-friendly),
+    and one shared table for CPU, GLSL, CUDA/HIP and WASM.</p>
+  </div>
+
+  <h2>4. Why the bound is integrable (closing herr)</h2>
+  <div class="panel" style="padding:14px">
+<pre class="math">
+Joint ratio error (finite differences, no division by a small cosine):
+  |dR| &lt;= |dLambda_v| * Lambda_l / ((1+Lv+Ll)(1+Lv'+Ll)) + |dLambda_l| / (1+Lv)
+  Lambda is 1/2-Lipschitz in x = alpha tan(theta)
+
+Critical angle:  1 - F is H&ouml;lder-1/2,  |d(1-F)/dc| ~ 1/sqrt(Delta)
+  integral over c of dc/sqrt(Delta) = 0.536 for eta = 1.5   (finite)
+  => O(u) albedo error from the sliver; a 1/Delta envelope would diverge
+</pre>
+    <p>Both kernels can spike at the one-ulp sliver where <code>c</code> itself cannot resolve
+    <code>Delta</code>; that sliver has O(u) measure. The difference is that only the certified
+    envelope is integrable, so its integral bound is provable.</p>
+  </div>
+
+  <div class="controls">
+    <label>IOR direction
+      <select id="eta">
+        <option value="0.6666666666666666">enter, &eta; = 2/3 (n = 1.5)</option>
+        <option value="0.625">enter, &eta; = 5/8 (n = 1.6)</option>
+        <option value="1.5" selected>exit, &eta; = 3/2</option>
+        <option value="1.6">exit, &eta; = 8/5</option>
+      </select>
+    </label>
+    <label>view cosine &mu;<sub>v</sub>
+      <input id="mu" type="range" min="0.0625" max="1" step="0.0625" value="0.25">
+      <span id="muVal">0.25</span>
+    </label>
+    <label>metric
+      <select id="metric">
+        <option value="err_legacy">legacy: |W<sub>32</sub> &minus; W<sub>exact</sub>|</option>
+        <option value="err_cert">certified: |W<sub>32</sub> &minus; W<sub>exact</sub>|</option>
+        <option value="env_legacy">legacy factorwise error envelope</option>
+        <option value="env_cert">certified uniform bound (per piece)</option>
+        <option value="ratio">legacy / certified error ratio</option>
+      </select>
+    </label>
+    <label>grid
+      <select id="n"><option>48</option><option selected>64</option><option>96</option></select>
+    </label>
+    <label>domain
+      <select id="domain">
+        <option value="full">uniform c ∈ [1/64,1]</option>
+        <option value="zoom">critical-angle zoom</option>
+        <option value="log" selected>log c axis (full + critical zoom)</option>
+      </select>
+    </label>
+    <label><input id="log" type="checkbox" checked> log color scale</label>
+  </div>
+
+  <div class="panel metricdoc" id="metricDoc"></div>
+
+  <div class="views">
+    <div class="panel">
+      <h2>2D — error over (c, &alpha;)</h2>
+      <canvas id="heat" width="520" height="420"></canvas>
+      <div class="legendbar" id="legend"></div>
+      <div class="ticks"><span id="tick0"></span><span id="tick1"></span><span id="tick2"></span></div>
+      <div class="note" id="heatAxis">x: microfacet cosine c (1/64 &rarr; 1) &nbsp; y: roughness &alpha; (1/16 &rarr; 1)</div>
+    </div>
+    <div class="panel">
+      <h2>3D — same field (drag to rotate)</h2>
+      <canvas id="surf" width="520" height="420"></canvas>
+      <div class="note" id="stats">loading WASM&hellip;</div>
+    </div>
+  </div>
+
+  <h2>Live analysis of the current grid</h2>
+  <div class="panel"><div id="analysis">computing&hellip;</div></div>
+
+  <h2>Why can the certified error be larger?</h2>
+  <div class="panel" style="padding:14px">
+    <ol style="margin:0;padding-left:22px">
+      <li><strong>The uniform grid samples only benign directions.</strong> With c spaced by
+      1/64 &asymp; 0.016, the grid almost never hits the razor-thin sliver near the critical
+      angle (width ~10<sup>&minus;8</sup>) or grazing c &rarr; 0. A correctly rounded direct
+      binary32 formula is accurate to ~1 ulp there, so it <em>beats</em> a deliberately
+      coarse polynomial surrogate pointwise. Switch to <em>critical-angle zoom</em> above to
+      resolve the region where the direct chain actually fails.</li>
+      <li><strong>The certificate is a uniform bound, not a pointwise win.</strong> Legacy's
+      <em>factorwise relative</em> envelope grows like 1/c&sup2; + 1/&Delta; + 4/&alpha;&sup2;
+      and has no finite worst case (see the envelope metrics). Certified error is bounded
+      per piece by 1.67e-4 full scale; near TIR the input c itself is only known to one ulp,
+      so both kernels can spike inside that sliver &mdash; but the certified kernel's envelope
+      is 1/&radic;&Delta;, whose integral against the visible-normal measure is finite
+      (0.536 for &eta; = 1.5). The legacy 1/&Delta; envelope is what left the `herr`
+      hypothesis unproved.</li>
+      <li><strong>The extra benign-region error buys the proof and the GPU kernel.</strong>
+      It stays ~10&ndash;100&times; below the 2<sup>&minus;12</sup> budget, needs no
+      sqrt/pow/cancellation, and fits the certified albedo reserve of 1.5e-3.</li>
+    </ol>
+  </div>
+
+  <h2 id="probeTitle">Live worst-case probe &mdash; direct binary32 Fresnel at the critical angle</h2>
+  <canvas id="probe" width="760" height="220"></canvas>
+  <div class="note" id="probeNote">Orange: legacy direct evaluation. Green: certified surrogate. Dashed:
+  1.5e-3 energy reserve. x = log<sub>10</sub>(c &minus; c<sub>crit</sub>); y = log<sub>10</sub>
+  |F<sub>32</sub> &minus; F<sub>exact</sub>|. The certified curve is flat until the
+  one-ulp sliver where c itself cannot resolve &Delta; &mdash; that sliver has O(u) measure,
+  so its contribution to the albedo integral is negligible.</div>
+
+  <p class="warn"><strong>Reading the demo.</strong> The legacy column uses the direct
+  binary32 Fresnel and Smith&Lambda; chain. Its <em>factorwise relative</em> envelope grows like
+  1/c&sup2; + 1/&Delta; + 4/&alpha;&sup2; and diverges at grazing view, the critical angle and
+  low roughness. The certified kernel evaluates bounded polynomial/spline pieces; its per-piece
+  bound (1.67e-4 full scale) does not grow. A vertical marker shows the total-internal-reflection
+  boundary when &eta; &gt; 1.</p>
+
+  <p class="note">Sources: <a href="../../../doc/validation/joint-weight-envelope.md">joint-weight derivation</a>,
+  <a href="../../../issues/spec-extension/EXT-001-certified-energy-bsdf.md">EXT-001 request draft</a>,
+  <a href="../../../web/kernel-demo/kernel_eval.c">WASM kernel source</a>.
+  Rebuild with <code>bash web/kernel-demo/build.sh</code> (Emscripten).</p>
+</div>
+<script>var Module = { onRuntimeInitialized: function () { window.demoReady(); } };</script>
+<script src="kernel.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

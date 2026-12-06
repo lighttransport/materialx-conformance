@@ -1,0 +1,25 @@
+{
+  "scope": "Reviewed real sampler/PDF and strict helper schedules; structural provenance, not compiler/libm semantics",
+  "fragments": {
+    "bsdf.c:sample_conductor_vndf": "c341c7398a0b3c90e9b393c66f408de80a395a24d6e73ef75829811b78f2f726",
+    "bsdf.c:conductor_reflection_pdf": "36d8a68a2a2487e96036551b39e62a7830f217cf0762b88e28bed246d74f6a4c",
+    "bsdf.c:conductor_proposal_alpha": "13350bfb3872a8c9a38c982c9b0dd12af24da172cbbe9f4d7cbdfe9959f5f18b",
+    "bsdf.c:conductor_frame": "8ca9b82b3437d1f8b02a9ad3008b153e5bc3c9c13d1463473a7314825f958b95",
+    "vecmath.h:v3_make": "15f3f5029089d3ddeb83927a01257878f835827951c996c7e1e237d8c63a981c",
+    "vecmath.h:v3_add": "b79d0d843c13fea0f680854c53c85b338288eb7b3ac133a7b6ba593e75cd736c",
+    "vecmath.h:v3_scale": "52779ad27e7deeecc2773348d113ca7d2b4171fd26f3eec2aa18cfe753ed5ea1",
+    "vecmath.h:v3_dot": "321e1317437e9a5f8bf6c2f998a8c137febcd46f1f06a122496a39ddc7bc3ea1",
+    "vecmath.h:v3_len": "af85db2e5c48d8e9401aa032566acd0b4152a12908765bfa4f162220db223a1c",
+    "vecmath.h:v3_normalize": "0962ea068dea3276457f53287b699231c88ecc3220d14588462da50a2759361f",
+    "vecmath.h:MTLX_PI": "06338d322691f4e6e930f205e60638c13862d52777a9bba457084de7ca0aeba6",
+    "vecmath.h:MTLX_TWO_PI": "c0453514ab67a701d7b7f61da3a24983fb6a35cc0ddad2de0e70bff473cf7570",
+    "verified_vndf.c:finite_bits": "ba518b89f8fda4e1295de917cdedaf43c3eb853b96f6806c4172af2caff1dd13",
+    "verified_vndf.c:positive_bits": "24282a1ff7014d282813ef6f5242ffd1ab3c3daa916f0910cfd9006cf720ce94",
+    "verified_vndf.c:finite_vec": "2519eec5fc6086af4ae3c1ae79c4c9b1928ee9c8c5de5b6e2a76f36e0350e090",
+    "verified_vndf.c:nonnegative": "2d9d969f9c6bb36e29ac812b1fde08287209d44350c22db86cbfb1c75470584c",
+    "verified_vndf.c:length_bits": "0ee8957b0425908604784d8ed8429cef392555c6c37312d6e849280340480297",
+    "verified_vndf.c:scale": "d46287651a0d65ca4d090bc3deedb007137dc7e0249fb43a1221c59b595b3b18",
+    "verified_vndf.c:invalid_trace": "0e2334c31b124fb99dc64d2e14b5e6a5d8675ceeb610e243c180ab5deb8bec7b",
+    "verified_vndf.c:mtlx_vf_vndf24_trace": "dd42205866dd6fb256390d79f0b7304ac4766eb06af74e83558cfc3dfdb0d9a6"
+  }
+}

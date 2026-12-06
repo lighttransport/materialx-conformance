@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<materialx version="1.39" colorspace="lin_rec709">
+  <!-- A local element that an included one shadows (LEAN-007), a duplicate
+       sibling (LEAN-006) and a namespaced library. -->
+  <add name="shared" type="float"/>
+  <xi:include href="lib_a.mtlx"/>
+  <xi:include href="lib_ns.mtlx"/>
+  <constant name="dup" type="float"><input name="value" type="float" value="1"/></constant>
+  <constant name="dup" type="color3"><input name="value" type="color3" value="1,1,1"/></constant>
+  <nodegraph name="uses" fileprefix="tex/">
+    <mylib:tinted name="t" type="color3">
+      <input name="file" type="filename" value="wood.png" colorspace="srgb_texture"/>
+      <input name="tint" type="color3" value=" 1, 0.5 ,0"/>
+    </mylib:tinted>
+    <image name="plain" type="color3">
+      <input name="file" type="filename" value="brick.[ext]"/>
+      <token name="ext" type="string" value="exr"/>
+    </image>
+    <output name="out" type="color3" nodename="t"/>
+  </nodegraph>
+</materialx>

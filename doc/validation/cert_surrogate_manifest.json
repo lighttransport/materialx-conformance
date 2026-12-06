@@ -1,0 +1,156 @@
+{
+  "budget_full_scale": 0.000244140625,
+  "cuda_hip_sha256": "ebf921b5c8ac3e13684c1e4586e9d525ce8fcec3cf73bd2e338a1a7119c6abce",
+  "generator": "scripts/lobe-error/gen_surrogates.py",
+  "glsl_sha256": "eff089da29b1632dc3a8f5aade06a243b16d24d4590657eb5fcf26e6c908b15e",
+  "header_sha256": "0b34690629877e5599d9215ae3d3066389d8bee19d9b52445330c3310d1d4253",
+  "piece_count": 18,
+  "pieces": [
+    {
+      "binary32_error_full_scale": 4.245001083016771e-06,
+      "degree": 6,
+      "hi": 1.0,
+      "inv": 0,
+      "lo": 0.0,
+      "name": "lambda_0_1"
+    },
+    {
+      "binary32_error_full_scale": 9.970148800455747e-06,
+      "degree": 6,
+      "hi": 4.0,
+      "inv": 0,
+      "lo": 1.0,
+      "name": "lambda_1_4"
+    },
+    {
+      "binary32_error_full_scale": 1.3856871135159924e-05,
+      "degree": 8,
+      "hi": 1.0,
+      "inv": 0,
+      "lo": 0.0,
+      "name": "qrad_0_1"
+    },
+    {
+      "binary32_error_full_scale": 0.00016748905181884766,
+      "degree": 8,
+      "hi": 4.0,
+      "inv": 0,
+      "lo": 1.0,
+      "name": "qrad_1_4"
+    },
+    {
+      "binary32_error_full_scale": 5.6781579660381e-08,
+      "degree": 6,
+      "hi": 0.03125,
+      "inv": 0,
+      "lo": 0.0,
+      "name": "lambda_tail_r"
+    },
+    {
+      "binary32_error_full_scale": 2.401796287010172e-07,
+      "degree": 6,
+      "hi": 0.25,
+      "inv": 0,
+      "lo": 0.03125,
+      "name": "qrad_tail_inv"
+    },
+    {
+      "binary32_error_full_scale": 5.424022674560547e-06,
+      "degree": 6,
+      "hi": 0.3,
+      "inv": 0,
+      "lo": 0.0,
+      "name": "fres_enter15_a"
+    },
+    {
+      "binary32_error_full_scale": 9.054085731011041e-07,
+      "degree": 6,
+      "hi": 0.6,
+      "inv": 0,
+      "lo": 0.3,
+      "name": "fres_enter15_b"
+    },
+    {
+      "binary32_error_full_scale": 1.3338967399166129e-06,
+      "degree": 6,
+      "hi": 1.0,
+      "inv": 0,
+      "lo": 0.6,
+      "name": "fres_enter15_c"
+    },
+    {
+      "binary32_error_full_scale": 6.377696990966797e-06,
+      "degree": 6,
+      "hi": 0.3,
+      "inv": 0,
+      "lo": 0.0,
+      "name": "fres_enter16_a"
+    },
+    {
+      "binary32_error_full_scale": 8.733066876415176e-07,
+      "degree": 6,
+      "hi": 0.6,
+      "inv": 0,
+      "lo": 0.3,
+      "name": "fres_enter16_b"
+    },
+    {
+      "binary32_error_full_scale": 1.0095460957621177e-06,
+      "degree": 6,
+      "hi": 1.0,
+      "inv": 0,
+      "lo": 0.6,
+      "name": "fres_enter16_c"
+    },
+    {
+      "binary32_error_full_scale": 9.464337806184195e-05,
+      "degree": 6,
+      "hi": 0.9,
+      "inv": 0,
+      "lo": 0.7953559924999299,
+      "name": "fres_exit15_a"
+    },
+    {
+      "binary32_error_full_scale": 7.623206114808802e-07,
+      "degree": 6,
+      "hi": 1.0,
+      "inv": 0,
+      "lo": 0.9,
+      "name": "fres_exit15_b"
+    },
+    {
+      "binary32_error_full_scale": 3.3873223640052934e-05,
+      "degree": 6,
+      "hi": 0.22360679774997896,
+      "inv": 0,
+      "lo": 0.0,
+      "name": "delta_exit15"
+    },
+    {
+      "binary32_error_full_scale": 1.4458504884827943e-05,
+      "degree": 6,
+      "hi": 0.9,
+      "inv": 0,
+      "lo": 0.8306247497997998,
+      "name": "fres_exit16_a"
+    },
+    {
+      "binary32_error_full_scale": 2.072265685463172e-06,
+      "degree": 6,
+      "hi": 1.0,
+      "inv": 0,
+      "lo": 0.9,
+      "name": "fres_exit16_b"
+    },
+    {
+      "binary32_error_full_scale": 5.919050818022764e-05,
+      "degree": 6,
+      "hi": 0.22360679774997896,
+      "inv": 0,
+      "lo": 0.0,
+      "name": "delta_exit16"
+    }
+  ],
+  "schema": "cert-surrogate-table-v1",
+  "worst_measured_error": 0.00016748905181884766
+}

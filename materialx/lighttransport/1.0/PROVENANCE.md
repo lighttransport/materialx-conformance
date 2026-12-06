@@ -1,0 +1,19 @@
+# Provenance — authored extension library
+
+This directory contains an **authored extension**, not upstream MaterialX. It is not
+part of the vendored specification under `materialx/1.39/`; never edit that tree.
+
+| File | SHA-256 | Origin |
+|---|---|---|
+| `lighttransport_defs.mtlx` | `43e506a3cffa239063d3b98abc029ce3e24721b85d863c720ae6c444ff2b1a3f` | Authored in this repository, 2026-11-23 |
+
+Provenance class: `authored-extension`. Hash-checked like the spec provenance gate, but
+the check asserts *this exact authored definition* is present, not that it came from
+MaterialX. Re-hash after any edit and update the table in the same commit.
+
+Baseline: MaterialX 1.39 (`materialx/1.39/`, commit `9176de82`), OpenPBR Surface 1.1.2.
+Normative semantics: `issues/spec-extension/EXT-001-certified-energy-bsdf.md`.
+Registry: `verif/lean/EXTENSIONS.md` (`EXT-*` class, separate from `SPEC-ISSUE: LEAN-*`).
+
+No upstream submission is authorized. This library is a local, versioned extension
+proposal until MaterialX governance accepts or rejects EXT-001.

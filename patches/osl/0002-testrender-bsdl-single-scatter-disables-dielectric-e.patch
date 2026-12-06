@@ -1,0 +1,135 @@
+From f4cd05fb48ab6a2a7ffad329eb1689a85fd0f619 Mon Sep 17 00:00:00 2001
+From: Syoyo_Fujita <syoyo@lighttransport.com>
+Date: Mon, 16 Nov 2026 12:58:22 +0900
+Subject: [PATCH 2/3] testrender: --bsdl-single-scatter disables dielectric
+ energy compensation
+
+Adds BSDLConfig::dielectric_energy_compensation() (default true) and a
+testrender CPU flag that turns off the Turquin multiple-scattering factor of
+the MaterialX dielectric closure, for single-scatter reference comparisons.
+---
+ .../include/BSDL/MTX/bsdf_dielectric_decl.h        |  3 +++
+ .../include/BSDL/MTX/bsdf_dielectric_impl.h        | 11 +++++++++--
+ src/libbsdl/include/BSDL/config.h                  |  3 +++
+ src/testrender/bsdl_config.h                       | 14 ++++++++++++++
+ src/testrender/testrender.cpp                      |  4 +++-
+ 5 files changed, 32 insertions(+), 3 deletions(-)
+
+diff --git a/src/libbsdl/include/BSDL/MTX/bsdf_dielectric_decl.h b/src/libbsdl/include/BSDL/MTX/bsdf_dielectric_decl.h
+index 37da18b5..01f65d12 100644
+--- a/src/libbsdl/include/BSDL/MTX/bsdf_dielectric_decl.h
++++ b/src/libbsdl/include/BSDL/MTX/bsdf_dielectric_decl.h
+@@ -51,6 +51,8 @@ template<typename Fresnel> struct DielectricBSDF {
+                                      float randw) const;
+ 
+     BSDL_INLINE_METHOD Fresnel fresnel() const { return f; }
++    // Drop the reflection-only Turquin term (single-scatter evaluation).
++    BSDL_INLINE_METHOD void disable_energy_compensation() { E_ms = 0; }
+ 
+     struct Energy {
+         float data[Nf * Nr * Nc];
+@@ -167,6 +169,7 @@ protected:
+     Power refr_tint;
+     Power wo_absorption;
+     float E_ms;
++    bool single_scatter = false;
+     bool dorefl;
+     bool dorefr;
+     bool dispersion;
+diff --git a/src/libbsdl/include/BSDL/MTX/bsdf_dielectric_impl.h b/src/libbsdl/include/BSDL/MTX/bsdf_dielectric_impl.h
+index 0e40730d..766435a3 100644
+--- a/src/libbsdl/include/BSDL/MTX/bsdf_dielectric_impl.h
++++ b/src/libbsdl/include/BSDL/MTX/bsdf_dielectric_impl.h
+@@ -275,6 +275,13 @@ DielectricLobe<BSDF_ROOT>::DielectricLobe(T* lobe, const BsdfGlobals& globals,
+         }
+     }
+ 
++    // Single-scatter mode: drop the Turquin multiple-scattering terms of this lobe.
++    // E_ms itself is kept: filter_o() also uses it as the energy left for the
++    // layers below a reflection-only dielectric.
++    single_scatter = !BSDLConfig::dielectric_energy_compensation();
++    if (single_scatter)
++        spec.disable_energy_compensation();
++
+     Base::set_roughness(roughness);
+ 
+     if (MAX_RGB(data.absorption) > 0 && dorefl && !dorefr) {
+@@ -303,7 +310,7 @@ DielectricLobe<BSDF_ROOT>::eval_impl(const Imath::V3f& wo,
+     if (!dorefl && !dorefr)
+         return {};
+     Sample s = spec.eval(wo, wi);
+-    if (dorefr)
++    if (dorefr && !single_scatter)
+         s.weight *= 1 / std::max(0.01f, 1 - E_ms);
+ 
+     s.weight *= get_tint(s.wi.z);
+@@ -320,7 +327,7 @@ DielectricLobe<BSDF_ROOT>::sample_impl(const Imath::V3f& wo,
+         return {};
+ 
+     Sample s = spec.sample(wo, rnd.x, rnd.y, rnd.z);
+-    if (dorefr)
++    if (dorefr && !single_scatter)
+         s.weight *= 1 / std::max(0.01f, 1 - E_ms);
+ 
+     if (MAX_ABS_XYZ(s.wi) < EPSILON)
+diff --git a/src/libbsdl/include/BSDL/config.h b/src/libbsdl/include/BSDL/config.h
+index a14e2eb9..461c9461 100644
+--- a/src/libbsdl/include/BSDL/config.h
++++ b/src/libbsdl/include/BSDL/config.h
+@@ -92,6 +92,9 @@ struct BSDLDefaultConfig {
+     // Use bounded visible normals for refraction. Biased but cleaner.
+     // Note this has to be available for genluts.cpp, don't override it independently.
+     static constexpr bool use_bvn_refraction = true;
++    // Multiple-scattering (Turquin) energy compensation of the MaterialX dielectric
++    // closure. A renderer may turn it off at run time for single-scatter comparisons.
++    static BSDL_INLINE_METHOD bool dielectric_energy_compensation() { return true; }
+ 
+ 
+     enum class ColorSpaceTag { sRGB, ACEScg };
+diff --git a/src/testrender/bsdl_config.h b/src/testrender/bsdl_config.h
+index 255027a6..8b51376d 100644
+--- a/src/testrender/bsdl_config.h
++++ b/src/testrender/bsdl_config.h
+@@ -10,10 +10,24 @@
+ 
+ #include <OpenImageIO/fmath.h>
+ 
++#ifndef __CUDACC__
++// Set by testrender --bsdl-single-scatter (CPU only).
++inline bool testrender_bsdl_single_scatter = false;
++#endif
++
+ struct BSDLConfig : public bsdl::BSDLDefaultConfig {
+     // testrender won't do spectral render, just 3 channels covers RGB
+     static constexpr int HERO_WAVELENGTH_CHANNELS = 3;
+ 
++    static BSDL_INLINE_METHOD bool dielectric_energy_compensation()
++    {
++#ifdef __CUDACC__
++        return true;
++#else
++        return !testrender_bsdl_single_scatter;
++#endif
++    }
++
+     struct Fast {
+         static BSDL_INLINE_METHOD float cosf(float x)
+         {
+diff --git a/src/testrender/testrender.cpp b/src/testrender/testrender.cpp
+index 20a7056e..bd771260 100644
+--- a/src/testrender/testrender.cpp
++++ b/src/testrender/testrender.cpp
+@@ -222,7 +222,9 @@ getargs(int argc, const char* argv[])
+       .help("Don't inline functions larger than the threshold when compiling for OptiX");
+     ap.arg("--optix_force_inline_thresh %d:THRESH", &optix_force_inline_thresh)
+       .help("Force inline functions smaller than the threshold when compiling for OptiX");
+-    ap.arg("--debugnan", &debugnan)
++    ap.arg("--bsdl-single-scatter", &testrender_bsdl_single_scatter)
++        .help("Disable dielectric multiple-scattering energy compensation (CPU)");
++        ap.arg("--debugnan", &debugnan)
+       .help("Turn on 'debugnan' mode");
+     ap.arg("--path SEARCHPATH", &shaderpath)
+       .help("Specify oso search path");
+-- 
+2.53.0
+

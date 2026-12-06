@@ -1,0 +1,91 @@
+From 1475c03abf741885d0509f16c023d3ff43bd87ea Mon Sep 17 00:00:00 2001
+From: Syoyo Fujita <syoyo@lighttransport.com>
+Date: Mon, 16 Nov 2026 12:26:11 +0900
+Subject: [PATCH 1/3] testrender: no inf/NaN background weights for zero-pdf
+ texels
+
+Accumulate the background importance CDFs in double precision and give
+texels whose pdf still rounds to zero a zero weight instead of dividing by
+zero. High-dynamic-range maps (e.g. MaterialX table_mountain.hdr at a 2048
+table) otherwise produce non-finite pixels.
+---
+ src/testrender/background.h | 36 ++++++++++++++++++++++++------------
+ 1 file changed, 24 insertions(+), 12 deletions(-)
+
+diff --git a/src/testrender/background.h b/src/testrender/background.h
+index 4899c696..2e712b0b 100644
+--- a/src/testrender/background.h
++++ b/src/testrender/background.h
+@@ -4,6 +4,8 @@
+ 
+ #pragma once
+ 
++#include <vector>
++
+ #include <OSL/dual_vec.h>
+ #include <OSL/oslconfig.h>
+ #include <algorithm>  // upper_bound
+@@ -61,31 +63,36 @@ struct Background {
+         rows        = new float[res];
+         cols        = new float[res * res];
+ 
++        // Accumulate the CDFs in double precision: float prefix sums absorb small
++        // texels of high-dynamic-range environments, which then get a zero pdf.
++        std::vector<double> rowsum(res), colsum(res * res);
+         for (int y = 0, i = 0; y < res; y++) {
++            double acc = 0.0;
+             for (int x = 0; x < res; x++, i++) {
+                 values[i] = cb(map(x + 0.5f, y + 0.5f), data);
+-                cols[i]   = std::max(std::max(values[i].x, values[i].y),
+-                                     values[i].z)
+-                            + ((x > 0) ? cols[i - 1] : 0.0f);
++                acc += std::max(std::max(values[i].x, values[i].y), values[i].z);
++                colsum[i] = acc;
+             }
+-            rows[y] = cols[i - 1] + ((y > 0) ? rows[y - 1] : 0.0f);
++            rowsum[y] = acc + ((y > 0) ? rowsum[y - 1] : 0.0);
+             // normalize the pdf for this scanline (if it was non-zero)
+-            if (cols[i - 1] > 0)
+-                for (int x = 0; x < res; x++)
+-                    cols[i - res + x] /= cols[i - 1];
++            for (int x = 0; x < res; x++)
++                cols[y * res + x] = acc > 0 ? float(colsum[y * res + x] / acc) : 0.0f;
+         }
+         // normalize the pdf across all scanlines
+-        for (int y = 0; y < res; y++) {
+-            rows[y] /= rows[res - 1];
+-        }
++        for (int y = 0; y < res; y++)
++            rows[y] = rowsum[res - 1] > 0 ? float(rowsum[y] / rowsum[res - 1]) : 0.0f;
+ 
+         // both eval and sample below return a "weight" that is
+-        // value[i] / row*col_pdf, so might as well bake it into the table
++        // value[i] / row*col_pdf, so might as well bake it into the table.
++        // A texel whose pdf still rounds to zero is never light-sampled; give it a
++        // zero weight instead of dividing by zero (inf / NaN pixels). Its radiance
++        // is below the float resolution of the CDF relative to the whole map.
+         for (int y = 0, i = 0; y < res; y++) {
+             float row_pdf = rows[y] - (y > 0 ? rows[y - 1] : 0.0f);
+             for (int x = 0; x < res; x++, i++) {
+                 float col_pdf = cols[i] - (x > 0 ? cols[i - 1] : 0.0f);
+-                values[i] /= row_pdf * col_pdf * invjacobian;
++                float divisor = row_pdf * col_pdf * invjacobian;
++                values[i] = divisor > 0 ? values[i] / divisor : Vec3(0.0f);
+             }
+         }
+ #if 0  // DEBUG: visualize importance table
+@@ -220,6 +227,11 @@ struct Background {
+                 float col_pdf       = cols[i] - (x > 0 ? cols[i - 1] : 0.0f);
+                 const float divisor = __fmul_rn(__fmul_rn(row_pdf, col_pdf),
+                                                 invjacobian);
++                // zero-pdf texels are never light-sampled: zero weight, not inf/NaN
++                if (!(divisor > 0.0f)) {
++                    values[i] = Vec3(0.0f);
++                    continue;
++                }
+                 values[i].x         = __fdiv_rn(values[i].x, divisor);
+                 values[i].y         = __fdiv_rn(values[i].y, divisor);
+                 values[i].z         = __fdiv_rn(values[i].z, divisor);
+-- 
+2.53.0
+

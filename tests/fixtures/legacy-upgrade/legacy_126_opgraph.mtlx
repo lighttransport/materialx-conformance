@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<materialx version="1.26">
+  <opgraph name="OG">
+    <image name="img" type="color3">
+      <parameter name="file" type="filename" value="a_%UDIM.png" />
+      <parameter name="uaddressmode" type="string" value="periodic" />
+    </image>
+    <output name="out" type="color3">
+      <parameter name="in" type="opgraphnode" value="img" />
+    </output>
+  </opgraph>
+  <shader name="srf" shaderprogram="standard_surface" shadertype="surface">
+    <input name="base_color" type="color3" graphname="OG" graphoutput="out" />
+  </shader>
+  <material name="m">
+    <shaderref name="srf" shadertype="surface" />
+  </material>
+</materialx>

@@ -1,0 +1,577 @@
+import MtlxSpec.Name
+import MtlxSpec.Value
+import MtlxSpec.Xml
+import MtlxSpec.Doc
+import MtlxSpec.NodeDef
+import MtlxSpec.Graph
+import MtlxSpec.GraphOrder
+import MtlxSpec.GraphTyping
+import MtlxSpec.GraphResolvedTyping
+import MtlxSpec.GraphFloatBinary
+import MtlxSpec.GraphTypeCheck
+import MtlxSpec.GraphRankCheck
+import MtlxSpec.GraphRankComplete
+import MtlxSpec.GraphAcyclic
+import MtlxSpec.GraphFresh
+import MtlxSpec.GraphFlattenCheck
+import MtlxSpec.GraphBodyCheck
+import MtlxSpec.GraphBodyTyping
+import MtlxSpec.GraphCoverage
+import MtlxSpec.GraphImplementation
+import MtlxSpec.GraphLinkedImplementation
+import MtlxSpec.GraphOutputCheck
+import MtlxSpec.GraphSequence
+import MtlxSpec.GraphSameCall
+import MtlxSpec.GraphNested
+import MtlxSpec.GraphTotal
+import MtlxSpec.Dump
+import MtlxSpec.Ops
+import MtlxSpec.Noise
+import MtlxSpec.OpsReal
+import MtlxSpec.GraphRealLine
+import MtlxSpec.Bsdf
+import MtlxSpec.OpenPBR
+import MtlxSpec.OpenPBRResponse
+import MtlxSpec.Energy
+import MtlxSpec.Texture
+import MtlxSpec.Eval
+import MtlxSpec.GraphRadical
+import MtlxSpec.StdSound
+import MtlxSpec.NoiseRotation
+import MtlxSpec.EnergyGeneral
+import MtlxSpec.EnergyDisc
+import MtlxSpec.EnergyIsotropy
+import MtlxSpec.EnergyEON
+import MtlxSpec.EnergyEONIntegral
+import MtlxSpec.Binary32Rounding
+import MtlxSpec.Binary32Rodrigues
+import MtlxSpec.NoiseRotationConcrete
+
+import MtlxSpec.IntegratedEnergy
+import MtlxSpec.IntegratedAngular
+import MtlxSpec.EnergyEONGrazing
+
+import MtlxSpec.Binary32Finite
+import MtlxSpec.VerifiedPi
+import MtlxSpec.VerifiedSinCos
+import MtlxSpec.VerifiedTrigAnalysis
+import MtlxSpec.VerifiedHorner
+import MtlxSpec.VerifiedReduction
+import MtlxSpec.ThinFilmPassivity
+import MtlxSpec.DielectricEnergy
+import MtlxSpec.VerifiedSinCosCorrect
+import MtlxSpec.VerifiedReductionBits
+import MtlxSpec.Binary32Error
+import MtlxSpec.Binary32Special
+import MtlxSpec.AlbedoTableCert
+import MtlxSpec.LobeErrorCalculus
+import MtlxSpec.LobeErrorGgx
+import MtlxSpec.LobeErrorG
+import MtlxSpec.LobeErrorAbs
+import MtlxSpec.LobeErrorFresnelT
+import MtlxSpec.LobeErrorFresnel
+import MtlxSpec.LobeErrorFresnelNum
+import MtlxSpec.LobeErrorHalf
+import MtlxSpec.LobeErrorHalfNum
+import MtlxSpec.LobeErrorTotal
+import MtlxSpec.LobeErrorBridge
+import MtlxSpec.LobeErrorK
+import MtlxSpec.LobeErrorKNum
+import MtlxSpec.LobeErrorUnit
+import MtlxSpec.LobeErrorR
+import MtlxSpec.LobeErrorIntegral
+import MtlxSpec.LobeErrorIor
+import MtlxSpec.LobeErrorRange
+import MtlxSpec.LobeErrorQuad
+import MtlxSpec.SamplingBadSet
+import MtlxSpec.VndfUvBridge
+import MtlxSpec.SamplingMassBound
+import MtlxSpec.SamplingErrorWeight
+import MtlxSpec.TaylorIntegral
+import MtlxSpec.JetBoxBounds
+import MtlxSpec.JetComposition
+import MtlxSpec.TaylorIntegral2D
+import MtlxSpec.Binary32DirectionModel
+import MtlxSpec.FresnelFlChain
+import MtlxSpec.Binary32Granularity
+import MtlxSpec.FresnelMargin
+import MtlxSpec.GenericFlFacts
+import MtlxSpec.SamplingMaskMono
+import MtlxSpec.SamplingWeightErr
+import MtlxSpec.SamplingSplit
+import MtlxSpec.SamplingEnergy
+import MtlxSpec.ConstLeafEnergy
+import MtlxSpec.AlbedoTableData
+import MtlxSpec.AlbedoTableLookup
+import MtlxSpec.AlbedoTableConcrete
+import MtlxSpec.ThinFilmSubstrate
+import MtlxSpec.EnergyAnisotropic
+import MtlxSpec.Binary32Sqrt
+import MtlxSpec.Binary32Enclosure
+import MtlxSpec.Binary32Range
+import MtlxSpec.GgxNormalExpr
+import MtlxSpec.GgxNormalIntegral
+import MtlxSpec.GgxNormalCertificate
+import MtlxSpec.GgxNormalCDF
+import MtlxSpec.MicrofacetTransport
+import MtlxSpec.GgxHalfMeasure
+import MtlxSpec.GgxAngularCoordinates
+import MtlxSpec.GgxJointAngular
+import MtlxSpec.FixedIntegralBounds
+
+import MtlxSpec.FixedNormalCertificate
+
+import MtlxSpec.JointFactor
+
+import MtlxSpec.FloatProgram
+
+import MtlxSpec.NormalFloat
+
+import MtlxSpec.UnitPowerIntegral
+
+import MtlxSpec.NormalHybridScale
+
+import MtlxSpec.RealInputCertificate
+
+import MtlxSpec.StagedNormalInput
+import MtlxSpec.ExpandedJointFactor
+
+import MtlxSpec.NdfUniformTransport
+
+import MtlxSpec.Ndf24WordLaw
+
+import MtlxSpec.NormalizedCosInterval
+
+import MtlxSpec.NdfGeometryFactor
+
+import MtlxSpec.SharedAllocation
+
+import MtlxSpec.FiniteBranchPower
+
+import MtlxSpec.FiniteBranchEvent
+
+import MtlxSpec.WorldBranchEvent
+
+import MtlxSpec.WorldScatter
+
+import MtlxSpec.WorldTransmissionPacket
+
+import MtlxSpec.WorldSurfacePacket
+
+import MtlxSpec.IndexMatchedPacket
+
+import MtlxSpec.NdfCollapsed
+
+import MtlxSpec.CollapsedSurfacePacket
+
+import MtlxSpec.AtomicAxis
+
+import MtlxSpec.ScaledTransmissionPacket
+
+import MtlxSpec.AnisotropicSinglePower
+
+import MtlxSpec.AnisotropicLocalGeometry
+
+import MtlxSpec.AnisotropicLocalTir
+
+import MtlxSpec.AnisotropicLocalHorizon
+
+import MtlxSpec.AnisotropicLocalNull
+
+import MtlxSpec.AnisotropicLocalMatched
+
+import MtlxSpec.AnisotropicTransmissionHorizon
+
+import MtlxSpec.VndfSamplerDensity
+
+import MtlxSpec.VndfSlopeCoordinates
+
+import MtlxSpec.VndfSlopeDerivative
+
+import MtlxSpec.VndfMeasureTransport
+
+import MtlxSpec.VndfGridCoupling
+
+import MtlxSpec.VndfCapHeightFinite
+
+import MtlxSpec.VndfRadialFinite
+
+import MtlxSpec.VndfRadialError
+
+import MtlxSpec.VndfPhaseFinite
+
+import MtlxSpec.VndfCapPointFinite
+
+import MtlxSpec.VndfStretchedView
+
+import MtlxSpec.VndfViewCapTransfer
+
+import MtlxSpec.VndfRawFiniteError
+
+import MtlxSpec.VndfNormalizeFinite
+
+import MtlxSpec.VndfNormalizeAccuracy
+
+import MtlxSpec.VndfDirectionPerturbation
+
+import MtlxSpec.VndfGridRegions
+
+import MtlxSpec.VndfCellDirection
+
+import MtlxSpec.VndfCellCertificate
+
+import MtlxSpec.VndfCellRationalBound
+
+import MtlxSpec.VndfAzimuthCell
+
+import MtlxSpec.VndfDirectionCell2D
+
+import MtlxSpec.VndfReflectionTransfer
+
+import MtlxSpec.CheckedReflectionRoundoff
+
+import MtlxSpec.VndfSnellTransfer
+
+import MtlxSpec.CheckedSnellRoundoff
+
+import MtlxSpec.CheckedTransmissionRoundoff
+
+import MtlxSpec.TransmissionIdealTransfer
+
+import MtlxSpec.AnisotropicResponseCell
+
+import MtlxSpec.PreparedResponseTubes
+
+import MtlxSpec.VndfCellVariation
+
+import MtlxSpec.HalfCellReflection
+
+import MtlxSpec.HalfCellTransmission
+
+import MtlxSpec.HalfCellResponse
+
+import MtlxSpec.VndfHalfBox
+
+import MtlxSpec.IdealSmallTrig
+import MtlxSpec.IdealAzimuthTrig
+import MtlxSpec.IdealCapCell
+import MtlxSpec.IdealHalfCell
+import MtlxSpec.VndfRectangleIntegral
+
+import MtlxSpec.VndfResponseMeasurable
+import MtlxSpec.VndfPartition
+import MtlxSpec.VndfUnitFallback
+
+import MtlxSpec.VndfAdaptive
+import MtlxSpec.VndfMidpoint
+
+import MtlxSpec.VndfCapCurvature
+
+import MtlxSpec.SecondJetBounds
+
+import MtlxSpec.CapRadiusJetBounds
+
+import MtlxSpec.CapCoordinateJetBounds
+
+import MtlxSpec.HalfGeometryJetBounds
+
+import MtlxSpec.JetExpressionCompiler
+
+import MtlxSpec.HalfExpressionJetBounds
+
+import MtlxSpec.InlineHalfTransmission
+
+import MtlxSpec.InlineHalfResponse
+
+import MtlxSpec.JetMidpoint
+
+import MtlxSpec.MaterialJetMidpoint
+
+import MtlxSpec.MaterialMidpointCell
+
+import MtlxSpec.UvIntegralPartition
+
+import MtlxSpec.MaterialIntegralLeaf
+
+import MtlxSpec.AdaptiveMaterialIntegral
+
+import MtlxSpec.MemoJetCompiler
+
+import MtlxSpec.MemoIdealRange
+
+import MtlxSpec.AnalyticCapRadiusJet
+
+import MtlxSpec.PositiveNormalizedJet
+
+import MtlxSpec.GlobalMaterialIntegral
+
+import MtlxSpec.PairHalfExpressionJets
+
+import MtlxSpec.MaterialIntegralCandidates
+
+import MtlxSpec.CorrelatedRawNormJets
+
+import MtlxSpec.AlbedoLookupIndices
+
+import MtlxSpec.AlbedoRoundedScale
+
+import MtlxSpec.AlbedoNativeConstants
+
+import MtlxSpec.AlbedoLookupRounding
+
+import MtlxSpec.Binary64Finite
+
+import MtlxSpec.AlbedoBinary64Axis
+
+import MtlxSpec.AlbedoBinary64Eta
+
+import MtlxSpec.AlbedoInstalledEta
+
+import MtlxSpec.AlbedoExecutableMax
+
+import MtlxSpec.AlbedoExecutableLookup
+
+import MtlxSpec.AlbedoBinary64Scale
+
+import MtlxSpec.AlbedoInstalledBounds
+
+import MtlxSpec.AlbedoInstalledScale
+
+import MtlxSpec.AlbedoIntegralCertificate
+
+import MtlxSpec.AlbedoExpressionCertificate
+
+import MtlxSpec.AlbedoPhysicalExpression
+
+import MtlxSpec.AlbedoPreparedLeaf
+
+import MtlxSpec.AlbedoFiniteSaturation
+
+import MtlxSpec.Binary32To64
+
+import MtlxSpec.PartitionSerialization
+
+import MtlxSpec.AlbedoUniformGeometry
+
+import MtlxSpec.AlbedoUniformPartition
+
+import MtlxSpec.AlbedoUniformExample
+
+import MtlxSpec.AlbedoMeasureIdentity
+import MtlxSpec.AlbedoOutgoingPower
+import MtlxSpec.AlbedoOutgoingCastBudget
+import MtlxSpec.AlbedoNativeReserveBudget
+import MtlxSpec.AlbedoGuardedReserve
+import MtlxSpec.AlbedoMatchedDiffuseNative
+import MtlxSpec.AlbedoDiffuseLayersNative
+import MtlxSpec.AlbedoTransmissionScheduleNative
+import MtlxSpec.AlbedoNativeEnergyFinal
+import MtlxSpec.AlbedoNativeReflectionCorrespondence
+import MtlxSpec.AlbedoNativeTransmissionCorrespondence
+import MtlxSpec.AlbedoSpecularReserve
+import MtlxSpec.AlbedoHeadroom
+import MtlxSpec.AlbedoFinalReserved
+import MtlxSpec.AlbedoMatchedAtomBound
+import MtlxSpec.AlbedoDoubleIdealCorrespondence
+import MtlxSpec.AlbedoErrorSumBound
+import MtlxSpec.AlbedoPerCellCertificate
+import MtlxSpec.AlbedoMatchedAtomModel
+import MtlxSpec.AlbedoCertifiedDomain
+import MtlxSpec.AlbedoConcreteNativeDomain
+import MtlxSpec.AlbedoTransmissionScaleBudget
+import MtlxSpec.AlbedoReflectionNative
+import MtlxSpec.AlbedoReflectionFresnel
+import MtlxSpec.AlbedoReflectionDirection32
+import MtlxSpec.AlbedoReflectionDotBudget
+import MtlxSpec.RationalRangeWitnessExport
+
+import MtlxSpec.AlbedoRationalWitnessExport
+import MtlxSpec.AlbedoCertificates.Cell0_21_18
+import MtlxSpec.AlbedoCertificates.Cell2_16_21
+import MtlxSpec.AlbedoCertificates.Cell2_23_29
+import MtlxSpec.AlbedoCertificates.Cell2_29_35
+import MtlxSpec.AlbedoCertificates.Cell2_8_35
+import MtlxSpec.AlbedoCertificates.Cell3_19_26
+import MtlxSpec.AlbedoCertificates.Cell1_23_51
+import MtlxSpec.AlbedoCertificates.Cell1_29_21
+import MtlxSpec.AlbedoCertificates.Cell3_20_39
+import MtlxSpec.AlbedoCertificates.Cell3_23_58
+import MtlxSpec.AlbedoCertificates.Cell3_35_8
+import MtlxSpec.AlbedoCertificates.Cell1_32_32
+
+import MtlxSpec.AlbedoRegionOracle
+import MtlxSpec.AlbedoParameterSubdivision
+
+import MtlxSpec.AlbedoCertificates.Cell1_32_31
+
+import MtlxSpec.AlbedoCertificates.Cell1_32_33
+
+import MtlxSpec.AlbedoCertificates.Cell1_32_34
+import MtlxSpec.AlbedoCertificates.Cell1_32_35
+import MtlxSpec.AlbedoCertificates.Cell1_32_36
+import MtlxSpec.AlbedoCertificates.Cell1_32_37
+import MtlxSpec.AlbedoCertificates.Cell1_32_38
+import MtlxSpec.AlbedoCertificates.Cell1_32_39
+import MtlxSpec.AlbedoCertificates.Cell1_32_40
+import MtlxSpec.AlbedoCertificates.Cell1_32_41
+import MtlxSpec.AlbedoCertificates.Cell1_32_42
+import MtlxSpec.AlbedoCertificates.Cell1_32_43
+import MtlxSpec.AlbedoCertificates.Cell1_32_44
+import MtlxSpec.AlbedoCertificates.Cell1_32_45
+import MtlxSpec.AlbedoCertificates.Cell1_32_46
+import MtlxSpec.AlbedoCertificates.Cell1_32_47
+import MtlxSpec.AlbedoCertificates.Cell1_32_48
+import MtlxSpec.AlbedoCertificates.Cell1_32_49
+import MtlxSpec.AlbedoCertificates.Cell1_32_50
+import MtlxSpec.AlbedoCertificates.Cell1_32_51
+import MtlxSpec.AlbedoCertificates.Cell1_32_52
+import MtlxSpec.AlbedoCertificates.Cell1_32_53
+import MtlxSpec.AlbedoCertificates.Cell1_32_54
+import MtlxSpec.AlbedoCertificates.Cell1_32_55
+import MtlxSpec.AlbedoCertificates.Cell1_32_56
+import MtlxSpec.AlbedoCertificates.Cell1_32_57
+import MtlxSpec.AlbedoCertificates.Cell1_32_58
+import MtlxSpec.AlbedoCertificates.Cell1_32_59
+import MtlxSpec.AlbedoCertificates.Cell1_32_60
+import MtlxSpec.AlbedoCertificates.Cell1_32_61
+import MtlxSpec.AlbedoCertificates.Cell1_32_62
+import MtlxSpec.AlbedoCertificates.Cell1_32_63
+
+import MtlxSpec.AlbedoCertifiedStripScale
+
+import MtlxSpec.AlbedoIsotropicMask
+
+import MtlxSpec.AlbedoCachedWitness
+import MtlxSpec.AlbedoCertificates.Cell1_63_63
+
+import MtlxSpec.IndexedRangeWitness
+
+import MtlxSpec.AlbedoRangeProgram
+
+import MtlxSpec.AlbedoCertifiedHighRoughScale
+
+import MtlxSpec.AlbedoUsefulCellScale
+
+import MtlxSpec.AlbedoCertificates.Cell1_62_63
+
+import MtlxSpec.AlbedoCertificates.Cell0_32_32
+
+import MtlxSpec.AlbedoCertificates.Region1_60_64_62_64
+
+import MtlxSpec.AlbedoCertifiedHighRoughRegionScale
+
+import MtlxSpec.AlbedoCertificates.Cell3_63_63
+
+import MtlxSpec.AlbedoCertificates.Cell2_32_42
+
+import MtlxSpec.Extension.JointWeight
+import MtlxSpec.Extension.JointRatio
+import MtlxSpec.Extension.JointEnvelope
+import MtlxSpec.Extension.SamplingSplitAbs
+import MtlxSpec.Extension.SamplingSliverSet
+import MtlxSpec.Extension.ReflectionHorizon
+import MtlxSpec.Extension.SliverPowerMass
+import MtlxSpec.Extension.SamplingEnergyGrazing
+import MtlxSpec.Extension.SliverMoment
+import MtlxSpec.Extension.SlopeIncidence
+import MtlxSpec.Extension.SliverMoment32
+import MtlxSpec.Extension.SliverWeightedLeaf
+import MtlxSpec.Extension.CertifiedCapMass
+import MtlxSpec.Extension.FresnelGoodGrazing
+import MtlxSpec.Extension.FresnelAbsGrazing
+import MtlxSpec.Extension.CertifiedAbsSplit
+import MtlxSpec.Extension.SliverIdeal
+import MtlxSpec.Extension.CapSliverCert
+import MtlxSpec.Extension.SliverResponseIdeal
+import MtlxSpec.Extension.SliverIncidencePoint
+import MtlxSpec.Extension.SliverIncidenceScalar
+import MtlxSpec.Extension.SliverIncidenceSecond
+import MtlxSpec.Extension.GoodSetInstantiated
+import MtlxSpec.Extension.GoodSetForCapSliver
+import MtlxSpec.Extension.CatmullRomPartition
+import MtlxSpec.Extension.RoundHalfAway
+import MtlxSpec.Extension.CheckerboardPhase
+import MtlxSpec.Extension.FiniteMidpointRefinement
+import MtlxSpec.Extension.NodeArithmeticIdentities
+import MtlxSpec.Extension.SafepowerSmallLaws
+import MtlxSpec.Extension.CheckerboardPeriodicity
+import MtlxSpec.Extension.GridFactorRange
+import MtlxSpec.Extension.TrianglewaveRange
+import MtlxSpec.Extension.GridOffsetInvariance
+import MtlxSpec.Extension.FilmCriticalLimit
+import MtlxSpec.Extension.MixRange
+import MtlxSpec.Extension.ClampRange
+import MtlxSpec.Extension.GridChannelRange
+import MtlxSpec.Extension.CheckerboardChannelRange
+import MtlxSpec.Extension.SnellIndexMatched
+import MtlxSpec.Extension.ConcreteFlChain
+import MtlxSpec.Extension.EnteringFresnelSide
+import MtlxSpec.Extension.ConcreteRpChain
+import MtlxSpec.Extension.ConcreteMaskFl
+import MtlxSpec.Extension.ConcreteDChain
+import MtlxSpec.Extension.ConcreteGChain
+import MtlxSpec.Extension.ConcreteGDerived
+import MtlxSpec.Extension.ConcreteG2Derived
+import MtlxSpec.Extension.ConcreteMaskRange
+import MtlxSpec.Extension.CertifiedCapMassFromBits
+import MtlxSpec.Extension.CertifiedCapMassWide
+import MtlxSpec.Extension.PointwiseEnergyInstance
+import MtlxSpec.Extension.CapMassBoxCover
+import MtlxSpec.Extension.CapMassGeom
+import MtlxSpec.Extension.CapMassTree
+import MtlxSpec.Extension.CapMassFacts
+import MtlxSpec.Extension.CapMassGrid
+import MtlxSpec.Extension.CapMassGridAll
+import MtlxSpec.Extension.CapMassEnergy
+import MtlxSpec.Extension.VndfLaw
+import MtlxSpec.Extension.VndfSampler
+import MtlxSpec.Extension.VndfFloatBridge
+import MtlxSpec.Extension.VndfFloatLeaf
+import MtlxSpec.Extension.GridCount
+import MtlxSpec.Extension.GridTree
+import MtlxSpec.Extension.FloatTree
+import MtlxSpec.Extension.FloatEnergy
+import MtlxSpec.Extension.FloatCellFacts
+import MtlxSpec.Extension.FloatCellAll
+import MtlxSpec.Extension.Vndf19Chain
+import MtlxSpec.Extension.Float19
+import MtlxSpec.Extension.FloatCell19All
+import MtlxSpec.Extension.EnergyBeta
+import MtlxSpec.Extension.FloatCellMu1All
+import MtlxSpec.Extension.VndfZTransfer
+import MtlxSpec.Extension.VndfFloatLeafZ
+import MtlxSpec.Extension.FloatTreeZ
+import MtlxSpec.Extension.FloatCellZAll
+import MtlxSpec.Extension.CapMassGeomR
+import MtlxSpec.Extension.CapMassFactsR
+import MtlxSpec.Extension.CapMassTreeR
+import MtlxSpec.Extension.CapMassGridR
+import MtlxSpec.Extension.CapMassRegionAll
+import MtlxSpec.Extension.CapMassEnergyR
+import MtlxSpec.Extension.FloatRegionFacts
+import MtlxSpec.Extension.FloatRegion19
+import MtlxSpec.Extension.FloatRegionAll
+import MtlxSpec.Extension.FloatRegionZ
+import MtlxSpec.Extension.FloatRegionZAll
+import MtlxSpec.Extension.SliverMassMoment
+import MtlxSpec.Extension.SmithMaskEnergy
+import MtlxSpec.Extension.GoodSetFromFl
+import MtlxSpec.Extension.CertifiedCapMassFromWeights
+import MtlxSpec.Extension.CapMassCells
+import MtlxSpec.Extension.CapMassCellTable
+import MtlxSpec.Extension.CertifiedCapMassTable
+import MtlxSpec.Extension.NormalizedSheen
+import MtlxSpec.Extension.BlendRange
+import MtlxSpec.Extension.GraphFlattenPremises
+import MtlxSpec.Extension.GraphFlattenNested
+import MtlxSpec.Extension.GraphFuelDeterminism
+import MtlxSpec.Extension.GraphNestedCompose
+import MtlxSpec.Extension.InterpolationLaws
+import MtlxSpec.Extension.MaskRange
+import MtlxSpec.Extension.Rod3Rounding
+import MtlxSpec.Extension.Rod3PreRounded
+import MtlxSpec.Extension.MatrixNodeLaws
+import MtlxSpec.Extension.ColorNodeLaws
+import MtlxSpec.Extension.PowerLaws
+import MtlxSpec.Extension.NoiseIdentityLaws
+import MtlxSpec.Extension.RealNodeLaws

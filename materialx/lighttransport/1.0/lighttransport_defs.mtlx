@@ -1,0 +1,90 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <!--
+    Authored extension library (NOT upstream MaterialX). See PROVENANCE.md.
+
+    lighttransport:certified BSDF nodes, version 1.
+    Baseline: MaterialX 1.39 / OpenPBR Surface 1.1.2.
+
+    Denotational semantics and the certified error budget are specified in
+    issues/spec-extension/EXT-001-certified-energy-bsdf.md. Every node here
+    denotes the SAME exact function as its stock counterpart; the extension
+    changes only the implementation contract: the evaluated sample weight must
+    meet the per-cell absolute error budget certified by
+    scripts/certify-albedo.py + gen_surrogates.py.
+  -->
+
+  <!-- ======================================================================== -->
+  <!-- Certified BSDF nodes (drop-in replacements)                              -->
+  <!-- ======================================================================== -->
+
+  <nodedef name="ND_lighttransport_certified_dielectric_bsdf_v1"
+           node="lighttransport:certified_dielectric_bsdf_v1" nodegroup="pbr"
+           doc="Drop-in dielectric_bsdf. Exact GGX/Fresnel/Smith denotation; the sampled lobe weights are evaluated inside a proved per-cell error budget.">
+    <input name="weight" type="float" value="1.0" uimin="0.0" uimax="1.0" />
+    <input name="tint" type="color3" value="1.0, 1.0, 1.0" />
+    <input name="ior" type="float" value="1.5" />
+    <input name="roughness" type="vector2" value="0.05, 0.05" />
+    <input name="retroreflective" type="boolean" value="false" uniform="true" />
+    <input name="thinfilm_thickness" type="float" value="0" unittype="distance" unit="nanometer" />
+    <input name="thinfilm_ior" type="float" value="1.5" />
+    <input name="normal" type="vector3" defaultgeomprop="Nworld" />
+    <input name="tangent" type="vector3" defaultgeomprop="Tworld" />
+    <input name="distribution" type="string" value="ggx" enum="ggx" uniform="true" />
+    <input name="scatter_mode" type="string" value="R" enum="R,T,RT" uniform="true" />
+    <input name="energy_budget" type="float" value="0.0015" uimin="0.0" uimax="0.01" uniform="true"
+           doc="Maximum allowed absolute interface-albedo error. Implementors must certify this per (mu, alpha, eta) cell." />
+    <output name="out" type="BSDF" />
+    <output name="albedo_upper" type="float"
+            doc="Diagnostic: certified upper bound E_up of the interface albedo at the current (mu, alpha, eta)." />
+    <output name="error_budget" type="float"
+            doc="Diagnostic: remaining per-cell error budget after the evaluated weights." />
+  </nodedef>
+
+  <nodedef name="ND_lighttransport_certified_conductor_bsdf_v1"
+           node="lighttransport:certified_conductor_bsdf_v1" nodegroup="pbr" bsdf="R"
+           doc="Drop-in conductor_bsdf. Colored-Favg energy compensation comes from the certified table instead of the fitted rational (fixes the 8.9% grazing excess).">
+    <input name="weight" type="float" value="1.0" uimin="0.0" uimax="1.0" />
+    <input name="ior" type="color3" value="0.183, 0.421, 1.373" />
+    <input name="extinction" type="color3" value="3.424, 2.346, 1.770" />
+    <input name="roughness" type="vector2" value="0.05, 0.05" />
+    <input name="retroreflective" type="boolean" value="false" uniform="true" />
+    <input name="thinfilm_thickness" type="float" value="0" unittype="distance" unit="nanometer" />
+    <input name="thinfilm_ior" type="float" value="1.5" />
+    <input name="normal" type="vector3" defaultgeomprop="Nworld" />
+    <input name="tangent" type="vector3" defaultgeomprop="Tworld" />
+    <input name="distribution" type="string" value="ggx" enum="ggx" uniform="true" />
+    <input name="energy_budget" type="float" value="0.0015" uimin="0.0" uimax="0.01" uniform="true" />
+    <output name="out" type="BSDF" />
+    <output name="albedo_upper" type="float" />
+    <output name="error_budget" type="float" />
+  </nodedef>
+
+  <nodedef name="ND_lighttransport_certified_sheen_bsdf_v1"
+           node="lighttransport:certified_sheen_bsdf_v1" nodegroup="pbr" bsdf="R"
+           doc="Drop-in sheen_bsdf (zeltner mode). The Zeltner LTC lobe is normalized by its certified directional albedo (fixes the unnormalized Conty-Kulla lobe, LEAN-701).">
+    <input name="weight" type="float" value="1.0" uimin="0.0" uimax="1.0" />
+    <input name="color" type="color3" value="1.0, 1.0, 1.0" />
+    <input name="roughness" type="float" value="0.3" />
+    <input name="normal" type="vector3" defaultgeomprop="Nworld" />
+    <input name="mode" type="string" value="zeltner" enum="zeltner" uniform="true" />
+    <input name="energy_budget" type="float" value="0.0015" uimin="0.0" uimax="0.01" uniform="true" />
+    <output name="out" type="BSDF" />
+    <output name="albedo_upper" type="float" />
+  </nodedef>
+
+  <!-- ======================================================================== -->
+  <!-- Certified albedo lookup (value operator)                                 -->
+  <!-- ======================================================================== -->
+
+  <nodedef name="ND_lighttransport_certified_albedo_lookup_v1"
+           node="lighttransport:certified_albedo_lookup_v1" nodegroup="math"
+           doc="Upper bound E_up of the single-scatter interface albedo from the certified (mu, alpha, eta) table. lobe: 0 = reflection, 1 = transmission.">
+    <input name="mu" type="float" uimin="0.0" uimax="1.0" />
+    <input name="alpha" type="float" uimin="0.0" uimax="1.0" />
+    <input name="eta" type="float" uimin="0.0" />
+    <input name="lobe" type="integer" value="0" enum="0,1" uniform="true" />
+    <output name="out" type="float" />
+  </nodedef>
+
+</materialx>

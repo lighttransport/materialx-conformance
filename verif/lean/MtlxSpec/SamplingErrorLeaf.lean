@@ -1,0 +1,337 @@
+import MtlxSpec.SamplingBadSet
+import MtlxSpec.IdealHalfCell
+import MtlxSpec.HalfCellResponse
+import MtlxSpec.VndfUnitFallback
+import MtlxSpec.LobeErrorG
+import MtlxSpec.LobeErrorK
+import MtlxSpec.LobeErrorHalf
+import MtlxSpec.LobeErrorBridge
+
+/-
+# Error-weighted sampling-path leaf certificate
+
+SPEC: `doc/validation/binary32-lobe-error.md`.
+
+The bad-set term in `weighted_albedo_error` is the integral of an error bound `M`, not the bare
+measure of the bad set.  On the good set the proved pointwise bound gives `|f̂ - f| ≤ ρ f`;
+off it both the exact and float sample weights lie in `[0, 1+u]`, giving `|f̂ - f| ≤ (1+u) f`.
+This module encloses the error-weighted integrand `c(p) · (fR + fT)` with `c = ρ` on good cells
+and `c = 1+u` otherwise, using `certifyIdealVndfResponseCell` for the lobe-power enclosure.
+Because the lobe power vanishes at grazing directions, this is far tighter than the
+unweighted `[0,1]` fallback of `SamplingBadSet`.
+-/
+namespace MtlxSpec.Certified
+
+open Binary32 Real MtlxSpec.Transport MeasureTheory Set
+set_option linter.style.haveILetI false
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
+set_option maxRecDepth 20000
+
+/-- The proved relative-error constant used in the budget (α ≥ 0.15, sampling path). -/
+abbrev samplingRho : Rat := 106 / 100000
+
+/-- Binary32 unit roundoff. -/
+abbrev samplingU : Rat := 1 / 16777216
+
+/-- The good-set minimum transmitted cosine. -/
+abbrev samplingNlMin : Rat := 1 / 16
+
+/-- A cell is good only if all three direction conditions hold throughout its enclosure. -/
+def samplingGoodClass (eOh eNlR eNlT : Enclosure) : SamplingOhClass :=
+  if value eOh.upper < (1 / 2 : Rat) then .bad
+  else if (1 / 2 : Rat) ≤ value eOh.lower ∧
+      (1 / 16 : Rat) ≤ value eNlR.lower ∧ (1 / 16 : Rat) ≤ value eNlT.lower then .good
+  else .unknown
+
+theorem samplingGoodClass_bad (eOh eNlR eNlT : Enclosure)
+    (h : samplingGoodClass eOh eNlR eNlT = .bad) : value eOh.upper < (1 / 2 : Rat) := by
+  unfold samplingGoodClass at h
+  split_ifs at h <;> norm_num at * <;> simp_all
+
+theorem samplingGoodClass_good (eOh eNlR eNlT : Enclosure)
+    (h : samplingGoodClass eOh eNlR eNlT = .good) :
+    (1 / 2 : Rat) ≤ value eOh.lower ∧ (1 / 16 : Rat) ≤ value eNlR.lower ∧
+      (1 / 16 : Rat) ≤ value eNlT.lower := by
+  unfold samplingGoodClass at h
+  split_ifs at h <;> norm_num at * <;> simp_all
+
+structure SamplingErrorBoxCertificate where
+  response : IdealVndfResponseCellCertificate
+  oh : Enclosure
+  nlR : Enclosure
+  nlT : Enclosure
+  cls : SamplingOhClass
+
+/-- Certify the error-weight class and the lobe-power enclosure of a UV rectangle. -/
+def certifySamplingErrorBox (ax ay eta : Bits) (view : BitVec3) (a b c d : Rat) :
+    Option SamplingErrorBoxCertificate := do
+  let resp ← certifyIdealVndfResponseCell ax ay eta view a b c d
+  let oh := resp.response.geometry.reflection.incidence
+  let nlr := resp.response.geometry.reflection.z
+  let nlt ← rangeNeg resp.response.geometry.z
+  some ⟨resp, oh, nlr, nlt, samplingGoodClass oh nlr nlt⟩
+
+/-- The incidence and outgoing-cosine enclosures are sound, and the class agrees with them. -/
+theorem certifySamplingErrorBox_sound (ax ay eta : Bits) (view : BitVec3) (a b c d : Rat)
+    (out : SamplingErrorBoxCertificate)
+    (h : certifySamplingErrorBox ax ay eta view a b c d = some out)
+    (u v : ℝ) (hu : (a : ℝ) ≤ u ∧ u ≤ (b : ℝ)) (hv : (c : ℝ) ≤ v ∧ v ≤ (d : ℝ)) :
+    let half := anisotropicCapHalf (value ax) (value ay) view.realVector u v
+    (out.response.response.response.joint).Contains (idealVndfCellPower ax ay eta view u v) ∧
+    out.oh.Contains (dot view.realVector half) ∧
+    out.nlR.Contains (reflected view.realVector half 2) ∧
+    out.nlT.Contains (-(normalizedReal (transmitted (value eta) view.realVector half) 2)) := by
+  unfold certifySamplingErrorBox at h
+  obtain ⟨resp, hresp, h⟩ := bindSome_exists _ _ _ h
+  obtain ⟨nlt, hnlt, h⟩ := bindSome_exists _ _ _ h
+  let respJoint := resp.response.response.joint
+  let respOh := resp.response.geometry.reflection.incidence
+  let respNlR := resp.response.geometry.reflection.z
+  cases Option.some.inj h
+  dsimp only
+  let half := anisotropicCapHalf (value ax) (value ay) view.realVector u v
+  -- unpack the response certificate
+  unfold certifyIdealVndfResponseCell at hresp
+  obtain ⟨hcell, hhcell, hresp⟩ := bindSome_exists _ _ _ hresp
+  obtain ⟨response, hresponse, hresp⟩ := bindSome_exists _ _ _ hresp
+  cases Option.some.inj hresp
+  -- lobe-power enclosure
+  have hjoint : respJoint.Contains
+      (anisotropicReflectionPowerExpr.real (preparedResponseRealEnv
+        (halfCellIdealScalars ax ay eta view half)) +
+       anisotropicTransmissionPowerExpr.real (preparedResponseRealEnv
+        (halfCellIdealScalars ax ay eta view half))) :=
+    halfResponseCell_real _ view ax ay eta response hresponse half
+      (certifyIdealVndfHalfCell_sound ax ay view a b c d hcell hhcell u v hu hv)
+  -- half-vector enclosure
+  have hhalf := certifyIdealVndfHalfCell_sound ax ay view a b c d hcell hhcell u v hu hv
+  -- unpack the half-response certificate
+  unfold certifyHalfResponseCell at hresponse
+  split_ifs at hresponse with hf
+  obtain ⟨g, hg, hresponse⟩ := bindSome_exists _ _ _ hresponse
+  obtain ⟨nz, hnz, hresponse⟩ := bindSome_exists _ _ _ hresponse
+  obtain ⟨r, hr, hresponse⟩ := bindSome_exists _ _ _ hresponse
+  cases Option.some.inj hresponse
+  have hgs := certifyHalfTransmissionCell_sources (idealHalfCellBox hcell.half) view eta g hg
+  have hgrs := certifyHalfReflectionCell_sources (idealHalfCellBox hcell.half) view g.reflection hgs.2.1
+  have href := halfReflectionCell_real (idealHalfCellBox hcell.half) view g.reflection hgs.2.1 half hhalf
+  have htrans := halfTransmissionCell_real (idealHalfCellBox hcell.half) view eta g hg half hhalf
+  have hneg := rangeNeg_sound g.z nlt (normalizedReal (transmitted (value eta) view.realVector half) 2) htrans.2.2 hnlt
+  constructor
+  · simpa only [idealVndfCellPower] using hjoint
+  constructor
+  · exact by simpa only [respOh] using href.1
+  constructor
+  · exact by simpa only [respNlR] using href.2.2.2
+  · exact hneg
+
+
+/-- Coefficient of the error-weighted integrand: `ρ` on proved-good cells, `1+u` otherwise. -/
+def samplingWeightCoef (rho : Rat) (cls : SamplingOhClass) : Rat :=
+  match cls with
+  | .good => rho
+  | _ => 1 + samplingU
+
+theorem samplingWeightCoef_nonneg (rho : Rat) (hrho : 0 ≤ rho) (cls : SamplingOhClass) :
+    0 ≤ samplingWeightCoef rho cls := by
+  cases cls <;> simp [samplingWeightCoef] <;> positivity
+
+theorem samplingWeightCoef_le (rho : Rat) (hrho_le : rho ≤ 1 + samplingU) (cls : SamplingOhClass) :
+    samplingWeightCoef rho cls ≤ 1 + samplingU := by
+  cases cls <;> simp [samplingWeightCoef]
+  · simpa [samplingU] using hrho_le
+
+/-- Binary32 unit roundoff as a real (avoids Rat/ℝ normalization mismatches). -/
+noncomputable abbrev uR : ℝ := (16777216 : ℝ)⁻¹
+
+theorem samplingU_cast : ((samplingU : Rat) : ℝ) = uR := by
+  norm_num [samplingU, uR]
+
+theorem samplingCoef_cast (rho : Rat) (cls : SamplingOhClass) :
+    (samplingWeightCoef rho cls : ℝ) =
+      (if cls = .good then (rho : ℝ) else 1 + uR) := by
+  cases cls <;> simp [samplingWeightCoef] <;> norm_num [samplingU, uR]
+
+/-- The good-set predicate in the real domain. -/
+def samplingRealGood (ax ay eta : Bits) (view : BitVec3) (p : ℝ × ℝ) : Prop :=
+  (1 / 2 : ℝ) ≤ dot view.realVector
+      (anisotropicCapHalf (value ax) (value ay) view.realVector p.1 p.2) ∧
+  (1 / 16 : ℝ) ≤ reflected view.realVector
+      (anisotropicCapHalf (value ax) (value ay) view.realVector p.1 p.2) 2 ∧
+  (1 / 16 : ℝ) ≤ -(normalizedReal (transmitted (value eta) view.realVector
+      (anisotropicCapHalf (value ax) (value ay) view.realVector p.1 p.2)) 2)
+
+/-- The error-weighted integrand: `ρ·f` on the good set, `(1+u)·f` off it. -/
+noncomputable def samplingErrorIntegrand (ax ay eta : Bits) (view : BitVec3) (rho : Rat)
+    (p : ℝ × ℝ) : ℝ := by
+  classical
+  exact (if samplingRealGood ax ay eta view p then (rho : ℝ) else 1 + uR) *
+    idealVndfCellPower ax ay eta view p.1 p.2
+
+/-- Leaf bound for the error-weighted integrand.  `checkUvPartition` applies the area.
+    Out-of-range rectangles return `none` so `checkUvPartition_sound` is applicable. -/
+def samplingErrorLeaf (ax ay eta : Bits) (view : BitVec3) (rho : Rat)
+    (a b c d : Rat) : Option IntegralBounds :=
+  if 0 ≤ a ∧ a ≤ b ∧ b ≤ 1 ∧ 0 ≤ c ∧ c ≤ d ∧ d ≤ 1 then
+    match certifySamplingErrorBox ax ay eta view a b c d with
+    | none => some ⟨0, 1 + samplingU⟩
+    | some out => some ⟨0, samplingWeightCoef rho out.cls * min 1 (value out.response.response.response.joint.upper)⟩
+  else none
+
+theorem samplingErrorIntegrand_nonneg (ax ay eta : Bits) (view : BitVec3) (rho : Rat)
+    (hrho : 0 ≤ rho) (heta : 0 ≤ value eta) (hv : 0 < value view.z)
+    (u v : ℝ) (hv0 : 0 ≤ v) (hv1 : v ≤ 1) :
+    0 ≤ samplingErrorIntegrand ax ay eta view rho (u, v) := by
+  classical
+  have hpow := (idealVndfCellPower_unit_closed ax ay eta view heta hv u v hv0 hv1).1
+  by_cases hg : samplingRealGood ax ay eta view (u, v)
+  · simp [samplingErrorIntegrand, hg]
+    exact mul_nonneg (by exact_mod_cast hrho) hpow
+  · simp [samplingErrorIntegrand, hg]
+    exact mul_nonneg (by positivity) hpow
+
+theorem samplingIntegrand_le_of_good (ax ay eta : Bits) (view : BitVec3) (rho : Rat)
+    (u v coef jup : ℝ) (hg : samplingRealGood ax ay eta view (u, v))
+    (hcoef : (rho : ℝ) ≤ coef) (hcoef0 : 0 ≤ coef)
+    (heta : 0 ≤ value eta) (hv : 0 < value view.z) (hv0 : 0 ≤ v) (hv1 : v ≤ 1)
+    (hpowle : idealVndfCellPower ax ay eta view u v ≤ jup) :
+    samplingErrorIntegrand ax ay eta view rho (u, v) ≤ coef * jup := by
+  classical
+  have hpow0 := (idealVndfCellPower_unit_closed ax ay eta view heta hv u v hv0 hv1).1
+  simp [samplingErrorIntegrand, hg]
+  calc
+    (rho : ℝ) * idealVndfCellPower ax ay eta view u v ≤
+        coef * idealVndfCellPower ax ay eta view u v :=
+      mul_le_mul_of_nonneg_right hcoef hpow0
+    _ ≤ coef * jup := mul_le_mul_of_nonneg_left hpowle hcoef0
+
+theorem samplingIntegrand_le_of_not_good (ax ay eta : Bits) (view : BitVec3) (rho : Rat)
+    (u v coef jup : ℝ) (hg : ¬ samplingRealGood ax ay eta view (u, v))
+    (hcoef : 1 + uR ≤ coef) (hcoef0 : 0 ≤ coef)
+    (heta : 0 ≤ value eta) (hv : 0 < value view.z) (hv0 : 0 ≤ v) (hv1 : v ≤ 1)
+    (hpowle : idealVndfCellPower ax ay eta view u v ≤ jup) :
+    samplingErrorIntegrand ax ay eta view rho (u, v) ≤ coef * jup := by
+  classical
+  have hpow0 := (idealVndfCellPower_unit_closed ax ay eta view heta hv u v hv0 hv1).1
+  simp [samplingErrorIntegrand, hg]
+  calc
+    (1 + uR) * idealVndfCellPower ax ay eta view u v ≤
+        coef * idealVndfCellPower ax ay eta view u v :=
+      mul_le_mul_of_nonneg_right hcoef hpow0
+    _ ≤ coef * jup := mul_le_mul_of_nonneg_left hpowle hcoef0
+
+theorem certifySamplingErrorBox_cls (ax ay eta : Bits) (view : BitVec3) (a b c d : Rat)
+    (out : SamplingErrorBoxCertificate)
+    (h : certifySamplingErrorBox ax ay eta view a b c d = some out) :
+    out.cls = samplingGoodClass out.oh out.nlR out.nlT := by
+  unfold certifySamplingErrorBox at h
+  obtain ⟨resp, hresp, h⟩ := bindSome_exists _ _ _ h
+  obtain ⟨nlt, hnlt, h⟩ := bindSome_exists _ _ _ h
+  cases Option.some.inj h
+  rfl
+
+theorem samplingErrorLeaf_sound (ax ay eta : Bits) (view : BitVec3) (rho : Rat)
+    (heta : 0 ≤ value eta) (hv : 0 < value view.z) (hrho : 0 ≤ rho)
+    (hrho_le : rho ≤ 1 + samplingU)
+    (a b c d : Rat) (r : IntegralBounds)
+    (h : samplingErrorLeaf ax ay eta view rho a b c d = some r) :
+    RectangleRangeContains (samplingErrorIntegrand ax ay eta view rho) a b c d r := by
+  classical
+  unfold samplingErrorLeaf at h
+  split_ifs at h with hrange
+  · obtain ⟨ha0, hab, hb1, hc0, hcd, hd1⟩ := hrange
+    cases hcert : certifySamplingErrorBox ax ay eta view a b c d with
+    | none =>
+        simp [hcert] at h
+        subst r
+        intro u hu v hv'
+        have hv0 : 0 ≤ v := le_trans (by exact_mod_cast hc0) hv'.1
+        have hv1 : v ≤ 1 := hv'.2.trans (by exact_mod_cast hd1)
+        have hpow := idealVndfCellPower_unit_closed ax ay eta view heta hv u v hv0 hv1
+        have hnon := samplingErrorIntegrand_nonneg ax ay eta view rho hrho heta hv u v hv0 hv1
+        have hle : samplingErrorIntegrand ax ay eta view rho (u, v) ≤ 1 + uR := by
+          by_cases hg : samplingRealGood ax ay eta view (u, v)
+          · calc
+              samplingErrorIntegrand ax ay eta view rho (u, v) ≤ (1 + uR) * 1 :=
+                samplingIntegrand_le_of_good ax ay eta view rho u v (1 + uR) 1 hg
+                  (by rw [← samplingU_cast]; exact_mod_cast hrho_le) (by positivity) heta hv hv0 hv1 hpow.2
+              _ = 1 + uR := by ring
+          · calc
+              samplingErrorIntegrand ax ay eta view rho (u, v) ≤ (1 + uR) * 1 :=
+                samplingIntegrand_le_of_not_good ax ay eta view rho u v (1 + uR) 1 hg
+                  le_rfl (by positivity) heta hv hv0 hv1 hpow.2
+              _ = 1 + uR := by ring
+        exact ⟨by simpa using hnon, by simpa [samplingU_cast] using hle⟩
+    | some out =>
+        simp [hcert] at h
+        subst r
+        intro u hu v hv'
+        have hv0 : 0 ≤ v := le_trans (by exact_mod_cast hc0) hv'.1
+        have hv1 : v ≤ 1 := hv'.2.trans (by exact_mod_cast hd1)
+        have hpow := idealVndfCellPower_unit_closed ax ay eta view heta hv u v hv0 hv1
+        have hs := certifySamplingErrorBox_sound ax ay eta view a b c d out hcert u v hu hv'
+        dsimp only at hs
+        rcases hs with ⟨hjoint, hoh, hnlr, hnlt⟩
+        let coef : ℝ := (samplingWeightCoef rho out.cls : ℝ)
+        let jup : ℝ := (min 1 (value out.response.response.response.joint.upper) : ℝ)
+        have hcoef0 : 0 ≤ coef := by
+          dsimp [coef]
+          exact_mod_cast samplingWeightCoef_nonneg rho hrho out.cls
+        have hle : samplingErrorIntegrand ax ay eta view rho (u, v) ≤ coef * jup := by
+          cases hcls : out.cls
+          · -- good
+            have hgcond := samplingGoodClass_good out.oh out.nlR out.nlT (by rw [← certifySamplingErrorBox_cls ax ay eta view a b c d out hcert]; exact hcls)
+            have hohR : (1 / 2 : ℝ) ≤ (value out.oh.lower : ℝ) := by
+              have ht := (Rat.cast_le (K := ℝ)).mpr (by simpa using hgcond.1)
+              norm_num at ht ⊢; exact ht
+            have hnrR : (1 / 16 : ℝ) ≤ (value out.nlR.lower : ℝ) := by
+              have ht := (Rat.cast_le (K := ℝ)).mpr (by simpa using hgcond.2.1)
+              norm_num at ht ⊢; exact ht
+            have hntR : (1 / 16 : ℝ) ≤ (value out.nlT.lower : ℝ) := by
+              have ht := (Rat.cast_le (K := ℝ)).mpr (by simpa using hgcond.2.2)
+              norm_num at ht ⊢; exact ht
+            have hgood : samplingRealGood ax ay eta view (u, v) := by
+              unfold samplingRealGood
+              exact ⟨le_trans hohR hoh.2.1, le_trans hnrR hnlr.2.1, le_trans hntR hnlt.2.1⟩
+            have hcR : (rho : ℝ) ≤ coef := by
+              dsimp [coef, samplingWeightCoef]
+              rw [hcls]
+            exact samplingIntegrand_le_of_good ax ay eta view rho u v coef jup hgood hcR hcoef0
+              heta hv hv0 hv1 (le_min hpow.2 hjoint.2.2)
+          · -- bad
+            have hb := samplingGoodClass_bad out.oh out.nlR out.nlT (by rw [← certifySamplingErrorBox_cls ax ay eta view a b c d out hcert]; exact hcls)
+            have hbR : (value out.oh.upper : ℝ) < (1 / 2 : ℝ) := by
+              have ht := (Rat.cast_lt (K := ℝ)).mpr (by simpa using hb)
+              norm_num at ht ⊢; exact ht
+            have hnot : ¬ samplingRealGood ax ay eta view (u, v) := by
+              intro hgood
+              unfold samplingRealGood at hgood
+              exact (not_lt_of_ge hgood.1) (lt_of_le_of_lt hoh.2.2 hbR)
+            have hcR : 1 + uR ≤ coef := by
+              dsimp [coef, samplingWeightCoef]
+              rw [hcls]
+              rw [← samplingU_cast]
+              norm_num
+            exact samplingIntegrand_le_of_not_good ax ay eta view rho u v coef jup hnot hcR hcoef0
+              heta hv hv0 hv1 (le_min hpow.2 hjoint.2.2)
+          · -- unknown
+            by_cases hgood : samplingRealGood ax ay eta view (u, v)
+            · have hcR : (rho : ℝ) ≤ coef := by
+                dsimp [coef, samplingWeightCoef]
+                rw [hcls]
+                exact_mod_cast hrho_le
+              exact samplingIntegrand_le_of_good ax ay eta view rho u v coef jup hgood hcR hcoef0
+                heta hv hv0 hv1 (le_min hpow.2 hjoint.2.2)
+            · have hcR : 1 + uR ≤ coef := by
+                dsimp [coef, samplingWeightCoef]
+                rw [hcls]
+                rw [← samplingU_cast]
+                norm_num
+              exact samplingIntegrand_le_of_not_good ax ay eta view rho u v coef jup hgood hcR hcoef0
+                heta hv hv0 hv1 (le_min hpow.2 hjoint.2.2)
+        have hnon := samplingErrorIntegrand_nonneg ax ay eta view rho hrho heta hv u v hv0 hv1
+        exact ⟨by simpa using hnon, by simpa [samplingU_cast] using hle⟩
+
+
+end MtlxSpec.Certified

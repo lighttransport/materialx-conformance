@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<materialx version="1.25">
+  <nodegraph name="NG1">
+    <constant name="c1" type="color3">
+      <parameter name="color" type="color3" value="1, 0, 0" />
+    </constant>
+    <constant name="c2" type="float">
+      <input name="color" type="float" value="0.5" />
+    </constant>
+    <output name="out" type="color3" nodename="c1" />
+  </nodegraph>
+</materialx>

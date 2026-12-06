@@ -1,0 +1,275 @@
+--- a/examples/mtlxrender/bsdf.c
++++ b/examples/mtlxrender/bsdf.c
+@@ -3,6 +3,7 @@
+ 
+ #include <math.h>
+ #include <stddef.h>
++#include <float.h>
+ 
+ /* MaterialX's reference (genglsl mx_subsurface_bsdf) renders subsurface as a
+  * plain tinted diffuse response. The Disney/Burley normalized-diffusion shape
+@@ -522,8 +523,11 @@
+     double G=2.0*v*l/(v*ll+l*lv), ess=materialx_ggx_directional_albedo(v,a);
+     if (!(ess>0.0)) return v3_splat(0);
+     int film=frame->thinfilm_thickness>0.0f;
+-    v3 f0=bsdf_materialx_specular_fresnel(lobe,1.0f);
+-    v3 f=bsdf_materialx_specular_fresnel(lobe,vh);
++    /* Exact matched index has no film-free interface reflection. */
++    int matched=comp_override>=0.0 && !film &&
++        lobe->model==MTLX_SPECULAR_DIELECTRIC && frame->ior.x==1.0f;
++    v3 f0=matched ? v3_splat(0.0f) : bsdf_materialx_specular_fresnel(lobe,1.0f);
++    v3 f=matched ? v3_splat(0.0f) : bsdf_materialx_specular_fresnel(lobe,vh);
+     if (!v3_is_finite(f0) || !v3_is_finite(f)) return v3_splat(0.0f);
+     v3 f90=(film || lobe->model==MTLX_SPECULAR_DIELECTRIC) ? v3_splat(1.0f) :
+         v3_make(maxf(0,lobe->color90.x),maxf(0,lobe->color90.y),maxf(0,lobe->color90.z));
+@@ -534,7 +538,11 @@
+         double favg=f0c[j]+(f90c[j]-f0c[j])/21.0;
+         double comp=comp_override>=0.0 ? comp_override : fitted_ggx_comp(favg,ess);
+         double t=lobe->model==MTLX_SPECULAR_DIELECTRIC ? fmax(0.0,tint[j]) : 1.0;
+-        result[j]=(float)(D*G*fc[j]*comp*t/(4.0*v*l));
++        double response=D*G*fc[j]*comp*t/(4.0*v*l);
++        /* Conservative mode: finite saturation only lowers the response.
++         * Near grazing an exact finite BRDF can exceed binary32 range. */
++        if (comp_override>=0.0 && response>FLT_MAX) response=FLT_MAX;
++        result[j]=(float)response;
+     }
+     return v3_make(result[0],result[1],result[2]);
+ }
+@@ -580,6 +588,8 @@
+     int   diffuse_lobe_count;
+     const MtlxDiffuseLobe *diffuse_lobes;
+     float diffuse_mix_scale;
++    float diffuse_coefficient; /* 1/pi, rounded down in matched mode */
++    int   matched;             /* conservative film-free matched-index path */
+     float subsurface_w; /* normalized-diffusion strength */
+     v3    F0;          /* specular reflectance at normal incidence */
+     float F90;         /* specular-weighted grazing reflectance */
+@@ -604,6 +614,49 @@
+     float conductor_weight_sum;
+ } Layers;
+ 
++/* Conservative matched-channel factors have a finite passive range. */
++static float matched_passive_factor(float factor) {
++    return isfinite(factor) ? fminf(1.0f, fmaxf(0.0f, factor)) : 0.0f;
++}
++
++static v3 matched_passive_color(v3 factor) {
++    return v3_make(matched_passive_factor(factor.x), matched_passive_factor(factor.y),
++                   matched_passive_factor(factor.z));
++}
++
++/* One binary32 predecessor of the rounded complement.  It stays at or below
++ * the exact remainder 1 - glass even when glass is subnormal, where the
++ * rounded complement would be one. */
++static float matched_opaque_cap(float glass) {
++    glass = matched_passive_factor(glass);
++    float remainder = 1.0f - glass;
++    if (glass > 0.0f) remainder = nextafterf(remainder, 0.0f);
++    return remainder < 0.0f ? 0.0f : remainder;
++}
++
++static float matched_opaque_allocation(float opaque, float glass) {
++    return fminf(matched_passive_factor(opaque), matched_opaque_cap(glass));
++}
++
++/* Conservative headroom for residual specular, coat, sheen and the unproved
++ * libm/scale margin.  The 0x1p-10 term dominates scaleReserve/2 and the
++ * binary32 cast amplification used by the reserve theorem. */
++static float matched_specular_reserve(const Layers *L) {
++    float f0 = matched_passive_factor(fmaxf(fmaxf(L->F0.x, L->F0.y), L->F0.z));
++    float reserve = f0 + matched_passive_factor(L->F90) + L->coat_w +
++                    matched_passive_factor(L->sheen_w) + 0x1p-10f;
++    return fminf(1.0f, fmaxf(0.0f, reserve));
++}
++
++/* Both operands are binary32, so their exact product fits in binary64.  Step
++ * down once when nearest rounding exceeds the exact share * 1/pi. */
++static float matched_lambert_coefficient(float allocation) {
++    float coefficient = allocation * MTLX_INV_PI;
++    if ((double)allocation * (double)MTLX_INV_PI < (double)coefficient)
++        coefficient = nextafterf(coefficient, 0.0f);
++    return coefficient;
++}
++
+ static Layers extract(const OpenPBRParams *p) {
+     Layers L;
+     const int explicit_conductor = p->conductor_lobe_count > 0;
+@@ -703,6 +756,38 @@
+     L.tf_ior = p->thin_film_ior;
+ 
+     L.glass_w = (1.0f - metal) * trans;
++    L.diffuse_coefficient = MTLX_INV_PI;
++    L.matched = g_energy_mode == 1 && (L.openpbr_base ? L.base_ior : L.ior) == 1.0f &&
++                !(L.openpbr_base && L.tf_weight > 0.0f && L.tf_thickness > 0.0f);
++    if (L.matched) {
++        /* Allocate the opaque dielectric budget against the actual glass
++         * weight.  A positive subnormal transmission otherwise rounds the
++         * diffuse share to one while the glass atom stays positive. */
++        float sub = matched_passive_factor(p->subsurface);
++        float allocation = matched_opaque_allocation((1.0f - metal) * (1.0f - trans),
++                                                     L.glass_w);
++        /* The certified envelope currently covers the Lambert branch only.
++         * Exclude other diffuse models and explicit diffuse lobes from the
++         * matched domain by giving them zero opaque diffuse energy. */
++        if (L.diffuse_model != MTLX_DIFFUSE_LAMBERT || L.diffuse_lobe_count > 0)
++            allocation = 0.0f;
++        /* Leave conservative headroom for the residual specular/coat/sheen
++         * channels and the libm/scale margin in the final energy reserve. */
++        allocation = fminf(allocation, matched_opaque_cap(matched_specular_reserve(&L)));
++        v3 base_passive = matched_passive_color(p->base_color);
++        v3 diff_passive = v3_scale(base_passive, allocation);
++        if (sub > 0.0f)
++            diff_passive = v3_lerp(diff_passive,
++                v3_scale(matched_passive_color(p->subsurface_color), allocation), sub);
++        L.diff_color = diff_passive;
++        L.diffuse_base_scale = (explicit_conductor ? 0.0f : matched_passive_factor(p->base_weight))
++            * allocation * (1.0f - sub);
++        L.diffuse_subsurface_scale = allocation * sub;
++        L.diffuse_mix_scale = allocation * (1.0f - sub);
++        L.diffuse_base_color = matched_passive_color(L.diffuse_base_color);
++        L.diffuse_subsurface_color = matched_passive_color(L.diffuse_subsurface_color);
++        L.diffuse_coefficient = matched_lambert_coefficient(allocation);
++    }
+ 
+     float lumD = fmaxf(0.0f, luminance(L.diff_color) + 0.5f * L.sheen_w * luminance(L.sheen_color));
+     float lumS = fmaxf(0.0f, luminance(L.F0)) + 0.04f;
+@@ -972,9 +1057,16 @@
+             diffuse_fresnel_attenuation=v3_sub(one,albedo);
+         }
+     }
++    v3 diffuse_attenuation = v3_mul(base_atten, diffuse_fresnel_attenuation);
++    float diffuse_coefficient = MTLX_INV_PI;
++    if (L->matched) {
++        /* Passive upper envelope for the factors multiplying the Lambert
++         * coefficient; only the conservative matched path changes. */
++        diffuse_attenuation = matched_passive_color(diffuse_attenuation);
++        diffuse_coefficient = L->diffuse_coefficient;
++    }
+     v3 diff = v3_mul(diff_alb,
+-                     v3_scale(v3_mul(base_atten, diffuse_fresnel_attenuation),
+-                              MTLX_INV_PI * diffuse_shape));
++                     v3_scale(diffuse_attenuation, diffuse_coefficient * diffuse_shape));
+ 
+     if (L->diffuse_lobe_count == 0 && L->diffuse_model == MTLX_DIFFUSE_EON &&
+         L->diffuse_roughness > 0.0f) {
+@@ -991,7 +1083,7 @@
+             rough_diffuse = v3_add(rough_diffuse, v3_scale(sub_eon, L->diffuse_subsurface_scale));
+         }
+         diff = v3_mul(rough_diffuse,
+-                      v3_scale(v3_mul(base_atten, diffuse_fresnel_attenuation), diffuse_shape));
++                      v3_scale(diffuse_attenuation, diffuse_shape));
+     }
+ 
+     if (L->diffuse_lobe_count == 0 &&
+@@ -1012,14 +1104,14 @@
+             if (lobe->model == MTLX_DIFFUSE_EON)
+                 response = eon_diffuse(color, lobe->roughness, NdotV, NdotL, lv);
+             else
+-                response = v3_scale(color, MTLX_INV_PI *
++                response = v3_scale(color, diffuse_coefficient *
+                     rough_diffuse_factor(lobe->model, lobe->roughness, NdotV, NdotL, lv, lh));
+             mixed = v3_add(mixed, v3_scale(v3_mul(response, lobe->weight_color), lobe->weight));
+         }
+         v3 sub = v3_scale(v3_mul(L->diffuse_subsurface_color, diffuse_darken),
+-                          L->diffuse_subsurface_scale * MTLX_INV_PI);
++                          L->diffuse_subsurface_scale * diffuse_coefficient);
+         diff = v3_mul(v3_add(v3_scale(mixed, L->diffuse_mix_scale), sub),
+-                      v3_scale(v3_mul(base_atten, diffuse_fresnel_attenuation), diffuse_shape));
++                      v3_scale(diffuse_attenuation, diffuse_shape));
+     }
+ 
+     float D = ggx_D(NdotH, L->alpha), G = ggx_G(NdotV, NdotL, L->alpha);
+@@ -1349,6 +1441,15 @@
+     L->pd /= n; L->ps = (L->ps + add) / n; L->pc /= n; L->pg /= n; L->pm /= n;
+ }
+ 
++/* A product of two binary32 values fits exactly in binary64. */
++static float matched_mixture_factor(float masking, float weight, float probability) {
++    float numerator = weight * ((1.0f - 0x1p-22f) * masking);
++    float factor = numerator / probability;
++    if ((double)factor * (double)probability > (double)weight)
++        factor = nextafterf(factor, 0.0f);
++    return factor;
++}
++
+ int bsdf_sample(const OpenPBRParams *p, v3 Ns, v3 wo, pcg32 *rng, BsdfSample *out) {
+     v3 Nn = v3_normalize(Ns);
+     /* Sign of the raw (outward) normal vs the view direction tells us which side
+@@ -1385,13 +1486,20 @@
+         float glass_ior = L.openpbr_base ? L.base_ior : L.ior;
+         float eta = entering ? (1.0f / glass_ior) : glass_ior;
+         float cosi = clampf(v3_dot(m, wo), 0.0f, 1.0f);
+-        float Fr = fresnel_dielectric(cosi, eta);
++        /* Film-free matched index transmits along the antipodal view. */
++        int matched = g_energy_mode == 1 && eta == 1.0f &&
++                      !(L.openpbr_base && L.tf_weight > 0.0f && L.tf_thickness > 0.0f);
++        float Fr = matched ? 0.0f : fresnel_dielectric(cosi, eta);
+         v3 wi; int refracted;
+         /* Explicit and OpenPBR base reflection closures already account for
+          * reflection. Use the glass proposal only for transmission there. */
+         int transmission_only = L.specular_lobe_count > 0 || L.openpbr_base ||
+                                 (p->transmission > 0.0f && p->specular_weight > 0.0f);
+-        if (!transmission_only && pcg32_f(rng) < Fr) {
++        if (matched) {
++            wi = v3_neg(wo);
++            if (visible_normals && v3_dot(wi, N) >= 0.0f) return 0;
++            refracted = 1;
++        } else if (!transmission_only && pcg32_f(rng) < Fr) {
+             wi = v3_sub(v3_scale(m, 2.0f * v3_dot(m, wo)), wo);
+             if (v3_dot(wi, N) <= 0.0f) return 0; /* reflected below surface: reject */
+             refracted = 0;
+@@ -1414,26 +1522,44 @@
+          * transmission-only case samples transmission unconditionally, so
+          * it also retains the physical transmission Fresnel factor. */
+         float masking = 1.0f;
+-        if (visible_normals) {
++        if (visible_normals && matched) {
++            /* G2/G1 at equal cosines, with the grazing cosine canceled. */
++            double nv = fmin(1.0, fmax(0.0, v3_dot(N, wo)));
++            double alpha = fmin(1.0, L.alpha);
++            double a2 = alpha * alpha;
++            double root = sqrt(a2 + (1.0-a2)*nv*nv);
++            masking = (float)fmin(1.0, 0.5*(1.0 + nv/root));
++        } else if (visible_normals) {
+             float nv = v3_dot(N,wo), nl = fabsf(v3_dot(N,wi));
+             float a2 = L.alpha * L.alpha;
+             float root = sqrtf(a2 + (1.0f-a2)*nv*nv);
+             float g1 = 2.0f*nv/(nv+root);
+             masking = g1 > 0.0f ? ggx_G(nv,nl,L.alpha)/g1 : 0.0f;
+         }
+-        out->throughput = v3_scale(out->throughput,
+-            masking * L.glass_w / L.pg * (transmission_only ? 1.0f-Fr : 1.0f));
++        if (matched) {
++            /* The strict 24-bit grid selects ceil(pg * 2^24) words. */
++            float probability = (float)(ceil((double)L.pg * 16777216.0) / 16777216.0);
++            float weight = matched_passive_factor(L.glass_w);
++            out->throughput = v3_scale(matched_passive_color(out->throughput),
++                matched_mixture_factor(masking, weight, probability));
++        } else {
++            out->throughput = v3_scale(out->throughput,
++                masking * L.glass_w / L.pg * (transmission_only ? 1.0f-Fr : 1.0f));
++        }
+         if (refracted && transmission_only)
+             out->throughput = v3_mul(out->throughput, film_transmission_ratio(&L, cosi, eta, Fr));
+-        if (refracted)
+-            out->throughput = v3_scale(out->throughput, graph_layer_throughput(&L, v3_dot(N, wo)));
++        if (refracted) {
++            float graph = graph_layer_throughput(&L, v3_dot(N, wo));
++            out->throughput = v3_scale(out->throughput, matched ? matched_passive_factor(graph) : graph);
++        }
+         if (L.openpbr_base) {
+             float nv = v3_dot(N,wo);
+-            out->throughput = v3_mul(out->throughput,
+-                coat_substrate_attenuation(&L, nv, NULL, NULL));
+-            if (L.sheen_lobe_count == 0 && L.sheen_w > 0.0f)
+-                out->throughput = v3_scale(out->throughput,
+-                    1.0f - L.sheen_w * bsdf_zeltner_sheen_albedo(nv,L.sheen_alpha));
++            v3 coat = coat_substrate_attenuation(&L, nv, NULL, NULL);
++            out->throughput = v3_mul(out->throughput, matched ? matched_passive_color(coat) : coat);
++            if (L.sheen_lobe_count == 0 && L.sheen_w > 0.0f) {
++                float sheen = 1.0f - L.sheen_w * bsdf_zeltner_sheen_albedo(nv,L.sheen_alpha);
++                out->throughput = v3_scale(out->throughput, matched ? matched_passive_factor(sheen) : sheen);
++            }
+         }
+         out->wi = wi; out->pdf = 1.0f;
+         out->specular = 1;

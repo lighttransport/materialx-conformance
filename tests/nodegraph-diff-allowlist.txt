@@ -1,0 +1,3 @@
+# Reference nodegraph definitions allowed to differ from the node formula:
+#   <nodegraph name prefix>  # reason (registry id)
+NG_switch_  # which >= 10 yields zero instead of in10 (LEAN-203)

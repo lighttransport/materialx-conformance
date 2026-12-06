@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<materialx version="1.39" namespace="mylib">
+  <nodedef name="ND_tinted" node="tinted">
+    <input name="file" type="filename" value=""/>
+    <input name="tint" type="color3" value="1,1,1"/>
+    <output name="out" type="color3"/>
+  </nodedef>
+</materialx>

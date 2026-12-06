@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<materialx version="1.26">
+  <geominfo name="gi1" geom="/a">
+    <geomattr name="udim" type="string" value="1001" />
+    <geomattr name="foo" type="float" value="2" />
+  </geominfo>
+  <geominfo name="gi2" geom="/b">
+    <geomattr name="udim" type="string" value="1002" />
+  </geominfo>
+  <shader name="srf" shaderprogram="standard_surface" shadertype="surface">
+    <parameter name="base" type="float" value="0.5" publicname="pb" />
+    <input name="base_color" type="color3" value="0.2, 0.3, 0.4" />
+  </shader>
+  <material name="m">
+    <shaderref name="srf" shadertype="surface" />
+    <override name="pb" type="float" value="0.9" />
+  </material>
+  <material name="n">
+    <shaderref name="srf" shadertype="surface">
+      <bindparam name="base" type="float" value="0.1" />
+    </shaderref>
+  </material>
+</materialx>

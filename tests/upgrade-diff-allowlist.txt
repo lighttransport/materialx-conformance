@@ -1,0 +1,2 @@
+# Known LightUSD vs reference legacy-upgrade divergences on synthetic fixtures: none.
+# Ratchet: a fixture that diverges must be listed here with a reason in an issue.

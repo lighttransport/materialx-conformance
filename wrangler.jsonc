@@ -1,0 +1,10 @@
+// Cloudflare Workers configuration for the static site in pages/ (assets only).
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "materialx-conformance",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./pages",
+    "not_found_handling": "404-page"
+  }
+}

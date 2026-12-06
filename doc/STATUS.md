@@ -32,7 +32,8 @@ Some gates are registered only when their implementation paths are configured.
 | Images | `materialxview_image_comparison`, `osl_image_comparison`, `gpu_furnace_energy` | Optional renderer differentials (see section 8) |
 | Hair | `hair*` (`scripts/check-hair-all.sh`, `scripts/check-hair-renderer.sh`) | HairSpec build, runtime checks, axiom audit, fast-kernel budget, LUT drift and renderer parity |
 
-The configured suite holds about 178 tests. The full-suite configuration
+The suite registers 183 tests with the Lean gates enabled (`MTLXSPEC_LEAN_IN_CTEST=ON`)
+and 127 without them. The full-suite configuration
 (`MTLXSPEC_REQUIRE_FULL_SUITE=ON`) currently cannot be configured, for two
 reasons outside this repository:
 
@@ -40,11 +41,15 @@ reasons outside this repository:
   rewrite removed;
 - the MaterialXView image gate requires a separately built `MaterialXView`.
 
-The largest subset that does run, with the MaterialX 1.39.5 and OSL oracles
-configured, passes everything except `gpu_furnace_energy`. In that gate the
-`rt` and `hip` furnace cases pass, but the CPU `mtlxrender` back end reports
-`render failed` in this environment. This is an environment limitation, not a
-proof regression.
+Latest run (127-test configuration with LightUSD, LightRT, MaterialX 1.39.5,
+MaterialXView and OSL configured; Lean gates run separately, see section 4): 124 pass,
+2 skip and 1 fails.
+
+- `gpu_furnace_energy` skips: its CPU `mtlxrender` back end reports `render failed`
+  in this environment.
+- `albedo_certifier_smoke` skips when its optional inputs are absent.
+- `cap_sliver_axioms` fails only because the opt-in cap-sliver certificate modules
+  have not been built (see section 4); it is a missing build, not a proof regression.
 
 `verified_sincos_vulkan` reports SKIP (exit 77) when the generated LightRT GLSL
 constants (`verified_trig_constants.glsl`, from `mtlxspec-sincos --glsl`) are absent.
@@ -130,12 +135,14 @@ The Lean model uses Lean and Mathlib `v4.35.0` (see
 **Axiom policy.** The model contains no `sorry`, no project axioms and no
 `native_decide`; `Audit/Axioms.lean` enforces this, and its only allowed
 dependencies are `propext`, `Classical.choice` and `Quot.sound`. The latest
-`MtlxSpec` audit reports **61,611 theorems in 1,424 modules**. Kernel-checked
+`MtlxSpec` audit reports **61,611 theorems in 1,424 modules** (`lake build`: 10,523
+jobs, all green). Kernel-checked
 certificates use `decide +kernel`.
 
 The opt-in cap-sliver certificate data (`CapSliverCertData`) is not imported by
 the `MtlxSpec` umbrella. Its own gates (`cap_sliver_kernel`, `cap_sliver_axioms`)
-build and audit it.
+build and audit it. They require the full certificate replay (hours, and several GB
+of memory per module), so they fail until that build has been run.
 
 **Spec issues.** [`ISSUES.md`](../verif/lean/ISSUES.md) lists 26 `LEAN-*` rows,
 grouped by status:
@@ -300,7 +307,8 @@ relative (`f32_lobe_error`, gate 5e-4). This fits the 1e-3 reserve
 (PBRSpec L797–831, L2379–2477) as a standalone library. It imports
 `MtlxSpec.Bsdf` but never modifies it. Module list:
 [`HairSpec/README.md`](../verif/lean/HairSpec/README.md). Its audit
-(`Audit/HairAxioms.lean`) allows only the three standard axioms.
+(`Audit/HairAxioms.lean`) allows only the three standard axioms and reports
+**1,346 theorems in 63 modules**.
 
 **Proved.**
 

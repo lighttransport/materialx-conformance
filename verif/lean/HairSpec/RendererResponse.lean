@@ -61,4 +61,34 @@ theorem hairRendererResponse_nonneg (q : HairSample) (i : Fin 3)
   convert h using 1
   ring
 
+/-- The sample's longitudinal refraction follows the spec, `sin θ_t = sin θ_o / η`
+(PBRSpec L2457), with `θ_t` in the normal-plane range (`cos θ_t ≥ 0`). -/
+def HairSample.SpecRefraction (q : HairSample) : Prop :=
+  sin q.thetaT = hairSinThetaT (sin q.thetaO) q.eta ∧ 0 ≤ cos q.thetaT
+
+/-- Under spec refraction the renderer's `√(1 - (sin θ_o/η)²)` is `cos θ_t`. -/
+theorem HairSample.SpecRefraction.cos_eq {q : HairSample} (h : q.SpecRefraction) :
+    cos q.thetaT = hairCosThetaT (sin q.thetaO) q.eta := by
+  unfold hairCosThetaT
+  rw [← h.1, ← Real.cos_sq', Real.sqrt_sq h.2]
+
+/-- Under spec refraction, a non-grazing exit gives `cos θ_t > 0`. -/
+theorem HairSample.SpecRefraction.cos_pos {q : HairSample} (h : q.SpecRefraction)
+    (hEta : 1 ≤ q.eta) (hO : 0 < cos q.thetaO) : 0 < cos q.thetaT := by
+  rw [h.cos_eq]
+  apply hairCosThetaT_pos hEta
+  nlinarith [Real.sin_sq_add_cos_sq q.thetaO, mul_pos hO hO]
+
+/-- Renderer nonnegativity with `cos θ_t > 0` derived from spec refraction
+instead of assumed. -/
+theorem hairRendererResponse_nonneg_spec (q : HairSample) (i : Fin 3)
+    (hv : ∀ p : Lobe, 0 < hairSampleV q p)
+    (hs : 0 < q.s) (hEta : 1 ≤ q.eta) (hO : 0 < cos q.thetaO) (hGO : 0 ≤ cos q.gammaO)
+    (hSigma : 0 < q.absorption i) (hGamma : 0 < cos q.gammaT)
+    (hRefr : q.SpecRefraction)
+    (hTint0 : ∀ p : Lobe, 0 ≤ q.tint p i) (hTint1 : ∀ p : Lobe, q.tint p i ≤ 1) :
+    0 ≤ hairRendererResponse q i q.phi :=
+  hairRendererResponse_nonneg q i hv hs hEta (mul_nonneg hO.le hGO) hSigma hGamma
+    (hRefr.cos_pos hEta hO) hTint0 hTint1
+
 end HairSpec

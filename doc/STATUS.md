@@ -308,7 +308,7 @@ relative (`f32_lobe_error`, gate 5e-4). This fits the 1e-3 reserve
 `MtlxSpec.Bsdf` but never modifies it. Module list:
 [`HairSpec/README.md`](../verif/lean/HairSpec/README.md). Its audit
 (`Audit/HairAxioms.lean`) allows only the three standard axioms and reports
-**709 theorems in 45 modules**. A clean `lake build HairSpec`
+**714 theorems in 45 modules**. A clean `lake build HairSpec`
 takes about 70 s on 32 cores, with about 2.6 GB of extra memory.
 
 **Proved.**

@@ -328,6 +328,15 @@ if(LIGHTRT_ROOT)
   conf_test(lightrt_texture make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-texture)
   conf_test(lightrt_viewdirection make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-viewdirection)
   conf_test(lightrt_conductor_anisotropic make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-conductor-anisotropic)
+  # Native MaterialX chiang_hair_bsdf kernel against the HairSpec golden vectors.
+  if(EXISTS ${LIGHTRT_ROOT}/common/hair_chiang.hh)
+    enable_language(CXX)
+    add_executable(lightrt_hair_replay ${SRC}/tests/lightrt_hair_replay.cc)
+    target_include_directories(lightrt_hair_replay PRIVATE ${LIGHTRT_ROOT})
+    target_compile_features(lightrt_hair_replay PRIVATE cxx_std_17)
+    conf_test(lightrt_hair_replay $<TARGET_FILE:lightrt_hair_replay>
+      ${SRC}/tests/hair_renderer/golden.csv)
+  endif()
   conf_test(lightrt_node_truth sh -c "cd ${LIGHTRT_ROOT}/examples/mtlxrender && cc -std=c11 -O2 -D_POSIX_C_SOURCE=200809L -I. -o ${CMAKE_BINARY_DIR}/lightrt_node_truth tests/node_truth.c tests/texture_stub.c mtlx_doc.c mtlx_xml.c mtlx_eval.c color.c -lm && ${CMAKE_BINARY_DIR}/lightrt_node_truth")
 endif()
 

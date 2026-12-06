@@ -32,8 +32,8 @@ Some gates are registered only when their implementation paths are configured.
 | Images | `materialxview_image_comparison`, `osl_image_comparison`, `gpu_furnace_energy` | Optional renderer differentials (see section 8) |
 | Hair | `hair*` (`scripts/check-hair-all.sh`, `scripts/check-hair-renderer.sh`) | HairSpec build, runtime checks, axiom audit, fast-kernel budget, LUT drift and renderer parity |
 
-The suite registers 183 tests with the Lean gates enabled (`MTLXSPEC_LEAN_IN_CTEST=ON`)
-and 127 without them. The full-suite configuration
+The suite registers 184 tests with the Lean gates enabled (`MTLXSPEC_LEAN_IN_CTEST=ON`)
+and 128 without them. The full-suite configuration
 (`MTLXSPEC_REQUIRE_FULL_SUITE=ON`) currently cannot be configured, for two
 reasons outside this repository:
 
@@ -364,9 +364,16 @@ EXT-002 (certified and fast hair nodes, `materialx/hair/1.0/hair_defs.mtlx`,
 [draft](../issues/spec-extension/EXT-002-hair-bsdf.md)) is locally formalized
 and unsent.
 
+**Native LightRT kernel.** `common/hair_chiang.hh` in LightRT (branch
+`mtlx-conformance`) is a spec-exact double kernel. ctest `lightrt_hair_replay`
+checks it against the 287 golden vectors, with a worst relative error of 3.5e-16.
+
 **Open (optional).**
 
-- There is no native LightRT or LightUSD hair path.
+- LightRT's path tracer still shades curves with its Marschner-style
+  `evalHair`, not the MaterialX model
+  ([`issues/lightrt/11`](../issues/lightrt/11-hair-bsdf-not-materialx.md)).
+  There is no LightUSD hair path.
 
 ## 8. Renderer differentials
 

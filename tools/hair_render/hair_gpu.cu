@@ -56,7 +56,7 @@ HD double mpDev(double v, double si, double ci, double so, double co) {
 HD double responseDev(const HairParams &p) {
   const double co = cos(p.go), cot = cos(p.gt);
   const double so = sin(p.to), cto = cos(p.to);
-  const double thetaT = sin(so / p.eta);
+  const double thetaT = so / p.eta;  // sin(theta_t), PBRSpec L2457
   const double ctt = sqrt(1.0 - thetaT * thetaT);
   const double f = fresnelDev(p.eta, cto * co);
   const double t = exp(-p.sigma * (2.0 * cot / ctt));

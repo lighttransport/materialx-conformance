@@ -46,7 +46,7 @@ def response (eta sigma vR vTT vTRT s alpha thetaI thetaO gammaO gammaT x : Floa
   let cot := Float.cos gammaT
   let so := Float.sin thetaO
   let cto := Float.cos thetaO
-  let thetaT := Float.sin (so / eta)
+  let thetaT := so / eta  -- sin θ_t (PBRSpec L2457, `hairSinThetaT`)
   let ctt := Float.sqrt (1 - thetaT * thetaT)
   let f := fresnel eta (cto * co)
   let t := Float.exp (-sigma * (2 * cot / ctt))

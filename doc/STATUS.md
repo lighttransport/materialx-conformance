@@ -348,6 +348,12 @@ Vulkan kernels:
 
 `scripts/check-hair-renderer.sh` runs these checks.
 
+The Python oracle and every kernel used to compute `sin θ_t` as
+`sin(sin θ_o / η)` instead of `sin θ_o / η` (PBRSpec L2457), which changed
+responses by up to 12 %. This was fixed in December 2026, and the golden vectors
+were regenerated. Lean now pins the formula as `hairSinThetaT`, and
+`hairCosThetaT_pos` shows `cos θ_t > 0` when `η ≥ 1`.
+
 **Findings.** HAIR-001 to HAIR-005 in
 [`HAIR_ISSUES.md`](../verif/lean/HAIR_ISSUES.md): `I₀` is undefined in the
 spec, the cuticle-angle remap is prose only, the absorption utilities have no

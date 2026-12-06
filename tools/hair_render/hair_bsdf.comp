@@ -68,7 +68,7 @@ float logTrim(float sp) {
 float logResponse(Params p) {
   float co = cos(p.go), cot = cos(p.gt);
   float so = sin(p.to), cto = cos(p.to);
-  float thetaT = sin(so / p.eta);
+  float thetaT = so / p.eta;  // sin(theta_t), PBRSpec L2457
   float ctt = sqrt(1.0 - thetaT * thetaT);
   float f = fresnelF(p.eta, cto * co);
   float t = exp(-p.sigma * (2.0 * cot / ctt));

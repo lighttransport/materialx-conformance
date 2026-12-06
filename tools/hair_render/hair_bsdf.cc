@@ -46,7 +46,7 @@ double hairResponse(const HairParams &p) {
   const double cot = std::cos(p.gt);
   const double so = std::sin(p.to);
   const double cto = std::cos(p.to);
-  const double thetaT = std::sin(so / p.eta);
+  const double thetaT = so / p.eta;  // sin(theta_t), PBRSpec L2457
   const double ctt = std::sqrt(1.0 - thetaT * thetaT);
   const double f = hairFresnel(p.eta, cto * co);
   const double t = std::exp(-p.sigma * (2.0 * cot / ctt));

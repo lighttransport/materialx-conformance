@@ -79,7 +79,7 @@ def fast_response(case):
     cot = math.cos(gt)
     so = math.sin(to)
     cto = math.cos(to)
-    theta_t = math.sin(so / eta)
+    theta_t = so / eta  # sin(theta_t), PBRSpec L2457
     ctt = math.sqrt(1 - theta_t * theta_t)
     f = ref.fresnel(eta, cto * co)
     t = fast_exp_neg(sigma * (2 * cot / ctt))
@@ -104,7 +104,7 @@ def make_frame(case):
     cot = math.cos(gt)
     so = math.sin(to)
     cto = math.cos(to)
-    theta_t = math.sin(so / eta)
+    theta_t = so / eta  # sin(theta_t), PBRSpec L2457
     ctt = math.sqrt(1 - theta_t * theta_t)
     shifted = [ti + 2 * alpha, ti - alpha, ti - 4 * alpha, ti]
     return {

@@ -50,6 +50,34 @@ theorem hairCosTheta_pos (sinTheta : ℝ) (h : sinTheta ^ 2 < 1) :
   unfold hairCosTheta
   exact sqrt_pos.2 (by linarith)
 
+/-- Longitudinal refraction: `sin θ_t = sin θ_o / η`. SPEC: PBRSpec L2457. -/
+noncomputable def hairSinThetaT (sinThetaO eta : ℝ) : ℝ := sinThetaO / eta
+
+/-- `cos θ_t = √(1 - sin² θ_t)` (θ_t lies in the normal-plane range `[-π/2, π/2]`). -/
+noncomputable def hairCosThetaT (sinThetaO eta : ℝ) : ℝ :=
+  sqrt (1 - hairSinThetaT sinThetaO eta ^ 2)
+
+/-- For `η ≥ 1` and a non-grazing exit (`sin² θ_o < 1`) the refracted cosine is
+positive, so the Beer path `2 cos γ_t / cos θ_t` is finite. -/
+theorem hairCosThetaT_pos {sinThetaO eta : ℝ} (hEta : 1 ≤ eta) (hSin : sinThetaO ^ 2 < 1) :
+    0 < hairCosThetaT sinThetaO eta := by
+  unfold hairCosThetaT hairSinThetaT
+  apply sqrt_pos.2
+  have he : 0 < eta := by linarith
+  rw [div_pow, sub_pos, div_lt_one (by positivity)]
+  nlinarith
+
+/-- `cos θ_t ≥ cos θ_o`-style lower bound used by the transmittance: `cos θ_t ≥ √(1 - sin² θ_o)`. -/
+theorem hairCosThetaT_ge {sinThetaO eta : ℝ} (hEta : 1 ≤ eta) :
+    sqrt (1 - sinThetaO ^ 2) ≤ hairCosThetaT sinThetaO eta := by
+  unfold hairCosThetaT hairSinThetaT
+  apply sqrt_le_sqrt
+  have he : 0 < eta := by linarith
+  rw [div_pow]
+  have : sinThetaO ^ 2 / eta ^ 2 ≤ sinThetaO ^ 2 :=
+    div_le_self (sq_nonneg _) (by nlinarith)
+  linarith
+
 /-- Effective azimuthal index of refraction. SPEC: PBRSpec L2420-2424. -/
 noncomputable def hairEffectiveIor (eta sinThetaO cosThetaO : ℝ) : ℝ :=
   sqrt (eta ^ 2 - sinThetaO ^ 2) / cosThetaO

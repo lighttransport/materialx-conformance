@@ -55,7 +55,7 @@ float mpf(float v, float si, float ci, float so, float co) {
 float response(Material m, Vertex v) {
   float co = cos(v.go), cot = cos(v.gt);
   float so = sin(v.to), cto = cos(v.to);
-  float thetaT = sin(so / m.eta);
+  float thetaT = so / m.eta;  // sin(theta_t), PBRSpec L2457
   float ctt = sqrt(1.0 - thetaT * thetaT);
   float f = fresnelF(m.eta, cto * co);
   float t = exp(-m.sigma * (2.0 * cot / ctt));

@@ -55,7 +55,7 @@ def response(eta, sigma, vR, vTT, vTRT, s, alpha, ti, to, go, gt, x):
     cot = math.cos(gt)
     so = math.sin(to)
     cto = math.cos(to)
-    theta_t = math.sin(so / eta)
+    theta_t = so / eta  # sin(theta_t), PBRSpec L2457
     ctt = math.sqrt(1 - theta_t * theta_t)
     f = fresnel(eta, cto * co)
     t = math.exp(-sigma * (2 * cot / ctt))

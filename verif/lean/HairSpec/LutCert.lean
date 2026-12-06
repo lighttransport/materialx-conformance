@@ -153,4 +153,42 @@ theorem expLutStored_error_le {x : ℝ} (hx0 : 0 ≤ x) (hx8 : x ≤ 8) :
   rw [ha'] at hfa
   exact exp_lut_512_cell_error_of_nodes ha hmem hfa hfb
 
+lemma exp_neg_le_eight_ge {t : ℝ} (ht : t ≤ 8) : (1 : ℝ) / 6561 ≤ exp (-t) := by
+  have h3 : exp 1 ≤ 3 := by linarith [Real.exp_one_lt_d9]
+  have h8 : exp 8 ≤ 6561 := by
+    calc exp 8 = exp 1 ^ 8 := by rw [← Real.exp_nat_mul]; norm_num
+      _ ≤ 3 ^ 8 := pow_le_pow_left₀ (Real.exp_pos 1).le h3 8
+      _ = 6561 := by norm_num
+  have hmono : exp (-8) ≤ exp (-t) := Real.exp_le_exp.2 (by linarith)
+  have : (1 : ℝ) / 6561 ≤ exp (-8) := by
+    rw [Real.exp_neg, one_div]
+    exact inv_anti₀ (Real.exp_pos 8) h8
+  linarith
+
+/-- Every stored node is positive. -/
+theorem lutNode_pos {k : ℕ} (hk : k ≤ 512) : 0 < lutNode k := by
+  have h := lut_node_cert hk
+  have hk8 : (k : ℝ) / 64 ≤ 8 := by
+    have : (k : ℝ) ≤ 512 := by exact_mod_cast hk
+    linarith
+  have he := exp_neg_le_eight_ge hk8
+  rw [abs_le] at h
+  have : exp (-(k : ℝ) / 64) = exp (-((k : ℝ) / 64)) := by ring_nf
+  rw [this] at h
+  linarith [h.1]
+
+theorem expLutStored_pos {x : ℝ} (hx0 : 0 ≤ x) (hx8 : x ≤ 8) : 0 < expLutStored x := by
+  have hmem := expLut512_cell_mem hx0 hx8
+  unfold expLutStored
+  have hk : min (Nat.floor (x * 64)) 511 ≤ 511 := min_le_right _ _
+  exact linearInterp_pos (by linarith) hmem (lutNode_pos (by omega)) (lutNode_pos (by omega))
+
+/-- **Logistic error with the stored table:** `(1/128 + 10⁻¹⁰) / s` on the table domain. -/
+theorem hairLogistic_expLutStored_error {x s : ℝ} (hs : 0 < s)
+    (hx0 : 0 ≤ x / s) (hx8 : x / s ≤ 8) :
+    |expLutStored (x / s) / (s * (1 + expLutStored (x / s)) ^ 2) - hairLogistic x s| ≤
+      (1 / 10 ^ 10 + 1 / 128) / s :=
+  hairLogistic_perturb hs (expLutStored_pos hx0 hx8).le
+    (by simpa [neg_div] using expLutStored_error_le hx0 hx8)
+
 end HairSpec

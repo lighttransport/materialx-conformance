@@ -53,7 +53,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `I0AdditionF.lean` | `F(a,b)=∫e^{−as}I₀(b√(1−s²))`, `F_a`/`F_b`, `|I₁| ≤ e^{|z|}`, and the PDE `a F_b = b F_a` |
 | `I0Addition.lean` | The general addition identity `F(a,b)=2 sinh √(a²+b²)/√(a²+b²)` via the radial argument |
 | `I0AdditionTheta.lean` | Angle form `∫ cos θ e^{−sᵢ sinθ/v} I₀(cᵢ cosθ/v) dθ = 2v sinh(1/v)` |
-| `LutCertData.lean`, `LutCert.lean` | All 513 stored `exp(-x)` LUT nodes within `1e-10` of `exp(-k/64)` (`lut_node_cert`), checked by one `decide +kernel` fixed-point walk; `expLutStored_error_le`: the stored-table LUT is within `1/128 + 1e-10` of `exp(-x)` on `[0,8]`. Data from `scripts/gen-hair-lut-cert.py` |
+| `LutCertData.lean`, `LutCert.lean` | All 513 stored `exp(-x)` LUT nodes within `1e-10` of `exp(-k/64)` (`lut_node_cert`), checked by one `decide +kernel` fixed-point walk; `expLutStored_error_le`: the stored-table LUT is within `1/128 + 1e-10` of `exp(-x)` on `[0,8]`; `hairLogistic_expLutStored_error` carries it through the trimmed logistic (`(1/128 + 1e-10)/s`). Data from `scripts/gen-hair-lut-cert.py` |
 | `Test.lean` | runtime Float checks, including fast-kernel parity |
 | `Reference.lean` | exact Float BCSDF oracle used by the Python parity gate |
 
@@ -67,7 +67,7 @@ cd verif/lean
 lake build HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 lake exe mtlxspec-hair-test           # 33/33 runtime checks
 lake exe mtlxspec-hair-reference      # exact Float reference table
-lake env lean Audit/HairAxioms.lean   # 714 theorems, allowed axioms only
+lake env lean Audit/HairAxioms.lean   # 720 theorems, allowed axioms only
 cd ..
 ctest --test-dir build -R 'hair' --output-on-failure
 ```

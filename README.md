@@ -12,6 +12,8 @@ across three implementations:
 Findings — places where the specification text, the reference implementation and LightUSD/LightRT
 disagree — are kept in a citation-checked registry (`verif/lean/ISSUES.md`).
 
+[![GitHub Sponsors](https://img.shields.io/badge/Sponsor-%E2%9D%A4-pink?logo=github)](https://github.com/sponsors/lighttransport)
+
 **Website: <https://materialx-conformance.lighttransport.workers.dev/>**: status, the Lean
 formalization, spec findings, and an interactive [kernel error viewer](https://materialx-conformance.lighttransport.workers.dev/viewer/).
 

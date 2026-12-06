@@ -41,6 +41,7 @@ import HairSpec.I0SeriesI1
 import HairSpec.I0RiccatiInit
 import HairSpec.I0RiccatiBound
 import HairSpec.I0RiccatiLimit
+import HairSpec.I0RiccatiSharp4
 import HairSpec.LogI0RiccatiFast
 import HairSpec.LogSinhSharp
 import HairSpec.I0LaplaceGaussianMedium

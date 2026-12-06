@@ -5,9 +5,9 @@ import HairSpec.LogI0RiccatiFast
 
 For `y ≥ 4`, `y - log 2 - log (sinh y) = -log (1 - e^{-2y})` and `e^{-2y} ≤ e^{-8} ≤ 1/2980`,
 so the error is at most `1/2900` (about `3.4e-4`), far below the older `1/128` of
-`log_sinh_asymptotic_error`.  Combined with `|A₃ - log I₀| ≤ 5/4096`
+`log_sinh_asymptotic_error`.  Combined with `|A₃ - log I₀| ≤ 886·10⁻⁶`
 (`hairLogI0Fast3_error`) this gives a fast longitudinal-kernel relative error of at most
-`exp(5/4096 + 1/2900) - 1 < 1/600` (about `0.16 %`), with no measured input.
+`exp(886·10⁻⁶ + 1/2900) - 1 < 1/800` (about `0.123 %`), with no measured input.
 
 No axioms, no `sorry`.
 -/
@@ -68,28 +68,28 @@ theorem hairMp_log_error_sinh_sharp {v si ci so co logI0' ε₁ : ℝ} (hv : 0 <
   hairMp_log_error hv h₁ (log_sinh_asymptotic_error_sharp hy)
 
 /-- End-to-end rigorous error of the fast longitudinal kernel (three-term hybrid,
-sharp `sinh`): `exp(5/4096 + 1/2900) - 1`. -/
+sharp `sinh`): `exp(886·10⁻⁶ + 1/2900) - 1`. -/
 theorem hairMp_fast_branch3_error_sharp {v si ci so co : ℝ} (hv : 0 < v) (hy : 4 ≤ 1 / v) :
     |exp (-(si * so) / v + hairLogI0Fast3 (ci * co / v) - log (2 * v) - (1 / v - log 2)) -
         hairMp v si ci so co| ≤
-      hairMp v si ci so co * (exp (5 / 4096 + 1 / 2900) - 1) :=
+      hairMp v si ci so co * (exp (886 / 10 ^ 6 + 1 / 2900) - 1) :=
   hairMp_log_error_sinh_sharp hv hy (hairLogI0Fast3_error _)
 
-theorem exp_five_4096_add_2900_le : exp (5 / 4096 + 1 / 2900) - 1 ≤ 1 / 600 := by
-  have hx : (5 : ℝ) / 4096 + 1 / 2900 < 1 / 600 := by norm_num
-  have h := Real.add_one_le_exp (-(5 / 4096 + 1 / 2900 : ℝ))
-  have hprod : exp (5 / 4096 + 1 / 2900 : ℝ) * exp (-(5 / 4096 + 1 / 2900 : ℝ)) = 1 := by
+theorem exp_logI0_add_2900_le : exp (886 / 10 ^ 6 + 1 / 2900) - 1 ≤ 1 / 800 := by
+  have hx : (886 : ℝ) / 10 ^ 6 + 1 / 2900 < 1 / 800 := by norm_num
+  have h := Real.add_one_le_exp (-(886 / 10 ^ 6 + 1 / 2900 : ℝ))
+  have hprod : exp (886 / 10 ^ 6 + 1 / 2900 : ℝ) * exp (-(886 / 10 ^ 6 + 1 / 2900 : ℝ)) = 1 := by
     rw [← Real.exp_add]; simp
-  have hpos := Real.exp_pos (5 / 4096 + 1 / 2900 : ℝ)
+  have hpos := Real.exp_pos (886 / 10 ^ 6 + 1 / 2900 : ℝ)
   nlinarith
 
-/-- The fast kernel is within `1/600` (about `0.17 %`) relative error, rigorously. -/
-theorem hairMp_fast_branch3_error_sharp_div_600 {v si ci so co : ℝ} (hv : 0 < v)
+/-- The fast kernel is within `1/800` (about `0.125 %`) relative error, rigorously. -/
+theorem hairMp_fast_branch3_error_sharp_div_800 {v si ci so co : ℝ} (hv : 0 < v)
     (hy : 4 ≤ 1 / v) :
     |exp (-(si * so) / v + hairLogI0Fast3 (ci * co / v) - log (2 * v) - (1 / v - log 2)) -
-        hairMp v si ci so co| ≤ hairMp v si ci so co / 600 := by
+        hairMp v si ci so co| ≤ hairMp v si ci so co / 800 := by
   refine (hairMp_fast_branch3_error_sharp hv hy).trans ?_
   have hMp : 0 ≤ hairMp v si ci so co := hairMp_nonneg v si ci so co hv
-  nlinarith [exp_five_4096_add_2900_le]
+  nlinarith [exp_logI0_add_2900_le]
 
 end HairSpec

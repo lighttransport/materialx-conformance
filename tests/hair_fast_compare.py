@@ -28,9 +28,10 @@ CELLS = TABLE['cells']
 BUDGET = 0.002  # declared absolute response budget; empirical, not proved
 # Absolute log-I0 error budget for z >= 4.  Proved in Lean:
 # HairSpec.logI0_asymptotic_three_term_bound gives |fast_log_i0 - log I0| <= 5/(16 z^4)
-# <= 5/4096 for z >= 4, and HairSpec.hairMp_fast_branch3_error turns it into a
-# relative kernel error exp(5/4096 + 1/2900) - 1 < 1/600 (sinh term: log_sinh_asymptotic_error_sharp).
-I0_LOG_BUDGET = 5 / 4096
+# <= 886e-6 for z >= 4 (logI0_asymptotic_three_term_bound_sharp), and
+# HairSpec.hairMp_fast_branch3_error turns it into a
+# relative kernel error exp(886e-6 + 1/2900) - 1 < 1/800 (sinh term: log_sinh_asymptotic_error_sharp).
+I0_LOG_BUDGET = 886e-6
 
 
 def fast_log_i0(z):
@@ -148,7 +149,7 @@ def check_log_i0_asymptotic(samples=4000, zmin=4.0, zmax=400.0):
 
     The Lean composition theorem turns an absolute log-I0 error `eps` into a
     relative kernel error `exp(eps + 1/2900) - 1` (sharp sinh bound; `1/128` before).  The budget is the proved
-    bound (`5/4096`); this sampled check must stay below it (it is a sanity
+    bound (`886e-6`); this sampled check must stay below it (it is a sanity
     check of the transcription, not the source of the guarantee).
     """
     worst = 0.0

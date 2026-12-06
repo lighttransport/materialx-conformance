@@ -54,10 +54,5 @@ import HairSpec.I0Addition
 import HairSpec.I0AdditionTheta
 import HairSpec.TRRTDomain
 import HairSpec.ExtContract
-import HairSpec.LutNodeCertCommon
-import HairSpec.LutNodeCert0
-import HairSpec.LutNodeCert1
-import HairSpec.LutNodeCert2
-import HairSpec.LutNodeCert3
-import HairSpec.LutNodeCert4
-import HairSpec.LutNodeCert5
+import HairSpec.LutCertData
+import HairSpec.LutCert

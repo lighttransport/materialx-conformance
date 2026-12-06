@@ -25,6 +25,7 @@ python3 "$root/tests/hair_reference_compare.py"
 python3 "$root/tests/hair_full_reference.py"
 python3 "$root/tests/hair_fast_compare.py"
 python3 "$root/scripts/gen-hair-fast-table.py" --check
+python3 "$root/scripts/gen-hair-lut-cert.py" --check
 python3 "$root/scripts/check-hair-analytic-identities.py"
 
 # Lean build/proof gates are already run directly above; ctest only runs

@@ -42,7 +42,7 @@ This identity is what would discharge `HairLongitudinalNormalized` in
 
 - PBRSpec L2404-2407 names `I₀` and prints `M_p` but gives no integral identity
   (the same underspecification class as LEAN-401 and LEAN-501).
-- The vendored mathlib (`/mnt/data/nanoimage-formal-packages/mathlib`, Lean
+- The pinned mathlib (Lean
   4.35.0) provides `Complex.besselJ` but no modified Bessel `I₀` and no
   Bessel-integral theorem. A grep for `integral.*bessel`, `bessel.*integral`,
   `I0` and `besselI` in `Analysis/SpecialFunctions/Bessel.lean` returns no

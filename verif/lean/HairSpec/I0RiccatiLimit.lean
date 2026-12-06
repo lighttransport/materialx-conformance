@@ -1,5 +1,5 @@
 import HairSpec.I0RiccatiBound
-import HairSpec.I0LaplaceGaussianSharp2
+import HairSpec.I0Laplace
 
 /-!
 # `R → 0` and the two-sided bound for the three-term asymptote

@@ -101,3 +101,9 @@ in M2.
   `tests/hair_fast_compare.py` and `scripts/check-hair-analytic-identities.py` gained
   `+ 25/(384 z³)`; `I0_LOG_BUDGET` set to the proved `5/4096`. Measured worst
   `8.850e-04` at z = 4; kernel response worst `5.72e-4` unchanged.
+
+* Follow-up (2026-12): `I0RiccatiSharp4.lean` uses the monotone residual to get a
+  uniform `|A₃ − log I₀| ≤ 886·10⁻⁶` on `z ≥ 4` from a 16-term `I₀(4)` enclosure;
+  `I0_LOG_BUDGET` is now `886e-6` and the kernel bound `exp(886e-6 + 1/2900) − 1 < 1/800`.
+  The superseded Laplace/log-I₀ chain was pruned to the 35 declarations the
+  Riccati limit needs (`I0Laplace.lean`).

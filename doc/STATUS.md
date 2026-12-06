@@ -308,7 +308,8 @@ relative (`f32_lobe_error`, gate 5e-4). This fits the 1e-3 reserve
 `MtlxSpec.Bsdf` but never modifies it. Module list:
 [`HairSpec/README.md`](../verif/lean/HairSpec/README.md). Its audit
 (`Audit/HairAxioms.lean`) allows only the three standard axioms and reports
-**1,346 theorems in 63 modules**.
+**709 theorems in 45 modules**. A clean `lake build HairSpec`
+takes about 70 s on 32 cores, with about 2.6 GB of extra memory.
 
 **Proved.**
 
@@ -323,12 +324,16 @@ relative (`f32_lobe_error`, gate 5e-4). This fits the 1e-3 reserve
 
 **Fast kernel.**
 
-- All 513 fitted `exp(-x)` LUT nodes are certified in Lean to within 1e-10.
+- All 513 stored `exp(-x)` LUT nodes are within 1e-10 of `exp(-k/64)`
+  (`lut_node_cert`, one `decide +kernel` check), so the stored-table LUT is
+  within `1/128 + 1e-10` of `exp(-x)` on `[0, 8]` (`expLutStored_error_le`).
 - A Riccati comparison argument gives the three-term asymptote error
   `|A₃(z) − log I₀(z)| ≤ 5/(16z⁴)` for z ≥ 4
-  (`logI0_asymptotic_three_term_bound`).
+  (`logI0_asymptotic_three_term_bound`). The residual is monotone, so its value
+  at z = 4 bounds it uniformly: `≤ 886·10⁻⁶`, against a true 8.850e-4
+  (`logI0_asymptotic_three_term_bound_sharp`).
 - With the sharpened `log sinh` bound (≤ 1/2900, `LogSinhSharp`), the fast
-  kernel's error is rigorously at most `exp(5/4096 + 1/2900) − 1 ≈ 0.157%`
+  kernel's error is rigorously at most `exp(886·10⁻⁶ + 1/2900) − 1 ≈ 0.123%`
   (`hairMp_fast_branch3_error_sharp`), with no measured input.
 - Measured over 275 cases, the worst response error is 5.7e-4, within the 2e-3
   budget, for a speedup of about 15×. The `tests/hair_fast_compare.py` and
@@ -355,10 +360,6 @@ and unsent.
 
 **Open (optional).**
 
-- A tighter proved bound near z = 4. The true residual is 8.85e-4; the proved
-  bound is 1.22e-3.
-- The LUT is still labelled fitted and non-rigorous for profiles that use the
-  measured `log I₀` residual.
 - There is no native LightRT or LightUSD hair path.
 
 ## 8. Renderer differentials

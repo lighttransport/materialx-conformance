@@ -1,4 +1,4 @@
-import HairSpec.FastKernelBranch
+import HairSpec.FastLogError
 import HairSpec.I0RiccatiSharp4
 
 /-!

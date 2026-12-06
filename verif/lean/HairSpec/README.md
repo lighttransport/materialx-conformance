@@ -23,7 +23,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `DensityNonneg.lean` | Pointwise nonnegativity of longitudinal and four-lobe energy densities from physical inputs |
 | `IntegrableWeight.lean` | `|cos θ| ≤ 1` preserves integrability; energy bounds needing only `hf` |
 | `EnergyIntegrable.lean` | Integrability of the four-lobe density from continuity/Fubini; energy bounds from physical inputs alone |
-| `RendererResponse.lean` | Renderer sample formula equals the spec closure response and is nonnegative; `SpecRefraction` (`sin θ_t = sin θ_o/η`, PBRSpec L2457) derives `cos θ_t > 0` (`hairRendererResponse_nonneg_spec`) |
+| `RendererResponse.lean` | Renderer sample formula equals the spec closure response and is nonnegative; `SpecRefraction` (`sin θ_t = sin θ_o/η`, PBRSpec L2457) derives `cos θ_t > 0` (`hairRendererResponse_nonneg_spec`); `SpecAzimuthal` (`sin γ_o = η' sin γ_t`, L2420-2423) derives `cos γ_t > 0`, so `hairRendererResponse_nonneg_spec_full` assumes neither refraction cosine |
 | `WrappedBridge.lean` | Wrapped azimuth lobe equals `hairNp` on the fundamental window and is normalized on `azimuthMeasure` |
 | `WrappedEnergy.lean` | Wrapped azimuth lobe as a unit density and the corresponding four-lobe energy bound |
 | `Energy.lean` | abstract product-domain energy via `integral_prod_mul` |

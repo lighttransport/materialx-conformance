@@ -91,4 +91,36 @@ theorem hairRendererResponse_nonneg_spec (q : HairSample) (i : Fin 3)
   hairRendererResponse_nonneg q i hv hs hEta (mul_nonneg hO.le hGO) hSigma hGamma
     (hRefr.cos_pos hEta hO) hTint0 hTint1
 
+/-- The sample's azimuthal refraction follows the spec, `sin γ_o = η' sin γ_t` with the
+effective index `η'` (PBRSpec L2420-2423), and `γ_t ∈ [-π/2, π/2]` (`cos γ_t ≥ 0`). -/
+def HairSample.SpecAzimuthal (q : HairSample) : Prop :=
+  sin q.gammaT = sin q.gammaO / hairEffectiveIor q.eta (sin q.thetaO) (cos q.thetaO) ∧
+    0 ≤ cos q.gammaT
+
+theorem HairSample.SpecAzimuthal.cos_eq {q : HairSample} (h : q.SpecAzimuthal) :
+    cos q.gammaT = hairCosGammaT (sin q.gammaO)
+      (hairEffectiveIor q.eta (sin q.thetaO) (cos q.thetaO)) := by
+  unfold hairCosGammaT
+  rw [← h.1, ← Real.cos_sq', Real.sqrt_sq h.2]
+
+/-- Under spec azimuthal refraction, `cos γ_o > 0` gives `cos γ_t > 0`. -/
+theorem HairSample.SpecAzimuthal.cos_pos {q : HairSample} (h : q.SpecAzimuthal)
+    (hEta : 1 ≤ q.eta) (hO : 0 < cos q.thetaO) (hGO : 0 < cos q.gammaO) :
+    0 < cos q.gammaT := by
+  rw [h.cos_eq]
+  apply hairCosGammaT_pos (hairEffectiveIor_ge_one hEta hO (Real.sin_sq_add_cos_sq _))
+  nlinarith [Real.sin_sq_add_cos_sq q.gammaO, mul_pos hGO hGO]
+
+/-- Renderer nonnegativity with both refraction cosines derived from the spec:
+neither `cos θ_t > 0` nor `cos γ_t > 0` is assumed. -/
+theorem hairRendererResponse_nonneg_spec_full (q : HairSample) (i : Fin 3)
+    (hv : ∀ p : Lobe, 0 < hairSampleV q p)
+    (hs : 0 < q.s) (hEta : 1 ≤ q.eta) (hO : 0 < cos q.thetaO) (hGO : 0 < cos q.gammaO)
+    (hSigma : 0 < q.absorption i)
+    (hRefr : q.SpecRefraction) (hAz : q.SpecAzimuthal)
+    (hTint0 : ∀ p : Lobe, 0 ≤ q.tint p i) (hTint1 : ∀ p : Lobe, q.tint p i ≤ 1) :
+    0 ≤ hairRendererResponse q i q.phi :=
+  hairRendererResponse_nonneg_spec q i hv hs hEta hO hGO.le hSigma
+    (hAz.cos_pos hEta hO hGO) hRefr hTint0 hTint1
+
 end HairSpec

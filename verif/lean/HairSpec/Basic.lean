@@ -109,6 +109,29 @@ theorem hairSinGammaT_eq_div_effectiveIor
     nlinarith
   field_simp [hRoot, ne_of_gt hCos]
 
+/-- `η ≥ 1` and a non-grazing exit give `η' ≥ 1`. -/
+theorem hairEffectiveIor_ge_one {eta s c : ℝ} (hEta : 1 ≤ eta) (hc : 0 < c)
+    (hsc : s ^ 2 + c ^ 2 = 1) : 1 ≤ hairEffectiveIor eta s c := by
+  unfold hairEffectiveIor
+  rw [le_div_iff₀ hc, one_mul]
+  apply Real.le_sqrt_of_sq_le
+  nlinarith
+
+/-- `cos γ_t = √(1 - (sin γ_o/η')²)` from `sin γ_o = η' sin γ_t` (SPEC: PBRSpec L2420);
+`γ_t` lies in `[-π/2, π/2]`. -/
+noncomputable def hairCosGammaT (sinGammaO etaP : ℝ) : ℝ :=
+  sqrt (1 - (sinGammaO / etaP) ^ 2)
+
+/-- For `η' ≥ 1` and `sin² γ_o < 1` the refracted azimuthal cosine is positive. -/
+theorem hairCosGammaT_pos {h etaP : ℝ} (hEta : 1 ≤ etaP) (hh : h ^ 2 < 1) :
+    0 < hairCosGammaT h etaP :=
+  hairCosThetaT_pos hEta hh
+
+/-- `cos γ_t ≥ cos γ_o`: refraction bends toward the fiber axis. -/
+theorem hairCosGammaT_ge {h etaP : ℝ} (hEta : 1 ≤ etaP) :
+    sqrt (1 - h ^ 2) ≤ hairCosGammaT h etaP :=
+  hairCosThetaT_ge hEta
+
 /-- The spec states that the cuticle angle is remapped from [0,1] to
 [-π/2, π/2] but does not give the formula.  The shipped GLSL implementation
 uses `cuticle_angle * PI - PI/2`; this is an explicit model choice, tagged as

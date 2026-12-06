@@ -15,15 +15,19 @@ float clampf(float v, float lo, float hi) {
 }
 
 RibbonVertex vertex(float sx, float sy, float width, float height, float tilt,
-                    float phi) {
+                    float phi, float eta) {
   RibbonVertex v;
   v.sx = sx;
   v.sy = sy;
   v.ti = tilt;
   v.to = (sy / height - 0.5f) * 1.2f;
   v.go = (sx / width - 0.5f) * 1.8f;
-  v.gt = 0.25f * std::cos(phi);
-  v.x = v.go - v.gt;
+  // Azimuthal refraction sin(go) = eta' sin(gt) with the effective index
+  // eta' = sqrt(eta^2 - sin^2 to) / cos to (PBRSpec L2420-2423).
+  const float st = std::sin(v.to), ct = std::cos(v.to);
+  const float etaP = std::sqrt(eta * eta - st * st) / ct;
+  v.gt = std::asin(std::sin(v.go) / etaP);
+  v.x = v.go - v.gt + 0.25f * std::cos(phi);
   return v;
 }
 }
@@ -70,10 +74,10 @@ std::vector<RibbonQuad> tessellateRibbons(const std::string &scene,
       const float nx = -dy / len * halfWidth;
       const float ny = dx / len * halfWidth;
       RibbonQuad q;
-      q.v[0] = vertex(p0.first - nx, p0.second - ny, width, height, tilt, phase);
-      q.v[1] = vertex(p0.first + nx, p0.second + ny, width, height, tilt, phase);
-      q.v[2] = vertex(p1.first + nx, p1.second + ny, width, height, tilt, phase);
-      q.v[3] = vertex(p1.first - nx, p1.second - ny, width, height, tilt, phase);
+      q.v[0] = vertex(p0.first - nx, p0.second - ny, width, height, tilt, phase, mat.eta);
+      q.v[1] = vertex(p0.first + nx, p0.second + ny, width, height, tilt, phase, mat.eta);
+      q.v[2] = vertex(p1.first + nx, p1.second + ny, width, height, tilt, phase, mat.eta);
+      q.v[3] = vertex(p1.first - nx, p1.second - ny, width, height, tilt, phase, mat.eta);
       q.mat = mat;
       quads.push_back(q);
     }

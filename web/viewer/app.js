@@ -262,7 +262,8 @@
     // x: log10(delta) from -8 to 0 (entering probes grazing c: same axis, labelled via eta)
     var xmin = -8, xmax = 0, ymin = -8, ymax = -2;
     function px(i) { return 46 + (Math.log10(Math.max(d[i], 1e-12)) - xmin) / (xmax - xmin) * (W - 60); }
-    function py(v) { return 18 + (Math.min(ymax, Math.max(ymin, Math.log10(Math.max(v, 1e-12)))) - ymin) / (ymax - ymin) * (H - 40); }
+    // Larger errors plot higher: ymax at the top (y = 18), ymin at the bottom (y = H - 22).
+    function py(v) { return (H - 22) - (Math.min(ymax, Math.max(ymin, Math.log10(Math.max(v, 1e-12)))) - ymin) / (ymax - ymin) * (H - 40); }
     ctx.strokeStyle = '#30363d'; ctx.lineWidth = 1;
     for (var g = ymin; g <= ymax; ++g) {
       var yy = py(Math.pow(10, g));

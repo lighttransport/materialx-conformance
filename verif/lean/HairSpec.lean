@@ -50,3 +50,4 @@ import HairSpec.SamplerDensity
 import HairSpec.TiltExcess
 import HairSpec.TiltExcessModerate
 import HairSpec.FastResponseConcrete
+import HairSpec.TiltFurnaceRenderer

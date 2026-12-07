@@ -7,6 +7,7 @@ oracle `mtlxspec-hair-reference` (75/75 cases).  This phase freezes the Lean
 proofs: no new theorem is introduced here, only exported sample data.
 """
 import json
+import math
 import random
 import sys
 from pathlib import Path
@@ -48,6 +49,22 @@ def samples():
             rng.uniform(-0.2, 0.2), rng.uniform(-0.8, 0.8),
             rng.uniform(-0.8, 0.8), rng.uniform(-0.9, 0.9),
             rng.uniform(-0.5, 0.5), rng.uniform(-1.5, 1.5)))
+    # Spec-consistent geometry: gamma_t refracted from gamma_o with the
+    # effective index eta' = sqrt(eta^2 - sin^2 to)/cos to (PBRSpec L2420-2423),
+    # the input relation `HairSample.SpecAzimuthal` assumes in Lean.
+    rng = random.Random(20261207)
+    for _ in range(64):
+        eta = rng.uniform(1.3, 2.1)
+        to = rng.uniform(-1.2, 1.2)
+        go = math.asin(rng.uniform(-0.99, 0.99))
+        etap = math.sqrt(eta * eta - math.sin(to) ** 2) / math.cos(to)
+        gt = math.asin(math.sin(go) / etap)
+        cases.append((
+            eta, rng.uniform(0.0, 0.6),
+            rng.uniform(0.004, 0.03), rng.uniform(0.004, 0.01),
+            rng.uniform(0.01, 0.09), rng.uniform(0.05, 0.35),
+            rng.uniform(-0.2, 0.2), rng.uniform(-1.2, 1.2),
+            to, go, gt, rng.uniform(-math.pi, math.pi)))
     return cases
 
 

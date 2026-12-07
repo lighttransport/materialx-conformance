@@ -19,7 +19,7 @@ MaterialX 1.39 `chiang_hair_bsdf` (PBRSpec L2379-2477) in several ways:
 
 `common/hair_chiang.hh` (branch `mtlx-conformance`) is a header-only, double
 transcription of the HairSpec model. ctest `lightrt_hair_replay` checks it
-against the 287 HairSpec golden vectors, with a worst relative error of 3.5e-16.
+against the 351 HairSpec golden vectors, with a worst relative error of 3.5e-16.
 Proposed follow-up: when a curve material comes from MaterialX `chiang_hair_bsdf`,
 evaluate it with `chiangResponse`, and keep `evalHair` for the legacy
 `hair_*` OpenPBR parameters.

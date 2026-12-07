@@ -342,7 +342,7 @@ takes about 70 s on 32 cores, with about 2.6 GB of extra memory.
 **Renderer verification.** `tools/hair_render/` contains CPU, CUDA/HIP and
 Vulkan kernels:
 
-- the CPU kernel matches 287 golden vectors to within 7e-15;
+- the CPU kernel matches 351 golden vectors (64 with γ_t refracted from γ_o per PBRSpec L2420-2423) to within 7e-15;
 - the Vulkan kernel, in the fp32 log domain, matches them to relative 2.8e-5;
 - CPU and Vulkan ribbon renders differ by at most 1/255.
 
@@ -366,7 +366,7 @@ and unsent.
 
 **Native LightRT kernel.** `common/hair_chiang.hh` in LightRT (branch
 `mtlx-conformance`) is a spec-exact double kernel. ctest `lightrt_hair_replay`
-checks it against the 287 golden vectors, with a worst relative error of 3.5e-16.
+checks it against the 351 golden vectors, with a worst relative error of 3.5e-16.
 
 **Open (optional).**
 

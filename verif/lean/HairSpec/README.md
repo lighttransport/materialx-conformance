@@ -55,6 +55,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `I0AdditionTheta.lean` | Angle form `∫ cos θ e^{−sᵢ sinθ/v} I₀(cᵢ cosθ/v) dθ = 2v sinh(1/v)` |
 | `LutCertData.lean`, `LutCert.lean` | All 513 stored `exp(-x)` LUT nodes within `1e-10` of `exp(-k/64)` (`lut_node_cert`), checked by one `decide +kernel` fixed-point walk; `expLutStored_error_le`: the stored-table LUT is within `1/128 + 1e-10` of `exp(-x)` on `[0,8]`; `hairLogistic_expLutStored_error` carries it through the trimmed logistic (`(1/128 + 1e-10)/s`). Data from `scripts/gen-hair-lut-cert.py` |
 | `LutCertSharp.lean` | Second-order chord bound `0 ≤ chord − e^{-x} ≤ 145/4718592` per cell (`exp_chord_cell_sharp`), so the stored table is within `31·10⁻⁶` of `exp(-x)` on `[0,8]` (`expLutStored_error_sharp`, empirical `3.026e-5`); logistic error `31·10⁻⁶/s` (`hairLogistic_expLutStored_error_sharp`) |
+| `FastResponse.lean` | Models `fast_exp_neg` (`hairFastExpNeg`: table on `|x|<8`, `0` beyond) with error `31·10⁻⁶` on the table and `34·10⁻⁵` everywhere, range `[0,1]`; fast transmittance and azimuth errors (`hairFastTransmittance_error*`, `hairNpFast_error*`: `31·10⁻⁶/(s'·trim)`); four-lobe assembly with `M/800` longitudinal error (`hairResponse_fast_error`) |
 | `Test.lean` | runtime Float checks, including fast-kernel parity |
 | `Reference.lean` | exact Float BCSDF oracle used by the Python parity gate |
 

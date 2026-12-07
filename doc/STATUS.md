@@ -308,7 +308,7 @@ relative (`f32_lobe_error`, gate 5e-4). This fits the 1e-3 reserve
 `MtlxSpec.Bsdf` but never modifies it. Module list:
 [`HairSpec/README.md`](../verif/lean/HairSpec/README.md). Its audit
 (`Audit/HairAxioms.lean`) allows only the three standard axioms and reports
-**733 theorems in 46 modules**. A clean `lake build HairSpec`
+**759 theorems in 47 modules**. A clean `lake build HairSpec`
 takes about 70 s on 32 cores, with about 2.6 GB of extra memory.
 
 **Proved.**
@@ -330,6 +330,10 @@ takes about 70 s on 32 cores, with about 2.6 GB of extra memory.
   second-order chord bound; empirical `3.026e-5`). `hair_fast_table.json` is
   now labelled `certified`. The Lean Float reference also derives `gamma_t`
   from `(eta, theta_o, gamma_o)` on 16 cases (`responseSpec`, 91/91 parity).
+- `FastResponse.lean` models the kernel's `fast_exp_neg` (table below 8, zero
+  beyond): error `31e-6` on the table and `34e-5` everywhere. It bounds the fast
+  transmittance and azimuth from it and instantiates the four-lobe assembly with
+  the `M/800` longitudinal bound (`hairResponse_fast_error`).
 - A Riccati comparison argument gives the three-term asymptote error
   `|A₃(z) − log I₀(z)| ≤ 5/(16z⁴)` for z ≥ 4
   (`logI0_asymptotic_three_term_bound`). The residual is monotone, so its value

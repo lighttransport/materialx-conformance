@@ -152,6 +152,34 @@ CASES = [
 ]
 
 
+
+def gamma_t_of(eta, to, go):
+    """sin(gamma_t) = sin(gamma_o)/eta' (PBRSpec L2420-2423)."""
+    etap = math.sqrt(eta * eta - math.sin(to) ** 2) / math.cos(to)
+    return math.asin(math.sin(go) / etap)
+
+
+# Spec-consistent geometry: Lean derives gamma_t itself (`responseSpec`).
+SPEC_CASES = [
+    (2.064816, 0.086746, 0.020807, 0.005863, 0.016707, 0.074401, 0.037009, -0.434715, 0.691961, 1.023852, 0.889084),
+    (1.418058, 0.006836, 0.009202, 0.006616, 0.026819, 0.121561, 0.145743, 0.340382, 0.088225, 0.271514, 1.895443),
+    (1.818464, 0.591983, 0.020586, 0.008335, 0.032362, 0.137312, -0.099297, -1.070052, -0.029882, -0.196958, 2.105547),
+    (1.375304, 0.344349, 0.006625, 0.005319, 0.019776, 0.204469, -0.195307, 0.576133, 0.707069, 1.107554, 1.087321),
+    (1.951335, 0.096711, 0.006145, 0.008557, 0.075546, 0.26044, 0.114047, 0.402739, 0.331195, 0.31476, 0.941131),
+    (1.302094, 0.497172, 0.007881, 0.009562, 0.014591, 0.126773, 0.021617, -0.618472, -0.020031, -0.235214, 0.806373),
+    (1.849917, 0.092901, 0.028736, 0.005862, 0.01604, 0.34094, -0.085585, -0.898628, 0.746813, 0.572612, 0.730967),
+    (1.603405, 0.41859, 0.026307, 0.009191, 0.054364, 0.272318, 0.056312, -0.773952, -0.048239, -0.065937, 1.26059),
+    (1.341498, 0.102151, 0.009523, 0.007337, 0.051459, 0.150458, 0.027034, -0.354855, 0.359481, -0.83214, 0.770812),
+    (1.887679, 0.438527, 0.007928, 0.006318, 0.057274, 0.066893, 0.125589, 0.999576, -0.31153, -0.156475, -2.060276),
+    (1.803151, 0.459655, 0.027676, 0.006827, 0.069194, 0.260554, 0.171967, 0.516929, -0.604227, -0.424611, -2.145882),
+    (1.609804, 0.012287, 0.006193, 0.007637, 0.057143, 0.059362, -0.034683, -0.334905, -1.078054, -0.057197, -0.977293),
+    (2.01908, 0.530738, 0.005158, 0.008109, 0.087531, 0.304768, -0.073093, 0.456788, -0.970139, 0.959317, -1.081607),
+    (1.549207, 0.489495, 0.006018, 0.009426, 0.061849, 0.073027, -0.02271, -0.947808, 0.984287, 0.819708, -0.572893),
+    (1.908167, 0.202912, 0.028513, 0.00959, 0.08048, 0.271203, 0.196509, 0.41533, 0.178857, -0.179763, -2.464136),
+    (1.387879, 0.043036, 0.013548, 0.008185, 0.061576, 0.139664, -0.178661, 0.346587, -0.355893, 1.004837, -0.180931),
+]
+
+
 def main():
     lake = shutil.which('lake') or os.path.expanduser('~/.elan/bin/lake')
     out = subprocess.run([lake, 'exe', 'mtlxspec-hair-reference'],
@@ -161,6 +189,10 @@ def main():
         return 1
     got = {}
     for line in out.stdout.splitlines():
+        m = re.match(r'caseS(\d+)\s+(-?\d+)$', line.strip())
+        if m:
+            got[('S', int(m.group(1)))] = int(m.group(2))
+            continue
         m = re.match(r'case(R?)(\d+)\s+(-?\d+)$', line.strip())
         if m:
             idx = int(m.group(2)) + (5 if m.group(1) else 0)
@@ -171,7 +203,17 @@ def main():
         actual = got.get(idx)
         if actual is None or abs(actual - expected) > TOL:
             bad.append(f'case{idx}: Lean {actual}, reference {expected}')
-    print(f'hair full BCSDF parity: {len(CASES) - len(bad)}/{len(CASES)} cases match')
+    for idx, c in enumerate(SPEC_CASES, 1):
+        eta, sigma, vR, vTT, vTRT, s, alpha, ti, to, go, x = c
+        gt = gamma_t_of(eta, to, go)
+        expected = round(response(eta, sigma, vR, vTT, vTRT, s, alpha, ti, to, go, gt, x)
+                         * 1_000_000)
+        actual = got.get(('S', idx))
+        if actual is None or abs(actual - expected) > TOL:
+            bad.append(f'caseS{idx}: Lean {actual}, reference {expected}')
+    total = len(CASES) + len(SPEC_CASES)
+    print(f'hair full BCSDF parity: {total - len(bad)}/{total} cases match '
+          f'({len(SPEC_CASES)} with spec-derived gamma_t)')
     for line in bad:
         print('  ' + line)
     return 1 if bad else 0

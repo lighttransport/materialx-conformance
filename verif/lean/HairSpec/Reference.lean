@@ -64,6 +64,17 @@ def response (eta sigma vR vTT vTRT s alpha thetaI thetaO gammaO gammaT x : Floa
   let nU := 1 / (2 * piF)
   aR * mR * n + aTT * mTT * n + aTRT * mTRT * n + aTRRT * mTRRT * nU
 
+/-- Azimuthal refraction from the geometry: `sin γ_t = sin γ_o / η'` with
+`η' = √(η² - sin² θ_o) / cos θ_o` (PBRSpec L2420-2423, `hairEffectiveIor`). -/
+def gammaTOf (eta thetaO gammaO : Float) : Float :=
+  let so := Float.sin thetaO
+  let etaP := Float.sqrt (eta * eta - so * so) / Float.cos thetaO
+  Float.asin (Float.sin gammaO / etaP)
+
+/-- `response` with `γ_t` derived from `(η, θ_o, γ_o)` instead of supplied. -/
+def responseSpec (eta sigma vR vTT vTRT s alpha thetaI thetaO gammaO x : Float) : Float :=
+  response eta sigma vR vTT vTRT s alpha thetaI thetaO gammaO (gammaTOf eta thetaO gammaO) x
+
 def scaled (v : Float) : Int64 := Float.toInt64 (Float.round (v * 1000000))
 
 def main : IO UInt32 := do
@@ -142,6 +153,22 @@ def main : IO UInt32 := do
   IO.println s!"caseR68 {scaled (response 1.887883 0.386794 0.018597 0.006551 0.068162 0.066125 0.115087 (-0.323841) (-0.294606) 0.316689 (-0.367863) 0.008261)}"
   IO.println s!"caseR69 {scaled (response 1.419106 0.281345 0.00784 0.005998 0.011738 0.134547 0.081024 0.757315 (-0.211151) (-0.04039) 0.060921 (-0.954658))}"
   IO.println s!"caseR70 {scaled (response 1.372163 0.588844 0.023386 0.004101 0.069734 0.242822 (-0.072685) (-0.554164) (-0.101778) (-0.577357) (-0.161052) 1.173129)}"
+  IO.println s!"caseS1 {scaled (responseSpec 2.064816 0.086746 0.020807 0.005863 0.016707 0.074401 0.037009 (-0.434715) 0.691961 1.023852 0.889084)}"
+  IO.println s!"caseS2 {scaled (responseSpec 1.418058 0.006836 0.009202 0.006616 0.026819 0.121561 0.145743 0.340382 0.088225 0.271514 1.895443)}"
+  IO.println s!"caseS3 {scaled (responseSpec 1.818464 0.591983 0.020586 0.008335 0.032362 0.137312 (-0.099297) (-1.070052) (-0.029882) (-0.196958) 2.105547)}"
+  IO.println s!"caseS4 {scaled (responseSpec 1.375304 0.344349 0.006625 0.005319 0.019776 0.204469 (-0.195307) 0.576133 0.707069 1.107554 1.087321)}"
+  IO.println s!"caseS5 {scaled (responseSpec 1.951335 0.096711 0.006145 0.008557 0.075546 0.26044 0.114047 0.402739 0.331195 0.31476 0.941131)}"
+  IO.println s!"caseS6 {scaled (responseSpec 1.302094 0.497172 0.007881 0.009562 0.014591 0.126773 0.021617 (-0.618472) (-0.020031) (-0.235214) 0.806373)}"
+  IO.println s!"caseS7 {scaled (responseSpec 1.849917 0.092901 0.028736 0.005862 0.01604 0.34094 (-0.085585) (-0.898628) 0.746813 0.572612 0.730967)}"
+  IO.println s!"caseS8 {scaled (responseSpec 1.603405 0.41859 0.026307 0.009191 0.054364 0.272318 0.056312 (-0.773952) (-0.048239) (-0.065937) 1.26059)}"
+  IO.println s!"caseS9 {scaled (responseSpec 1.341498 0.102151 0.009523 0.007337 0.051459 0.150458 0.027034 (-0.354855) 0.359481 (-0.83214) 0.770812)}"
+  IO.println s!"caseS10 {scaled (responseSpec 1.887679 0.438527 0.007928 0.006318 0.057274 0.066893 0.125589 0.999576 (-0.31153) (-0.156475) (-2.060276))}"
+  IO.println s!"caseS11 {scaled (responseSpec 1.803151 0.459655 0.027676 0.006827 0.069194 0.260554 0.171967 0.516929 (-0.604227) (-0.424611) (-2.145882))}"
+  IO.println s!"caseS12 {scaled (responseSpec 1.609804 0.012287 0.006193 0.007637 0.057143 0.059362 (-0.034683) (-0.334905) (-1.078054) (-0.057197) (-0.977293))}"
+  IO.println s!"caseS13 {scaled (responseSpec 2.01908 0.530738 0.005158 0.008109 0.087531 0.304768 (-0.073093) 0.456788 (-0.970139) 0.959317 (-1.081607))}"
+  IO.println s!"caseS14 {scaled (responseSpec 1.549207 0.489495 0.006018 0.009426 0.061849 0.073027 (-0.02271) (-0.947808) 0.984287 0.819708 (-0.572893))}"
+  IO.println s!"caseS15 {scaled (responseSpec 1.908167 0.202912 0.028513 0.00959 0.08048 0.271203 0.196509 0.41533 0.178857 (-0.179763) (-2.464136))}"
+  IO.println s!"caseS16 {scaled (responseSpec 1.387879 0.043036 0.013548 0.008185 0.061576 0.139664 (-0.178661) 0.346587 (-0.355893) 1.004837 (-0.180931))}"
   pure 0
 
 end HairSpec

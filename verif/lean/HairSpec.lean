@@ -44,3 +44,4 @@ import HairSpec.TRRTDomain
 import HairSpec.ExtContract
 import HairSpec.LutCertData
 import HairSpec.LutCert
+import HairSpec.LutCertSharp

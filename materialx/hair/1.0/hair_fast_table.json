@@ -1,5 +1,5 @@
 {
-  "kind": "fitted-non-rigorous",
+  "kind": "certified",
   "function": "exp(-x)",
   "domain": [
     0.0,
@@ -521,7 +521,12 @@
     0.0003407453956084444,
     0.00033546262790251185
   ],
+  "proved_max_abs_error": 3.1e-05,
+  "proof": [
+    "verif/lean/HairSpec/LutCert.lean: lut_node_cert",
+    "verif/lean/HairSpec/LutCertSharp.lean: expLutStored_error_sharp"
+  ],
   "empirical_max_abs_error": 3.026090970847939e-05,
-  "note": "Piecewise-linear values; error measured on a dense grid, not proved.",
-  "sha256": "2bf9f36e8aa8334e1940e065039a81673de0333994856299c474c3304b6edcbd"
+  "note": "Piecewise-linear values; the proved bound covers the stored nodes and interpolation on [0, 8]; the empirical value is a dense-grid check.",
+  "sha256": "7c36152447f2634eb3b8b61c23de430836066597d3196dca307e6949a1f6eae9"
 }

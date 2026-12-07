@@ -1,7 +1,8 @@
 # Path-traced hair shading does not use the MaterialX `chiang_hair_bsdf`
 
-Status: observed; a spec-exact kernel is added beside the existing one, but the
-renderer is not switched to it.
+Status: fixed on branch `mtlx-conformance`. `common/renderer.cc` now calls
+`evalChiangHair` (MaterialX model) for hair materials; `evalHair` remains only for
+`sampleHair`, which the light loop does not use.
 
 `common/hair_bsdf.hh::evalHair` is a Marschner-style model. It differs from
 MaterialX 1.39 `chiang_hair_bsdf` (PBRSpec L2379-2477) in several ways:
@@ -20,13 +21,19 @@ MaterialX 1.39 `chiang_hair_bsdf` (PBRSpec L2379-2477) in several ways:
 `common/hair_chiang.hh` (branch `mtlx-conformance`) is a header-only, double
 transcription of the HairSpec model. ctest `lightrt_hair_replay` checks it
 against the 351 HairSpec golden vectors, with a worst relative error of 3.5e-16.
-Proposed follow-up: when a curve material comes from MaterialX `chiang_hair_bsdf`,
-evaluate it with `chiangResponse`, and keep `evalHair` for the legacy
-`hair_*` OpenPBR parameters.
+The renderer entry point `chiangEval(params, T, N, Wi, Wo)` derives `θ_i`, `θ_o`, `φ`,
+`γ_o` (from the normal's azimuth, `h = sin γ_o`) and `γ_t` (from `η'`), and sums the
+four lobes with their own `Φ_p`. ctest `lightrt_hair_geometry` checks it against the
+spec sum from known angles (worst rel 1.1e-13) and with a white furnace (`|E-1| ≤ 7.4e-8`).
+LightRT's `hair_*` fields map to node inputs through `chiang_hair_roughness`
+(`scale_TT = 0.5`, `scale_TRT = 2`), `cuticle = 0.5 + degrees/180`, unit tints.
+
+Remaining: no MaterialX loader populates `chiang_hair_bsdf` inputs (tints, per-lobe
+roughness) directly; `sampleHair` still importance-samples the old lobes.
 
 Reproduce:
 
 ```sh
-cmake -S . -B build -DLIGHTRT_ROOT=/path/to/lightrt && cmake --build build --target lightrt_hair_replay
-ctest --test-dir build -R lightrt_hair_replay -V
+cmake -S . -B build -DLIGHTRT_ROOT=/path/to/lightrt && cmake --build build --target lightrt_hair_replay lightrt_hair_geometry
+ctest --test-dir build -R lightrt_hair -V
 ```

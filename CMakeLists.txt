@@ -336,6 +336,12 @@ if(LIGHTRT_ROOT)
     target_compile_features(lightrt_hair_replay PRIVATE cxx_std_17)
     conf_test(lightrt_hair_replay $<TARGET_FILE:lightrt_hair_replay>
       ${SRC}/tests/hair_renderer/golden.csv)
+    # Renderer entry point chiangEval: angle extraction and white furnace.
+    add_executable(lightrt_hair_geometry ${SRC}/tests/lightrt_hair_geometry.cc)
+    target_include_directories(lightrt_hair_geometry PRIVATE ${LIGHTRT_ROOT})
+    target_compile_features(lightrt_hair_geometry PRIVATE cxx_std_17)
+    target_compile_options(lightrt_hair_geometry PRIVATE -O2)
+    conf_test(lightrt_hair_geometry $<TARGET_FILE:lightrt_hair_geometry>)
   endif()
   conf_test(lightrt_node_truth sh -c "cd ${LIGHTRT_ROOT}/examples/mtlxrender && cc -std=c11 -O2 -D_POSIX_C_SOURCE=200809L -I. -o ${CMAKE_BINARY_DIR}/lightrt_node_truth tests/node_truth.c tests/texture_stub.c mtlx_doc.c mtlx_xml.c mtlx_eval.c color.c -lm && ${CMAKE_BINARY_DIR}/lightrt_node_truth")
 endif()

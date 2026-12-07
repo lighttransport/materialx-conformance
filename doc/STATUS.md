@@ -32,8 +32,8 @@ Some gates are registered only when their implementation paths are configured.
 | Images | `materialxview_image_comparison`, `osl_image_comparison`, `gpu_furnace_energy` | Optional renderer differentials (see section 8) |
 | Hair | `hair*` (`scripts/check-hair-all.sh`, `scripts/check-hair-renderer.sh`) | HairSpec build, runtime checks, axiom audit, fast-kernel budget, LUT drift and renderer parity |
 
-The suite registers 184 tests with the Lean gates enabled (`MTLXSPEC_LEAN_IN_CTEST=ON`)
-and 128 without them. The full-suite configuration
+The suite registers 185 tests with the Lean gates enabled (`MTLXSPEC_LEAN_IN_CTEST=ON`)
+and 129 without them. The full-suite configuration
 (`MTLXSPEC_REQUIRE_FULL_SUITE=ON`) currently cannot be configured, for two
 reasons outside this repository:
 
@@ -377,10 +377,17 @@ checks it against the 351 golden vectors, with a worst relative error of 3.5e-16
 
 **Open (optional).**
 
-- LightRT's path tracer still shades curves with its Marschner-style
-  `evalHair`, not the MaterialX model
-  ([`issues/lightrt/11`](../issues/lightrt/11-hair-bsdf-not-materialx.md)).
+- LightRT's path tracer now shades hair with the MaterialX model
+  (`evalChiangHair` → `hair_chiang::chiangEval`, per-lobe `Φ_p`, `γ_t` from `η'`).
+  ctest `lightrt_hair_geometry` checks its angle extraction against the per-lobe
+  spec sum (2000 samples, worst rel 1.1e-13) and a white furnace (`σ_a = 0`, no
+  tilt: `|E - 1| ≤ 7.4e-8`). LightRT has no MaterialX loader for
+  `chiang_hair_bsdf` yet; its `hair_*` material fields map through
+  `chiang_hair_roughness` ([`issues/lightrt/11`](../issues/lightrt/11-hair-bsdf-not-materialx.md)).
   There is no LightUSD hair path.
+- With cuticle tilt the shifted `θ_i^p = θ_i + (2-3p)α` makes `∫ M_p` differ from 1,
+  so the furnace drifts (`E = 1.11` at `α = 0.157`, `h = 0.7`). This is a property of
+  the spec formula, measured by the test, not yet stated in Lean.
 
 ## 8. Renderer differentials
 

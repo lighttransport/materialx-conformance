@@ -28,8 +28,16 @@ spec sum from known angles (worst rel 1.1e-13) and with a white furnace (`|E-1| 
 LightRT's `hair_*` fields map to node inputs through `chiang_hair_roughness`
 (`scale_TT = 0.5`, `scale_TRT = 2`), `cuticle = 0.5 + degrees/180`, unit tints.
 
+Sampling: `chiangSample`/`chiangPdf` draw the lobe by tinted attenuation, `θ_i^p`
+exactly from `M_p` and `φ` from the trimmed logistic about `Φ_p`. Hair curves under
+an environment map now use them with balance-heuristic MIS; before, they were lit
+through the surface BRDF with an `N·L > 0` gate. `lightrt_hair_geometry` checks
+the pdf integrates to 1 (no tilt; `< 1` with tilt, where tilted samples can leave
+the sphere), that `E[f/pdf]` matches the quadrature of `f` (worst rel 6.4e-4) and
+that sample histograms match the pdf (worst bin z 4.0 over 4×576 bins).
+
 Remaining: no MaterialX loader populates `chiang_hair_bsdf` inputs (tints, per-lobe
-roughness) directly; `sampleHair` still importance-samples the old lobes.
+roughness) directly; the legacy `sampleHair` is unused.
 
 Reproduce:
 

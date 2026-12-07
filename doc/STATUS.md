@@ -381,7 +381,9 @@ checks it against the 351 golden vectors, with a worst relative error of 3.5e-16
   (`evalChiangHair` → `hair_chiang::chiangEval`, per-lobe `Φ_p`, `γ_t` from `η'`).
   ctest `lightrt_hair_geometry` checks its angle extraction against the per-lobe
   spec sum (2000 samples, worst rel 1.1e-13) and a white furnace (`σ_a = 0`, no
-  tilt: `|E - 1| ≤ 7.4e-8`). LightRT has no MaterialX loader for
+  tilt: `|E - 1| ≤ 7.4e-8`), and its matched sampler (`chiangSample`/`chiangPdf`,
+  used with MIS for environment lighting): `E[f/pdf]` within 6.4e-4 of the
+  quadrature, histogram z ≤ 4.0. LightRT has no MaterialX loader for
   `chiang_hair_bsdf` yet; its `hair_*` material fields map through
   `chiang_hair_roughness` ([`issues/lightrt/11`](../issues/lightrt/11-hair-bsdf-not-materialx.md)).
   There is no LightUSD hair path.

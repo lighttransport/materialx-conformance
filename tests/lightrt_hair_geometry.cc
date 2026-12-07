@@ -10,6 +10,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <algorithm>
 #include <random>
 
 using namespace lightrt_common::hair_chiang;
@@ -134,6 +135,68 @@ int main() {
   }
   std::printf("white furnace: worst |E - 1| = %.3e\n", worstE);
   if (!(worstE < 1e-6)) ++fails;
+
+  // 3. Sampler: pdf normalization, and unbiased estimate of the integral of f.
+  double worstPdf = 0, worstEst = 0, worstBin = 0;
+  for (int cfg = 0; cfg < 4; ++cfg) {
+    Params p;
+    p.ior = 1.4 + 0.15 * cfg;
+    roughnessFromArtist(0.25 + 0.12 * cfg, 0.25 + 0.12 * cfg, 0.5, 2.0, p);
+    p.cuticle = cfg == 0 ? 0.5 : 0.5 + 0.02 * cfg;
+    for (int c = 0; c < 3; ++c) p.absorption[c] = 0.1 * (c + cfg);
+    const Frame f = frame(0.4 * cfg - 0.5);
+    const double to = -0.5 + 0.35 * cfg, go = std::asin(-0.6 + 0.4 * cfg);
+    const Vec3d Wo = dir(f, to, 0.0);
+    const Vec3d N = add3(scale(f.ex, std::cos(-go)), scale(f.ey, std::sin(-go)), {0, 0, 0});
+    const Setup st = chiangSetup(p, f.T, N, Wo);
+    // Quadrature in (sin theta_i, phi) of pdf and of f (channel 0), on a 24x24 bin grid.
+    const int nu = 1200, np = 720, B = 24;
+    double P = 0, F = 0, binP[B][B] = {};
+    for (int a = 0; a < nu; ++a) {
+      const double su = -1 + (a + 0.5) * 2.0 / nu;
+      for (int b = 0; b < np; ++b) {
+        const double phi = -kPi + (b + 0.5) * 2 * kPi / np;
+        const Vec3d Wi = dir(f, std::asin(su), phi);
+        double out[3];
+        chiangEval(p, f.T, N, Wi, Wo, out);
+        const double pd = chiangPdf(st, f.T, Wi) * (2.0 / nu) * (2 * kPi / np);
+        P += pd;
+        F += out[0] * (2.0 / nu) * (2 * kPi / np);
+        binP[a * B / nu][b * B / np] += pd;
+      }
+    }
+    // Monte Carlo with the sampler.
+    const int ns = 400000;
+    double est = 0, binC[B][B] = {};
+    for (int i = 0; i < ns; ++i) {
+      Vec3d Wi;
+      double pd;
+      if (!chiangSample(st, f.T, u(rng), u(rng), u(rng), u(rng), Wi, pd)) continue;
+      double out[3];
+      chiangEval(p, f.T, N, Wi, Wo, out);
+      est += out[0] / pd;
+      const double su = std::fmax(-1.0, std::fmin(1.0 - 1e-15, dot(Wi, f.T)));
+      double phi = std::atan2(dot(Wi, f.ey), dot(Wi, f.ex));
+      const int a = std::min(B - 1, int((su + 1) / 2 * B));
+      const int b = std::min(B - 1, int((phi + kPi) / (2 * kPi) * B));
+      binC[a][b] += 1.0 / ns;
+    }
+    est /= ns;
+    double bin = 0;
+    for (int a = 0; a < B; ++a)
+      for (int b = 0; b < B; ++b)
+        if (binP[a][b] > 1e-4)  // z-score of the bin count against the pdf mass
+          bin = std::fmax(bin, std::fabs(binC[a][b] - binP[a][b]) * ns / std::sqrt(binP[a][b] * ns));
+    std::printf("sampler cfg %d (cuticle %.2f): int pdf = %.6f, int f = %.6f, MC f/pdf = %.6f,"
+                " worst bin z = %.2f\n", cfg, p.cuticle, P, F, est, bin);
+    if (cfg == 0) worstPdf = std::fmax(worstPdf, std::fabs(P - 1));
+    if (P > 1 + 1e-4) worstPdf = std::fmax(worstPdf, P - 1);
+    worstEst = std::fmax(worstEst, std::fabs(est / F - 1));
+    worstBin = std::fmax(worstBin, bin);
+  }
+  std::printf("sampler: |int pdf - 1| (untilted) / excess = %.3e, worst MC rel = %.3e, "
+              "worst bin z = %.2f\n", worstPdf, worstEst, worstBin);
+  if (!(worstPdf < 1e-4) || !(worstEst < 1e-2) || !(worstBin < 5.0)) ++fails;
 
   std::printf("lightrt hair geometry: %s\n", fails ? "FAILED" : "PASSED");
   return fails ? 1 : 0;

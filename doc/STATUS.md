@@ -308,7 +308,7 @@ relative (`f32_lobe_error`, gate 5e-4). This fits the 1e-3 reserve
 `MtlxSpec.Bsdf` but never modifies it. Module list:
 [`HairSpec/README.md`](../verif/lean/HairSpec/README.md). Its audit
 (`Audit/HairAxioms.lean`) allows only the three standard axioms and reports
-**777 theorems in 49 modules**. A clean `lake build HairSpec`
+**784 theorems in 51 modules**. A clean `lake build HairSpec`
 takes about 70 s on 32 cores, with about 2.6 GB of extra memory.
 
 **Proved.**
@@ -398,8 +398,14 @@ checks it against the 351 golden vectors, with a worst relative error of 3.5e-16
   (`hairIncidentDensity_kept_le_one`). `TiltExcess.lean` proves that the drift is
   real: at `θ_o = π/2`, `v = 1/4`, tilt `s = -π/2` (TT lobe, cuticle angle 1) the
   incident-side albedo `∫ M_p(θ_i + s, θ_o) cos θ_i dθ_i` exceeds 1
-  (`hairIncidentAlbedo_tilt_gt_one`). The size at moderate tilt (`1.11`) is measured
-  only.
+  (`hairIncidentAlbedo_tilt_gt_one`). `TiltExcessModerate.lean` proves it at a
+  realistic setting: `TT` lobe, `α = 3/20` rad, `v = 1/100`, `θ_o = 1` gives
+  albedo `> 21/20 · (1 - 600 e⁻¹²) > 1.04` (`hairIncidentAlbedo_tilt_moderate_gt_one`;
+  quadrature `1.226`).
+- `FastResponseConcrete.lean` closes the fast-kernel error from the fast definitions
+  themselves (`hairResponse_fast_concrete`): table transmittance and azimuthal lobes,
+  the three-term longitudinal kernel (`v ≤ 1/4`) and the `TRRT` denominator
+  `1 - F ≥ 1 - F T` discharge every hypothesis of `hairResponse_fast_error`.
 
 ## 8. Renderer differentials
 

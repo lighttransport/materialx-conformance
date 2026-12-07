@@ -48,3 +48,5 @@ import HairSpec.LutCertSharp
 import HairSpec.FastResponse
 import HairSpec.SamplerDensity
 import HairSpec.TiltExcess
+import HairSpec.TiltExcessModerate
+import HairSpec.FastResponseConcrete

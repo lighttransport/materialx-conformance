@@ -96,4 +96,30 @@ theorem hairIncidentDensity_kept_untilted {v : ℝ} (hv : 0 < v) (thetaO : ℝ) 
     ∫ t in (-(π / 2))..(π / 2 - 0), hairIncidentDensity v thetaO (t + 0) = 1 := by
   simpa using hairIncidentDensity_integral_one hv thetaO
 
+/-- **Lobe mixture (LightRT `chiangPdf`, untilted):** with lobe weights `w p ≥ 0`
+summing to `1` and per-lobe variances `v p > 0`, the longitudinal mixture
+`∑ₚ w p · M_p(θ', θ_o) cos θ'` is a unit density on `[-π/2, π/2]`. -/
+theorem hairIncidentMixture_integral_one {n : ℕ} (w v : Fin n → ℝ)
+    (hv : ∀ p, 0 < v p) (hw : ∑ p, w p = 1) (thetaO : ℝ) :
+    ∫ t in (-(π / 2))..(π / 2), ∑ p, w p * hairIncidentDensity (v p) thetaO t = 1 := by
+  rw [intervalIntegral.integral_finsetSum]
+  · simp_rw [intervalIntegral.integral_const_mul, hairIncidentDensity_integral_one (hv _),
+      mul_one, hw]
+  · intro p _
+    exact ((continuous_hairIncidentDensity (v p) thetaO).const_smul (w p)).intervalIntegrable _ _
+
+/-- With tilt shifts `0 ≤ s p ≤ π`, the kept mixture mass is at most `1`. -/
+theorem hairIncidentMixture_kept_le_one {n : ℕ} (w v s : Fin n → ℝ)
+    (hv : ∀ p, 0 < v p) (hw0 : ∀ p, 0 ≤ w p) (hw : ∑ p, w p = 1)
+    (hs0 : ∀ p, 0 ≤ s p) (hsπ : ∀ p, s p ≤ π) (thetaO : ℝ) :
+    ∑ p, w p * ∫ t in (-(π / 2))..(π / 2 - s p), hairIncidentDensity (v p) thetaO (t + s p)
+      ≤ 1 := by
+  calc ∑ p, w p * ∫ t in (-(π / 2))..(π / 2 - s p), hairIncidentDensity (v p) thetaO (t + s p)
+      ≤ ∑ p, w p * 1 := by
+        apply Finset.sum_le_sum
+        intro p _
+        exact mul_le_mul_of_nonneg_left
+          (hairIncidentDensity_kept_le_one (hv p) thetaO (hs0 p) (hsπ p)) (hw0 p)
+    _ = 1 := by simp [hw]
+
 end HairSpec

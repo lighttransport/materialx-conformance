@@ -383,9 +383,11 @@ checks it against the 351 golden vectors, with a worst relative error of 3.5e-16
   spec sum (2000 samples, worst rel 1.1e-13) and a white furnace (`σ_a = 0`, no
   tilt: `|E - 1| ≤ 7.4e-8`), and its matched sampler (`chiangSample`/`chiangPdf`,
   used with MIS for environment lighting): `E[f/pdf]` within 6.4e-4 of the
-  quadrature, histogram z ≤ 4.0. LightRT has no MaterialX loader for
-  `chiang_hair_bsdf` yet; its `hair_*` material fields map through
-  `chiang_hair_roughness` ([`issues/lightrt/11`](../issues/lightrt/11-hair-bsdf-not-materialx.md)).
+  quadrature, histogram z ≤ 4.0. A minimal `.mtlx` reader (`common/hair_mtlx.hh`,
+  `hair_test --mtlx`) loads `chiang_hair_bsdf` with constant inputs or upstream
+  `chiang_hair_roughness` / absorption-utility nodes into per-lobe material fields;
+  ctest `lightrt_hair_mtlx` covers values, nodedef defaults, upstream nodes and
+  rejections. Nodegraphs and non-constant inputs are not read ([`issues/lightrt/11`](../issues/lightrt/11-hair-bsdf-not-materialx.md)).
   There is no LightUSD hair path.
 - With cuticle tilt the shifted `θ_i^p = θ_i + (2-3p)α` makes `∫ M_p` differ from 1,
   so the furnace drifts (`E = 1.11` at `α = 0.157`, `h = 0.7`). HairSpec's energy

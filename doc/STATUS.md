@@ -308,7 +308,7 @@ relative (`f32_lobe_error`, gate 5e-4). This fits the 1e-3 reserve
 `MtlxSpec.Bsdf` but never modifies it. Module list:
 [`HairSpec/README.md`](../verif/lean/HairSpec/README.md). Its audit
 (`Audit/HairAxioms.lean`) allows only the three standard axioms and reports
-**775 theorems in 48 modules**. A clean `lake build HairSpec`
+**777 theorems in 49 modules**. A clean `lake build HairSpec`
 takes about 70 s on 32 cores, with about 2.6 GB of extra memory.
 
 **Proved.**
@@ -395,7 +395,11 @@ checks it against the 351 golden vectors, with a worst relative error of 3.5e-16
   integrates over `θ_i`. `SamplerDensity.lean` proves the incident-side facts the
   sampler uses: the untilted marginal is a unit density, the tilted one is its
   translate, and the mass kept on the physical range is `≤ 1`
-  (`hairIncidentDensity_kept_le_one`). The drift itself is measured, not proved.
+  (`hairIncidentDensity_kept_le_one`). `TiltExcess.lean` proves that the drift is
+  real: at `θ_o = π/2`, `v = 1/4`, tilt `s = -π/2` (TT lobe, cuticle angle 1) the
+  incident-side albedo `∫ M_p(θ_i + s, θ_o) cos θ_i dθ_i` exceeds 1
+  (`hairIncidentAlbedo_tilt_gt_one`). The size at moderate tilt (`1.11`) is measured
+  only.
 
 ## 8. Renderer differentials
 

@@ -57,6 +57,7 @@ any `MtlxSpec` source or its umbrella root. All theorems are axiom-clean
 | `LutCertSharp.lean` | Second-order chord bound `0 ≤ chord − e^{-x} ≤ 145/4718592` per cell (`exp_chord_cell_sharp`), so the stored table is within `31·10⁻⁶` of `exp(-x)` on `[0,8]` (`expLutStored_error_sharp`, empirical `3.026e-5`); logistic error `31·10⁻⁶/s` (`hairLogistic_expLutStored_error_sharp`) |
 | `FastResponse.lean` | Models `fast_exp_neg` (`hairFastExpNeg`: table on `|x|<8`, `0` beyond) with error `31·10⁻⁶` on the table and `34·10⁻⁵` everywhere, range `[0,1]`; fast transmittance and azimuth errors (`hairFastTransmittance_error*`, `hairNpFast_error*`: `31·10⁻⁶/(s'·trim)`); four-lobe assembly with `M/800` longitudinal error (`hairResponse_fast_error`) |
 | `SamplerDensity.lean` | Incident-side marginal used by renderer samplers: `M_p` symmetric (`hairMp_symm`); `θ' ↦ M_p(θ',θ_o) cos θ'` is a unit density (`hairIncidentDensity_integral_one`); with cuticle tilt the translate is a unit density on `[-π/2-s, π/2-s]` and the sampler's kept mass on `[-π/2, π/2-s]` is `≤ 1` (`hairIncidentDensity_kept_le_one`), matching LightRT `chiangPdf` |
+| `TiltExcess.lean` | Cuticle tilt breaks incident-side normalization: at grazing exit `θ_o = π/2`, `v = 1/4`, tilt `s = -π/2` the incident-side albedo `∫ M_p(θ_i+s, θ_o) cos θ_i dθ_i > 1` (`hairIncidentAlbedo_tilt_gt_one`; window `|θ_i| ≤ 1/2` lower bound and `√e < 2`) |
 | `Test.lean` | runtime Float checks, including fast-kernel parity |
 | `Reference.lean` | exact Float BCSDF oracle used by the Python parity gate |
 

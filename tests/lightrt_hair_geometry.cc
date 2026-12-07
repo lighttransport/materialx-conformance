@@ -198,6 +198,33 @@ int main() {
               "worst bin z = %.2f\n", worstPdf, worstEst, worstBin);
   if (!(worstPdf < 1e-4) || !(worstEst < 1e-2) || !(worstBin < 5.0)) ++fails;
 
+  // 4. Absorption utility nodes vs. independent (Python) evaluations of
+  //    HairSpec.hairAbsorptionFromColor / hairAbsorptionFromMelanin.
+  {
+    const double col[3][3] = {{0.6, 0.3, 0.1}, {1.0, 0.0, 0.5}, {0.9, 0.002, 1.3}};
+    const double beta[3] = {0.2, 0.7, 1.0};
+    const double wantC[3][3] = {{0.007369663429669935, 0.04093885202649068, 0.149738570801418},
+                                {0.0, 2.1075266129903962, 0.02122023077657307},
+                                {0.000974559188778759, 3.39062639819805, 0.0}};
+    const double eu[3] = {0.657704, 0.498077, 0.254107}, ph[3] = {0.829444, 0.67032, 0.349938};
+    const double conc[3] = {0.25, 0.8, 1.0}, red[3] = {0.5, 0.1, 0.9};
+    const double wantM[3][3] = {{0.08716766494261516, 0.15779371226648936, 0.3480951816437209},
+                                {0.6370159046380454, 1.0739787925056745, 2.153427580885306},
+                                {1.9360111851232626, 3.9576843755403672, 9.965582192834495}};
+    double worst = 0;
+    for (int k = 0; k < 3; ++k) {
+      double a[3], m[3];
+      absorptionFromColor(col[k], beta[k], a);
+      absorptionFromMelanin(conc[k], red[k], eu, ph, m);
+      for (int c = 0; c < 3; ++c) {
+        worst = std::fmax(worst, std::fabs(a[c] - wantC[k][c]) / std::fmax(1.0, wantC[k][c]));
+        worst = std::fmax(worst, std::fabs(m[c] - wantM[k][c]) / std::fmax(1.0, wantM[k][c]));
+      }
+    }
+    std::printf("absorption utilities: worst rel = %.3e\n", worst);
+    if (!(worst < 1e-12)) ++fails;
+  }
+
   std::printf("lightrt hair geometry: %s\n", fails ? "FAILED" : "PASSED");
   return fails ? 1 : 0;
 }

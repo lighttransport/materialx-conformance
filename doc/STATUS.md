@@ -308,7 +308,7 @@ relative (`f32_lobe_error`, gate 5e-4). This fits the 1e-3 reserve
 `MtlxSpec.Bsdf` but never modifies it. Module list:
 [`HairSpec/README.md`](../verif/lean/HairSpec/README.md). Its audit
 (`Audit/HairAxioms.lean`) allows only the three standard axioms and reports
-**759 theorems in 47 modules**. A clean `lake build HairSpec`
+**773 theorems in 48 modules**. A clean `lake build HairSpec`
 takes about 70 s on 32 cores, with about 2.6 GB of extra memory.
 
 **Proved.**
@@ -388,8 +388,12 @@ checks it against the 351 golden vectors, with a worst relative error of 3.5e-16
   `chiang_hair_roughness` ([`issues/lightrt/11`](../issues/lightrt/11-hair-bsdf-not-materialx.md)).
   There is no LightUSD hair path.
 - With cuticle tilt the shifted `θ_i^p = θ_i + (2-3p)α` makes `∫ M_p` differ from 1,
-  so the furnace drifts (`E = 1.11` at `α = 0.157`, `h = 0.7`). This is a property of
-  the spec formula, measured by the test, not yet stated in Lean.
+  so the furnace drifts (`E = 1.11` at `α = 0.157`, `h = 0.7`). HairSpec's energy
+  bounds integrate over `θ_o`, where `M_p` stays normalized; the renderer furnace
+  integrates over `θ_i`. `SamplerDensity.lean` proves the incident-side facts the
+  sampler uses: the untilted marginal is a unit density, the tilted one is its
+  translate, and the mass kept on the physical range is `≤ 1`
+  (`hairIncidentDensity_kept_le_one`). The drift itself is measured, not proved.
 
 ## 8. Renderer differentials
 

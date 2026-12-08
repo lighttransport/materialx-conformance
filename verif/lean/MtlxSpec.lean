@@ -54,6 +54,7 @@ import MtlxSpec.IntegratedEnergy
 import MtlxSpec.IntegratedAngular
 import MtlxSpec.OpenPBRFuzz
 import MtlxSpec.OpenPBRTransmission
+import MtlxSpec.OpenPBRLobesDischarged
 import MtlxSpec.EnergyEONGrazing
 
 import MtlxSpec.Binary32Finite

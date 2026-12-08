@@ -411,6 +411,34 @@ import MtlxSpec.AlbedoCertificates.Cell1_32_32
 import MtlxSpec.AlbedoRegionOracle
 import MtlxSpec.AlbedoParameterSubdivision
 
+import MtlxSpec.AlbedoCertificates.Cell1_32_3
+import MtlxSpec.AlbedoCertificates.Cell1_32_4
+import MtlxSpec.AlbedoCertificates.Cell1_32_5
+import MtlxSpec.AlbedoCertificates.Cell1_32_6
+import MtlxSpec.AlbedoCertificates.Cell1_32_7
+import MtlxSpec.AlbedoCertificates.Cell1_32_8
+import MtlxSpec.AlbedoCertificates.Cell1_32_9
+import MtlxSpec.AlbedoCertificates.Cell1_32_10
+import MtlxSpec.AlbedoCertificates.Cell1_32_11
+import MtlxSpec.AlbedoCertificates.Cell1_32_12
+import MtlxSpec.AlbedoCertificates.Cell1_32_13
+import MtlxSpec.AlbedoCertificates.Cell1_32_14
+import MtlxSpec.AlbedoCertificates.Cell1_32_15
+import MtlxSpec.AlbedoCertificates.Cell1_32_16
+import MtlxSpec.AlbedoCertificates.Cell1_32_17
+import MtlxSpec.AlbedoCertificates.Cell1_32_18
+import MtlxSpec.AlbedoCertificates.Cell1_32_19
+import MtlxSpec.AlbedoCertificates.Cell1_32_20
+import MtlxSpec.AlbedoCertificates.Cell1_32_21
+import MtlxSpec.AlbedoCertificates.Cell1_32_22
+import MtlxSpec.AlbedoCertificates.Cell1_32_23
+import MtlxSpec.AlbedoCertificates.Cell1_32_24
+import MtlxSpec.AlbedoCertificates.Cell1_32_25
+import MtlxSpec.AlbedoCertificates.Cell1_32_26
+import MtlxSpec.AlbedoCertificates.Cell1_32_27
+import MtlxSpec.AlbedoCertificates.Cell1_32_28
+import MtlxSpec.AlbedoCertificates.Cell1_32_29
+import MtlxSpec.AlbedoCertificates.Cell1_32_30
 import MtlxSpec.AlbedoCertificates.Cell1_32_31
 
 import MtlxSpec.AlbedoCertificates.Cell1_32_33

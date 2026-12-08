@@ -1,0 +1,29 @@
+{
+  "cell": "Cell1_32_13",
+  "chunk_leaves": 32,
+  "chunks": 10,
+  "files": {
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_13/Base.lean": "7d2167d26999e65127508df80e8386065ff72bbeb531b3505dd5a362a1f41ba0",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_13/Chunk000.lean": "61902392a1966810a860c16f515973f31062e399d58d9f92130de40ef1bd40f5",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_13/Chunk001.lean": "61a52a6bef9559c37ef52ffc40e55c8f9cc4b62a9ed9fe05a00334146cd88eba",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_13/Chunk002.lean": "0f10c1a9c477da6c7ed7c16a84e05178310b258a42a6144921cc6c5df0834bff",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_13/Chunk003.lean": "f9e75edb4b312cf8e69e1af3a5529cfd42498953f0564cd6e68ea3e4a8cf426c",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_13/Chunk004.lean": "2ff4bdb5b2aeefcf7b99040a3ca04c187e23348c527a0c0aa4b22cbb327d6a2c",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_13/Chunk005.lean": "727f9309824d480e05f7869d89d1f2b4f454d6d0215f61bc42ba9dc6f60b116d",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_13/Chunk006.lean": "05330b70e6c0ac8b0ec2b8c2c116fc00708ceaa5099bb64471e8cbc66420a5bb",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_13/Chunk007.lean": "823fcf5ac6d440501be2154f954b0634aabb25d2ebbeb6ada309c44c2f73d16a",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_13/Chunk008.lean": "08926c97ff605e9276d7e9a0aa85dbd470749315dce6260f4843005092286998",
+    "MtlxSpec/AlbedoCertificateData/Cell1_32_13/Chunk009.lean": "e576b84c63c02c7e48e312e5cfd15517b69281df5881e4b755f79401ce31132b",
+    "MtlxSpec/AlbedoCertificates/Cell1_32_13.lean": "d87499818a8facd3a32ff9d8172518178da724bbc9ccf085f596f833eeeba6a3"
+  },
+  "lanes": 2,
+  "leaf_checker": "dyadic",
+  "leaves": 295,
+  "predecessors": [
+    "MtlxSpec.AlbedoCertifiedStripScale",
+    "MtlxSpec.AlbedoCertifiedHighRoughScale",
+    "MtlxSpec.AlbedoCertificates.Cell1_62_63"
+  ],
+  "schema": "cached-albedo-proof-chunks-v1",
+  "source_sha256": "3b87f7478c8f1d08c859906caeba05b015a3d5c29cfe47c8dc14a2637a565379"
+}

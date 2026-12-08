@@ -295,8 +295,8 @@ leaves) at about 4 minutes per cell, intersected with the first table (`--cells-
 The bounds need tightening: finer parameter cells near grazing and TIR, or monotonicity proofs to drop the
 parameter intervals. More IOR cells are needed. The lobe-evaluation part of the binary32 reserve is unproved. Lean
 still requires the complete table oracle. Its rational certificate path now
-kernel-checks 44 useful installed cells at the current checkpoint and the ideal
-VNDF integral identity. The other 14095 useful cells remain open at that
+kernel-checks 83 useful installed cells at the current checkpoint and the ideal
+VNDF integral identity. The other 14056 useful cells remain open at that
 checkpoint. It also checks installed data
 (`AlbedoTableConcrete`, below). The certificate covers only the pure-glass interface: layers, films and coats are
 outside it.
@@ -304,6 +304,45 @@ outside it.
 See [the executable lookup and rounded-scale proof boundary](lean-albedo-native.md)
 for the newer binary64 model, installed-data linkage, native replay, and remaining
 certificate obligations.
+
+## Dyadic leaf checker and the α-index-32 row (2026-12-09)
+
+`MtlxSpec/AlbedoDyadicWitness.lean` checks a range witness with integer numerators over the
+fixed scale `2^61` instead of normalized `Rat`. `checkRationalRangeWitness_toQ` proves that
+it equals the rational checker on the converted witness. `ValidatedAlbedoLeaf.ofDyadic` feeds
+a dyadic-checked leaf into the existing sharded cached certificate, so the soundness chain is
+unchanged. `scripts/shard-albedo-certificate.py --dyadic` converts each proof chunk
+(`scripts/dyadic-albedo-certificate.py`). A chunk with a bound finer than `2^-61` keeps the
+rational checker (one chunk so far, in Cell1_32_18).
+
+Measurements (user CPU and peak RSS of one `lean` process, this machine; importing the
+dependencies alone takes 3.1 s and 3.3 GB):
+
+| check | rational | dyadic |
+|---|---|---|
+| Cell1_32_34, one term, 28 leaves | 29.2 s, 3.98 GB | 17.3 s, 3.63 GB |
+| Cell1_32_30, one term, 60 leaves | 82.6 s, 5.57 GB | 61.4 s, 4.37 GB |
+| Cell1_63_63, one term, 235 leaves | 264 s, 10.5 GB | 491 s, 6.2 GB |
+| Cell1_32_40 Chunk003, 32 sharded leaves | 56.1 s (kernel 36.8 s), 3.56 GB | 31.6 s (kernel 18.2 s), 3.49 GB |
+
+Findings:
+
+- A single-term cell costs more than linearly in its leaf count in the kernel, whichever checker
+  it uses. Sharding (one `decide +kernel` per leaf) is what bounds memory: every chunk stays at
+  about the import floor (≤ 3.57 GB peak in the row builds below, 4.12 GB for the 126-chunk Cell1_32_3).
+- The first dyadic version used the scale `2^149`, which is exact for every binary32 value. It was 6x
+  slower than the rational check (Cell1_32_34: 81.5 s). The kernel hashes natural literals by their
+  low machine word, and all numerators over `2^149` have 64 zero low bits, so its caches
+  degenerate. Generated witnesses need at most `2^-44`, apart from `-k·2^-149` lower
+  sentinels, which the converter widens outward by `2^88`.
+- Per sharded leaf, the dyadic check halves kernel time.
+
+Row `e = 1, j = 32` (`α ∈ [1/2, 33/64]`): cells 3–30 are now kernel-checked with dyadic chunks
+(generator `--cached --isotropic adaptive:12`, cell 3 `adaptive:14`; 4–9 min each, ≤ 110 MB).
+Kernel acceptance of cells 3–30 took about 20,500 s of CPU (5–10 min of wall clock per batch of six
+cells with two lanes each; cell 3 alone, 126 chunks, 44 min). Cells 0–2 (`μ < 3/64`) remain oracle data: cell 0 lies outside the
+generator's useful-cell domain, and cells 1–2 found no sufficient candidate at depth 14
+(31 min each).
 
 ## Domain of the claim (2026-11-20)
 

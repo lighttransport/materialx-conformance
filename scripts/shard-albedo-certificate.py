@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import importlib.util
 import re
 
 PREDECESSORS = [
@@ -18,7 +19,16 @@ PREDECESSORS = [
 ]
 
 
-def shards(source, chunk_size=32, predecessors=None):
+def dyadic_converter():
+    """`convert` of dyadic-albedo-certificate.py (a script name, not an importable module)."""
+    path = Path(__file__).resolve().parent/'dyadic-albedo-certificate.py'
+    spec = importlib.util.spec_from_file_location('dyadic_albedo_certificate', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.convert
+
+
+def shards(source, chunk_size=32, predecessors=None, dyadic=False):
     name = re.search(r'^namespace ((?:Cell|Region)\d+(?:_\d+)+)$', source, re.M)[1]
     predecessors = PREDECESSORS if predecessors is None else predecessors
     assert 'CachedAlbedoCertificate params true' in source, 'expected cached isotropic cell certificate'
@@ -46,7 +56,13 @@ def shards(source, chunk_size=32, predecessors=None):
         end = starts[last].start() if last<len(starts) else tail
         body = source[starts[first].start():end]
         body = re.sub(r'^private noncomputable def (checkedLeaf\d+)\b', r'noncomputable def \1', body, flags=re.M)
-        files[directory/f'Chunk{chunk:03d}.lean'] = ''.join('import '+m+'\n' for m in imports)+namespace+options+body+closing
+        chunk_text = ''.join('import '+m+'\n' for m in imports)+namespace+options+body+closing
+        if dyadic:
+            try:
+                chunk_text = dyadic_converter()(chunk_text)
+            except ValueError:
+                pass  # a bound finer than the dyadic scale: this chunk keeps the rational checker
+        files[directory/f'Chunk{chunk:03d}.lean'] = chunk_text
     final_wave = (count-1)//2
     imports = [prefix+f'.Chunk{chunk:03d}' for chunk in range(2*final_wave,count)]
     files[Path('MtlxSpec/AlbedoCertificates')/(name+'.lean')] = ''.join('import '+m+'\n' for m in imports)+namespace+options+source[tail:]
@@ -54,6 +70,7 @@ def shards(source, chunk_size=32, predecessors=None):
                 'source_sha256':hashlib.sha256(source.encode()).hexdigest(),
                 'leaves':len(starts), 'chunk_leaves':chunk_size, 'lanes':2,
                 'predecessors':predecessors, 'chunks':count,
+                **({'leaf_checker':'dyadic'} if dyadic else {}),
                 'files':{str(path):hashlib.sha256(text.encode()).hexdigest() for path,text in files.items()}}
     files[Path('certificates/albedo/shards')/(name+'.json')] = json.dumps(metadata,indent=2,sort_keys=True)+'\n'
     return files, metadata
@@ -64,9 +81,11 @@ def main():
     parser.add_argument('certificate', type=Path)
     parser.add_argument('--lean-dir', type=Path, default=Path(__file__).resolve().parents[1]/'verif/lean')
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--dyadic', action='store_true',
+                        help='Check each leaf with the dyadic checker (MtlxSpec.AlbedoDyadicWitness)')
     parser.add_argument('--after', action='append', help='Predecessor proof module; repeat to bound the build wave')
     args = parser.parse_args()
-    files, metadata = shards(args.certificate.read_text(), predecessors=args.after)
+    files, metadata = shards(args.certificate.read_text(), predecessors=args.after, dyadic=args.dyadic)
     if not args.check:
         for relative in files:
             assert not (args.lean_dir/relative).exists(), f"refusing to overwrite existing proof source: {relative}"

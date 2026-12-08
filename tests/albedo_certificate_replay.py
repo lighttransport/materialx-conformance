@@ -50,6 +50,8 @@ def main():
                 indices = [e, j, i]
                 seed = seed_directory/f'eta{e}-alpha{j}-mu{i}.uvs'
             after = [arg for module in metadata['predecessors'] for arg in ('--after', module)]
+            if metadata.get('leaf_checker') == 'dyadic':
+                after.append('--dyadic')
             output = root/f'{name}.lean'
             result = subprocess.run([str(generator),'--isotropic','--cached',str(seed),str(output),*indices],
                                     text=True,capture_output=True,timeout=600)

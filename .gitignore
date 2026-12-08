@@ -14,3 +14,9 @@ node_modules/
 /@goal*.md
 .claude/
 .codex/
+
+# Generated albedo certificate proofs (regenerate: scripts/regenerate-albedo-certificates.py)
+verif/lean/MtlxSpec/AlbedoCertificates/
+verif/lean/MtlxSpec/AlbedoCertificateData/
+verif/lean/MtlxSpec/Extension/CapSliverCertData/
+verif/lean/MtlxSpec/Extension/CapSliverCertData.lean

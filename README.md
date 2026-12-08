@@ -36,7 +36,9 @@ Current state: [doc/STATUS.md](doc/STATUS.md).
 ## Quick start
 
 ```sh
-cd verif/lean && lake exe cache get && lake build && cd ../..
+cd verif/lean && lake exe cache get && lake build mtlxspec-albedo-rational-certificate
+python3 ../../scripts/regenerate-albedo-certificates.py   # untracked certificate proofs from seeds (~45 min)
+lake build && cd ../..
 cmake -S . -B build
 ctest --test-dir build -L lean                      # build, runtime tests, axiom audit, vector drift
 ctest --test-dir build -R 'spec_citations|issue_tags|spec_provenance'

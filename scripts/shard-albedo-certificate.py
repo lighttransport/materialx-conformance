@@ -81,17 +81,19 @@ def main():
     parser.add_argument('certificate', type=Path)
     parser.add_argument('--lean-dir', type=Path, default=Path(__file__).resolve().parents[1]/'verif/lean')
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--regenerate', action='store_true',
+                        help='Rewrite the (gitignored) proof sources; the tracked manifest must match')
     parser.add_argument('--dyadic', action='store_true',
                         help='Check each leaf with the dyadic checker (MtlxSpec.AlbedoDyadicWitness)')
     parser.add_argument('--after', action='append', help='Predecessor proof module; repeat to bound the build wave')
     args = parser.parse_args()
     files, metadata = shards(args.certificate.read_text(), predecessors=args.after, dyadic=args.dyadic)
-    if not args.check:
+    if not args.check and not args.regenerate:
         for relative in files:
             assert not (args.lean_dir/relative).exists(), f"refusing to overwrite existing proof source: {relative}"
     for relative, content in files.items():
         path = args.lean_dir/relative
-        if args.check:
+        if args.check or (args.regenerate and relative.suffix == '.json'):
             assert path.read_text() == content, f'proof chunk drift: {relative}'
         else:
             path.parent.mkdir(parents=True,exist_ok=True)

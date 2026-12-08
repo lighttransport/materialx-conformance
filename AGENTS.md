@@ -18,6 +18,10 @@ against LightUSD, LightRT and the reference MaterialX library. See `README.md` f
   generators.
 - No `sorry`, no project axioms, no `native_decide` (`Audit/Axioms.lean` enforces this).
 - Files under `materialx/1.39/` are verbatim upstream copies. Never edit them.
+- Generated certificate proofs (`MtlxSpec/AlbedoCertificates/`, `MtlxSpec/AlbedoCertificateData/`,
+  `MtlxSpec/Extension/CapSliverCertData{,.lean}`) are gitignored and never committed; only their seeds (`verif/lean/certificates/albedo/`,
+  `verif/lean/certificates/cap-sliver/`) are tracked. Rebuild them with
+  `scripts/regenerate-albedo-certificates.py`. Never commit generated proof files over 256 KB.
 - After changing a generator run `lake exe mtlxspec-gen --out ../../tests/generated/lean` and
   refresh LightUSD's copy in `tests/core/generated/lean-mtlx/`.
 
@@ -117,7 +121,7 @@ git diff --name-only "$RANGE" \
 #### Check 3 — No unintended binary, data or scratch files
 
 - Files over ~256 KB need a reason. Intentional, documented data: `scripts/lobe-error/*.json`,
-  `doc/validation/*.json`, `verif/lean/certificates/**`, `verif/lean/MtlxSpec/AlbedoCertificates/**`,
+  `doc/validation/*.json`, `verif/lean/certificates/**`,
   `web/viewer/kernel.{js,wasm}`. Anything else large: ask the user.
 - Never commit AI-agent scratch: `.claude/`, `.codex/`, root-level goal prompts
   (`goal*.md`, `@goal*.md`), session notes, plan files.

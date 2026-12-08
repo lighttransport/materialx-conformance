@@ -149,9 +149,8 @@ grouped by status:
 
 | Status | Rows | Meaning |
 | --- | --- | --- |
-| confirmed | 10 | Divergence reproduced by running the reference, replayed by `reference_issue_replay` |
+| confirmed | 12 | Divergence reproduced by running the reference, replayed by `reference_issue_replay` (LEAN-301/302 through genosl and `testshade` when `OSL_INSTALL` is set) |
 | derived | 8 | Derived from the reference's shipped sources or data |
-| candidate | 2 | Read off the reference source only |
 | note | 6 | Underspecification with no observable divergence |
 
 Several spec gaps now have explicit theorems:

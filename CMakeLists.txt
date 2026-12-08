@@ -383,9 +383,15 @@ endif()
 
 # Replay every registry row currently marked confirmed with the pinned reference.
 if(ORACLE_PYTHON AND ORACLE_PYTHONPATH)
+  # LEAN-301/302 replay the reference genosl code through oslc/testshade when OSL is configured.
+  set(REPLAY_OSL_ARGS)
+  if(OSL_INSTALL)
+    set(REPLAY_OSL_ARGS --osl-install ${OSL_INSTALL})
+  endif()
   conf_test(reference_issue_replay ${CMAKE_COMMAND} -E env
     "PYTHONPATH=${ORACLE_PYTHONPATH}" ${ORACLE_PYTHON}
-    ${SRC}/tests/reference_issue_replay.py)
+    ${SRC}/tests/reference_issue_replay.py
+    ${REPLAY_OSL_ARGS})
 endif()
 
 # ---- Three-way resolved-document differential ----

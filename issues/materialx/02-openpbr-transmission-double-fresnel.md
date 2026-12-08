@@ -79,3 +79,24 @@ unchanged. Same probes, patched testrender with `--bsdl-single-scatter --no-path
 With the graph's second Fresnel factor reproduced, smooth glass at full specular weight goes from
 11% dark to 1%. This confirms the double application of Fresnel directly. The rough residual is mostly OSL's biased
 refraction (`issues/osl/03`), which only the experimental OSL build removes.
+
+## Formal statement (2026-12-08)
+
+The finding is now a machine-checked theorem in the Lean model (`verif/lean/ISSUES.md`,
+row **LEAN-702**, `MtlxSpec/OpenPBRTransmission.lean`):
+
+- `openPbrGlass` models the graph's glass interface: the R-mode `dielectric_bsdf` (response
+  `r`, throughput `1 - E_R`) is layered with `layerBsdf` over the T-mode BTDF `k`, whose
+  energy already includes the per-microfacet `1 - F`.
+- `openPbrGlass_transmitted_energy`: the transmitted part integrates to `(1 - E_R) ∫ k`.
+- `openPbrGlass_double_fresnel_loss`: for `E_R > 0` and `∫ k > 0`, the graph transmits
+  strictly less than the single interface `∫ k`.
+- `smoothInterface_double_fresnel_energy`: on a smooth interface (`E_R = F`, `∫ k = 1 - F`),
+  the graph conserves `F + (1 - F)²`, which falls short of 1 by exactly `F (1 - F)`.
+- `smoothInterface_double_fresnel_ior16`: at IOR 1.6 (`F = 0.053`), the loss is
+  `50191 / 10⁶ ≈ 5.0 %` per interface. That matches the measured factor of about 0.955 per
+  interface above.
+
+`openPbrGlass_budget` also proves that the graph never creates energy. The defect is a loss,
+not a conservation violation. A draft report for upstream is in
+`02-upstream-draft.md`.

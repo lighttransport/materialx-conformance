@@ -144,13 +144,13 @@ the `MtlxSpec` umbrella. Its own gates (`cap_sliver_kernel`, `cap_sliver_axioms`
 build and audit it. They require the full certificate replay (hours, and several GB
 of memory per module), so they fail until that build has been run.
 
-**Spec issues.** [`ISSUES.md`](../verif/lean/ISSUES.md) lists 26 `LEAN-*` rows,
+**Spec issues.** [`ISSUES.md`](../verif/lean/ISSUES.md) lists 27 `LEAN-*` rows,
 grouped by status:
 
 | Status | Rows | Meaning |
 | --- | --- | --- |
 | confirmed | 12 | Divergence reproduced by running the reference, replayed by `reference_issue_replay` (LEAN-301/302 through genosl and `testshade` when `OSL_INSTALL` is set) |
-| derived | 8 | Derived from the reference's shipped sources or data |
+| derived | 9 | Derived from the reference's shipped sources or data |
 | note | 6 | Underspecification with no observable divergence |
 
 Several spec gaps now have explicit theorems:
@@ -179,6 +179,10 @@ The full OpenPBR theorem still takes contracts for the lobes it does not model.
   (response `color·f`, throughput `1 − E`) when its albedo table covers the lobe
   (`∫ f ≤ E ≤ 1`), and proves the contract unsatisfiable for a white fuzz colour when
   `∫ f > 1` (LEAN-701) or when the table under-covers the lobe.
+  `OpenPBRTransmission` discharges the transmission contract for any T-mode BTDF kernel with
+  `∫ k ≤ 1`, proves the graph's glass layer budgeted, and computes its transmitted energy
+  `(1 − E_R) ∫ k`: the Fresnel factor is applied twice (LEAN-702), losing `F (1 − F)`
+  (about 5% at IOR 1.6) on a smooth interface.
 
 **Counterexamples.** The Conty–Kulla sheen lobe is not energy-conserving
 (LEAN-701: albedo 1.495). MaterialX's fitted GGX compensation creates up to
@@ -496,7 +500,7 @@ linear RMSE ≤ 0.02 and mean error ≤ 0.01 per channel.
 
 | Registry | Contents | Enforced by |
 | --- | --- | --- |
-| [`verif/lean/ISSUES.md`](../verif/lean/ISSUES.md) | 26 `LEAN-*` spec findings, plus IMPL-001 to IMPL-029 implementation defects | `issue_tags`, `spec_citations`, `reference_issue_replay` |
+| [`verif/lean/ISSUES.md`](../verif/lean/ISSUES.md) | 27 `LEAN-*` spec findings, plus IMPL-001 to IMPL-029 implementation defects | `issue_tags`, `spec_citations`, `reference_issue_replay` |
 | [`verif/lean/EXTENSIONS.md`](../verif/lean/EXTENSIONS.md) | EXT-001 certified-energy BSDF | `ext_tags` |
 | [`verif/lean/HAIR_ISSUES.md`](../verif/lean/HAIR_ISSUES.md) | HAIR-001 to HAIR-005 | `scripts/check-hair-issues.sh` |
 | [`verif/lean/HAIR_EXTENSIONS.md`](../verif/lean/HAIR_EXTENSIONS.md) | EXT-002 hair nodes | `hair_ext_tags` |

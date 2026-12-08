@@ -112,4 +112,71 @@ theorem flattenedBody_of_sequences (sem : Sem Val) (body : List (GNode Val))
   have := FlattenedBody.of_sequence sem body outputs final hseq
   rwa [hsem] at this
 
+/-- SPEC: MaterialX.Specification.md L1157-1224.
+Nested call semantics: an outer call evaluates its body in the call environment `env`, under
+`innerSem env`, the semantics of the inner calls inside that body (which fall back to `env`). -/
+noncomputable def nestedCallSem {V : Type} (base : Sem V) (innerSem : (Str → Option V) → Sem V)
+    (outerOp : Str) (body : List (GNode V)) (iface : Str → Option V)
+    (interfaceMap : List (Str × Str)) (outputs : List (GOutput V)) : Sem V :=
+  fun op args out =>
+    if op == outerOp then
+      graphOutputValue (innerSem (graphCallIface iface interfaceMap args)) body
+        (graphCallIface iface interfaceMap args) outputs out
+    else base op args out
+
+/-- If the body's inner calls flatten to `body'` in every environment, the nested semantics is
+the plain call semantics over the flattened body. -/
+theorem nestedCallSem_eq_flattened {V : Type} (base : Sem V)
+    (innerSem : (Str → Option V) → Sem V) (outerOp : Str) (body body' : List (GNode V))
+    (iface : Str → Option V) (interfaceMap : List (Str × Str))
+    (outputs outputs' : List (GOutput V))
+    (h : ∀ env name v, DenotesGraphOutput (innerSem env) body env outputs name v ↔
+      DenotesGraphOutput base body' env outputs' name v) :
+    nestedCallSem base innerSem outerOp body iface interfaceMap outputs =
+      graphCallSemWithInputs base outerOp body' iface interfaceMap outputs' := by
+  funext op args out
+  unfold nestedCallSem graphCallSemWithInputs
+  by_cases hop : (op == outerOp) = true
+  · simp only [hop, ite_true]
+    exact graphOutputValue_congr _ _ body body' _ outputs outputs' out (fun v => h _ out v)
+  · simp only [hop]
+    simp
+
+/-- SPEC: MaterialX.Specification.md L1157-1224.
+Nested flattening from checks alone: the outer body's inner calls are flattened by the checked
+flattener in every environment (to the same `body'`, with no inner call left), then the
+caller's outer calls are flattened over `body'`. Every caller output is preserved, from the
+original nested semantics to the fully flattened graph under the base semantics. -/
+theorem nested_flatten_preserves_of_wellFormed (sig : GraphSignatures)
+    (iface : Str → Option Val) (sem : Sem Val)
+    (innerOp : Str) (innerBody : List (GNode Val)) (innerMap : List (Str × Str))
+    (innerOutputs : List (GOutput Val)) (innerDeclared : List (Str × Ty)) (innerCalls : List Str)
+    (outerOp : Str) (body body' : List (GNode Val)) (interfaceMap : List (Str × Str))
+    (outputs outputs' : List (GOutput Val)) (declared : List (Str × Ty))
+    (winner : ∀ env, CallBodyWellFormed sig innerOp innerBody env innerMap innerOutputs
+      innerDeclared)
+    (hinner : ∀ env, tryFlattenCalls sig env innerOp innerBody innerMap innerOutputs innerDeclared
+      innerCalls body outputs = some (body', outputs'))
+    (hinnerNoCall : ∀ n nd, findNode body' n = some nd → nd.op ≠ innerOp)
+    (wouter : CallBodyWellFormed sig outerOp body' iface interfaceMap outputs' declared)
+    (calls : List Str) (nodes : List (GNode Val)) (outs : List (GOutput Val))
+    (nodes' : List (GNode Val)) (outs' : List (GOutput Val))
+    (h : tryFlattenCalls sig iface outerOp body' interfaceMap outputs' declared calls nodes outs =
+      some (nodes', outs'))
+    (hnocall : ∀ n nd, findNode nodes' n = some nd → nd.op ≠ outerOp)
+    (name : Str) (value : Val) :
+    DenotesGraphOutput
+        (nestedCallSem (totalizeSem sig sem)
+          (fun env => graphCallSemWithInputs (totalizeSem sig sem) innerOp innerBody env innerMap
+            innerOutputs)
+          outerOp body iface interfaceMap outputs)
+        nodes iface outs name value ↔
+      DenotesGraphOutput (totalizeSem sig sem) nodes' iface outs' name value := by
+  rw [nestedCallSem_eq_flattened (totalizeSem sig sem) _ outerOp body body' iface interfaceMap
+    outputs outputs' (fun env n v => tryFlattenCalls_preserves_of_wellFormed sig env sem innerOp
+      innerBody innerMap innerOutputs innerDeclared (winner env) innerCalls body outputs body'
+      outputs' (hinner env) hinnerNoCall n v)]
+  exact tryFlattenCalls_preserves_of_wellFormed sig iface sem outerOp body' interfaceMap outputs'
+    declared wouter calls nodes outs nodes' outs' h hnocall name value
+
 end MtlxSpec

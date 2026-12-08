@@ -40,6 +40,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--lean-dir', type=Path, default=ROOT / 'verif/lean')
     parser.add_argument('--only', action='append', help='Cell or Region name to regenerate; repeatable')
+    parser.add_argument('--missing', action='store_true',
+                        help='Regenerate only certificates with an absent source file (fast when complete)')
     args = parser.parse_args()
     lean = args.lean_dir.resolve()
     generator = lean / '.lake/build/bin/mtlxspec-albedo-rational-certificate'
@@ -56,6 +58,8 @@ def main():
         dependencies = EARLY if j == 32 and i >= 33 else LATER if j >= 62 else []
         flags = [*flags, *(arg for module in dependencies for arg in ('--after', module))]
         output = lean / f'MtlxSpec/AlbedoCertificates/{name}.lean'
+        if args.missing and output.exists():
+            continue
         run([str(generator), *flags, str(seeds / seed_name), str(output), str(e), str(j), str(i)], 600)
         count += 1
     with tempfile.TemporaryDirectory(prefix='albedo-certificate-regenerate-') as directory:
@@ -64,6 +68,8 @@ def main():
             if not wanted(name):
                 continue
             metadata = json.loads(manifest.read_text())
+            if args.missing and all((lean / path).exists() for path in metadata['files']):
+                continue
             if name.startswith('Region'):
                 e, j, j1, i, i1 = name.removeprefix('Region').split('_')
                 indices = [e, j, i, j1, i1]
@@ -81,7 +87,8 @@ def main():
                 shard.append('--dyadic')
             run(shard, 120)
             count += 1
-    if wanted('CapSliver'):
+    cap = lean / 'MtlxSpec/Extension/CapSliverCertData.lean'
+    if wanted('CapSliver') and not (args.missing and cap.exists()):
         run([sys.executable, str(ROOT / 'scripts/lobe-error/gen_cap_sliver_cert.py'),
              str(lean / 'certificates/cap-sliver/tree-depth24.txt'), '--out', str(lean),
              '--chunk-leaves', '1', '--leaf', 'capSecondJetLeaf',

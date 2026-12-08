@@ -13,6 +13,9 @@ export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-4}"
 
 cd "$lean"
 echo "== Lean build (bounded: LEAN_JOBS=$LEAN_JOBS) =="
+# Generated certificate proofs are untracked: rebuild any missing ones from their seeds.
+"$lake" build mtlxspec-albedo-rational-certificate
+python3 "$root/scripts/regenerate-albedo-certificates.py" --missing
 "$lake" build MtlxSpec mtlxspec-test mtlxspec-gen mtlxspec-check-corpus mtlxspec-check-direct-graphs mtlxspec-binary32 mtlxspec-sincos mtlxspec-bounds mtlxspec-ranges mtlxspec-normal-program mtlxspec-normal-certificate mtlxspec-fixed mtlxspec-fixed-normal mtlxspec-joint-factor mtlxspec-float-program mtlxspec-power-scale mtlxspec-real-input mtlxspec-expanded-normal mtlxspec-ndf-sampling mtlxspec-uniform24 mtlxspec-ndf24 mtlxspec-ndf-direction mtlxspec-geometry-albedo mtlxspec-shared-allocation mtlxspec-branch-power mtlxspec-branch-event mtlxspec-world-half mtlxspec-outgoing mtlxspec-transmission mtlxspec-surface mtlxspec-index-matched mtlxspec-ndf-collapsed mtlxspec-atomic-surface mtlxspec-scaled-transmission mtlxspec-anisotropic-single mtlxspec-anisotropic-local mtlxspec-anisotropic-tir mtlxspec-anisotropic-horizon mtlxspec-anisotropic-null mtlxspec-anisotropic-matched mtlxspec-transmission-horizon mtlxspec-vndf-native mtlxspec-material-integral mtlxspec-memo-jet-compiler mtlxspec-global-material-integral mtlxspec-shared-fresnel-response mtlxspec-albedo-lookup mtlxspec-albedo-partition mtlxspec-albedo-geometry mtlxspec-albedo-uniform-integral mtlxspec-albedo-range-witness mtlxspec-albedo-rational-certificate mtlxspec-albedo-range-program mtlxspec-cap-sliver-tree mtlxspec-cap-sliver-cache mtlxspec-cap-sliver-scalar-tree mtlxspec-cap-sliver-second-tree HairSpec mtlxspec-hair-test mtlxspec-hair-reference
 
 echo "== Lean executable checks =="

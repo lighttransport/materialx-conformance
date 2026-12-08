@@ -159,6 +159,7 @@ if(LAKE)
     set_tests_properties(lean_build lean_test lean_vectors_check lean_axioms
       PROPERTIES LABELS "lean;proofs" TIMEOUT 3600)
     set_tests_properties(lean_test lean_vectors_check lean_axioms PROPERTIES DEPENDS ${LEAN_CTEST_DEPENDS})
+    set_tests_properties(lean_build PROPERTIES DEPENDS lean_certificate_sources)
   endif()
 else()
   message(WARNING "lake not found: Lean proof tests are not registered")
@@ -235,13 +236,18 @@ if(LIGHTUSD_ROOT AND LIGHTRT_ROOT)
 endif()
 
 if(LAKE)
+  # Generated certificate proofs are untracked; rebuild any missing ones from their seeds.
+  add_test(NAME lean_certificate_sources
+    COMMAND sh -c "${LAKE} build mtlxspec-albedo-rational-certificate && ${Python3_EXECUTABLE} ${SRC}/scripts/regenerate-albedo-certificates.py --missing"
+    WORKING_DIRECTORY ${LEAN_DIR})
+  set_tests_properties(lean_certificate_sources PROPERTIES LABELS "lean;proofs" TIMEOUT 7200)
   conf_test(lean_certificate_runner_control ${Python3_EXECUTABLE} ${SRC}/tests/lean_certificate_runner_control.py)
   set_tests_properties(lean_certificate_runner_control PROPERTIES TIMEOUT 30 LABELS "lean;conformance")
   conf_test(albedo_certificate_inventory ${Python3_EXECUTABLE} ${SRC}/scripts/albedo-certificate-inventory.py --check)
-  set_tests_properties(albedo_certificate_inventory PROPERTIES DEPENDS ${LEAN_CTEST_DEPENDS} TIMEOUT 60 LABELS "lean;conformance;proofs")
+  set_tests_properties(albedo_certificate_inventory PROPERTIES DEPENDS "${LEAN_CTEST_DEPENDS};lean_certificate_sources" TIMEOUT 60 LABELS "lean;conformance;proofs")
   conf_test(albedo_certificate_replay ${Python3_EXECUTABLE} ${SRC}/tests/albedo_certificate_replay.py
     --lean-dir ${LEAN_DIR})
-  set_tests_properties(albedo_certificate_replay PROPERTIES DEPENDS ${LEAN_CTEST_DEPENDS} TIMEOUT 3600 LABELS "lean;conformance;proofs")
+  set_tests_properties(albedo_certificate_replay PROPERTIES DEPENDS "${LEAN_CTEST_DEPENDS};lean_certificate_sources" TIMEOUT 3600 LABELS "lean;conformance;proofs")
   if(MTLXSPEC_LEAN_IN_CTEST)
     add_test(NAME cap_sliver_kernel COMMAND ${LAKE} build
       MtlxSpec.Extension.CapSliverMassKernel WORKING_DIRECTORY ${LEAN_DIR})

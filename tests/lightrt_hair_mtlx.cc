@@ -1,7 +1,8 @@
 // LightRT's minimal Chiang hair .mtlx reader (common/hair_mtlx.hh): constant
 // inputs, nodedef defaults, upstream chiang_hair_roughness /
 // chiang_hair_absorption_from_color / deon_hair_absorption_from_melanin nodes,
-// and rejection of unsupported documents.
+// nodegraphs (interfacename, graph outputs, folded math) and rejection of
+// unsupported documents (varying sources, cycles, dangling references).
 #include "common/hair_mtlx.hh"
 
 #include <cmath>
@@ -116,6 +117,77 @@ int main() {
         "<materialx><chiang_hair_bsdf name=\"h\"><input name=\"roughness_R\" "
         "nodename=\"r\"/></chiang_hair_bsdf></materialx>", p, err);
     check(!r1 && !r2 && !r3 && !r4, "rejects: no node / unknown input / non-const / dangling");
+  }
+  {
+    // Nodegraph: interface inputs, folded math, graph outputs, the hair helper nodes.
+    const char *doc = R"(<?xml version="1.0"?>
+<materialx version="1.39">
+  <nodegraph name="NG_hair">
+    <input name="base_rough" type="float" value="0.2" />
+    <input name="dye" type="color3" value="0.5, 0.25, 0.125" />
+    <multiply name="rough2" type="float">
+      <input name="in1" type="float" interfacename="base_rough" />
+      <input name="in2" type="float" value="2" />
+    </multiply>
+    <chiang_hair_roughness name="r" type="multioutput">
+      <input name="longitudinal" type="float" nodename="rough2" />
+      <input name="azimuthal" type="float" interfacename="base_rough" />
+    </chiang_hair_roughness>
+    <multiply name="tinted" type="color3">
+      <input name="in1" type="color3" interfacename="dye" />
+      <input name="in2" type="float" value="2" />
+    </multiply>
+    <chiang_hair_absorption_from_color name="abs" type="vector3">
+      <input name="color" type="color3" nodename="tinted" />
+      <input name="azimuthal_roughness" type="float" interfacename="base_rough" />
+    </chiang_hair_absorption_from_color>
+    <output name="out_rR" type="vector2" nodename="r" output="roughness_R" />
+    <output name="out_rTRT" type="vector2" nodename="r" output="roughness_TRT" />
+    <output name="out_abs" type="vector3" nodename="abs" />
+  </nodegraph>
+  <constant name="k_ior" type="float">
+    <input name="value" type="float" value="1.6" />
+  </constant>
+  <subtract name="cut" type="float">
+    <input name="in1" type="float" value="0.6" />
+    <input name="in2" type="float" value="0.05" />
+  </subtract>
+  <chiang_hair_bsdf name="hair" type="BSDF">
+    <input name="roughness_R" type="vector2" nodegraph="NG_hair" output="out_rR" />
+    <input name="roughness_TRT" type="vector2" nodegraph="NG_hair" output="out_rTRT" />
+    <input name="absorption_coefficient" type="vector3" nodegraph="NG_hair" output="out_abs" />
+    <input name="ior" type="float" nodename="k_ior" />
+    <input name="cuticle_angle" type="float" nodename="cut" />
+  </chiang_hair_bsdf>
+</materialx>)";
+    Params p;
+    const bool ok = hair_mtlx::loadChiangHair(doc, p, err);
+    Params w;
+    hair_chiang::roughnessFromArtist(0.4, 0.2, 0.5, 2.0, w);
+    double c[3] = {1.0, 0.5, 0.25}, a[3];
+    hair_chiang::absorptionFromColor(c, 0.2, a);
+    check(ok && eq(p.vR, w.vR) && eq(p.sR, w.sR) && eq(p.vTRT, w.vTRT) && eq(p.sTRT, w.sTRT) &&
+              eq(p.vTT, 0.05) && eq3(p.absorption, a[0], a[1], a[2]) && eq(p.ior, 1.6) &&
+              eq(p.cuticle, 0.55),
+          "nodegraph: interfacename, math, outputs, hair nodes");
+    if (!ok) std::printf("  err: %s\n", err.c_str());
+  }
+  {
+    Params p;
+    bool r5 = hair_mtlx::loadChiangHair(
+        "<materialx><image name=\"tex\" type=\"float\"><input name=\"file\" type=\"filename\" "
+        "value=\"r.png\"/></image><chiang_hair_bsdf name=\"h\"><input name=\"ior\" "
+        "nodename=\"tex\"/></chiang_hair_bsdf></materialx>", p, err);
+    bool r6 = hair_mtlx::loadChiangHair(
+        "<materialx><add name=\"a\" type=\"float\"><input name=\"in1\" nodename=\"b\"/></add>"
+        "<add name=\"b\" type=\"float\"><input name=\"in1\" nodename=\"a\"/></add>"
+        "<chiang_hair_bsdf name=\"h\"><input name=\"ior\" nodename=\"a\"/></chiang_hair_bsdf>"
+        "</materialx>", p, err);
+    bool r7 = hair_mtlx::loadChiangHair(
+        "<materialx><nodegraph name=\"g\"><output name=\"o\" type=\"float\" nodename=\"x\"/>"
+        "</nodegraph><chiang_hair_bsdf name=\"h\"><input name=\"ior\" nodegraph=\"g\" "
+        "output=\"o\"/></chiang_hair_bsdf></materialx>", p, err);
+    check(!r5 && !r6 && !r7, "rejects: image source / cycle / dangling graph output");
   }
   std::printf("lightrt hair mtlx: %s\n", fails ? "FAILED" : "PASSED");
   return fails ? 1 : 0;

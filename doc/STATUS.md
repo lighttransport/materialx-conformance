@@ -387,7 +387,11 @@ checks it against the 351 golden vectors, with a worst relative error of 3.5e-16
   `hair_test --mtlx`) loads `chiang_hair_bsdf` with constant inputs or upstream
   `chiang_hair_roughness` / absorption-utility nodes into per-lobe material fields;
   ctest `lightrt_hair_mtlx` covers values, nodedef defaults, upstream nodes and
-  rejections. Nodegraphs and non-constant inputs are not read ([`issues/lightrt/11`](../issues/lightrt/11-hair-bsdf-not-materialx.md)).
+  rejections. Nodegraphs (graph outputs, `interfacename`) and constant/add/subtract/
+  multiply/divide nodes are folded to constants; varying sources (image, geomprop) are
+  rejected ([`issues/lightrt/11`](../issues/lightrt/11-hair-bsdf-not-materialx.md)).
+  `hair::sampleHair` now draws from the matched Chiang sampler (ctest `lightrt_hair_sample`:
+  pdf equals `chiangPdf`, `E[f/pdf]` within 2.2e-4 of quadrature).
   There is no LightUSD hair path.
 - With cuticle tilt the shifted `θ_i^p = θ_i + (2-3p)α` makes `∫ M_p` differ from 1,
   so the furnace drifts (`E = 1.11` at `α = 0.157`, `h = 0.7`). HairSpec's energy

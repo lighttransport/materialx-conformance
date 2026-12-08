@@ -216,8 +216,8 @@ Native integrated-energy diagnostics cover 216 cases per renderer
   rounding, lookup and scale.
 - Native and Lean agree on all 87,352 lookup and scale cases, with a native
   reserve of 1.5e-3.
-- Rational certificates discharge 83 of 14,139 useful installed cells (row `η 1, α 32`
-  is complete for `μ ≥ 3/64`, checked per leaf by the dyadic checker); the other table
+- Rational certificates discharge 140 of 14,139 useful installed cells (row `η 1, α 32`
+  is complete for `μ ≥ 3/64`, row `η 1, α 48` for `μ ≥ 7/64`, checked per leaf by the indexed checker); the other table
   entries are still oracle data. See [certified albedo](validation/certified-albedo.md) and
   [integrated energy](validation/integrated-energy.md).
 

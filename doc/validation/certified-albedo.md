@@ -295,8 +295,8 @@ leaves) at about 4 minutes per cell, intersected with the first table (`--cells-
 The bounds need tightening: finer parameter cells near grazing and TIR, or monotonicity proofs to drop the
 parameter intervals. More IOR cells are needed. The lobe-evaluation part of the binary32 reserve is unproved. Lean
 still requires the complete table oracle. Its rational certificate path now
-kernel-checks 83 useful installed cells at the current checkpoint and the ideal
-VNDF integral identity. The other 14056 useful cells remain open at that
+kernel-checks 140 useful installed cells at the current checkpoint and the ideal
+VNDF integral identity. The other 13999 useful cells remain open at that
 checkpoint. It also checks installed data
 (`AlbedoTableConcrete`, below). The certificate covers only the pure-glass interface: layers, films and coats are
 outside it.
@@ -371,6 +371,13 @@ Per 32-leaf chunk: rational 56 s, dyadic 32 s, indexed 17 s. Re-checking the who
 dyadic leaves (peak RSS ≤ 3.52 GB, 4.07 GB for Cell1_32_3). The row now uses indexed leaves. Per leaf, the kernel now spends
 about 50 ms on the azimuth check, 80 ms on the half vector and 120 ms on the Fresnel and
 reflection stages.
+
+### Row `e = 1, j = 48` (2026-12-09)
+
+Cells 7–63 are certified with indexed leaves (adaptive isotropic depth 12, depth 14 for
+cells 7 and 8); seeds are `certificates/albedo/eta1-alpha48-mu*.uvs`. Kernel acceptance of
+the 57 cells took about 22,900 s of CPU, peak RSS 4.28 GB (batches of 8 cells). Cells 1–6
+(`μ ≤ 6/64`) fail at the installed bound even at depth 14 and remain oracle data.
 
 ## Domain of the claim (2026-11-20)
 

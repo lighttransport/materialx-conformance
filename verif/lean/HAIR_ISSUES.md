@@ -16,7 +16,8 @@ Status values mirror `ISSUES.md`: `note` (underspecification), `candidate`
 | HAIR-003 | `hairAbsorptionFromMelanin`, `hairAbsorptionFromColor` | PBRSpec L1328-1350 | Both utility nodes are specified only by port tables; equations exist only in the shipped GLSL/OSL sources. | spec-gap | candidate |
 | HAIR-004 | `hairSampleV`, `hairSampleThetaI` | PBRSpec L831 | "TRRT+ shares the tint and roughness of TRT" is ambiguous; Blender/Cycles uses `4v` and the unmodified cuticle angle for TRRT+. | spec-gap | derived |
 | HAIR-005 | `hairAttenuation_TRRT` | PBRSpec L2470-2477 | The TRRT+ factor divides by `1 − F·T` but the spec gives no value at `F·T = 1` (reachable at grazing with zero absorption). The model adopts Lean's totalized division (`0`), making the four-lobe sum exactly 1 there. | spec-gap | note |
+| HAIR-006 | `hairWhiteFurnace_tilt_cfg5`, `hairIncidentAlbedo_tilt_gt_one` | PBRSpec L2391-2400 | The cuticle tilt shifts `θ_i` inside `M_p` without renormalizing, so `∫ M_p cos θ_i` over incident directions is not 1 and the lossless white furnace exceeds 1: proved `1.10 < E < 1.12` at roughness 0.8, cuticle 0.55 (`α = π/20`), `θ_o = 0.65`, `h = 0.7`, `η = 1.55` (LightRT measures 1.109955). Draft upstream report: `issues/materialx/05-hair-cuticle-tilt-energy-gain.md`. | spec-defect | derived |
 
-All four rows stay local; no upstream issue has been filed. The authoritative
+All six rows stay local; no upstream issue has been filed (HAIR-006 has an unsent draft). The authoritative
 local notes are `doc/validation/hair-spec-gaps.md` and
 `doc/validation/hair-i0-normalization.md`.

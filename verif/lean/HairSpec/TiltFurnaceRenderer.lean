@@ -19,6 +19,8 @@ longitudinal roughness `0.8`, `η = 1.55`, cuticle angle `0.55` (`α = π/20 ≈
 The three tilted integrals are enclosed by kernel-checked Riemann sums
 (`TiltFurnaceChunks`), the TRRT integral is exactly `1`, and `F` is enclosed in
 `[7855, 7857]·10⁻⁵`.
+
+SPEC-ISSUE: HAIR-006 — the tilted `M_p` is not renormalized, so the lossless furnace exceeds 1.
 -/
 
 namespace HairSpec

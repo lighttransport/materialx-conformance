@@ -179,4 +179,94 @@ theorem nested_flatten_preserves_of_wellFormed (sig : GraphSignatures)
   exact tryFlattenCalls_preserves_of_wellFormed sig iface sem outerOp body' interfaceMap outputs'
     declared wouter calls nodes outs nodes' outs' h hnocall name value
 
+/-- A semantics family `S` (indexed by the evaluation environment) makes graph `g` flatten
+to `g'` under the base semantics in every environment. -/
+def FlattensTo (base : Sem Val) (S : (Str → Option Val) → Sem Val) (g : List (GNode Val))
+    (outs : List (GOutput Val)) (g' : List (GNode Val)) (outs' : List (GOutput Val)) : Prop :=
+  ∀ env name v, DenotesGraphOutput (S env) g env outs name v ↔
+    DenotesGraphOutput base g' env outs' name v
+
+/-- Base level: one call operation flattened by the checked flattener in every environment. -/
+theorem FlattensTo.of_calls (sig : GraphSignatures) (sem : Sem Val) (op : Str)
+    (body : List (GNode Val)) (map : List (Str × Str)) (bodyOuts : List (GOutput Val))
+    (declared : List (Str × Ty)) (w : ∀ env, CallBodyWellFormed sig op body env map bodyOuts declared)
+    (calls : List Str) (g : List (GNode Val)) (outs : List (GOutput Val))
+    (g' : List (GNode Val)) (outs' : List (GOutput Val))
+    (h : ∀ env, tryFlattenCalls sig env op body map bodyOuts declared calls g outs = some (g', outs'))
+    (hnocall : ∀ n nd, findNode g' n = some nd → nd.op ≠ op) :
+    FlattensTo (totalizeSem sig sem)
+      (fun env => graphCallSemWithInputs (totalizeSem sig sem) op body env map bodyOuts)
+      g outs g' outs' :=
+  fun env n v => tryFlattenCalls_preserves_of_wellFormed sig env sem op body map bodyOuts
+    declared (w env) calls g outs g' outs' (h env) hnocall n v
+
+/-- Step: if a body flattens under `S`, a caller of that body flattens under the next nesting
+level `nestedCallSem base S`, given the checks on the flattened body. -/
+theorem FlattensTo.nest (sig : GraphSignatures) (sem : Sem Val)
+    (S : (Str → Option Val) → Sem Val) (op : Str) (body body' : List (GNode Val))
+    (map : List (Str × Str)) (bodyOuts bodyOuts' : List (GOutput Val))
+    (declared : List (Str × Ty))
+    (hbody : FlattensTo (totalizeSem sig sem) S body bodyOuts body' bodyOuts')
+    (w : ∀ env, CallBodyWellFormed sig op body' env map bodyOuts' declared)
+    (calls : List Str) (g : List (GNode Val)) (outs : List (GOutput Val))
+    (g' : List (GNode Val)) (outs' : List (GOutput Val))
+    (h : ∀ env, tryFlattenCalls sig env op body' map bodyOuts' declared calls g outs =
+      some (g', outs'))
+    (hnocall : ∀ n nd, findNode g' n = some nd → nd.op ≠ op) :
+    FlattensTo (totalizeSem sig sem)
+      (fun env => nestedCallSem (totalizeSem sig sem) S op body env map bodyOuts)
+      g outs g' outs' := by
+  intro env n v
+  show DenotesGraphOutput (nestedCallSem (totalizeSem sig sem) S op body env map bodyOuts)
+    g env outs n v ↔ _
+  rw [nestedCallSem_eq_flattened (totalizeSem sig sem) S op body body' env map bodyOuts
+    bodyOuts' hbody]
+  exact tryFlattenCalls_preserves_of_wellFormed sig env sem op body' map bodyOuts' declared
+    (w env) calls g outs g' outs' (h env) hnocall n v
+
+/-- SPEC: MaterialX.Specification.md L1157-1224.
+Nesting of arbitrary depth: a derivation of checked flattenings, one per level, where each
+level's body is the previous level's graph. -/
+inductive NestedFlattening (sig : GraphSignatures) (sem : Sem Val) :
+    ((Str → Option Val) → Sem Val) → List (GNode Val) → List (GOutput Val) →
+      List (GNode Val) → List (GOutput Val) → Prop
+  | base (op : Str) (body : List (GNode Val)) (map : List (Str × Str))
+      (bodyOuts : List (GOutput Val)) (declared : List (Str × Ty))
+      (w : ∀ env, CallBodyWellFormed sig op body env map bodyOuts declared)
+      (calls : List Str) (g : List (GNode Val)) (outs : List (GOutput Val))
+      (g' : List (GNode Val)) (outs' : List (GOutput Val))
+      (h : ∀ env, tryFlattenCalls sig env op body map bodyOuts declared calls g outs =
+        some (g', outs'))
+      (hnocall : ∀ n nd, findNode g' n = some nd → nd.op ≠ op) :
+      NestedFlattening sig sem
+        (fun env => graphCallSemWithInputs (totalizeSem sig sem) op body env map bodyOuts)
+        g outs g' outs'
+  | nest {S : (Str → Option Val) → Sem Val} {body body' : List (GNode Val)}
+      {bodyOuts bodyOuts' : List (GOutput Val)}
+      (inner : NestedFlattening sig sem S body bodyOuts body' bodyOuts')
+      (op : Str) (map : List (Str × Str)) (declared : List (Str × Ty))
+      (w : ∀ env, CallBodyWellFormed sig op body' env map bodyOuts' declared)
+      (calls : List Str) (g : List (GNode Val)) (outs : List (GOutput Val))
+      (g' : List (GNode Val)) (outs' : List (GOutput Val))
+      (h : ∀ env, tryFlattenCalls sig env op body' map bodyOuts' declared calls g outs =
+        some (g', outs'))
+      (hnocall : ∀ n nd, findNode g' n = some nd → nd.op ≠ op) :
+      NestedFlattening sig sem
+        (fun env => nestedCallSem (totalizeSem sig sem) S op body env map bodyOuts)
+        g outs g' outs'
+
+/-- SPEC: MaterialX.Specification.md L1157-1224.
+Any depth: every checked nested flattening preserves every output in every environment. -/
+theorem NestedFlattening.preserves {sig : GraphSignatures} {sem : Sem Val}
+    {S : (Str → Option Val) → Sem Val} {g : List (GNode Val)} {outs : List (GOutput Val)}
+    {g' : List (GNode Val)} {outs' : List (GOutput Val)}
+    (d : NestedFlattening sig sem S g outs g' outs') :
+    FlattensTo (totalizeSem sig sem) S g outs g' outs' := by
+  induction d with
+  | base op body map bodyOuts declared w calls g outs g' outs' h hnocall =>
+    exact FlattensTo.of_calls sig sem op body map bodyOuts declared w calls g outs g' outs' h
+      hnocall
+  | nest inner op map declared w calls g outs g' outs' h hnocall ih =>
+    exact FlattensTo.nest sig sem _ op _ _ map _ _ declared ih w calls g outs g' outs' h hnocall
+
 end MtlxSpec

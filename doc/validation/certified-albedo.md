@@ -344,6 +344,34 @@ cells with two lanes each; cell 3 alone, 126 chunks, 44 min). Cells 0–2 (`μ <
 generator's useful-cell domain, and cells 1–2 found no sufficient candidate at depth 14
 (31 min each).
 
+### Indexed leaf witnesses (2026-12-09)
+
+`MtlxSpec/AlbedoIndexedWitness.lean` removes the `Expr`-keyed cache from the leaf check.
+Every witness of one kind has one of a few node sequences (Half 1, F 1–2, R 2–4, T 2–5 per
+cell). `scripts/indexed-albedo-certificate.py` writes each sequence once per cell as a
+program (`List IOp`, children by offset) in the cell's base module. Its well-formedness
+(distinct node expressions, outputs at the expected targets) is decided there, once. A leaf
+stores only its bounds, packed into one natural literal (`unpackBounds`), and `runI` checks
+them with list indexing. `runI_strict` proves that a successful indexed run leaves the
+existing `Expr`-keyed checker returning the same bounds for every node. `fastIsoLeaf_sound` and
+`fastAnisoLeaf_sound` then yield the existing cached `ValidatedAlbedoLeaf`, so the soundness
+chain is unchanged. Two `ifLE0` forms whose condition is decided (`selA`, `selB`) carry the
+unchecked branch as a fixed expression, as the `Expr`-keyed checker never reads it.
+
+The generated files also turn off linters, which re-walked the generated syntax in the
+interpreter (about 0.15 s per leaf).
+
+| Cell1_32_5, 399 leaves, 13 chunks | user CPU | wall | peak RSS |
+|---|---|---|---|
+| dyadic leaves (`--dyadic`) | 523 s | 305 s | 3.53 GB |
+| indexed leaves (`--indexed`) | 216 s | 141 s | 3.46 GB |
+
+Per 32-leaf chunk: rational 56 s, dyadic 32 s, indexed 17 s. Re-checking the whole row
+`e = 1, j = 32` (cells 3–30) with indexed leaves took about 10,200 s of CPU, against 20,500 s with
+dyadic leaves (peak RSS ≤ 3.52 GB, 4.07 GB for Cell1_32_3). The row now uses indexed leaves. Per leaf, the kernel now spends
+about 50 ms on the azimuth check, 80 ms on the half vector and 120 ms on the Fresnel and
+reflection stages.
+
 ## Domain of the claim (2026-11-20)
 
 The `1e-3` reserve covers one rounding plus the relative error of the evaluated lobes

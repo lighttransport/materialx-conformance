@@ -83,8 +83,8 @@ def main():
             shard = [sys.executable, str(ROOT / 'scripts/shard-albedo-certificate.py'), str(output),
                      '--lean-dir', str(lean), '--regenerate',
                      *(arg for module in metadata['predecessors'] for arg in ('--after', module))]
-            if metadata.get('leaf_checker') == 'dyadic':
-                shard.append('--dyadic')
+            if metadata.get('leaf_checker') in ('dyadic', 'indexed'):
+                shard.append('--' + metadata['leaf_checker'])
             run(shard, 120)
             count += 1
     cap = lean / 'MtlxSpec/Extension/CapSliverCertData.lean'

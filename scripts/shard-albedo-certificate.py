@@ -19,19 +19,25 @@ PREDECESSORS = [
 ]
 
 
-def dyadic_converter():
-    """`convert` of dyadic-albedo-certificate.py (a script name, not an importable module)."""
-    path = Path(__file__).resolve().parent/'dyadic-albedo-certificate.py'
-    spec = importlib.util.spec_from_file_location('dyadic_albedo_certificate', path)
+def _converter(script):
+    """`convert` of a sibling script (a script name, not an importable module)."""
+    path = Path(__file__).resolve().parent/script
+    spec = importlib.util.spec_from_file_location(script.replace('-', '_')[:-3], path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module.convert
 
 
-def shards(source, chunk_size=32, predecessors=None, dyadic=False):
+def dyadic_converter():
+    return _converter('dyadic-albedo-certificate.py')
+
+
+def shards(source, chunk_size=32, predecessors=None, dyadic=False, indexed=False):
     name = re.search(r'^namespace ((?:Cell|Region)\d+(?:_\d+)+)$', source, re.M)[1]
     predecessors = PREDECESSORS if predecessors is None else predecessors
     assert 'CachedAlbedoCertificate params true' in source, 'expected cached isotropic cell certificate'
+    if indexed:
+        source = _converter('indexed-albedo-certificate.py')(source)
     starts = list(re.finditer(r'^private noncomputable def leaf(\d+)Half\b', source, re.M))
     assert [int(m[1]) for m in starts] == list(range(len(starts))) and starts
     tail = re.search(r'^noncomputable def certificate :', source, re.M).start()
@@ -70,7 +76,7 @@ def shards(source, chunk_size=32, predecessors=None, dyadic=False):
                 'source_sha256':hashlib.sha256(source.encode()).hexdigest(),
                 'leaves':len(starts), 'chunk_leaves':chunk_size, 'lanes':2,
                 'predecessors':predecessors, 'chunks':count,
-                **({'leaf_checker':'dyadic'} if dyadic else {}),
+                **({'leaf_checker':'indexed'} if indexed else {'leaf_checker':'dyadic'} if dyadic else {}),
                 'files':{str(path):hashlib.sha256(text.encode()).hexdigest() for path,text in files.items()}}
     files[Path('certificates/albedo/shards')/(name+'.json')] = json.dumps(metadata,indent=2,sort_keys=True)+'\n'
     return files, metadata
@@ -85,9 +91,12 @@ def main():
                         help='Rewrite the (gitignored) proof sources; the tracked manifest must match')
     parser.add_argument('--dyadic', action='store_true',
                         help='Check each leaf with the dyadic checker (MtlxSpec.AlbedoDyadicWitness)')
+    parser.add_argument('--indexed', action='store_true',
+                        help='Indexed leaf witnesses (MtlxSpec.AlbedoIndexedWitness); implies no --dyadic')
     parser.add_argument('--after', action='append', help='Predecessor proof module; repeat to bound the build wave')
     args = parser.parse_args()
-    files, metadata = shards(args.certificate.read_text(), predecessors=args.after, dyadic=args.dyadic)
+    files, metadata = shards(args.certificate.read_text(), predecessors=args.after, dyadic=args.dyadic and not args.indexed,
+                             indexed=args.indexed)
     if not args.check and not args.regenerate:
         for relative in files:
             assert not (args.lean_dir/relative).exists(), f"refusing to overwrite existing proof source: {relative}"

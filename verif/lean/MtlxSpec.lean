@@ -107,6 +107,7 @@ import MtlxSpec.AlbedoTableData
 import MtlxSpec.AlbedoTableLookup
 import MtlxSpec.AlbedoTableConcrete
 import MtlxSpec.ThinFilmSubstrate
+import MtlxSpec.ThinFilmAiry
 import MtlxSpec.EnergyAnisotropic
 import MtlxSpec.Binary32Sqrt
 import MtlxSpec.Binary32Enclosure

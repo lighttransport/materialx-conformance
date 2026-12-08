@@ -170,6 +170,10 @@ Several spec gaps now have explicit theorems:
 - EON energy through exact grazing.
 - Normalization of the anisotropic visible-normal measure.
 - Passive polarized-film bounds.
+- Airy reflectance of a lossless dielectric film (`ThinFilmAiry`): the closed form equals
+  the squared modulus of the summed amplitude series, `R + T = 1`, `0 ≤ R ≤ 1`, and the
+  phase-free term of the reference series lies in `[0,1]`; four exact rational vectors.
+  Not yet replayed against `mx_fresnel_airy` (a truncated series) or LightRT.
 - Closure of integrated mixes, layers and finite stacks under explicit
   integrability.
 - A concrete opaque GGX/EON/metal/coat OpenPBR specialization.

@@ -86,7 +86,7 @@ The allowlist of tolerated reference differences is empty.
   operators over exact rationals and over the reals, including the following:
   - arithmetic, rounding, compositing, conditionals, `switch`, `convert` and matrices;
   - powers, roots, logs and trigonometry;
-  - HSV, ramps, splits, `place2d`, `range`, `colorcorrect`;
+  - HSV (exact round trip above the grey threshold, `HsvRoundTrip`), ramps, splits, `place2d`, `range`, `colorcorrect`;
   - the procedural shapes: circle, line, checkerboard, grid, crosshatch, hexagon and cloverleaf.
 - **LightRT replay.** LightRT replays the node vectors through its real XML
   reader: 1,139 exact and 210 approximate comparisons pass, and 56 exact rows
@@ -544,8 +544,9 @@ linear RMSE ≤ 0.02 and mean error ≤ 0.01 per channel.
 - **Pre-1.39 coverage and scene application.** Coverage of pre-1.39 documents
   beyond the upgrade differential is limited, and `look`/`materialassign` are
   not applied to scenes.
-- **Noise.** The proved Perlin bounds (`NoiseRange`) are not tight, and some rotation
-  operations use the unbounded-exponent `fl32` model.
+- **Noise.** The proved Perlin bounds (`NoiseRange`) are not tight. The unified-noise
+  rotation now also has a bound with gradual underflow and no overflow on
+  `|x| + |y| ≤ 2^120` (`Binary32Gradual`). The angle pipeline still uses `fl32`.
 - **OSL.** The coated and fuzzed transmission probes fail. Thin film does not
   work in `testrender` without the patch
   ([`issues/osl/01`](../issues/osl/01-testrender-materialx-thinfilm.md)).

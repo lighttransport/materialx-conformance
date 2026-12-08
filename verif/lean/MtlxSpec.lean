@@ -4,6 +4,7 @@ import MtlxSpec.Xml
 import MtlxSpec.Doc
 import MtlxSpec.NodeDef
 import MtlxSpec.Graph
+import MtlxSpec.GraphCallWellFormed
 import MtlxSpec.GraphOrder
 import MtlxSpec.GraphTyping
 import MtlxSpec.GraphResolvedTyping

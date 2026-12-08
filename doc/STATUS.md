@@ -417,7 +417,8 @@ checks it against the 351 golden vectors, with a worst relative error of 3.5e-16
   `1 - F ≥ 1 - F T` discharge every hypothesis of `hairResponse_fast_error`.
   `FastResponseSample.lean` instantiates it at a concrete sample (`η = 1.55` at the
   configuration-5 geometry, `v_p = 1/4`, `s_p = 1`, any angles/offsets/path), deriving
-  `B = 225`, `G = 1`, `γ = 136·10⁻⁵` from the definitions: `|fast − spec| ≤ 9/2`
+  `B = 41/10` (`hairMp_le_unit`: `M_p ≤ e^{1/v}/(2v sinh(1/v))` for unit angle pairs),
+  `G = 1`, `γ = 136·10⁻⁵` from the definitions: `|fast − spec| ≤ 8/100`
   (`hairResponse_fast_sample`).
 
 ## 8. Renderer differentials

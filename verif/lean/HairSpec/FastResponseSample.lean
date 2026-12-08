@@ -10,9 +10,9 @@ import HairSpec.TiltFurnaceRenderer
 configuration-5 exit geometry (`F = hairFresnel_cfg5 ∈ [0.07855, 0.07857]`), all four
 lobe variances `v_p = 1/4` (the fast kernel's branch edge), azimuthal roughness
 `s_p = 1`, arbitrary incident/exit inclinations, arbitrary azimuthal offsets and any
-optical path `σ ℓ ≥ 0`. The bounds `B = 225` on `M_p`, `G = 1` on `N_p` and
-`γ = 136·10⁻⁵` are proved here from the definitions, so the result is a number:
-`|fast − spec| ≤ 9/2` (against `M_p` up to `≈ 219` at this variance).
+optical path `σ ℓ ≥ 0`. The bounds `B = 41/10` on `M_p` (`hairMp_le_unit`: the
+true maximum is `4/(1 - e⁻⁸) ≈ 4.0013`), `G = 1` on `N_p` and `γ = 136·10⁻⁵` are
+proved here from the definitions, so the result is a number: `|fast − spec| ≤ 8/100`.
 -/
 
 namespace HairSpec
@@ -30,22 +30,42 @@ lemma exp_four_bounds : (5459 / 100 : ℝ) ≤ exp 4 ∧ exp 4 ≤ (546 / 10 : �
   · calc exp 1 ^ 4 ≤ 2.7182818286 ^ 4 := pow_le_pow_left₀ (exp_pos 1).le h2.le 4
       _ ≤ 546 / 10 := by norm_num
 
-/-- `M_p ≤ 225` at `v = 1/4`, any angles. -/
-lemma hairMp_quarter_le (si ci so co : ℝ) (hsi : si ^ 2 ≤ 1) (hci : ci ^ 2 ≤ 1)
-    (hso : so ^ 2 ≤ 1) (hco : co ^ 2 ≤ 1) : hairMp (1 / 4) si ci so co ≤ 225 := by
-  refine (hairMp_le_exp_bound _ _ _ _ _ (by norm_num) hsi hci hso hco).trans ?_
-  have e1 : (1 : ℝ) / (1 / 4) + 1 / (4 * (1 / 4) ^ 2) = 4 + 4 := by norm_num
+/-- For unit `(sin, cos)` pairs, `M_p ≤ e^{1/v} / (2v sinh(1/v))`: the exponent
+`-sin θ_i sin θ_o + |cos θ_i cos θ_o| = cos(θ_i ± θ_o) ≤ 1`. -/
+theorem hairMp_le_unit {v si ci so co : ℝ} (hv : 0 < v) (hi : si ^ 2 + ci ^ 2 = 1)
+    (ho : so ^ 2 + co ^ 2 = 1) :
+    hairMp v si ci so co ≤ exp (1 / v) / (2 * v * sinh (1 / v)) := by
+  unfold hairMp
+  have hsh : 0 < sinh (1 / v) := Real.sinh_pos_iff.mpr (by positivity)
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  have hx : -(si * so) + |ci * co| ≤ 1 := by
+    rw [abs_mul]
+    have h1 := sq_abs ci
+    have h2 := sq_abs co
+    have key : (-(si * so) + |ci| * |co|) ^ 2 + (si * |co| + |ci| * so) ^ 2 = 1 := by
+      nlinarith
+    nlinarith [sq_nonneg (si * |co| + |ci| * so)]
+  calc exp (-(si * so) / v) * hairBesselI0 (ci * co / v)
+      ≤ exp (-(si * so) / v) * exp |ci * co / v| :=
+        mul_le_mul_of_nonneg_left (hairBesselI0_le_exp_abs _) (exp_pos _).le
+    _ = exp ((-(si * so) + |ci * co|) / v) := by
+        rw [← Real.exp_add, abs_div, abs_of_pos hv]; ring_nf
+    _ ≤ exp (1 / v) := Real.exp_le_exp.mpr (div_le_div_of_nonneg_right hx hv.le)
+
+/-- `M_p ≤ 41/10` at `v = 1/4`, any angles (the maximum is `4/(1 - e⁻⁸) ≈ 4.0013`). -/
+lemma hairMp_quarter_le (θi θo : ℝ) :
+    hairMp (1 / 4) (sin θi) (cos θi) (sin θo) (cos θo) ≤ 41 / 10 := by
+  refine (hairMp_le_unit (by norm_num) (sin_sq_add_cos_sq θi) (sin_sq_add_cos_sq θo)).trans ?_
   have e2 : (1 : ℝ) / (1 / 4) = 4 := by norm_num
-  rw [e1, e2, Real.exp_add, Real.sinh_eq, Real.exp_neg]
+  rw [e2, Real.sinh_eq, Real.exp_neg]
   obtain ⟨E1, E2⟩ := exp_four_bounds
   set E := exp 4
   have hE : 0 < E := exp_pos 4
-  have hden : 0 < 2 * (1 / 4) * ((E - E⁻¹) / 2) := by
-    have : E⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
-    nlinarith
-  rw [div_le_iff₀ hden]
   have hEi : E * E⁻¹ = 1 := mul_inv_cancel₀ hE.ne'
-  nlinarith [mul_le_mul E1 E1 (by norm_num) hE.le]
+  have hi : E⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
+  have hden : 0 < 2 * (1 / 4) * ((E - E⁻¹) / 2) := by nlinarith
+  rw [div_le_iff₀ hden]
+  nlinarith
 
 lemma logisticScale_one : (1 / 2 : ℝ) ≤ hairLogisticScale 1 ∧ hairLogisticScale 1 ≤ 1 := by
   unfold hairLogisticScale
@@ -92,7 +112,7 @@ theorem hairResponse_fast_sample (θi : Lobe → ℝ) (θo : ℝ) (d : Lobe → 
         (hairNpLobeFast d fun _ => 1) -
       hairResponse F (exp (-(sigma * path)))
         (fun p => hairMp (1 / 4) (sin (θi p)) (cos (θi p)) (sin θo) (cos θo))
-        (hairNpLobe d fun _ => 1)| ≤ 9 / 2 := by
+        (hairNpLobe d fun _ => 1)| ≤ 8 / 100 := by
   intro F
   obtain ⟨F1', F2'⟩ := hairFresnel_cfg5
   have F1 : (7855 / 100000 : ℝ) ≤ F := F1'
@@ -100,12 +120,11 @@ theorem hairResponse_fast_sample (θi : Lobe → ℝ) (θo : ℝ) (d : Lobe → 
   clear_value F
   have hP := logistic_one_prod
   have hP0 : 0 < hairLogisticScale 1 * hairLogisticTrim 1 := by linarith
-  have h := hairResponse_fast_concrete (F := F) (B := 225) (G := 1) (γ := 136 / 10 ^ 5)
+  have h := hairResponse_fast_concrete (F := F) (B := 41 / 10) (G := 1) (γ := 136 / 10 ^ 5)
     (fun _ => 1 / 4) (fun p => sin (θi p)) (fun p => cos (θi p)) (fun _ => sin θo)
     (fun _ => cos θo) d (fun _ => 1) (by linarith) (by linarith) hd
     (fun _ => by norm_num) (fun _ => by norm_num) (fun _ => one_pos)
-    (fun p => hairMp_quarter_le _ _ _ _ (sin_sq_le_one _) (cos_sq_le_one _)
-      (sin_sq_le_one _) (cos_sq_le_one _))
+    (fun p => hairMp_quarter_le (θi p) θo)
     (by
       intro p
       unfold hairNpLobe

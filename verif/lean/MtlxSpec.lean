@@ -27,6 +27,7 @@ import MtlxSpec.GraphTotal
 import MtlxSpec.Dump
 import MtlxSpec.Ops
 import MtlxSpec.Noise
+import MtlxSpec.NoiseRange
 import MtlxSpec.OpsReal
 import MtlxSpec.GraphRealLine
 import MtlxSpec.Bsdf

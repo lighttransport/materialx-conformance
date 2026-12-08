@@ -125,7 +125,7 @@ The Lean model uses Lean and Mathlib `v4.35.0` (see
 | --- | --- | --- |
 | Names, values, XML, documents, nodedefs | `Name`, `Value`, `Xml`, `Doc`, `NodeDef` | Strict and reference readings both modeled, with separating witnesses. The XML reader is executable tooling, and its agreement with the printer is tested, not proved |
 | Graphs and evaluation | `Graph`, `GraphNested`, `GraphTotal`, `StdSound`, `Eval` | Fuel semantics, totality, congruence and flattening; see section 3 |
-| Standard nodes, noise, texture | `Ops`, `OpsReal`, `Noise`, `NoiseRotation*`, `Texture` | See section 3. No proved range bound for Perlin noise |
+| Standard nodes, noise, texture | `Ops`, `OpsReal`, `Noise`, `NoiseRotation*`, `Texture` | See section 3. Perlin range proved: `|perlin2| ≤ 1.9848`, `|perlin3| ≤ 1.964` (`NoiseRange`) |
 | pbrlib BSDF/EDF/VDF | `Bsdf` | Pointwise equations and invariants for GGX, Smith G2, Fresnel, Oren–Nayar/EON, Burley, sheen, conductors, emission and Henyey–Greenstein, plus mix/layer algebra |
 | OpenPBR | `OpenPBR`, `OpenPbrResponse`, `OpenPBRIntegrated` | Mixture and coat formulas with unit-range proofs, 10 exact vectors and a conditional integrated-energy contract |
 | Integrated energy | `Energy*`, `Integrated*`, `HemisphereCoordinates` | See section 5 |
@@ -531,7 +531,7 @@ linear RMSE ≤ 0.02 and mean error ≤ 0.01 per channel.
 - **Pre-1.39 coverage and scene application.** Coverage of pre-1.39 documents
   beyond the upgrade differential is limited, and `look`/`materialassign` are
   not applied to scenes.
-- **Noise.** There is no proved Perlin range bound, and some rotation
+- **Noise.** The proved Perlin bounds (`NoiseRange`) are not tight, and some rotation
   operations use the unbounded-exponent `fl32` model.
 - **OSL.** The coated and fuzzed transmission probes fail. Thin film does not
   work in `testrender` without the patch

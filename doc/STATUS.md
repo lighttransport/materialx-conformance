@@ -401,11 +401,20 @@ checks it against the 351 golden vectors, with a worst relative error of 3.5e-16
   (`hairIncidentAlbedo_tilt_gt_one`). `TiltExcessModerate.lean` proves it at a
   realistic setting: `TT` lobe, `α = 3/20` rad, `v = 1/100`, `θ_o = 1` gives
   albedo `> 21/20 · (1 - 600 e⁻¹²) > 1.04` (`hairIncidentAlbedo_tilt_moderate_gt_one`;
-  quadrature `1.226`).
+  quadrature `1.226`). `TiltFurnaceRenderer.lean` proves the drift LightRT measured:
+  at furnace configuration 5 (`ℓ = 0.8`, `α = π/20`, `θ_o = 0.65`, `h = 0.7`,
+  `η = 1.55`, `σ_a = 0`) the four-lobe white furnace lies in `(1.10, 1.12)`
+  (`hairWhiteFurnace_tilt_cfg5`; renderer `1.109955`). The tilted lobe integrals are
+  enclosed by Riemann sums in `t = tan(u/2)` checked with `decide +kernel` in 50-cell
+  chunks (`TiltQ`, `TiltCell`, `TiltGrid`, `TiltConst`, `TiltFurnaceChunks`).
 - `FastResponseConcrete.lean` closes the fast-kernel error from the fast definitions
   themselves (`hairResponse_fast_concrete`): table transmittance and azimuthal lobes,
   the three-term longitudinal kernel (`v ≤ 1/4`) and the `TRRT` denominator
   `1 - F ≥ 1 - F T` discharge every hypothesis of `hairResponse_fast_error`.
+  `FastResponseSample.lean` instantiates it at a concrete sample (`η = 1.55` at the
+  configuration-5 geometry, `v_p = 1/4`, `s_p = 1`, any angles/offsets/path), deriving
+  `B = 225`, `G = 1`, `γ = 136·10⁻⁵` from the definitions: `|fast − spec| ≤ 9/2`
+  (`hairResponse_fast_sample`).
 
 ## 8. Renderer differentials
 

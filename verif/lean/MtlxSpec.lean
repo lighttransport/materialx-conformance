@@ -49,6 +49,7 @@ import MtlxSpec.NoiseRotationConcrete
 
 import MtlxSpec.IntegratedEnergy
 import MtlxSpec.IntegratedAngular
+import MtlxSpec.OpenPBRFuzz
 import MtlxSpec.EnergyEONGrazing
 
 import MtlxSpec.Binary32Finite

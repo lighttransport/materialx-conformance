@@ -175,6 +175,10 @@ Several spec gaps now have explicit theorems:
 - A concrete opaque GGX/EON/metal/coat OpenPBR specialization.
 
 The full OpenPBR theorem still takes contracts for the lobes it does not model.
+  `OpenPBRFuzz` discharges the fuzz contract for the reference `sheen_bsdf` closure
+  (response `color·f`, throughput `1 − E`) when its albedo table covers the lobe
+  (`∫ f ≤ E ≤ 1`), and proves the contract unsatisfiable for a white fuzz colour when
+  `∫ f > 1` (LEAN-701) or when the table under-covers the lobe.
 
 **Counterexamples.** The Conty–Kulla sheen lobe is not energy-conserving
 (LEAN-701: albedo 1.495). MaterialX's fitted GGX compensation creates up to

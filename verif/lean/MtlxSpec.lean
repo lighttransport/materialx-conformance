@@ -672,3 +672,5 @@ import MtlxSpec.Extension.RealNodeLaws
 import MtlxSpec.AlbedoRocqBridge
 import MtlxSpec.AlbedoRocqPrograms
 import MtlxSpec.AlbedoRocqCell
+import MtlxSpec.AlbedoHalfMap
+import MtlxSpec.AlbedoRocqHalf

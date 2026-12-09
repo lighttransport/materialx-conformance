@@ -183,7 +183,8 @@ Fixpoint fastSumH (fuel : nat) (n a b c d : Z) : option (Z * Z) :=
       match fastDyadic 64 n with
       | None => None
       | Some (u, n) =>
-        if (a <=? b) && (c <=? d) && (d <=? two32) then Some ((b - a) * (d - c) * u, n) else None
+        if (a <=? b) && (b <=? two32) && (c <=? d) && (d <=? two32) then Some ((b - a) * (d - c) * u, n)
+        else None
       end
     else if (t =? 3) || (t =? 4) then
       match fastDyadic 32 n with
@@ -216,7 +217,7 @@ Fixpoint fastSumH (fuel : nat) (n a b c d : Z) : option (Z * Z) :=
   end.
 
 Definition fastCheckH (P : cellNumbers) (U : Z * Z) (fuel : nat) (code : Z) : bool :=
-  qlt (0, 1) P.(muLo) && qlt (0, 1) P.(alLo) && qle (0, 1) P.(etaLo) &&
+  qlt (0, 1) P.(muLo) && qle P.(muHi) (1, 1) && qlt (0, 1) P.(alLo) && qle (0, 1) P.(etaLo) &&
   qle (0, 1) U && qle U (1, 1) &&
   match fastSumH fuel code 0 two32 0 two32 with
   | None => false

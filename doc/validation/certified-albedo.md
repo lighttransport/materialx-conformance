@@ -298,7 +298,7 @@ Current coverage (2026-12-09), out of 14,139 useful installed cells:
   140 useful installed cells, together with the ideal VNDF integral identity. These cells are
   unconditional, since their seeds and root imports are committed. Lean also checks the
   installed data (`AlbedoTableConcrete`, below).
-- **Rocq bridge.** 131 committed seeds are certified through the Rocq leaf checks (see
+- **Rocq bridge.** 184 committed seeds are certified through the Rocq leaf checks (see
   [Rocq leaf checks with a Lean bridge](#rocq-leaf-checks-with-a-lean-bridge-2026-12-09)).
   Their Lean cell bounds are conditional on the Rocq `claims` theorems, and no downstream
   theorem uses them yet.
@@ -311,7 +311,7 @@ Open work:
   hypotheses, and use the faster Rocq pipeline to certify further rows and IOR slabs.
 - Tighten the bounds near grazing and TIR: finer parameter cells, monotonicity proofs that drop
   the parameter intervals, or a centre-point integral plus a Lipschitz bound per cell. The
-  low-μ cells of the certified rows (`1_32_1`–`2`, `1_48_1`–`6`) fail at the installed bound
+  low-μ cells of the certified rows (`1_32_1`–`2`, `1_48_1`–`6`, `1_56_1`–`10`) fail at the installed bound
   even at depth 14.
 - Prove the lobe-evaluation part of the binary32 reserve.
 - The certificate covers only the pure-glass interface: layers, films and coats are outside it.
@@ -448,6 +448,14 @@ covers the cells whose seeds are tracked in git.
 the primitive `int`/`float` axioms. They also rely on the Lean and Rocq statements matching:
 both come from one exporter and one generator, and the leaves reach both sides from the same
 seed tree. No downstream Lean theorem uses the conditional cell bounds yet.
+
+### Row `e = 1, j = 56` through Rocq (2026-12-09)
+
+Seeds only (`scripts/certify-albedo-row.py 1 56 --search-only`, float search at depth 12, then
+14): 53 of 63 useful cells in 981 s on 4 cores. Cells 1–10 (`μ ≤ 10/64`) found no tree and remain
+oracle data. `certify-albedo-rocq.py --lean --regen` then certified all 53 cells (47,302 leaves),
+recomputing the Rocq leaf bounds, in 134 s on 4 cores. These cells have no Lean-only
+certificate; their bounds are conditional on the Rocq claims.
 
 ## Domain of the claim (2026-11-20)
 

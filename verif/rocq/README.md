@@ -41,7 +41,9 @@ The Lean side:
 - **The Lean-to-Rocq transcription.** The Lean hypothesis and the Rocq theorem must state the same
   proposition. Both print the same op lists from one exporter, and the same numbers from one
   generator. Lean checks each op list against its `Expr` by evaluation. A `#guard` checks the
-  printed cell numbers.
+  printed cell numbers. The leaves reach Rocq as `mkLeaf` calls with machine-integer literals
+  and reach Lean as one bit-stream literal decoded by `decodeRocqTree`; both come from the same
+  seed tree in the generator.
 
 ## Building
 
@@ -67,3 +69,5 @@ LEAN_CPUS=4 python3 scripts/certify-albedo-rocq.py --lean
 ```
 
 The leaf bounds are cached in `certificates/albedo/bounds/`. Pass `--regen` to recompute them.
+With cached bounds, the 190 cells take about 7 minutes on 4 cores (Rocq about 300 CPU-s, Lean
+about 1,300 CPU-s, mostly the kernel's exact partition sum).

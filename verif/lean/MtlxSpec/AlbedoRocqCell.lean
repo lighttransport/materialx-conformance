@@ -44,6 +44,36 @@ def RocqLeafClaim (iso : Bool) (muLo muHi alLo alHi etaLo etaHi floor a b c d U 
 /-- A leaf witness: `none` is the unit bound, `some (iso, U)` a Rocq-certified bound. -/
 abbrev RocqLeafWitness := Option (Bool × Rat)
 
+/-! Generated trees are stored as one natural number read as a bit stream (low bits first), so
+that elaboration sees a single literal. `decodeRocqTree` only produces the tree: what is checked
+is the decoded tree, whatever the encoding. -/
+
+/-- The low `w` bits of `n`, and the rest. -/
+def bitsTake (n w : Nat) : Nat × Nat := (n &&& (2 ^ w - 1), n >>> w)
+
+/-- A dyadic `m / 2^e`: 7 bits `e`, 7 bits bit-length `l`, then `l` bits `m`. -/
+def decodeDyadic (n : Nat) : Rat × Nat :=
+  match bitsTake n 7 with
+  | (e, n) => match bitsTake n 7 with
+    | (l, n) => match bitsTake n l with
+      | (m, n) => (mkRat m (2 ^ e), n)
+
+/-- Preorder tree: 3-bit tag (0 none, 1 iso leaf, 2 aniso leaf, 3 splitU, 4 splitV), then the
+dyadic leaf bound or split point. `fuel` bounds the depth. -/
+def decodeRocqTree : Nat → Nat → WitnessUvPartition RocqLeafWitness × Nat
+  | 0, n => (.leaf none, n)
+  | fuel + 1, n =>
+    match bitsTake n 3 with
+    | (t, n) =>
+      if t = 0 then (.leaf none, n)
+      else match decodeDyadic n with
+        | (q, n) =>
+          if t = 1 then (.leaf (some (true, q)), n)
+          else if t = 2 then (.leaf (some (false, q)), n)
+          else match decodeRocqTree fuel n with
+            | (l, n) => match decodeRocqTree fuel n with
+              | (r, n) => (if t = 3 then .splitU q l r else .splitV q l r, n)
+
 def rocqLeafRange (params : RationalAlbedoParameters) (w : RocqLeafWitness) (d : Rat) :
     Option IntegralBounds :=
   match w with

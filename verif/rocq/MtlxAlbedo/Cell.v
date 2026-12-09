@@ -1,7 +1,7 @@
 (** Cell checks: every leaf of a cell satisfies [leafClaim], the statement Lean's
     [MtlxSpec.Certified.RocqLeafClaim] takes as its hypothesis (same programs, same numbers). *)
 
-From Stdlib Require Import ZArith Reals Lra List.
+From Stdlib Require Import ZArith Reals Lra List Uint63.
 From Interval Require Import Interval.Float_full_primfloat.
 From Interval Require Import Real.Xreal.
 From MtlxAlbedo Require Import Prog Leaf Programs.
@@ -27,6 +27,13 @@ Record cellNumbers := { muLo : Z * Z; muHi : Z * Z; alLo : Z * Z; alHi : Z * Z;
 
 (** A certified leaf: (iso, a, b, c, d, U). *)
 Definition leaf := (bool * (Z * Z) * (Z * Z) * (Z * Z) * (Z * Z) * (Z * Z))%type.
+
+(** A leaf written with machine-integer literals, which Rocq parses much faster than [Z]
+    numerals; the generator keeps every number below [2^62]. *)
+Definition mkLeaf (iso : bool) (a1 a2 b1 b2 c1 c2 d1 d2 u1 u2 : int) : leaf :=
+  (iso, (Uint63.to_Z a1, Uint63.to_Z a2), (Uint63.to_Z b1, Uint63.to_Z b2),
+   (Uint63.to_Z c1, Uint63.to_Z c2), (Uint63.to_Z d1, Uint63.to_Z d2),
+   (Uint63.to_Z u1, Uint63.to_Z u2)).
 
 Definition leafClaimOf (P : cellNumbers) (l : leaf) : Prop :=
   let '(iso, a, b, c, d, U) := l in

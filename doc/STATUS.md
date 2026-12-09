@@ -1,6 +1,6 @@
 # Status
 
-Status as of 2026-12-08.
+Status as of 2026-12-09.
 
 This page summarizes what the repository proves, tests and has found. The
 undated reports under [`validation/`](validation/) hold the detailed evidence,
@@ -34,12 +34,10 @@ Some gates are registered only when their implementation paths are configured.
 
 The suite registers 185 tests with the Lean gates enabled (`MTLXSPEC_LEAN_IN_CTEST=ON`)
 and 129 without them. The full-suite configuration
-(`MTLXSPEC_REQUIRE_FULL_SUITE=ON`) currently cannot be configured, for two
-reasons outside this repository:
-
-- it requires `LIGHTUSD_ROOT/src/core/mtlx-resolve.cc`, which LightUSD's C11
-  rewrite removed;
-- the MaterialXView image gate requires a separately built `MaterialXView`.
+(`MTLXSPEC_REQUIRE_FULL_SUITE=ON`) also requires a separately built `MaterialXView`
+for the image gate. The LightUSD path check now points at the C11 MaterialX core
+(`src/c/mtlx/mtlx-resolve.c`, public API `src/c/lightusd-mtlx.h`), which is the
+implementation shipped in LightUSD v1.1.0 RC.
 
 Latest run (127-test configuration with LightUSD, LightRT, MaterialX 1.39.5,
 MaterialXView and OSL configured; Lean gates run separately, see section 4): 124 pass,
@@ -218,7 +216,9 @@ Native integrated-energy diagnostics cover 216 cases per renderer
   reserve of 1.5e-3.
 - Rational certificates discharge 140 of 14,139 useful installed cells (row `η 1, α 32`
   is complete for `μ ≥ 3/64`, row `η 1, α 48` for `μ ≥ 7/64`, checked per leaf by the indexed checker); the other table
-  entries are still oracle data. See [certified albedo](validation/certified-albedo.md) and
+  entries are still oracle data. A further 184 committed seeds are certified by Rocq leaf
+  checks with a Lean bridge (`albedo_rocq_certificates`); their Lean cell bounds are
+  conditional on the Rocq `claims` theorems, and no downstream theorem uses them yet. See [certified albedo](validation/certified-albedo.md) and
   [integrated energy](validation/integrated-energy.md).
 
 **EXT-001 (certified-energy BSDF).** This is a local extension request with a

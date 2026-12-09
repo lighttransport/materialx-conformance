@@ -50,7 +50,7 @@ if(MTLXSPEC_REQUIRE_FULL_SUITE)
     message(FATAL_ERROR "Full suite requires lake and ORACLE_PYTHON")
   endif()
   foreach(path ${LMTLXINFO} ${NATIVE_VECTORS} ${ORACLE_PYTHONPATH}/MaterialX/__init__.py
-               ${MATERIALX_ROOT}/resources/Materials/TestSuite ${LIGHTUSD_ROOT}/src/core/mtlx-resolve.cc
+               ${MATERIALX_ROOT}/resources/Materials/TestSuite ${LIGHTUSD_ROOT}/src/c/mtlx/mtlx-resolve.c
                ${LIGHTRT_ROOT}/examples/mtlxrender/tests/lean_vectors.c
                ${LIGHTUSD_BUILD_DIR}/src/test_schemas
                ${LIGHTRT_ROOT}/examples/mtlxrender/mtlxrender

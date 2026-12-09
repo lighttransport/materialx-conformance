@@ -292,14 +292,29 @@ leaves) at about 4 minutes per cell, intersected with the first table (`--cells-
 
 ## Remaining
 
-The bounds need tightening: finer parameter cells near grazing and TIR, or monotonicity proofs to drop the
-parameter intervals. More IOR cells are needed. The lobe-evaluation part of the binary32 reserve is unproved. Lean
-still requires the complete table oracle. Its rational certificate path now
-kernel-checks 140 useful installed cells at the current checkpoint and the ideal
-VNDF integral identity. The other 13999 useful cells remain open at that
-checkpoint. It also checks installed data
-(`AlbedoTableConcrete`, below). The certificate covers only the pure-glass interface: layers, films and coats are
-outside it.
+Current coverage (2026-12-09), out of 14,139 useful installed cells:
+
+- **Lean certificates.** The rational, dyadic and indexed-leaf certificate paths kernel-check
+  140 useful installed cells, together with the ideal VNDF integral identity. These cells are
+  unconditional, since their seeds and root imports are committed. Lean also checks the
+  installed data (`AlbedoTableConcrete`, below).
+- **Rocq bridge.** 131 committed seeds are certified through the Rocq leaf checks (see
+  [Rocq leaf checks with a Lean bridge](#rocq-leaf-checks-with-a-lean-bridge-2026-12-09)).
+  Their Lean cell bounds are conditional on the Rocq `claims` theorems, and no downstream
+  theorem uses them yet.
+- **The rest** (about 14,000 cells) remain oracle data. Lean still requires the complete table
+  oracle.
+
+Open work:
+
+- Turn the conditional Rocq cell bounds into a table-level statement that names its Rocq
+  hypotheses, and use the faster Rocq pipeline to certify further rows and IOR slabs.
+- Tighten the bounds near grazing and TIR: finer parameter cells, monotonicity proofs that drop
+  the parameter intervals, or a centre-point integral plus a Lipschitz bound per cell. The
+  low-μ cells of the certified rows (`1_32_1`–`2`, `1_48_1`–`6`) fail at the installed bound
+  even at depth 14.
+- Prove the lobe-evaluation part of the binary32 reserve.
+- The certificate covers only the pure-glass interface: layers, films and coats are outside it.
 
 See [the executable lookup and rounded-scale proof boundary](lean-albedo-native.md)
 for the newer binary64 model, installed-data linkage, native replay, and remaining

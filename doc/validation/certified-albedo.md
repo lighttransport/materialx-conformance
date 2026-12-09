@@ -379,6 +379,61 @@ cells 7 and 8); seeds are `certificates/albedo/eta1-alpha48-mu*.uvs`. Kernel acc
 the 57 cells took about 22,900 s of CPU, peak RSS 4.28 GB (batches of 8 cells). Cells 1–6
 (`μ ≤ 6/64`) fail at the installed bound even at depth 14 and remain oracle data.
 
+## Rocq leaf checks with a Lean bridge (2026-12-09)
+
+The leaf bounds can also be certified in Rocq, with Lean keeping the integral argument.
+Setup and trust details are in [`verif/rocq/README.md`](../../verif/rocq/README.md).
+
+**Split of the proof.**
+
+- Rocq (`verif/rocq/MtlxAlbedo/`) proves the pointwise leaf bound. `Prog.v` holds the
+  straight-line program language with its real semantics and its CoqInterval
+  primitive-float interval evaluation (`run_sound`). `Leaf.v` proves `leafOk_sound`.
+  `Cell.v` defines `leafClaim` and proves `cellCheck_sound`. Each generated cell runs
+  `forallb (leafCheck P) leaves` by `vm_compute`, and its `claims` theorem states
+  `leafClaim` for every leaf. A leaf's value is `T + F (R - T)`, with `R` and `T` taken at
+  their interval upper ends. Its bound `U` is the interval upper rounded up to the `2^-40`
+  grid plus one grid step, because `qI` rounds outward.
+- Lean checks that the programs equal the Lean expressions (`AlbedoRocqPrograms.lean`,
+  `*Ops_match` by `decide +kernel`). It proves the range premises and checks that the
+  partition integrates the leaf bounds to at most the installed entry
+  (`AlbedoRocqCell.lean`).
+- The Rocq facts enter Lean only as the explicit hypothesis `RocqCellClaims` of
+  `installedVisibleAlbedoCell_of_rocq_claims`. They are never an axiom, so each
+  `Cell*.bound` theorem is conditional on its Rocq counterpart. A `#guard` checks the cell
+  numbers that Rocq states its claims for.
+
+**Encoding.** The generated Lean file stores each tree as one natural-number literal, read as
+a bit stream by `decodeRocqTree`. The kernel checks it with `rocqFastCheck`, which sums the
+partition in natural numbers: box corners over `2^32`, leaf bounds over `2^64`.
+`rocqFastCheck_sound` proves that this implies the `Rat` check
+`checkRocqAlbedoCertificate`. Rocq builds the leaves with `mkLeaf` from 63-bit integer
+literals, because Rocq parses large `Z` numerals slowly (about 3 ms each).
+
+**Coverage and timings.** `scripts/certify-albedo-rocq.py --lean` certifies all 190 seeded
+useful cells (106,356 leaves) at the installed entries. It writes 24 batches of 8 cells and
+uses the cached leaf bounds. A clean recheck on 4 cores (`LEAN_CPUS=4`, one process per
+core):
+
+| version | wall clock | Rocq (summed) | Lean (summed) |
+|---|---|---|---|
+| first bridge | 684 s | 795 s | 1,805 s |
+| packed literals | 421 s | 296 s | 1,300 s |
+| `Nat` partition sum | 258 s | 322 s | 655 s |
+
+The peak resident memory of one process was 6.2 GB. The `Lean (summed)` column covers checks
+that previously took about 70,000 CPU-s with the indexed-leaf certificates. A Lean batch
+spends about 5.7 s importing its dependencies; the rest is mostly the kernel's `rocqFastCheck`.
+
+The ctest `albedo_rocq_certificates` builds the Rocq library in the `mtlx-rocq` opam switch
+and runs the recheck (403 s on 4 cores). It is registered only when that switch exists, and it
+covers the cells whose seeds are tracked in git.
+
+**Trust.** The Rocq-certified cells add the Rocq kernel and VM, Rocq's real-number axioms, and
+the primitive `int`/`float` axioms. They also rely on the Lean and Rocq statements matching:
+both come from one exporter and one generator, and the leaves reach both sides from the same
+seed tree. No downstream Lean theorem uses the conditional cell bounds yet.
+
 ## Domain of the claim (2026-11-20)
 
 The `1e-3` reserve covers one rounding plus the relative error of the evaluated lobes

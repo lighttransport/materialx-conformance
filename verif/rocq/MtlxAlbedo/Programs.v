@@ -30,3 +30,10 @@ Definition anisoRRoot : nat := 42.
 Definition anisoTProg : list op :=
   [Ovar 2; Olit (1) (1); Ovar 0; Osq 2; Osub 1 3; Osqrt 4; Ovar 3; Omul 5 6; Ovar 5; Omul 2 8; Oadd 7 9; Omul 0 10; Osq 0; Osq 10; Osub 1 13; Omul 12 14; Osub 1 15; Olit (0) (1); Ononneg 16; Osqrt 18; Osub 11 19; Omul 20 8; Omul 0 2; Osub 21 22; Oneg 23; Ovar 1; Omul 25 5; Osq 26; Omul 25 17; Osq 28; Oadd 27 29; Oadd 30 3; Osqrt 31; Oadd 2 32; Omul 24 33; Omul 20 6; Omul 0 5; Osub 35 36; Omul 25 37; Osq 38; Ovar 4; Omul 20 40; Omul 0 17; Osub 41 42; Omul 25 43; Osq 44; Oadd 39 45; Osq 24; Oadd 46 47; Osqrt 48; Omul 2 49; Omul 24 32; Oadd 50 51; Odiv 34 52; Osel 24 17 53].
 Definition anisoTRoot : nat := 54.
+
+Definition hmapProg : list op :=
+  [Ovar 1; Ovar 4; Omul 0 1; Ovar 5; Omul 2 3; Ovar 3; Osq 5; Osq 0; Osq 1; Omul 7 8; Oadd 6 9; Osqrt 10; Odiv 4 11; Ovar 6; Omul 2 13; Odiv 14 11; Odiv 5 11; Olit (2) (1); Ovar 7; Omul 17 18; Ovar 0; Olit (1) (1); Osq 20; Osub 21 22; Osqrt 23; Omul 0 24; Osq 25; Oadd 26 22; Osqrt 27; Oadd 20 28; Odiv 19 29; Omul 1 5; Omul 20 31; Omul 24 0; Omul 8 3; Omul 33 34; Oadd 32 35; Olit (0) (1); Ononneg 36; Omul 30 38].
+Definition hmap0Root : nat := 12.
+Definition hmap1Root : nat := 15.
+Definition hmap2Root : nat := 16.
+Definition hmapWRoot : nat := 39.

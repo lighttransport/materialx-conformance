@@ -20,3 +20,7 @@ verif/lean/MtlxSpec/AlbedoCertificates/
 verif/lean/MtlxSpec/AlbedoCertificateData/
 verif/lean/MtlxSpec/Extension/CapSliverCertData/
 verif/lean/MtlxSpec/Extension/CapSliverCertData.lean
+
+# Generated Rocq albedo cell certificates (regenerate: scripts/certify-albedo-rocq.py)
+verif/rocq/certificates/
+verif/lean/MtlxSpec/AlbedoRocqCertificates/

@@ -248,6 +248,17 @@ if(LAKE)
   conf_test(albedo_certificate_replay ${Python3_EXECUTABLE} ${SRC}/tests/albedo_certificate_replay.py
     --lean-dir ${LEAN_DIR})
   set_tests_properties(albedo_certificate_replay PROPERTIES DEPENDS "${LEAN_CTEST_DEPENDS};lean_certificate_sources" TIMEOUT 3600 LABELS "lean;conformance;proofs")
+  # Rocq leaf checks plus Lean cell files for the albedo certificates (verif/rocq/README.md).
+  find_program(OPAM opam)
+  if(OPAM)
+    execute_process(COMMAND ${OPAM} switch list -s OUTPUT_VARIABLE OPAM_SWITCHES ERROR_QUIET)
+    if(OPAM_SWITCHES MATCHES "mtlx-rocq")
+      add_test(NAME albedo_rocq_certificates
+        COMMAND sh -c "${OPAM} exec --switch mtlx-rocq -- sh -c 'cd ${SRC}/verif/rocq && rocq makefile -f _CoqProject -o Makefile && make' && ${Python3_EXECUTABLE} ${SRC}/scripts/certify-albedo-rocq.py --lean"
+        WORKING_DIRECTORY ${LEAN_DIR})
+      set_tests_properties(albedo_rocq_certificates PROPERTIES DEPENDS ${LEAN_CTEST_DEPENDS} TIMEOUT 1800 LABELS "lean;rocq;proofs")
+    endif()
+  endif()
   if(MTLXSPEC_LEAN_IN_CTEST)
     add_test(NAME cap_sliver_kernel COMMAND ${LAKE} build
       MtlxSpec.Extension.CapSliverMassKernel WORKING_DIRECTORY ${LEAN_DIR})

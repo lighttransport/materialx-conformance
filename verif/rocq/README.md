@@ -69,5 +69,6 @@ LEAN_CPUS=4 python3 scripts/certify-albedo-rocq.py --lean
 ```
 
 The leaf bounds are cached in `certificates/albedo/bounds/`. Pass `--regen` to recompute them.
-With cached bounds, the 190 cells take about 7 minutes on 4 cores (Rocq about 300 CPU-s, Lean
-about 1,300 CPU-s, mostly the kernel's exact partition sum).
+With cached bounds, the 190 cells take about 4.5 minutes on 4 cores (Rocq about 320 s, Lean about
+650 s, summed over batches). Lean sums the partition with natural numbers (`rocqFastCheck`, proved
+to imply the `Rat` check by `rocqFastCheck_sound`).

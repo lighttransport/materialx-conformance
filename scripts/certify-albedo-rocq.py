@@ -189,9 +189,10 @@ class Cell:
         p = f'installedAlbedoCellParameters {e} {j} {i}'
         code, depth = lean_tree_code(self.tree, self.wit)
         return (f'namespace {name}\n\n'
-                f'def tree : WitnessUvPartition RocqLeafWitness :=\n  (decodeRocqTree {depth} {code:#x}).1\n\n'
-                f'theorem check : checkRocqAlbedoCertificate ({p}) tree (installedEntryQ {e} {j} {i}) = true := by\n'
-                f'  decide +kernel\n\n'
+                f'def code : Nat :=\n  {code:#x}\n\n'
+                f'def tree : WitnessUvPartition RocqLeafWitness := (decodeRocqTree {depth} code).1\n\n'
+                f'theorem check : checkRocqAlbedoCertificate ({p}) tree (installedEntryQ {e} {j} {i}) = true :=\n'
+                f'  rocqFastCheck_sound _ {depth} code _ (by decide +kernel)\n\n'
                 f'-- The Rocq cell check states its claims for these numbers.\n'
                 f'#guard rocqCellNumbersOf ({p}) == ⟨{numsl}⟩\n\n'
                 f'/-- The installed cell bound, given `AlbedoCells.{batch}.{name}.claims` (Rocq). -/\n'

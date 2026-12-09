@@ -393,4 +393,266 @@ theorem installedVisibleAlbedoCell_of_rocq_claims (e j i : Nat) (he : e < 4) (hj
     InstalledVisibleAlbedoCellBound e j i :=
   installedVisibleAlbedoCell_of_rocq e j i he hj hi tree h (rocqAlbedoClaims_of_cell _ _ hclaims)
 
+/-! ## A Nat-only check of an encoded tree
+
+`checkRocqAlbedoCertificate` on a decoded tree spends its kernel time in `Rat` arithmetic.
+`rocqFastSum` reads the same bit stream with box corners as numerators over `2^32` and leaf
+bounds as numerators over `2^64`, so the integral is a natural number over `2^128`.
+`rocqFastCheck_sound` shows it implies the `Rat` check. -/
+
+/-- A dyadic `m / 2^e` from the stream as the numerator `m * 2^(K-e)` over `2^K`; `none` if
+`e > K`. -/
+def rocqFastDyadic (K n : Nat) : Option (Nat × Nat) :=
+  match bitsTake n 7 with
+  | (e, n) => match bitsTake n 7 with
+    | (l, n) => match bitsTake n l with
+      | (m, n) => if e ≤ K then some (m <<< (K - e), n) else none
+
+/-- The upper integral of the encoded tree over the box `[a,b] × [c,d]` (corners over `2^32`),
+as a numerator over `2^128`. `isoOk` says iso leaves are allowed (`(params 0).upper ≤ 1`). -/
+def rocqFastSum (isoOk : Bool) : Nat → Nat → Nat → Nat → Nat → Nat → Option (Nat × Nat)
+  | 0, _, _, _, _, _ => none
+  | fuel + 1, n, a, b, c, d =>
+    match bitsTake n 3 with
+    | (t, n) =>
+      if t = 0 then
+        if a ≤ b ∧ c ≤ d ∧ d ≤ 2 ^ 32 then some (((b - a) * (d - c)) <<< 64, n) else none
+      else if t = 1 ∨ t = 2 then
+        match rocqFastDyadic 64 n with
+        | none => none
+        | some (u, n) =>
+          if a ≤ b ∧ c ≤ d ∧ d ≤ 2 ^ 32 ∧ (t = 1 → isoOk = true ∧ d < 2 ^ 32) then
+            some ((b - a) * (d - c) * u, n)
+          else none
+      else
+        match rocqFastDyadic 32 n with
+        | none => none
+        | some (q, n) =>
+          if t = 3 then
+            if a ≤ q ∧ q ≤ b then
+              match rocqFastSum isoOk fuel n a q c d with
+              | none => none
+              | some (s, n) => match rocqFastSum isoOk fuel n q b c d with
+                | none => none
+                | some (s', n) => some (s + s', n)
+            else none
+          else
+            if c ≤ q ∧ q ≤ d then
+              match rocqFastSum isoOk fuel n a b c q with
+              | none => none
+              | some (s, n) => match rocqFastSum isoOk fuel n a b q d with
+                | none => none
+                | some (s', n) => some (s + s', n)
+            else none
+
+/-- The fast check of an encoded cell tree. -/
+def rocqFastCheck (params : RationalAlbedoParameters) (fuel code : Nat) (upper : Rat) : Bool :=
+  decide (0 < (params 0).lower ∧ 0 < (params 1).lower ∧ 0 ≤ (params 2).lower ∧
+    0 ≤ upper ∧ upper ≤ 1) &&
+  match rocqFastSum (decide ((params 0).upper ≤ 1)) fuel code 0 (2 ^ 32) 0 (2 ^ 32) with
+  | none => false
+  | some (s, _) => decide ((s : Rat) / 2 ^ 128 ≤ upper)
+
+private theorem shift_div (m e K : Nat) (h : e ≤ K) :
+    mkRat m (2 ^ e) = ((m <<< (K - e) : Nat) : Rat) / 2 ^ K := by
+  rw [Rat.mkRat_eq_div, Nat.shiftLeft_eq]
+  have hK : (2 : Rat) ^ K = 2 ^ e * 2 ^ (K - e) := by rw [← pow_add, Nat.add_sub_cancel' h]
+  rw [hK]; push_cast
+  have h1 : (2 : Rat) ^ e ≠ 0 := by positivity
+  have h2 : (2 : Rat) ^ (K - e) ≠ 0 := by positivity
+  field_simp
+
+
+theorem rocqFastDyadic_spec (K n q n' : Nat) (h : rocqFastDyadic K n = some (q, n')) :
+    decodeDyadic n = ((q : Rat) / 2 ^ K, n') := by
+  unfold rocqFastDyadic at h; unfold decodeDyadic
+  split at h; rename_i e n1 he
+  split at h; rename_i l n2 hl
+  split at h; rename_i m n3 hm
+  try simp only [he, hl, hm]
+  split at h
+  · rename_i hle; simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    rw [shift_div m e K hle]
+  · simp at h
+
+private theorem cast_div_le (x y K : Nat) : ((x : Rat) / 2 ^ K ≤ (y : Rat) / 2 ^ K) ↔ x ≤ y := by
+  rw [div_le_div_iff_of_pos_right (by positivity)]; exact_mod_cast Iff.rfl
+
+private theorem cast_div_lt (x y K : Nat) : ((x : Rat) / 2 ^ K < (y : Rat) / 2 ^ K) ↔ x < y := by
+  rw [div_lt_div_iff_of_pos_right (by positivity)]; exact_mod_cast Iff.rfl
+
+private theorem cast_div_sub (x y K : Nat) (h : x ≤ y) :
+    (y : Rat) / 2 ^ K - (x : Rat) / 2 ^ K = ((y - x : Nat) : Rat) / 2 ^ K := by
+  rw [Nat.cast_sub h, sub_div]
+
+private theorem leaf_check (params : RationalAlbedoParameters)
+    (hp : 0 < (params 0).lower ∧ 0 < (params 1).lower ∧ 0 ≤ (params 2).lower)
+    (w : RocqLeafWitness) (a b c d : Nat) (r : IntegralBounds)
+    (hab : a ≤ b) (hcd : c ≤ d) (hd : d ≤ 2 ^ 32)
+    (hr : rocqLeafRange params w ((d : Rat) / 2 ^ 32) = some r) :
+    checkWitnessUvIntegralPartition (rocqAlbedoLeaf params) (.leaf w)
+        ((a : Rat) / 2 ^ 32) ((b : Rat) / 2 ^ 32) ((c : Rat) / 2 ^ 32) ((d : Rat) / 2 ^ 32) =
+      some ⟨r, rectangleRangeIntegral r ((a : Rat) / 2 ^ 32) ((b : Rat) / 2 ^ 32)
+        ((c : Rat) / 2 ^ 32) ((d : Rat) / 2 ^ 32)⟩ := by
+  have hab' := (cast_div_le a b 32).2 hab
+  have hcd' := (cast_div_le c d 32).2 hcd
+  have hd' : (d : Rat) / 2 ^ 32 ≤ 1 := by
+    rw [div_le_one (by positivity)]; exact_mod_cast hd
+  have hc' : (0 : Rat) ≤ (c : Rat) / 2 ^ 32 := by positivity
+  simp [checkWitnessUvIntegralPartition, rocqAlbedoLeaf, hab', hcd', hd', hc', hp, hr]
+
+private theorem area_eq (a b c d : Nat) (u : Rat) (hab : a ≤ b) (hcd : c ≤ d) :
+    ((b : Rat) / 2 ^ 32 - (a : Rat) / 2 ^ 32) * ((d : Rat) / 2 ^ 32 - (c : Rat) / 2 ^ 32) * u =
+      ((b - a : Nat) : Rat) * ((d - c : Nat) : Rat) * (u * 2 ^ 64) / 2 ^ 128 := by
+  rw [cast_div_sub a b 32 hab, cast_div_sub c d 32 hcd]
+  field_simp
+
+theorem rocqFastSum_spec (params : RationalAlbedoParameters)
+    (hp : 0 < (params 0).lower ∧ 0 < (params 1).lower ∧ 0 ≤ (params 2).lower) :
+    ∀ (fuel n a b c d s n' : Nat),
+      rocqFastSum (decide ((params 0).upper ≤ 1)) fuel n a b c d = some (s, n') →
+      ∃ out, checkWitnessUvIntegralPartition (rocqAlbedoLeaf params) (decodeRocqTree fuel n).1
+          ((a : Rat) / 2 ^ 32) ((b : Rat) / 2 ^ 32) ((c : Rat) / 2 ^ 32) ((d : Rat) / 2 ^ 32) = some out ∧
+        out.integral.upper = (s : Rat) / 2 ^ 128 ∧ (decodeRocqTree fuel n).2 = n' := by
+  intro fuel
+  induction fuel with
+  | zero => intro n a b c d s n' h; simp [rocqFastSum] at h
+  | succ fuel ih =>
+    intro n a b c d s n' h
+    unfold rocqFastSum at h
+    rcases hb : bitsTake n 3 with ⟨t, n1⟩
+    rw [hb] at h
+    simp only [] at h
+    have hdec : decodeRocqTree (fuel + 1) n = (if t = 0 then (.leaf none, n1) else
+        match decodeDyadic n1 with
+        | (q, n) =>
+          if t = 1 then (.leaf (some (true, q)), n)
+          else if t = 2 then (.leaf (some (false, q)), n)
+          else match decodeRocqTree fuel n with
+            | (l, n) => match decodeRocqTree fuel n with
+              | (r, n) => (if t = 3 then .splitU q l r else .splitV q l r, n)) := by
+      rw [decodeRocqTree, hb]
+    rw [hdec]
+    by_cases ht0 : t = 0
+    · subst ht0
+      simp only [ite_true] at h ⊢
+      split at h
+      · rename_i hc
+        simp only [Option.some.injEq, Prod.mk.injEq] at h
+        obtain ⟨rfl, rfl⟩ := h
+        obtain ⟨hab, hcd, hd⟩ := hc
+        refine ⟨_, leaf_check params hp none a b c d ⟨0, 1⟩ hab hcd hd rfl, ?_, rfl⟩
+        simp only [rectangleRangeIntegral]
+        rw [area_eq a b c d 1 hab hcd, Nat.shiftLeft_eq]; push_cast; ring
+      · simp at h
+    · simp only [ht0, ite_false] at h ⊢
+      by_cases ht12 : t = 1 ∨ t = 2
+      · simp only [ht12, ite_true] at h
+        split at h
+        · simp at h
+        rename_i u n2 hu
+        rw [rocqFastDyadic_spec 64 n1 u n2 hu]
+        simp only []
+        split at h
+        · rename_i hc
+          simp only [Option.some.injEq, Prod.mk.injEq] at h
+          obtain ⟨rfl, rfl⟩ := h
+          obtain ⟨hab, hcd, hd, hiso⟩ := hc
+          have hU : (0 : Rat) ≤ (u : Rat) / 2 ^ 64 := by positivity
+          have key : ∀ iso : Bool, (t = 1 ↔ iso = true) →
+              ∃ out, checkWitnessUvIntegralPartition (rocqAlbedoLeaf params)
+                  (.leaf (some (iso, (u : Rat) / 2 ^ 64)))
+                  ((a : Rat) / 2 ^ 32) ((b : Rat) / 2 ^ 32) ((c : Rat) / 2 ^ 32) ((d : Rat) / 2 ^ 32) = some out ∧
+                out.integral.upper = (((b - a) * (d - c) * u : Nat) : Rat) / 2 ^ 128 := by
+            intro iso hiso'
+            have hr : rocqLeafRange params (some (iso, (u : Rat) / 2 ^ 64)) ((d : Rat) / 2 ^ 32) =
+                some ⟨0, (u : Rat) / 2 ^ 64⟩ := by
+              have hcond : (iso = true → (params 0).upper ≤ 1 ∧ (d : Rat) / 2 ^ 32 < 1) := by
+                intro hi
+                obtain ⟨h1, h2⟩ := hiso (hiso'.2 hi)
+                refine ⟨by simpa using h1, ?_⟩
+                rw [div_lt_one (by positivity)]; exact_mod_cast h2
+              simp only [rocqLeafRange]; rw [if_pos ⟨hcond, hU⟩]
+            refine ⟨_, leaf_check params hp _ a b c d _ hab hcd hd hr, ?_⟩
+            simp only [rectangleRangeIntegral]
+            rw [area_eq a b c d _ hab hcd]
+            have : (u : Rat) / 2 ^ 64 * 2 ^ 64 = u := by field_simp
+            rw [this]; push_cast; ring
+          rcases ht12 with rfl | rfl
+          · obtain ⟨out, h1, h2⟩ := key true (by simp)
+            exact ⟨out, by simpa using h1, h2, rfl⟩
+          · obtain ⟨out, h1, h2⟩ := key false (by simp)
+            exact ⟨out, by simpa using h1, h2, rfl⟩
+        · simp at h
+      · have ht1 : t ≠ 1 := fun e => ht12 (Or.inl e)
+        have ht2 : t ≠ 2 := fun e => ht12 (Or.inr e)
+        simp only [ht12, ite_false] at h
+        split at h
+        · simp at h
+        rename_i q n2 hq
+        rw [rocqFastDyadic_spec 32 n1 q n2 hq]
+        simp only [ht1, ht2, ite_false]
+        have hQ := (fun x y => cast_div_le x y 32)
+        by_cases ht3 : t = 3
+        · simp only [ht3, ite_true] at h ⊢
+          split at h
+          · rename_i hc
+            rcases h1 : rocqFastSum (decide ((params 0).upper ≤ 1)) fuel n2 a q c d with _ | ⟨s1, n3⟩
+            · rw [h1] at h; simp at h
+            rw [h1] at h; simp only [] at h
+            rcases h2 : rocqFastSum (decide ((params 0).upper ≤ 1)) fuel n3 q b c d with _ | ⟨s2, n4⟩
+            · rw [h2] at h; simp at h
+            rw [h2] at h; simp only [Option.some.injEq, Prod.mk.injEq] at h
+            obtain ⟨rfl, rfl⟩ := h
+            obtain ⟨o1, e1, u1, d1⟩ := ih _ _ _ _ _ _ _ h1
+            obtain ⟨o2, e2, u2, d2⟩ := ih _ _ _ _ _ _ _ h2
+            rcases hl : decodeRocqTree fuel n2 with ⟨l, m⟩
+            rw [hl] at e1 d1; simp only [] at e1 d1; subst d1
+            rcases hr : decodeRocqTree fuel m with ⟨r, m'⟩
+            rw [hr] at e2 d2; simp only [] at e2 d2; subst d2
+            refine ⟨o1.join o2, ?_, ?_, rfl⟩
+            · simp [checkWitnessUvIntegralPartition, (hQ a q).2 hc.1, (hQ q b).2 hc.2, e1, e2]
+            · simp only [UvPartitionBounds.join, IntegralBounds.add, u1, u2]; push_cast; ring
+          · simp at h
+        · simp only [ht3, ite_false] at h ⊢
+          split at h
+          · rename_i hc
+            rcases h1 : rocqFastSum (decide ((params 0).upper ≤ 1)) fuel n2 a b c q with _ | ⟨s1, n3⟩
+            · rw [h1] at h; simp at h
+            rw [h1] at h; simp only [] at h
+            rcases h2 : rocqFastSum (decide ((params 0).upper ≤ 1)) fuel n3 a b q d with _ | ⟨s2, n4⟩
+            · rw [h2] at h; simp at h
+            rw [h2] at h; simp only [Option.some.injEq, Prod.mk.injEq] at h
+            obtain ⟨rfl, rfl⟩ := h
+            obtain ⟨o1, e1, u1, d1⟩ := ih _ _ _ _ _ _ _ h1
+            obtain ⟨o2, e2, u2, d2⟩ := ih _ _ _ _ _ _ _ h2
+            rcases hl : decodeRocqTree fuel n2 with ⟨l, m⟩
+            rw [hl] at e1 d1; simp only [] at e1 d1; subst d1
+            rcases hr : decodeRocqTree fuel m with ⟨r, m'⟩
+            rw [hr] at e2 d2; simp only [] at e2 d2; subst d2
+            refine ⟨o1.join o2, ?_, ?_, rfl⟩
+            · simp [checkWitnessUvIntegralPartition, (hQ c q).2 hc.1, (hQ q d).2 hc.2, e1, e2]
+            · simp only [UvPartitionBounds.join, IntegralBounds.add, u1, u2]; push_cast; ring
+          · simp at h
+
+/-- The fast check implies the `Rat` check of the decoded tree. -/
+theorem rocqFastCheck_sound (params : RationalAlbedoParameters) (fuel code : Nat) (upper : Rat)
+    (h : rocqFastCheck params fuel code upper = true) :
+    checkRocqAlbedoCertificate params (decodeRocqTree fuel code).1 upper = true := by
+  unfold rocqFastCheck at h
+  rw [Bool.and_eq_true, decide_eq_true_iff] at h
+  obtain ⟨⟨h0, h1, h2, hu0, hu1⟩, h⟩ := h
+  split at h
+  · simp at h
+  rename_i s n hs
+  obtain ⟨out, e, u, -⟩ := rocqFastSum_spec params ⟨h0, h1, h2⟩ _ _ _ _ _ _ _ _ hs
+  have e' : checkWitnessUvIntegralPartition (rocqAlbedoLeaf params) (decodeRocqTree fuel code).1
+      0 1 0 1 = some out := by
+    have h32 : ((2 ^ 32 : Nat) : Rat) / 2 ^ 32 = 1 := by norm_num
+    rw [h32, Nat.cast_zero, zero_div] at e; exact e
+  simp only [checkRocqAlbedoCertificate, e', u]
+  simp only [decide_eq_true_iff] at h
+  simp [h, hu0, hu1]
+
 end MtlxSpec.Certified

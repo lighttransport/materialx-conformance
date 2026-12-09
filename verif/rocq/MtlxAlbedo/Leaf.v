@@ -90,12 +90,18 @@ Qed.
 Section Leaf.
 
 Variables (halfP fresP reflP tranP : list op) (h0 h1 h2 fRoot rRoot tRoot : nat).
+(** The same programs with relative operand indices ([relProg]), which evaluate faster. *)
+Variables (halfR fresR reflR tranR : list op).
 
-Definition env6 (mu al eta uI vI : I.type) (n : nat) : I.type :=
+(** The cosine and sine are computed once per leaf (the VM is call-by-value), not at every
+    program read of inputs 4 and 5. *)
+Definition env6 (mu al eta uI vI : I.type) : nat -> I.type :=
   let ang := I.mul prec twoPi uI in
-  match n with
+  let c := I.cos prec ang in
+  let s := I.sin prec ang in
+  fun n => match n with
   | 0 => mu | 1 => al | 2 => eta | 3 => vI
-  | 4 => I.cos prec ang | 5 => I.sin prec ang | _ => eta
+  | 4 => c | 5 => s | _ => eta
   end%nat.
 
 Definition renv6 (mu al eta u v : R) (n : nat) : R :=
@@ -117,11 +123,11 @@ Definition rstage (mu al eta : R) (h : list R) (n : nat) : R :=
 Definition unitI : I.type := hullI 0 1 1 1.
 
 Definition leafValue (floorI mu al eta uI vI : I.type) : I.type :=
-  let h := run halfP (env6 mu al eta uI vI) in
+  let h := runR halfR (env6 mu al eta uI vI) in
   let st := stage mu al eta h in
-  let f := I.meet (I.meet unitI floorI) (get (run fresP st) fRoot) in
-  let r := I.meet unitI (get (run reflP st) rRoot) in
-  let t := I.meet unitI (get (run tranP st) tRoot) in
+  let f := I.meet (I.meet unitI floorI) (get (runR fresR st) fRoot) in
+  let r := I.meet unitI (get (runR reflR st) rRoot) in
+  let t := I.meet unitI (get (runR tranR st) tRoot) in
   let ru := pointUpper r in
   let tu := pointUpper t in
   I.add prec tu (I.mul prec f (I.sub prec ru tu)).
@@ -139,12 +145,14 @@ Lemma renv6_sound (muI alI etaI uI vI : I.type) (mu al eta u v : R) :
 Proof.
   intros hm ha he hu hv n.
   assert (hang : C (I.mul prec twoPi uI) (2 * PI * u)) by exact (I.mul_correct prec _ _ _ _ twoPi_sound hu).
+  unfold env6; cbv zeta.
   destruct n as [|[|[|[|[|[|n]]]]]]; simpl; auto.
   - exact (I.cos_correct prec _ _ hang).
   - exact (I.sin_correct prec _ _ hang).
 Qed.
 
 Theorem leafOk_sound (floorI muI alI etaI uI vI : I.type) (n d : Z) (mu al eta u v : R) :
+  halfR = relProg halfP -> fresR = relProg fresP -> reflR = relProg reflP -> tranR = relProg tranP ->
   leafOk floorI muI alI etaI uI vI n d = true ->
   C muI mu -> C alI al -> C etaI eta -> C uI u -> C vI v ->
   let h := rrun halfP (renv6 mu al eta u v) in
@@ -155,7 +163,7 @@ Theorem leafOk_sound (floorI muI alI etaI uI vI : I.type) (n d : Z) (mu al eta u
   C floorI F -> (0 <= F <= 1)%R -> (0 <= Rf <= 1)%R -> (0 <= T <= 1)%R ->
   (F * Rf + (1 - F) * T <= IZR n / IZR d)%R.
 Proof.
-  intros hok hm ha he hu hv h st F Rf T hfl hF hR hT.
+  intros eh ef er et hok hm ha he hu hv h st F Rf T hfl hF hR hT.
   pose proof (renv6_sound _ _ _ _ _ _ _ _ _ _ hm ha he hu hv) as henv.
   pose proof (run_sound halfP _ _ henv) as hh.
   assert (hst : forall k, C (stage muI alI etaI (run halfP (env6 muI alI etaI uI vI)) k) (st k)).
@@ -174,7 +182,7 @@ Proof.
   assert (cV : C (I.add prec (pointUpper Ti) (I.mul prec Fi (I.sub prec (pointUpper Ri) (pointUpper Ti))))
                  (tu + F * (ru - tu))).
   { exact (I.add_correct prec _ _ _ _ ctu (I.mul_correct prec _ _ _ _ cF (I.sub_correct prec _ _ _ _ cru ctu))). }
-  unfold leafOk, leafValue in hok. fold Fi Ri Ti in hok.
+  unfold leafOk, leafValue in hok. rewrite eh, ef, er, et, !run_relProg in hok. fold Fi Ri Ti in hok.
   pose proof (I.sub_correct prec _ _ _ _ (qI_sound n d) cV) as cD. simpl in cD.
   generalize (I.sign_large_correct (I.sub prec (qI n d) (I.add prec (pointUpper Ti) (I.mul prec Fi (I.sub prec (pointUpper Ri) (pointUpper Ti)))))).
   destruct (I.sign_large _) eqn:hs; try discriminate; intro hc.

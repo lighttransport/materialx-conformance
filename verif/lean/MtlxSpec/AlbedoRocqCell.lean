@@ -655,4 +655,38 @@ theorem rocqFastCheck_sound (params : RationalAlbedoParameters) (fuel code : Nat
   simp only [decide_eq_true_iff] at h
   simp [h, hu0, hu1]
 
+
+/-! ## Whole-cell certificates from Rocq
+
+For the full table, the per-cell work is done in Rocq (`verif/rocq/MtlxAlbedo/Code.v`), which
+proves `codeCert P U fuel code`: the leaf claims of the decoded tree and the partition sum. Its
+Lean statement is `RocqCodeCertificate`; `installedVisibleAlbedoCell_of_rocq_code` turns it into
+the cell bound, so no per-cell Lean file is needed. -/
+
+/-- `rocqFastCheck` stated over the cell numbers, as Rocq `fastCheck` transcribes it. -/
+def rocqFastCheckN (n : RocqCellNumbers) (fuel code : Nat) (upper : Rat) : Bool :=
+  decide (0 < n.muLo ∧ 0 < n.alLo ∧ 0 ≤ n.etaLo ∧ 0 ≤ upper ∧ upper ≤ 1) &&
+  match rocqFastSum (decide (n.muHi ≤ 1)) fuel code 0 (2 ^ 32) 0 (2 ^ 32) with
+  | none => false
+  | some (s, _) => decide ((s : Rat) / 2 ^ 128 ≤ upper)
+
+theorem rocqFastCheckN_eq (params : RationalAlbedoParameters) (fuel code : Nat) (upper : Rat) :
+    rocqFastCheckN (rocqCellNumbersOf params) fuel code upper = rocqFastCheck params fuel code upper :=
+  rfl
+
+/-- The Lean statement of Rocq `codeCert`: the leaf claims of the decoded tree hold and the
+`Nat` partition sum is at most `upper`. -/
+def RocqCodeCertificate (n : RocqCellNumbers) (upper : Rat) (fuel code : Nat) : Prop :=
+  RocqCellClaims n (certifiedLeaves (decodeRocqTree fuel code).1) ∧
+    rocqFastCheckN n fuel code upper = true
+
+/-- The installed cell bound from a Rocq whole-cell certificate. -/
+theorem installedVisibleAlbedoCell_of_rocq_code (e j i : Nat) (he : e < 4) (hj : 0 < j) (hi : 0 < i)
+    (fuel code : Nat)
+    (h : RocqCodeCertificate (rocqCellNumbersOf (installedAlbedoCellParameters e j i))
+      (installedEntryQ e j i) fuel code) :
+    InstalledVisibleAlbedoCellBound e j i :=
+  installedVisibleAlbedoCell_of_rocq_claims e j i he hj hi _
+    (rocqFastCheck_sound _ fuel code _ h.2) h.1
+
 end MtlxSpec.Certified

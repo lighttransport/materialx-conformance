@@ -7,3 +7,8 @@
 Makefile
 Makefile.conf
 .Makefile.d
+Makefile.coq
+Makefile.coq.conf
+.Makefile.coq.d
+.nra.cache
+.coq-native/

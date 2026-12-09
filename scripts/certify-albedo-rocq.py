@@ -243,7 +243,7 @@ def run_batch(k, cells, args, env, cpu):
             good.append(c)
         else:
             msgs[c.name] = (False, f'sum {float(c.total):.6f} > upper {float(c.upper):.6f}')
-    body = ('Lemma check : forallb (leafCheck P) leaves = true.\nProof. vm_cast_no_check (eq_refl true). Qed.\n'
+    body = ('Lemma check : cellCheck P leaves = true.\nProof. vm_cast_no_check (eq_refl true). Qed.\n'
             'Theorem claims : Forall (leafClaimOf P) leaves.\n'
             'Proof. exact (cellCheck_sound P leaves check). Qed.\n')
     path = f'{ROCQ_OUT}/{batch}.v'

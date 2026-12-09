@@ -185,3 +185,66 @@ Proof.
     apply ih. now apply step_sound. }
   apply H. constructor.
 Qed.
+
+(** * Relative-index evaluation
+
+    [get r n] walks [length r] and [nth] in unary [nat]. [relProg] rewrites each operand index
+    as its distance back from the current node, so [runR] reads it with a short [nth].
+    [run_relProg] shows both evaluations agree; the cell checks precompute [relProg] once. *)
+Definition getR (r : list I.type) (d : nat) : I.type := nth d r Float.Inan.
+
+Definition toRel (k : nat) (o : op) : op :=
+  let f n := (k - 1 - n)%nat in
+  match o with
+  | Ovar n => Ovar n
+  | Olit n d => Olit n d
+  | Oneg a => Oneg (f a)
+  | Oadd a b => Oadd (f a) (f b)
+  | Osub a b => Osub (f a) (f b)
+  | Omul a b => Omul (f a) (f b)
+  | Osq a => Osq (f a)
+  | Oinv a => Oinv (f a)
+  | Odiv a b => Odiv (f a) (f b)
+  | Osqrt a => Osqrt (f a)
+  | Ononneg a => Ononneg (f a)
+  | Osel c a b => Osel (f c) (f a) (f b)
+  end.
+
+Fixpoint relAux (k : nat) (p : list op) : list op :=
+  match p with
+  | [] => []
+  | o :: p => toRel k o :: relAux (S k) p
+  end.
+
+Definition relProg (p : list op) : list op := relAux 0 p.
+
+Definition stepR (env : nat -> I.type) (r : list I.type) (o : op) : list I.type :=
+  (match o with
+   | Ovar n => env n
+   | Olit n d => qI n d
+   | Oneg a => I.neg (getR r a)
+   | Oadd a b => I.add prec (getR r a) (getR r b)
+   | Osub a b => I.sub prec (getR r a) (getR r b)
+   | Omul a b => I.mul prec (getR r a) (getR r b)
+   | Osq a => I.sqr prec (getR r a)
+   | Oinv a => I.inv prec (getR r a)
+   | Odiv a b => I.div prec (getR r a) (getR r b)
+   | Osqrt a => I.sqrt prec (getR r a)
+   | Ononneg a => nonnegI (getR r a)
+   | Osel c a b => selI (getR r c) (getR r a) (getR r b)
+   end) :: r.
+
+Definition runR (p : list op) (env : nat -> I.type) : list I.type := fold_left (stepR env) p [].
+
+Lemma step_toRel (env : nat -> I.type) (r : list I.type) (o : op) :
+  stepR env r (toRel (length r) o) = step env r o.
+Proof. destruct o; reflexivity. Qed.
+
+Lemma run_relProg (p : list op) (env : nat -> I.type) : runR (relProg p) env = run p env.
+Proof.
+  unfold runR, run, relProg.
+  assert (H : forall acc, fold_left (stepR env) (relAux (length acc) p) acc = fold_left (step env) p acc).
+  { induction p as [|o p ih]; intro acc; simpl; [reflexivity|].
+    rewrite step_toRel. exact (ih (step env acc o)). }
+  exact (H []).
+Qed.

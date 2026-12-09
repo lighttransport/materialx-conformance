@@ -300,15 +300,19 @@ Current coverage (2026-12-09), out of 14,139 useful installed cells:
   installed data (`AlbedoTableConcrete`, below).
 - **Rocq bridge.** 184 committed seeds are certified through the Rocq leaf checks (see
   [Rocq leaf checks with a Lean bridge](#rocq-leaf-checks-with-a-lean-bridge-2026-12-09)).
-  Their Lean cell bounds are conditional on the Rocq `claims` theorems, and no downstream
-  theorem uses them yet.
-- **The rest** (about 14,000 cells) remain oracle data. Lean still requires the complete table
-  oracle.
+- **Whole-table Rocq run.** `certify-albedo-table.py` certifies 11,752 useful cells (83 %) in
+  about 12 min on 4 cores (see
+  [Whole table through Rocq](#whole-table-through-rocq-2026-12-09)). These bounds are conditional
+  on Rocq's `codeCert`, are regenerated rather than committed, and no downstream theorem uses
+  them yet.
+- **The rest** (2,387 cells) remain oracle data. Lean still requires the complete table oracle.
 
 Open work:
 
 - Turn the conditional Rocq cell bounds into a table-level statement that names its Rocq
-  hypotheses, and use the faster Rocq pipeline to certify further rows and IOR slabs.
+  hypotheses.
+- Certify the 2,387 cells without a tree (low μ, grazing): raise the leaf budget, or tighten
+  the bound form.
 - Tighten the bounds near grazing and TIR: finer parameter cells, monotonicity proofs that drop
   the parameter intervals, or a centre-point integral plus a Lipschitz bound per cell. The
   low-μ cells of the certified rows (`1_32_1`–`2`, `1_48_1`–`6`, `1_56_1`–`10`) fail at the installed bound
@@ -440,9 +444,8 @@ The peak resident memory of one process was 6.2 GB. The `Lean (summed)` column c
 that previously took about 70,000 CPU-s with the indexed-leaf certificates. A Lean batch
 spends about 5.7 s importing its dependencies; the rest is mostly the kernel's `rocqFastCheck`.
 
-The ctest `albedo_rocq_certificates` builds the Rocq library in the `mtlx-rocq` opam switch
-and runs the recheck (403 s on 4 cores). It is registered only when that switch exists, and it
-covers the cells whose seeds are tracked in git.
+This seeded recheck ran as the ctest `albedo_rocq_certificates` (403 s on 4 cores). That ctest
+now runs the table pipeline instead (below).
 
 **Trust.** The Rocq-certified cells add the Rocq kernel and VM, Rocq's real-number axioms, and
 the primitive `int`/`float` axioms. They also rely on the Lean and Rocq statements matching:
@@ -456,6 +459,62 @@ Seeds only (`scripts/certify-albedo-row.py 1 56 --search-only`, float search at 
 oracle data. `certify-albedo-rocq.py --lean --regen` then certified all 53 cells (47,302 leaves),
 recomputing the Rocq leaf bounds, in 134 s on 4 cores. These cells have no Lean-only
 certificate; their bounds are conditional on the Rocq claims.
+
+## Whole table through Rocq (2026-12-09)
+
+`scripts/certify-albedo-table.py` certifies the whole installed table in one run. It certifies
+11,752 of the 14,139 useful cells in 696 s wall on 4 cores (2,516 CPU-s, 3.4 GB peak). Rocq
+rejected no cell. The other 2,387 cells (17 %) found no partition within 3,000 leaves and remain
+oracle data, mostly at low μ and at grazing angles.
+
+The pipeline, per η slab:
+
+1. **Numbers.** `verif/lean/Gen/AlbedoRocqNumbers.lean` prints each cell's parameter box,
+   Fresnel floor and installed entry from the Lean definitions (8 s for the whole table).
+2. **Search (untrusted).** `tools/albedo/region_search.c` refines a (u,v) tree per cell. It
+   uses native outward-rounded binary64 intervals that evaluate the same op programs as Rocq;
+   `scripts/gen-albedo-interval-c.py` generates them from `Programs.v`. The search takes about
+   20–60 ms per cell, 340 s in total, and emits 8.0M leaves. Its bounds agree with Rocq's to
+   about 6e-12 on 205k cached leaves. One mismatch is fixed: Rocq's "no information" interval
+   (`Inan`) must propagate through the arithmetic, not act as an unbounded interval.
+3. **Check (Rocq).** Each tree is encoded as a hex bit stream, the same encoding as
+   `decodeRocqTree`. `MtlxAlbedo/Code.v` decodes it. `codeCheck` checks every leaf
+   (`cellCheck`) and the partition sum against the installed entry (`fastCheck`), and
+   `codeCheck_sound` proves `codeCert`. The batches of 100 cells run under
+   `native_cast_no_check`, about 0.2 s per cell, while later slabs are still searched.
+
+Lean does no per-cell work. One generic theorem takes the Rocq statement as its hypothesis:
+
+```
+installedVisibleAlbedoCell_of_rocq_code (e j i) (he : e < 4) (hj : 0 < j) (hi : 0 < i) (fuel code)
+  (h : RocqCodeCertificate (rocqCellNumbersOf (installedAlbedoCellParameters e j i))
+         (installedEntryQ e j i) fuel code) :
+  InstalledVisibleAlbedoCellBound e j i
+```
+
+It depends only on `propext`, `Classical.choice` and `Quot.sound`.
+
+Where the time went:
+
+- **Start.** The row route took about 20 min per row: Lean search 62 CPU-s per cell, plus
+  Lean checks.
+- **Native C search.** The C search with Rocq checking leaves and sums took 1,371 s for the
+  table. Precomputing the program evaluator to relative indices and hoisting the per-cell
+  intervals took Rocq from 1.27 to 0.51 ms per leaf.
+- **Native compute.** `native_compute` with batches of 100 brought the run to 696 s.
+
+**Trust.** Rocq now also checks the partition sum, so a cell's bound rests on Rocq alone. The
+trust base is the Rocq kernel, its native compiler, the axioms listed for the leaf checks, and
+the Lean statement transcription (`RocqCodeCertificate` against `codeCert`). Generated batches
+stay gitignored under `verif/rocq/certificates/table/`; `summary.json` lists the certified,
+rejected and treeless cells.
+
+Each cell module declares `Strategy expand [ok]`. Without it, converting `ok = true` to the
+`codeCheck` hypothesis makes the elaborator and kernel evaluate the check instead of unfolding
+`ok`, and the batch hangs.
+
+The ctest `albedo_rocq_certificates` runs the pipeline on one row (`--slabs 1 --rows 48`,
+about 15 s).
 
 ## Domain of the claim (2026-11-20)
 

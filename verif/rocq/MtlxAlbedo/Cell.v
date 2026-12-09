@@ -41,38 +41,69 @@ Definition leafClaimOf (P : cellNumbers) (l : leaf) : Prop :=
 
 Definition hullQ (p q : Z * Z) : I.type := hullI (fst p) (snd p) (fst q) (snd q).
 
-Definition leafCheck (P : cellNumbers) (l : leaf) : bool :=
+(** The programs with relative operand indices, computed once. *)
+Definition halfRel := Eval vm_compute in relProg halfProg.
+Definition fresnelRel := Eval vm_compute in relProg fresnelProg.
+Definition isoRRel := Eval vm_compute in relProg isoRProg.
+Definition isoTRel := Eval vm_compute in relProg isoTProg.
+Definition anisoRRel := Eval vm_compute in relProg anisoRProg.
+Definition anisoTRel := Eval vm_compute in relProg anisoTProg.
+Lemma halfRel_eq : halfRel = relProg halfProg. Proof. vm_compute. reflexivity. Qed.
+Lemma fresnelRel_eq : fresnelRel = relProg fresnelProg. Proof. vm_compute. reflexivity. Qed.
+Lemma isoRRel_eq : isoRRel = relProg isoRProg. Proof. vm_compute. reflexivity. Qed.
+Lemma isoTRel_eq : isoTRel = relProg isoTProg. Proof. vm_compute. reflexivity. Qed.
+Lemma anisoRRel_eq : anisoRRel = relProg anisoRProg. Proof. vm_compute. reflexivity. Qed.
+Lemma anisoTRel_eq : anisoTRel = relProg anisoTProg. Proof. vm_compute. reflexivity. Qed.
+
+(** The cell's parameter intervals: Fresnel floor, μ, α, η. *)
+Definition cellI (P : cellNumbers) : I.type * I.type * I.type * I.type :=
+  (atLeastI (fst P.(fresnelFloor)) (snd P.(fresnelFloor)), hullQ P.(muLo) P.(muHi),
+   hullQ P.(alLo) P.(alHi), hullQ P.(etaLo) P.(etaHi)).
+
+Definition leafCheckI (ci : I.type * I.type * I.type * I.type) (l : leaf) : bool :=
+  let '(fl, mu, al, eta) := ci in
   let '(iso, a, b, c, d, U) := l in
-  leafOk halfProg fresnelProg (if iso then isoRProg else anisoRProg)
-    (if iso then isoTProg else anisoTProg) half0Root half1Root half2Root fresnelRoot
+  leafOk half0Root half1Root half2Root fresnelRoot
     (if iso then isoRRoot else anisoRRoot) (if iso then isoTRoot else anisoTRoot)
-    (atLeastI (fst P.(fresnelFloor)) (snd P.(fresnelFloor))) (hullQ P.(muLo) P.(muHi)) (hullQ P.(alLo) P.(alHi))
-    (hullQ P.(etaLo) P.(etaHi)) (hullQ a b) (hullQ c d) (fst U) (snd U).
+    halfRel fresnelRel (if iso then isoRRel else anisoRRel) (if iso then isoTRel else anisoTRel)
+    fl mu al eta (hullQ a b) (hullQ c d) (fst U) (snd U).
+
+Definition leafCheck (P : cellNumbers) (l : leaf) : bool := leafCheckI (cellI P) l.
+
+(** The check of a cell: the parameter intervals are computed once (call-by-value VM). *)
+Definition cellCheck (P : cellNumbers) (ls : list leaf) : bool :=
+  let ci := cellI P in forallb (leafCheckI ci) ls.
 
 (** The interval upper bound of a leaf's value, for the generator. *)
 Definition leafUpper (P : cellNumbers) (l : leaf) : I.F.type :=
   let '(iso, a, b, c, d, _) := l in
-  I.upper (leafValue halfProg fresnelProg (if iso then isoRProg else anisoRProg)
-    (if iso then isoTProg else anisoTProg) half0Root half1Root half2Root fresnelRoot
+  let '(fl, mu, al, eta) := cellI P in
+  I.upper (leafValue half0Root half1Root half2Root fresnelRoot
     (if iso then isoRRoot else anisoRRoot) (if iso then isoTRoot else anisoTRoot)
-    (atLeastI (fst P.(fresnelFloor)) (snd P.(fresnelFloor))) (hullQ P.(muLo) P.(muHi)) (hullQ P.(alLo) P.(alHi))
-    (hullQ P.(etaLo) P.(etaHi)) (hullQ a b) (hullQ c d)).
+    halfRel fresnelRel (if iso then isoRRel else anisoRRel) (if iso then isoTRel else anisoTRel)
+    fl mu al eta (hullQ a b) (hullQ c d)).
 
 Theorem leafCheck_sound (P : cellNumbers) (l : leaf) : leafCheck P l = true -> leafClaimOf P l.
 Proof.
-  destruct l as [[[[[iso a] b] c] d] U]. unfold leafCheck, leafClaimOf, leafClaim, hullQ, qR. cbv beta iota.
+  destruct l as [[[[[iso a] b] c] d] U]. unfold leafCheck, leafCheckI, cellI, leafClaimOf, leafClaim, hullQ, qR. cbv beta iota.
   intros hok mu al eta u v h1 h2 h3 h4 h5 h6 h7 h8 h9 h10. intros hfl hF0 hF1 hR0 hR1 hT0 hT1.
   pose proof (atLeastI_sound _ _ _ hfl) as cfl.
-  destruct iso;
-    exact (leafOk_sound _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ mu al eta u v hok
+  destruct iso.
+  - exact (leafOk_sound halfProg fresnelProg isoRProg isoTProg _ _ _ _ _ _ halfRel fresnelRel isoRRel isoTRel
+      _ _ _ _ _ _ _ _ mu al eta u v halfRel_eq fresnelRel_eq isoRRel_eq isoTRel_eq hok
+      (hullI_sound _ _ _ _ _ h1 h2) (hullI_sound _ _ _ _ _ h3 h4) (hullI_sound _ _ _ _ _ h5 h6)
+      (hullI_sound _ _ _ _ _ h7 h8) (hullI_sound _ _ _ _ _ h9 h10) cfl (conj hF0 hF1) (conj hR0 hR1)
+      (conj hT0 hT1)).
+  - exact (leafOk_sound halfProg fresnelProg anisoRProg anisoTProg _ _ _ _ _ _ halfRel fresnelRel anisoRRel anisoTRel
+      _ _ _ _ _ _ _ _ mu al eta u v halfRel_eq fresnelRel_eq anisoRRel_eq anisoTRel_eq hok
       (hullI_sound _ _ _ _ _ h1 h2) (hullI_sound _ _ _ _ _ h3 h4) (hullI_sound _ _ _ _ _ h5 h6)
       (hullI_sound _ _ _ _ _ h7 h8) (hullI_sound _ _ _ _ _ h9 h10) cfl (conj hF0 hF1) (conj hR0 hR1)
       (conj hT0 hT1)).
 Qed.
 
 Theorem cellCheck_sound (P : cellNumbers) (ls : list leaf) :
-  forallb (leafCheck P) ls = true -> Forall (leafClaimOf P) ls.
+  cellCheck P ls = true -> Forall (leafClaimOf P) ls.
 Proof.
-  intro h. apply Forall_forall. intros l hl.
+  intro h. change (forallb (leafCheck P) ls = true) in h. apply Forall_forall. intros l hl.
   apply leafCheck_sound. exact (proj1 (forallb_forall _ _) h l hl).
 Qed.

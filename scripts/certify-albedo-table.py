@@ -37,6 +37,9 @@ TOOLS = f'{ROOT}/tools/albedo'
 MANIFEST = f'{LEAN}/certificates/albedo/installed-manifest.json'
 GRID = 2 ** 40
 PLANS = f'{LEAN}/certificates/albedo/param-plans.json'
+# full trees of the last run (gitignored, ~0.5 GB): a cell whose entry is unchanged skips the search;
+# Rocq checks the cached tree like a fresh one
+TREES = f'{OUT}/trees'
 
 
 def default_cpus():
@@ -304,6 +307,7 @@ def main():
     ap.add_argument('--write-plans', action='store_true',
                     help=f'record the parameter-tree plans found in {os.path.relpath(PLANS, ROOT)}')
     ap.add_argument('--search-only', action='store_true', help='search (plans, raises) without Rocq')
+    ap.add_argument('--no-cache', action='store_true', help='search every cell, ignoring the tree cache')
     ap.add_argument('--no-plans', action='store_true', help='search without the recorded plans')
     ap.add_argument('--raise-pdepth', type=int, default=3)
     ap.add_argument('--engine', choices=['native', 'vm'], default='native',
@@ -329,6 +333,7 @@ def main():
     plans = {} if args.no_plans or not os.path.exists(PLANS) else json.load(open(PLANS))
     found = {}
     t_search = 0.0
+    hits = 0
     ex = ThreadPoolExecutor(args.jobs)
     for e in args.slabs:
         mine = {(j, i): Fr(*nums[(e2, j, i)][7]) for e2, j, i in cells if e2 == e}
@@ -336,8 +341,19 @@ def main():
             continue
         ts = time.time()
         lo, hi = nums[next(c for c in cells if c[0] == e)][4:6]
-        trees = search(exe, e, (lo[0] / lo[1], hi[0] / hi[1]), mine, args.budget, args.jobs)
+        cpath = f'{TREES}/slab{e}.json'
+        cache = {} if args.no_cache or not os.path.exists(cpath) else json.load(open(cpath))
         items, missed = [], {}
+        for (j, i), u in list(mine.items()):
+            c = cache.get(f'{j},{i}')
+            if c is not None and c[0] == str(u):
+                items.append(tuple(c[1]))
+                leaves += c[2]
+                nparam += len(c[1]) == 3
+                del mine[(j, i)]
+        ncached = len(items)
+        newleaves = {}
+        trees = search(exe, e, (lo[0] / lo[1], hi[0] / hi[1]), mine, args.budget, args.jobs) if mine else {}
         for (j, i), u in mine.items():
             toks = trees.get((j, i))
             n = nums[(e, j, i)]
@@ -345,6 +361,7 @@ def main():
                 code, depth, total = encode(toks, Fr(*n[1]))
                 if total <= u:
                     leaves += toks.count('L') + toks.count('A')
+                    newleaves[(j, i)] = toks.count('L') + toks.count('A')
                     items.append((f'Cell{e}_{j}_{i}', rocq_cell(f'Cell{e}_{j}_{i}', n, code, depth + 1)))
                     continue
             missed[(j, i)] = u
@@ -368,6 +385,7 @@ def main():
                 del missed[(j, i)]
                 found[f'{e},{j},{i}'] = plan_of(toks)
                 leaves += nl
+                newleaves[(j, i)] = nl
                 nparam += 1
                 items.append((f'Cell{e}_{j}_{i}', rocq_param_cell(f'Cell{e}_{j}_{i}', n, term), 'param'))
         if missed and args.raise_out:
@@ -376,6 +394,14 @@ def main():
             # the search aims 1e-9 below the entry
             raises.update({f'{e},{j},{i}': repr(b + 2e-9) for (j, i), b in best.items()})
         t_search += time.time() - ts
+        hits += ncached
+        if newleaves:
+            os.makedirs(TREES, exist_ok=True)
+            byname = {it[0]: it for it in items[ncached:]}
+            for (j, i), nl in newleaves.items():
+                cache[f'{j},{i}'] = [str(mine[(j, i)]), list(byname[f'Cell{e}_{j}_{i}']), nl]
+            json.dump(cache, open(cpath + '.tmp', 'w'))
+            os.replace(cpath + '.tmp', cpath)
         nosearch += [(e, j, i) for j, i in missed]
         ntrees += len(items)
         # Rocq batches of this slab start while the next slab is searched
@@ -384,7 +410,7 @@ def main():
             nb += 1
     print(f'numbers {t_nums:.0f} s; search {t_search:.0f} s: {ntrees} trees ({nparam} parameter trees), '
           f'{leaves} leaves; '
-          f'no tree for {len(nosearch)} cells', flush=True)
+          f'no tree for {len(nosearch)} cells; {hits} cells from the tree cache', flush=True)
     ok, bad, tr = [], [], 0.0
     for f in futs:
         o, b, t = f.result()

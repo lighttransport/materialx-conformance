@@ -164,3 +164,120 @@ static inline double leaf_upper(int iso, Iv mu, Iv al, Iv eta, double floor_lo,
   double v = diff >= 0 ? up(tu + up(F.hi * diff)) : up(tu + up(F.lo * diff));
   return isfinite(v) ? v : INFINITY;
 }
+
+/* Response value T + F (R - T) for a half-vector interval h (unit vectors), as in leafValue. */
+static inline Iv response_of_half(int iso, Iv mu, Iv al, Iv eta, double floor_lo, const Iv *h) {
+  Iv r[128], st[6];
+  st[0] = mu; st[1] = al; st[2] = eta; st[3] = h[0]; st[4] = h[1]; st[5] = h[2];
+  Iv unit = {0, 1};
+  run_prog(fresnelProg, fresnelLen, st, r);
+  Iv fl = {floor_lo, INFINITY};
+  Iv F = imeet(imeet(unit, fl), r[fresnelRoot]);
+  Iv R, T;
+  if (iso) {
+    run_prog(isoRProg, isoRLen, st, r); R = imeet(unit, r[isoRRoot]);
+    run_prog(isoTProg, isoTLen, st, r); T = imeet(unit, r[isoTRoot]);
+  } else {
+    run_prog(anisoRProg, anisoRLen, st, r); R = imeet(unit, r[anisoRRoot]);
+    run_prog(anisoTProg, anisoTLen, st, r); T = imeet(unit, r[anisoTRoot]);
+  }
+  if (bad(F) || bad(R) || bad(T)) return WHOLE;
+  double ru = R.hi, tu = T.hi, diff = up(ru - tu);
+  double v = diff >= 0 ? up(tu + up(F.hi * diff)) : up(tu + up(F.lo * diff));
+  Iv out = {0, v};
+  return out;
+}
+
+/* Half-vector (slope) map: x in [a,b], y in [c,d]; w = πx/2, φ = 2πy,
+ * m = (α sin w cos φ, α sin w sin φ, cos w) / ρ, ρ = sqrt(cos² w + α² sin² w), weight
+ * W = π/(μ+λ_v) · max(0, 2 s α sin² w cos φ + μ sin 2w) with s = sqrt(1-μ²).
+ * Returns an upper bound of W · (T + F (R - T)) over the boxes; INFINITY if none. */
+static inline double leaf_upper_h(Iv mu, Iv al, Iv eta, double floor_lo,
+                                  double a, double b, double c, double d) {
+  Iv unit = {0, 1};
+  Iv sw = imeet(unit, isin(dn(M_PI / 2 * a), up(M_PI / 2 * b)));
+  Iv cw = imeet(unit, icos(dn(M_PI / 2 * a), up(M_PI / 2 * b)));
+  Iv cp = icos(dn(2 * M_PI * c), up(2 * M_PI * d));
+  Iv sp = isin(dn(2 * M_PI * c), up(2 * M_PI * d));
+  if (d >= 1) { cp.lo = -1; cp.hi = 1; }
+  Iv rho = isqrt(iadd(isq(cw), imul(isq(al), isq(sw))));
+  Iv asw = imul(al, sw);
+  Iv m1 = {-1, 1};
+  Iv h[3];
+  h[0] = imeet(m1, idiv(imul(asw, cp), rho));
+  h[1] = imeet(m1, idiv(imul(asw, sp), rho));
+  h[2] = imeet(unit, idiv(cw, rho));
+  Iv one = {1, 1};
+  Iv s = isqrt(isub(one, isq(mu)));
+  Iv two = {2, 2};
+  Iv q = inonneg(iadd(imul(imul(imul(two, s), al), imul(isq(sw), cp)), imul(imul(two, mu), imul(sw, cw))));
+  Iv a2 = isq(al);
+  Iv lam = isqrt(iadd(a2, imul(isub(one, a2), isq(mu))));
+  Iv pi = iv(M_PI, M_PI);
+  Iv W = imul(idiv(pi, iadd(mu, lam)), q);
+  if (bad(W)) return INFINITY;
+  if (W.hi <= 0) return 0; /* back-facing: the integrand is zero */
+  /* On facing normals the response lies in [0,1]; where the programs give no bound (the box
+   * straddles the visibility boundary), use 1. */
+  Iv V = response_of_half(1, mu, al, eta, floor_lo, h);
+  double vh = bad(V) || V.hi > 1 ? 1 : V.hi;
+  double v = up(W.hi * vh);
+  return isfinite(v) ? v : INFINITY;
+}
+
+/* run_prog over an 8-slot environment (Rocq env8: variables past 7 read η). */
+static inline Iv run_prog8(const AOp *p, int n, const Iv *env, Iv *r) {
+  for (int k = 0; k < n; k++) {
+    const AOp o = p[k];
+    switch (o.k) {
+      case 0: r[k] = env[o.a < 8 ? o.a : 2]; break;
+      case 1: r[k] = iv((double)o.a / (double)o.b, (double)o.a / (double)o.b); break;
+      case 2: r[k] = ineg(r[o.a]); break;
+      case 3: r[k] = iadd(r[o.a], r[o.b]); break;
+      case 4: r[k] = isub(r[o.a], r[o.b]); break;
+      case 5: r[k] = imul(r[o.a], r[o.b]); break;
+      case 6: r[k] = isq(r[o.a]); break;
+      case 7: r[k] = iinv(r[o.a]); break;
+      case 8: r[k] = idiv(r[o.a], r[o.b]); break;
+      case 9: r[k] = isqrt(r[o.a]); break;
+      case 10: r[k] = inonneg(r[o.a]); break;
+      default: r[k] = isel(r[o.a], r[o.b], r[o.c]); break;
+    }
+  }
+  return r[n - 1];
+}
+
+/* LeafH.v safeMeet: the intersection, or a when it is empty. */
+static inline Iv smeet(Iv a, Iv b) {
+  Iv m = imeet(a, b);
+  return m.lo > m.hi ? a : m;
+}
+
+/* Upper end of the half-map leaf value W (T + F (R - T)) over the parameter box and the (x,y)
+ * box, as in LeafH.v leafValueH (w = πx/2, φ = 2πy - π, slot 7 = π); INFINITY when the
+ * programs give no finite bound. */
+static inline double leaf_upper_hm(Iv mu, Iv al, Iv eta, double floor_lo,
+                                   double a, double b, double c, double d) {
+  Iv g[128], r[128], env[8], st[6];
+  double w0 = dn(M_PI / 2 * a), w1 = up(M_PI / 2 * b);
+  double p0 = dn(dn(2 * M_PI * c) - M_PI), p1 = up(up(2 * M_PI * d) - M_PI);
+  env[0] = mu; env[1] = al; env[2] = eta;
+  env[3] = icos(w0, w1); env[4] = isin(w0, w1);
+  env[5] = icos(p0, p1); env[6] = isin(p0, p1);
+  env[7] = iv(dn(M_PI), up(M_PI));
+  run_prog8(hmapProg, hmapLen, env, g);
+  st[0] = mu; st[1] = al; st[2] = eta;
+  st[3] = g[hmap0Root]; st[4] = g[hmap1Root]; st[5] = g[hmap2Root];
+  Iv unit = {0, 1};
+  run_prog(fresnelProg, fresnelLen, st, r);
+  Iv fl = {floor_lo, INFINITY};
+  Iv F = smeet(smeet(unit, r[fresnelRoot]), fl);
+  run_prog(isoRProg, isoRLen, st, r); Iv R = smeet(unit, r[isoRRoot]);
+  run_prog(isoTProg, isoTLen, st, r); Iv T = smeet(unit, r[isoTRoot]);
+  if (bad(F) || bad(R) || bad(T)) return INFINITY;
+  Iv ru = iv(R.hi, R.hi), tu = iv(T.hi, T.hi);
+  Iv inner = iadd(tu, imul(F, isub(ru, tu)));
+  Iv v = imul(g[hmapWRoot], inner);
+  if (bad(v) || !isfinite(v.hi)) return INFINITY;
+  return v.hi;
+}

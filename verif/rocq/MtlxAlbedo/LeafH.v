@@ -23,6 +23,22 @@ Proof.
     [apply (I.pi_correct prec) | apply qI_sound].
 Qed.
 
+(** [A ∩ B], or [A] when the intersection is empty (lower above upper): both contain any [x]
+    that [A] and [B] contain, so the choice never matters for soundness. On back-facing boxes the
+    Fresnel enclosure can lie below the floor, and an empty interval would poison the bound. *)
+Definition safeMeet (A B : I.type) : I.type :=
+  let m := I.meet A B in
+  match I.F.cmp (I.lower m) (I.upper m) with
+  | Xgt => A
+  | _ => m
+  end.
+
+Lemma safeMeet_sound (A B : I.type) (x : R) : C A x -> C B x -> C (safeMeet A B) x.
+Proof.
+  intros ha hb. unfold safeMeet.
+  destruct (I.F.cmp _ _); try exact (I.meet_correct _ _ _ ha hb). exact ha.
+Qed.
+
 Section LeafH.
 
 Variables (hmapP fresP reflP tranP : list op) (hx hy hz wRoot fRoot rRoot tRoot : nat).
@@ -66,9 +82,9 @@ Qed.
 Definition leafValueH (floorI mu al eta xI yI : I.type) : I.type :=
   let g := runR hmapR (env8 mu al eta xI yI) in
   let st := stage hx hy hz mu al eta g in
-  let f := I.meet (I.meet unitI floorI) (get (runR fresR st) fRoot) in
-  let r := I.meet unitI (get (runR reflR st) rRoot) in
-  let t := I.meet unitI (get (runR tranR st) tRoot) in
+  let f := safeMeet (safeMeet unitI (get (runR fresR st) fRoot)) floorI in
+  let r := safeMeet unitI (get (runR reflR st) rRoot) in
+  let t := safeMeet unitI (get (runR tranR st) tRoot) in
   let ru := pointUpper r in
   let tu := pointUpper t in
   I.mul prec (get g wRoot) (I.add prec tu (I.mul prec f (I.sub prec ru tu))).
@@ -101,12 +117,12 @@ Proof.
   assert (hunit : forall z, (0 <= z <= 1)%R -> C unitI z).
   { intros z hz'. apply hullI_sound; replace (IZR 0 / IZR 1)%R with 0%R by (simpl; field);
       replace (IZR 1 / IZR 1)%R with 1%R by (simpl; field); lra. }
-  set (Fi := I.meet (I.meet unitI floorI) (get (run fresP (stage hx hy hz muI alI etaI gi)) fRoot)).
-  set (Ri := I.meet unitI (get (run reflP (stage hx hy hz muI alI etaI gi)) rRoot)).
-  set (Ti := I.meet unitI (get (run tranP (stage hx hy hz muI alI etaI gi)) tRoot)).
-  assert (cF : C Fi F) by (apply I.meet_correct; [apply I.meet_correct; [now apply hunit | exact hfl] | exact (run_sound fresP _ _ hst fRoot)]).
-  assert (cR : C Ri Rf) by (apply I.meet_correct; [now apply hunit | exact (run_sound reflP _ _ hst rRoot)]).
-  assert (cT : C Ti T) by (apply I.meet_correct; [now apply hunit | exact (run_sound tranP _ _ hst tRoot)]).
+  set (Fi := safeMeet (safeMeet unitI (get (run fresP (stage hx hy hz muI alI etaI gi)) fRoot)) floorI).
+  set (Ri := safeMeet unitI (get (run reflP (stage hx hy hz muI alI etaI gi)) rRoot)).
+  set (Ti := safeMeet unitI (get (run tranP (stage hx hy hz muI alI etaI gi)) tRoot)).
+  assert (cF : C Fi F) by (apply safeMeet_sound; [apply safeMeet_sound; [now apply hunit | exact (run_sound fresP _ _ hst fRoot)] | exact hfl]).
+  assert (cR : C Ri Rf) by (apply safeMeet_sound; [now apply hunit | exact (run_sound reflP _ _ hst rRoot)]).
+  assert (cT : C Ti T) by (apply safeMeet_sound; [now apply hunit | exact (run_sound tranP _ _ hst tRoot)]).
   destruct (pointUpper_sound _ _ cR) as [ru [cru hru]].
   destruct (pointUpper_sound _ _ cT) as [tu [ctu htu]].
   assert (cV : C (I.add prec (pointUpper Ti) (I.mul prec Fi (I.sub prec (pointUpper Ri) (pointUpper Ti))))

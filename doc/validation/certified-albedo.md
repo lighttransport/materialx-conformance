@@ -300,19 +300,23 @@ Current coverage (2026-12-09), out of 14,139 useful installed cells:
   installed data (`AlbedoTableConcrete`, below).
 - **Rocq bridge.** 184 committed seeds are certified through the Rocq leaf checks (see
   [Rocq leaf checks with a Lean bridge](#rocq-leaf-checks-with-a-lean-bridge-2026-12-09)).
-- **Whole-table Rocq run.** `certify-albedo-table.py` certifies 11,752 useful cells (83 %) in
-  about 12 min on 4 cores (see
-  [Whole table through Rocq](#whole-table-through-rocq-2026-12-09)). These bounds are conditional
-  on Rocq's `codeCert`, are regenerated rather than committed, and no downstream theorem uses
-  them yet.
-- **The rest** (2,387 cells) remain oracle data. Lean still requires the complete table oracle.
+- **Whole-table Rocq run.** `certify-albedo-table.py` certifies every useful cell, 13,858 of
+  13,858, in about 27 min on 4 cores (see
+  [Half-vector map and parameter trees](#half-vector-map-and-parameter-trees-2026-12-11)).
+  The table was raised first, at 1,091 entries, so that every useful entry is reachable. These
+  bounds are conditional on Rocq's `codeCert`/`paramCert`, are regenerated rather than
+  committed, and no downstream theorem uses them yet. Lean still requires the complete table
+  oracle.
 
 Open work:
 
 - Turn the conditional Rocq cell bounds into a table-level statement that names its Rocq
   hypotheses.
-- Certify the 2,387 cells without a tree (low μ, grazing): raise the leaf budget, or tighten
-  the bound form.
+- Generate the Lean hypotheses (`RocqCodeCertificate`, `RocqParamCertificate`) and the Rocq
+  definitions (`codeCert`, `paramCert`) from one source, or cross-check them mechanically. Today
+  they agree by review only.
+- Bring the full run under 20 min: fewer leaves for the 810 raised cells (12M of the 28.8M
+  leaves), or a faster Rocq leaf check.
 - Tighten the bounds near grazing and TIR: finer parameter cells, monotonicity proofs that drop
   the parameter intervals, or a centre-point integral plus a Lipschitz bound per cell. The
   low-μ cells of the certified rows (`1_32_1`–`2`, `1_48_1`–`6`, `1_56_1`–`10`) fail at the installed bound
@@ -515,6 +519,90 @@ Each cell module declares `Strategy expand [ok]`. Without it, converting `ok = t
 
 The ctest `albedo_rocq_certificates` runs the pipeline on one row (`--slabs 1 --rows 48`,
 about 15 s).
+
+## Half-vector map and parameter trees (2026-12-11)
+
+The VNDF (u,v) enclosure leaves 2,387 cells without a tree. It loses correlation at the
+TIR/half-vector kink, and it carries the full width of the parameter cell, which no (u,v)
+refinement removes. Two additions close the gap.
+
+**Half-vector map.** `MtlxSpec/AlbedoHalfMap.lean` proves that the visible-normal albedo equals
+an integral over the unit square of a half-vector map: w = πx/2 and φ = 2πy − π. Its weight is
+
+```
+2π / (μ + √((α s)² + μ²)) · max(0, μ sin w cos w + s α sin² w cos φ)
+```
+
+The response is the existing stage, Fresnel, R and T programs evaluated at the half vector.
+`AlbedoHalfMapExpr.lean` states the weight as an `Expr`, and `hmapProg` exports it to Rocq.
+`LeafH.v` bounds a half-map leaf by `W · (T + F (R − T))`. Back-facing boxes give empty
+intersections, so the Fresnel floor and the unit clamps are applied with `safeMeet`, which keeps
+its first argument when the intersection is empty.
+
+**Parameter trees.** A cell certificate can split its (μ, α, η) box at midpoints, to depth 3.
+Every piece is either a VNDF tree or a half-map tree, and each carries its own partition sum
+against the installed entry. The cell's Fresnel floor stays valid on every piece. `Code.v`
+defines `ptree`, `paramCheck` and `paramCheck_sound : paramCheck P U t = true -> paramCert P U t`.
+Lean takes the result as the hypothesis of
+
+```
+installedVisibleAlbedoCell_of_rocq_param (e j i) (he : e < 4) (t)
+  (h : RocqParamCertificate (rocqCellNumbersOf (installedAlbedoCellParameters e j i))
+         (installedEntryQ e j i) t) :
+  InstalledVisibleAlbedoCellBound e j i
+```
+
+(`AlbedoRocqHalf.lean`). Like `installedVisibleAlbedoCell_of_rocq_code`, it depends only on
+`propext`, `Classical.choice` and `Quot.sound`.
+
+**Search.** `tools/albedo/param_search.c` searches the parameter trees. It tries both maps on
+each piece and undoes a split that makes the bound worse. `ival.h` mirrors `leafValueH`
+(`leaf_upper_hm`). The search's plan for each cell, such as `S0,W,H` (split μ, then a VNDF piece
+and a half-map piece), is recorded in `verif/lean/certificates/albedo/param-plans.json`. Plans
+are untrusted hints: a plan that no longer certifies falls back to a full search.
+
+**Raised entries.** About 1,100 installed entries were below anything the certificates could
+reach; many had been tightened by the unproved Python half-map certifier.
+`--raise` records the best bound for each such cell (leaf budget 3,000, parameter
+depth 3, plus 2e-9), and `scripts/raise-albedo-table.py` writes the smallest binary32 at or
+above it. An entry is never lowered. The raise applies to LightRT's and LightUSD's
+`cert_albedo_table.h`, and then `AlbedoTableData.lean` and the manifest are regenerated.
+
+| slab | raised below 1 | median | max | set to 1.0f |
+|---|---|---|---|---|
+| e = 0 (η < 1) | 362 | 4.9e-4 | 2.03e-2 | 99 |
+| e = 1 (η > 1) | 42 | 3.7e-4 | 1.21e-3 | 38 |
+| e = 2 (η < 1) | 365 | 8.7e-4 | 2.08e-2 | 108 |
+| e = 3 (η > 1) | 41 | 2.3e-4 | 1.19e-3 | 36 |
+
+281 entries already within 7e-4 of 1 became 1.0f, the table's "uncertified, no compensation"
+marker. The useful set therefore shrinks from 14,139 to 13,858 cells. The table now has 2,526
+entries at 1.0f.
+
+**Full run.** On 4 cores, every one of the 13,858 useful cells is certified, with 0 rejected:
+
+| run | search | Rocq (summed) | wall | peak memory |
+|---|---|---|---|---|
+| plans only | 1,782 s | 7,542 s | 2,497 s | 4.5 GB |
+| tree cache | 3 s | 6,371 s | 1,620 s | 4.4 GB |
+
+There are 28.8M leaves and 1,970 parameter trees. The tree cache in
+`verif/rocq/certificates/table/trees/` (gitignored, about 0.4 GB) keeps the generated
+certificate of every cell, keyed by its installed entry. A cell whose entry is unchanged skips
+the search; Rocq checks it like a fresh one, and `--no-cache` searches again. A fresh clone fills
+the cache with one `--search-only` run (about 23 min). The time is now spent in Rocq at about
+0.22 ms per leaf, and the 810 raised cells account for 12M of the leaves.
+
+**C against Rocq bounds.** Each certificate leaf carries the dyadic upper bound the C search
+claims, and Rocq's `leafCheckI`/`leafCheckHI` accepts it only if Rocq's own enclosure is at most
+that claim. A full run with no rejection therefore shows, on all 28.8M leaves, that no C bound
+lies below Rocq's.
+
+**Trust.** The trust base is the same as for the region trees, plus the transcription of
+`RocqParamCertificate` and `RocqHalfLeafClaim` against Rocq's `paramCert` and `leafClaimH`.
+These still agree by review only. The ctest `albedo_rocq_certificates` runs one row, then three
+parameter-tree cells searched without the cache (about 40 s). The script exits nonzero unless
+every requested useful cell is certified.
 
 ## Domain of the claim (2026-11-20)
 

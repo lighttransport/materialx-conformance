@@ -428,7 +428,7 @@ def main():
                'no_tree': [f'Cell{e}_{j}_{i}' for e, j, i in nosearch]},
               open(f'{OUT}/summary.json', 'w'), indent=0)
     print(f'{len(ok)}/{len(cells)} useful cells certified in {time.time() - t0:.0f} s wall, {args.jobs} jobs')
-    sys.exit(0 if not bad else 1)
+    sys.exit(0 if not bad and (args.search_only or len(ok) == len(cells)) else 1)
 
 
 if __name__ == '__main__':

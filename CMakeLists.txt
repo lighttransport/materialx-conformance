@@ -253,10 +253,11 @@ if(LAKE)
   if(OPAM)
     execute_process(COMMAND ${OPAM} switch list -s OUTPUT_VARIABLE OPAM_SWITCHES ERROR_QUIET)
     if(OPAM_SWITCHES MATCHES "mtlx-rocq")
-      # One α row of the table pipeline (C search, Rocq partition-sum check); the whole table is
-      # `scripts/certify-albedo-table.py` with no arguments (about 12 min on 4 cores).
+      # One α row of the table pipeline (C search, Rocq partition-sum check) plus parameter-tree
+      # cells with half-map pieces; the whole table is `scripts/certify-albedo-table.py` with no
+      # arguments (about 27 min on 4 cores from the tree cache).
       add_test(NAME albedo_rocq_certificates
-        COMMAND sh -c "ulimit -s unlimited; ${OPAM} exec --switch mtlx-rocq -- sh -c 'cd ${SRC}/verif/rocq && rocq makefile -f _CoqProject -o Makefile && make' && ${OPAM} exec --switch mtlx-rocq -- ${Python3_EXECUTABLE} ${SRC}/scripts/certify-albedo-table.py --slabs 1 --rows 48"
+        COMMAND sh -c "ulimit -s unlimited; ${OPAM} exec --switch mtlx-rocq -- sh -c 'cd ${SRC}/verif/rocq && rocq makefile -f _CoqProject -o Makefile && make' && ${OPAM} exec --switch mtlx-rocq -- ${Python3_EXECUTABLE} ${SRC}/scripts/certify-albedo-table.py --slabs 1 --rows 48 && ${OPAM} exec --switch mtlx-rocq -- ${Python3_EXECUTABLE} ${SRC}/scripts/certify-albedo-table.py --no-cache --cells 0,48,63 2,60,60 3,5,62"
         WORKING_DIRECTORY ${LEAN_DIR})
       set_tests_properties(albedo_rocq_certificates PROPERTIES DEPENDS ${LEAN_CTEST_DEPENDS} TIMEOUT 1800 LABELS "lean;rocq;proofs")
     endif()

@@ -116,7 +116,7 @@ endif()
 if(LAKE)
   if(MTLXSPEC_LEAN_IN_CTEST)
     add_test(NAME lean_build
-      COMMAND ${LAKE} build MtlxSpec mtlxspec-test mtlxspec-gen mtlxspec-check-corpus mtlxspec-check-direct-graphs mtlxspec-binary32 mtlxspec-sincos mtlxspec-bounds mtlxspec-ranges mtlxspec-normal-program mtlxspec-normal-certificate mtlxspec-fixed mtlxspec-fixed-normal mtlxspec-joint-factor mtlxspec-float-program mtlxspec-power-scale mtlxspec-real-input mtlxspec-expanded-normal mtlxspec-ndf-sampling mtlxspec-uniform24 mtlxspec-ndf24 mtlxspec-ndf-direction mtlxspec-geometry-albedo mtlxspec-shared-allocation mtlxspec-branch-power mtlxspec-branch-event mtlxspec-world-half mtlxspec-outgoing mtlxspec-transmission mtlxspec-surface mtlxspec-index-matched mtlxspec-ndf-collapsed mtlxspec-atomic-surface mtlxspec-scaled-transmission mtlxspec-anisotropic-single mtlxspec-anisotropic-local mtlxspec-anisotropic-tir mtlxspec-anisotropic-horizon mtlxspec-anisotropic-null mtlxspec-anisotropic-matched mtlxspec-transmission-horizon mtlxspec-vndf-native mtlxspec-material-integral mtlxspec-memo-jet-compiler mtlxspec-global-material-integral mtlxspec-shared-fresnel-response mtlxspec-albedo-lookup mtlxspec-albedo-partition mtlxspec-albedo-geometry mtlxspec-albedo-uniform-integral mtlxspec-albedo-range-witness mtlxspec-albedo-rational-certificate mtlxspec-albedo-range-program mtlxspec-cap-sliver-tree mtlxspec-cap-sliver-cache mtlxspec-cap-sliver-scalar-tree mtlxspec-cap-sliver-second-tree
+      COMMAND ${LAKE} build MtlxSpec Audit mtlxspec-test mtlxspec-gen mtlxspec-check-corpus mtlxspec-check-direct-graphs mtlxspec-binary32 mtlxspec-sincos mtlxspec-bounds mtlxspec-ranges mtlxspec-normal-program mtlxspec-normal-certificate mtlxspec-fixed mtlxspec-fixed-normal mtlxspec-joint-factor mtlxspec-float-program mtlxspec-power-scale mtlxspec-real-input mtlxspec-expanded-normal mtlxspec-ndf-sampling mtlxspec-uniform24 mtlxspec-ndf24 mtlxspec-ndf-direction mtlxspec-geometry-albedo mtlxspec-shared-allocation mtlxspec-branch-power mtlxspec-branch-event mtlxspec-world-half mtlxspec-outgoing mtlxspec-transmission mtlxspec-surface mtlxspec-index-matched mtlxspec-ndf-collapsed mtlxspec-atomic-surface mtlxspec-scaled-transmission mtlxspec-anisotropic-single mtlxspec-anisotropic-local mtlxspec-anisotropic-tir mtlxspec-anisotropic-horizon mtlxspec-anisotropic-null mtlxspec-anisotropic-matched mtlxspec-transmission-horizon mtlxspec-vndf-native mtlxspec-material-integral mtlxspec-memo-jet-compiler mtlxspec-global-material-integral mtlxspec-shared-fresnel-response mtlxspec-albedo-lookup mtlxspec-albedo-partition mtlxspec-albedo-geometry mtlxspec-albedo-uniform-integral mtlxspec-albedo-range-witness mtlxspec-albedo-rational-certificate mtlxspec-albedo-range-program mtlxspec-cap-sliver-tree mtlxspec-cap-sliver-cache mtlxspec-cap-sliver-scalar-tree mtlxspec-cap-sliver-second-tree
       WORKING_DIRECTORY ${LEAN_DIR})
     add_test(NAME hair_lean_build
       COMMAND ${LAKE} build HairSpec mtlxspec-hair-test mtlxspec-hair-reference WORKING_DIRECTORY ${LEAN_DIR})
@@ -146,6 +146,11 @@ if(LAKE)
       COMMAND ${LAKE} exe mtlxspec-gen --check --out ${SRC}/tests/generated/lean
       WORKING_DIRECTORY ${LEAN_DIR})
     add_test(NAME lean_axioms COMMAND ${LAKE} env lean Audit/Axioms.lean WORKING_DIRECTORY ${LEAN_DIR})
+    # The extension track (MtlxSpec/Extension/) has its own umbrella and audit (label "extension").
+    add_test(NAME lean_extension_build COMMAND ${LAKE} build MtlxSpecExtension Audit WORKING_DIRECTORY ${LEAN_DIR})
+    add_test(NAME lean_extension_axioms COMMAND ${LAKE} env lean Audit/ExtensionAxioms.lean WORKING_DIRECTORY ${LEAN_DIR})
+    set_tests_properties(lean_extension_build lean_extension_axioms PROPERTIES LABELS "lean;proofs;extension" TIMEOUT 7200)
+    set_tests_properties(lean_extension_axioms PROPERTIES DEPENDS lean_extension_build)
     add_test(NAME lean_audit_runtime_rejection
       COMMAND ${Python3_EXECUTABLE} ${SRC}/tests/lean_audit_runtime_rejection.py
         --lean-dir ${LEAN_DIR} --lake ${LAKE})
@@ -159,7 +164,6 @@ if(LAKE)
     set_tests_properties(lean_build lean_test lean_vectors_check lean_axioms
       PROPERTIES LABELS "lean;proofs" TIMEOUT 3600)
     set_tests_properties(lean_test lean_vectors_check lean_axioms PROPERTIES DEPENDS ${LEAN_CTEST_DEPENDS})
-    set_tests_properties(lean_build PROPERTIES DEPENDS lean_certificate_sources)
   endif()
 else()
   message(WARNING "lake not found: Lean proof tests are not registered")
@@ -236,18 +240,20 @@ if(LIGHTUSD_ROOT AND LIGHTRT_ROOT)
 endif()
 
 if(LAKE)
-  # Generated certificate proofs are untracked; rebuild any missing ones from their seeds.
+  # Legacy Lean kernel albedo certificates (opt-in, label "legacy"): generated, untracked, and not
+  # imported by the MtlxSpec umbrella. The Rocq table run (albedo_rocq_certificates,
+  # scripts/verify-all.sh) certifies every useful cell instead.
   add_test(NAME lean_certificate_sources
     COMMAND sh -c "${LAKE} build mtlxspec-albedo-rational-certificate && ${Python3_EXECUTABLE} ${SRC}/scripts/regenerate-albedo-certificates.py --missing"
     WORKING_DIRECTORY ${LEAN_DIR})
-  set_tests_properties(lean_certificate_sources PROPERTIES LABELS "lean;proofs" TIMEOUT 7200)
+  set_tests_properties(lean_certificate_sources PROPERTIES LABELS "lean;proofs;legacy" TIMEOUT 7200)
   conf_test(lean_certificate_runner_control ${Python3_EXECUTABLE} ${SRC}/tests/lean_certificate_runner_control.py)
   set_tests_properties(lean_certificate_runner_control PROPERTIES TIMEOUT 30 LABELS "lean;conformance")
   conf_test(albedo_certificate_inventory ${Python3_EXECUTABLE} ${SRC}/scripts/albedo-certificate-inventory.py --check)
-  set_tests_properties(albedo_certificate_inventory PROPERTIES DEPENDS "${LEAN_CTEST_DEPENDS};lean_certificate_sources" TIMEOUT 60 LABELS "lean;conformance;proofs")
+  set_tests_properties(albedo_certificate_inventory PROPERTIES TIMEOUT 60 LABELS "lean;conformance;proofs")
   conf_test(albedo_certificate_replay ${Python3_EXECUTABLE} ${SRC}/tests/albedo_certificate_replay.py
     --lean-dir ${LEAN_DIR})
-  set_tests_properties(albedo_certificate_replay PROPERTIES DEPENDS "${LEAN_CTEST_DEPENDS};lean_certificate_sources" TIMEOUT 3600 LABELS "lean;conformance;proofs")
+  set_tests_properties(albedo_certificate_replay PROPERTIES DEPENDS "${LEAN_CTEST_DEPENDS};lean_certificate_sources" TIMEOUT 3600 LABELS "lean;conformance;proofs;legacy")
   # Rocq leaf checks plus Lean cell files for the albedo certificates (verif/rocq/README.md).
   find_program(OPAM opam)
   if(OPAM)

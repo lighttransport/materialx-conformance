@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Full verification within the resource budget (LEAN_CPUS, default 4; LEAN_MEM_GB, default 16):
+#   1. lake build MtlxSpec            (core umbrella; the extension track is MtlxSpecExtension, and
+#                                      the legacy albedo certificate cells are opt-in)
+#   2. Audit/Axioms.lean              (import coverage, no sorry/native_decide/project axioms)
+#   3. Rocq library                   (verif/rocq, native compilation)
+#   4. certify-albedo-table.py        (every useful albedo cell through Rocq; tree cache if present)
+# Prints the wall time of each stage. Target: under one hour on 4 cores with a filled tree cache
+# (fill it once with `certify-albedo-table.py --search-only`, about 23 min).
+# WITH_EXTENSION=1 also builds and audits the extension umbrella (outside the one-hour budget).
+# Needs the opam switch `mtlx-rocq` (verif/rocq/README.md).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+export LEAN_CPUS="${LEAN_CPUS:-4}" LEAN_MEM_GB="${LEAN_MEM_GB:-16}"
+# Pin to LEAN_CPUS CPUs; cap memory with a systemd user scope when available.
+# Pin to LEAN_CPUS CPUs; cap memory with systemd user scopes when available. The Rocq table run
+# overlaps the Lean build (whose module chain leaves cores idle), so the budget is split:
+# ROCQ_MEM_GB (default 10; 5 GB is OOM-killed) for Rocq, the rest for Lean (the core build peaks
+# at about 4.4 GB with 4 concurrent `lean` processes).
+export ROCQ_MEM_GB="${ROCQ_MEM_GB:-10}"
+run_capped() {  # run_capped GB command...
+  local gb=$1; shift
+  if command -v systemd-run >/dev/null 2>&1 && systemd-run --user --scope --quiet true >/dev/null 2>&1; then
+    systemd-run --user --scope --quiet -p "MemoryMax=${gb}G" -p MemorySwapMax=0 \
+      taskset -c "0-$(( LEAN_CPUS - 1 ))" "$@"
+  else
+    taskset -c "0-$(( LEAN_CPUS - 1 ))" "$@"
+  fi
+}
+LEAN_GB=$(( LEAN_MEM_GB - ROCQ_MEM_GB ))
+# Lake has no job flag; its task pool size bounds the concurrent `lean` processes, and without it
+# the umbrella build exceeds the memory cap.
+export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-$LEAN_CPUS}"
+ulimit -s unlimited
+T0=$(date +%s)
+stage() {
+  local name=$1; shift
+  local s; s=$(date +%s)
+  "$@"
+  echo "== $name: $(( $(date +%s) - s )) s"
+}
+cd "$ROOT/verif/lean"
+# The table run reads its cell numbers from Lean (Gen/AlbedoRocqNumbers.lean): build that chain
+# and the Rocq library first, then run the table alongside the rest of the Lean build.
+stage "lean prefix (AlbedoRocqCell)" run_capped "$LEAN_GB" lake build MtlxSpec.AlbedoRocqCell
+stage "rocq library" run_capped "$ROCQ_MEM_GB" opam exec --switch mtlx-rocq -- sh -c \
+  "cd '$ROOT/verif/rocq' && rocq makefile -f _CoqProject -o Makefile >/dev/null && make -j$LEAN_CPUS"
+TABLE_LOG="$ROOT/verif/rocq/certificates/table/verify-all.log"
+mkdir -p "$(dirname "$TABLE_LOG")"
+( stage "albedo table (rocq)" run_capped "$ROCQ_MEM_GB" opam exec --switch mtlx-rocq -- \
+    python3 "$ROOT/scripts/certify-albedo-table.py" --jobs "$LEAN_CPUS" ) > "$TABLE_LOG" 2>&1 &
+TABLE_PID=$!
+stage "lake build MtlxSpec" run_capped "$LEAN_GB" lake build MtlxSpec Audit
+stage "axiom audit" run_capped "$LEAN_GB" lake env lean Audit/Axioms.lean
+table_rc=0; wait "$TABLE_PID" || table_rc=$?
+cat "$TABLE_LOG"
+[ "$table_rc" = 0 ] || { echo "albedo table run failed ($table_rc)"; exit 1; }
+if [ "${WITH_EXTENSION:-0}" = 1 ]; then
+  cd "$ROOT/verif/lean"
+  stage "lake build MtlxSpecExtension" run_capped "$LEAN_MEM_GB" lake build MtlxSpecExtension
+  stage "extension axiom audit" run_capped "$LEAN_MEM_GB" lake env lean Audit/ExtensionAxioms.lean
+fi
+echo "== total: $(( $(date +%s) - T0 )) s"

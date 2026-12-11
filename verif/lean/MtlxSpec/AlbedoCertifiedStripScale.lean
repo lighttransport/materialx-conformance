@@ -1,8 +1,6 @@
-import MtlxSpec.AlbedoCertificates.Cell1_32_31
-import MtlxSpec.AlbedoCertificates.Cell1_32_32
-import MtlxSpec.AlbedoCertificates.Cell1_32_33
-import MtlxSpec.AlbedoCertificates.Cell1_32_34
 import MtlxSpec.AlbedoInstalledScale
+import MtlxSpec.AlbedoCellOracle
+import MtlxSpec.AlbedoMeasureIdentity
 
 /-! A nonempty installed parameter strip now composes physical integral
 certificates with rounded native lookup/scale without a numerical oracle.
@@ -11,13 +9,10 @@ namespace MtlxSpec.Certified
 open MtlxSpec.AlbedoTableLookup
 set_option maxHeartbeats 3000000
 
-private theorem strip_cell_bound (i : Nat) (hl : 31 ≤ i) (hu : i ≤ 34) :
-    InstalledVisibleAlbedoCellBound 1 32 i := by
-  interval_cases i
-  · exact AlbedoCertificates.Cell1_32_31.installed_cell_bound
-  · exact AlbedoCertificates.Cell1_32_32.installed_cell_bound
-  · exact AlbedoCertificates.Cell1_32_33.installed_cell_bound
-  · exact AlbedoCertificates.Cell1_32_34.installed_cell_bound
+/-- The four cell bounds the strip needs. Any certificate route discharges them: the Rocq
+table run (`installedVisibleAlbedoCell_of_rocq_code`/`_param`) or the opt-in legacy Lean cells
+`AlbedoCertificates.Cell1_32_{31..34}`. -/
+def StripCellBounds : Prop := ∀ i, 31 ≤ i → i ≤ 34 → InstalledVisibleAlbedoCellBound 1 32 i
 
 private theorem strip_selected_eta (eta : Rat) (p : Nat × Rat)
     (heta : |eta-3/2| ≤ installedEtaHalfwidth)
@@ -42,8 +37,8 @@ private theorem strip_selected_eta (eta : Rat) (p : Nat × Rat)
     linarith
 
 /-- Every exact input in this open strip is covered by one of four unchanged
-kernel-certified cells; rounding/fallback outcomes are handled by the model. -/
-theorem certified_strip_rounded_scale_energy (mu alpha eta : Rat)
+certified cells; rounding/fallback outcomes are handled by the model. -/
+theorem certified_strip_rounded_scale_energy (hcells : StripCellBounds) (mu alpha eta : Rat)
     (hm : 31/64 < mu ∧ mu < 35/64)
     (ha : 32/64 < alpha ∧ alpha < 33/64)
     (heta : |eta-3/2| ≤ installedEtaHalfwidth) :
@@ -90,7 +85,7 @@ theorem certified_strip_rounded_scale_energy (mu alpha eta : Rat)
         have hdl : 31 < d := by exact_mod_cast (show (31:ℝ) < d by linarith [har.1])
         have hdu : d < 33 := by exact_mod_cast (show (d:ℝ) < 33 by linarith [har.2])
         have hd : d = 32 := by omega
-        have hcell := strip_cell_bound c (by omega) (by omega)
+        have hcell := hcells c (by omega) (by omega)
         have her : |(eta:ℝ)-(installedEtaCentre 1:ℝ)| ≤ (installedEtaHalfwidth:ℝ) := by
           have hc : installedEtaCentre 1 = (3/2:Rat) := by
             norm_num [installedEtaCentre,installedEtaSlabs]
@@ -103,8 +98,8 @@ theorem certified_strip_rounded_scale_energy (mu alpha eta : Rat)
         simpa [executableLookup,hguard,hs,hi,hj] using hmax
 
 /-- Exact finite binary32 promotion connects the same strip theorem to bit
-inputs. All numerical integral bounds here are discharged by kernel proofs. -/
-theorem certified_strip_bit_scale_energy (mu alpha eta : UInt32) (m a e : Rat)
+inputs. The numerical integral bounds enter as `StripCellBounds`. -/
+theorem certified_strip_bit_scale_energy (hcells : StripCellBounds) (mu alpha eta : UInt32) (m a e : Rat)
     (hm : Binary32.toRat mu = some m) (ha : Binary32.toRat alpha = some a)
     (he : Binary32.toRat eta = some e)
     (hmrange : 31/64 < m ∧ m < 35/64) (harange : 32/64 < a ∧ a < 33/64)
@@ -113,6 +108,6 @@ theorem certified_strip_bit_scale_energy (mu alpha eta : UInt32) (m a e : Rat)
       visibleNormalAlbedo m a e ≤ 1 := by
   rw [promotedBitLookup_eq]
   simp only [bitLookup,hm,ha,he,Option.bind_some,Option.getD_some]
-  exact certified_strip_rounded_scale_energy m a e hmrange harange herange
+  exact certified_strip_rounded_scale_energy hcells m a e hmrange harange herange
 
 end MtlxSpec.Certified

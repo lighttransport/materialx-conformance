@@ -95,6 +95,11 @@ LEAN_CPUS=4 python3 scripts/certify-albedo-table.py               # whole table,
 LEAN_CPUS=4 python3 scripts/certify-albedo-table.py --slabs 1 --rows 48   # one row (the ctest)
 ```
 
+`MtlxSpec/AlbedoRocqTable.lean` states the whole table: `usefulCertificates_of_rocq` takes a
+`RocqCellCertificate` (either kind) for every useful cell and gives
+`UsefulInstalledAlbedoCertificates`. `scripts/verify-all.sh` runs the Lean umbrella build, the
+axiom audit, this library and the table run, and prints each stage's wall time.
+
 Cells that no single (u,v) tree certifies get a parameter tree (`--pdepth`, default 3) from
 `tools/albedo/param_search.c`, with VNDF or half-map pieces, checked by `paramCheck`. Recorded
 plans (`verif/lean/certificates/albedo/param-plans.json`, `--write-plans`) guide the search, and

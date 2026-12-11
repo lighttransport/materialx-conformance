@@ -1,4 +1,4 @@
-import MtlxSpec
+import MtlxSpecExtension
 import MtlxSpec.Extension.SliverWeightedLeaf
 open MtlxSpec.Certified MtlxSpec.Binary32
 

@@ -312,6 +312,22 @@ Open work:
 
 - Turn the conditional Rocq cell bounds into a table-level statement that names its Rocq
   hypotheses.
+- **One proof route (2026-12-11).** The legacy Lean kernel certificate cells
+  (`MtlxSpec/AlbedoCertificates/`, 3,602 generated chunks) are no longer imported by the
+  `MtlxSpec` umbrella. Every chunk depends on `AlbedoTableData`, so a table change cost about
+  2.5 days of rebuild at 4 cores, for cells the Rocq run already covers. They remain opt-in
+  (ctest label `legacy`). `usefulCertificates_of_rocq` (`AlbedoRocqTable.lean`) turns a Rocq
+  certificate for every useful cell into `UsefulInstalledAlbedoCertificates`, the hypothesis of
+  the global energy theorems. The strip and high-roughness scale theorems take their cell bounds
+  as hypotheses. The extension track (`MtlxSpec/Extension/`, about 60 % of the Lean CPU time)
+  moved to its own umbrella `MtlxSpecExtension` with its own audit (`Audit/ExtensionAxioms.lean`,
+  ctest label `extension`). `scripts/verify-all.sh` runs the core umbrella build, the axiom
+  audit and the Rocq table run, overlapping the table run with the Lean build. From a clean
+  core build with the tree cache on 4 cores, it took 3,461 s (57.7 min): Lean prefix 1,101 s,
+  rest of the umbrella 1,638 s, audit 20 s, Rocq table 2,359 s (concurrent). All 13,858 cells
+  were certified, the audit passed, and memory peaked at 4.1 GB (Lean) plus 7.2 GB (Rocq).
+  Rocq batches are capped at 200k leaves (`--batch-leaves`), because native compilation of a
+  100-cell batch of heavy cells needs more than 3 GB per worker.
 - Generate the Lean hypotheses (`RocqCodeCertificate`, `RocqParamCertificate`) and the Rocq
   definitions (`codeCert`, `paramCert`) from one source, or cross-check them mechanically. Today
   they agree by review only.

@@ -297,6 +297,9 @@ def main():
     ap.add_argument('--jobs', type=int, default=int(os.environ.get('LEAN_CPUS', 0)) or default_cpus())
     ap.add_argument('--budget', type=int, default=3000, help='leaf budget per cell')
     ap.add_argument('--batch', type=int, default=100, help='cells per Rocq file')
+    ap.add_argument('--batch-leaves', type=int, default=200000,
+                    help='leaves per Rocq file (native compilation memory grows with it: about 1 GB '
+                         'per 200k leaves per worker)')
     ap.add_argument('--pdepth', type=int, default=3,
                     help='parameter-tree depth for the cells regions miss (0: no parameter trees)')
     ap.add_argument('--cells', nargs='*', help='only these cells, as e,j,i')
@@ -334,6 +337,7 @@ def main():
     found = {}
     t_search = 0.0
     hits = 0
+    lv = {}  # leaves per cell module name, for batching
     ex = ThreadPoolExecutor(args.jobs)
     for e in args.slabs:
         mine = {(j, i): Fr(*nums[(e2, j, i)][7]) for e2, j, i in cells if e2 == e}
@@ -342,12 +346,14 @@ def main():
         ts = time.time()
         lo, hi = nums[next(c for c in cells if c[0] == e)][4:6]
         cpath = f'{TREES}/slab{e}.json'
-        cache = {} if args.no_cache or not os.path.exists(cpath) else json.load(open(cpath))
+        # --no-cache ignores the cached trees but still merges the new ones into the cache file
+        cache = json.load(open(cpath)) if os.path.exists(cpath) else {}
         items, missed = [], {}
         for (j, i), u in list(mine.items()):
-            c = cache.get(f'{j},{i}')
+            c = None if args.no_cache else cache.get(f'{j},{i}')
             if c is not None and c[0] == str(u):
                 items.append(tuple(c[1]))
+                lv[c[1][0]] = c[2]
                 leaves += c[2]
                 nparam += len(c[1]) == 3
                 del mine[(j, i)]
@@ -405,9 +411,17 @@ def main():
         nosearch += [(e, j, i) for j, i in missed]
         ntrees += len(items)
         # Rocq batches of this slab start while the next slab is searched
-        for k in range(0, 0 if args.search_only else len(items), args.batch):
-            futs.append(ex.submit(run_batch, nb, items[k:k + args.batch], env, cpus[nb % len(cpus)], args.engine))
-            nb += 1
+        lv.update({f'Cell{e}_{j}_{i}': n for (j, i), n in newleaves.items()})
+        batch, bl = [], 0
+        for it in ([] if args.search_only else items) + [None]:
+            n = lv.get(it[0], 0) if it is not None else 0
+            if batch and (it is None or len(batch) >= args.batch or bl + n > args.batch_leaves):
+                futs.append(ex.submit(run_batch, nb, batch, env, cpus[nb % len(cpus)], args.engine))
+                nb += 1
+                batch, bl = [], 0
+            if it is not None:
+                batch.append(it)
+                bl += n
     print(f'numbers {t_nums:.0f} s; search {t_search:.0f} s: {ntrees} trees ({nparam} parameter trees), '
           f'{leaves} leaves; '
           f'no tree for {len(nosearch)} cells; {hits} cells from the tree cache', flush=True)

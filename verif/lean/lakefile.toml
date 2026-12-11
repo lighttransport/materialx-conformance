@@ -21,6 +21,15 @@ name = "Test"
 [[lean_lib]]
 name = "HairSpec"
 
+# Extension track umbrella (MtlxSpec/Extension/), built and audited separately from MtlxSpec.
+[[lean_lib]]
+name = "MtlxSpecExtension"
+
+# The shared axiom-audit command used by Audit/Axioms.lean and Audit/ExtensionAxioms.lean.
+[[lean_lib]]
+name = "Audit"
+roots = ["Audit.AxiomAudit"]
+
 [[lean_exe]]
 name = "mtlxspec-gen"
 root = "Gen.Main"

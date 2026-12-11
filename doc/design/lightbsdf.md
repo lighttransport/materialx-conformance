@@ -136,11 +136,38 @@ evaluates the formulas in binary32; that rounding is outside the proof.
 - Sampling cost: 294 ns per sample against 393 ns for the OpenPBR path in the same binary
   (coated partly metallic material, one core, random numbers included).
 
+## Renderer binding (LightRT `examples/mtlxrender`)
+
+`mtlx_eval.c` reads a `lightbsdf_surface` node into the renderer's material parameters and
+marks them `MTLX_SURFACE_LIGHTBSDF`; `bsdf_sample`, `bsdf_eval`, `bsdf_eval_lobes` and
+`transmission_medium` in `bsdf.c` then call `lightbsdf.h`. Every path tracer shades through
+these four functions, so the tiled CPU tracer, the CPU wavefront tracer and the megakernel
+(on CPU threads and on HIP) need no change of their own.
+
+- The shading frame is that of the outward normal; a view below it is the inside of the
+  interface.
+- A refraction through a wall that is not thin toggles the tracer's interior medium, which
+  applies Beer absorption (`transmission_color` over `transmission_depth`). A thin wall has no
+  interior.
+- Subsurface is the model's tinted cosine lobe; `--sss-walk` does not apply.
+- `tests/lightbsdf_bind.c` checks that the MaterialX inputs reach the model, that the estimator
+  weight through `bsdf_sample` stays at most one (200 random materials, random normals and
+  views, both sides: largest mean 0.9997), and that `bsdf_eval` agrees with the sampler.
+- Shader ball renders of six materials (plastic, gold, glass, thin-walled glass, car paint,
+  skin): the megakernel on HIP agrees with the same kernel on CPU threads (mean ratio 1.0000),
+  and the kernel with the tiled CPU tracer within 0.4 % except glass (4 %), where the two
+  tracers also differ for `open_pbr_surface`.
+- Not bound: the Vulkan compute megakernel has its own GLSL shading. It prints a warning and
+  shades a `lightbsdf_surface` by the OpenPBR model with the same inputs.
+
 ## Open items
 
-1. Tighter certified bounds. A leaf check with first-order (mean-value) enclosures would let
-   the same run time prove formulas close to the true albedo and recover most of the loss.
+1. Tighter certified bounds. A first-order (slope arithmetic) leaf was prototyped in the C
+   search and gives no gain at equal run time: about six times the cost per leaf for a bound
+   that is better only at the roughest cells. The search converges slowly in the sampler
+   square, so tighter formulas need more run time or a different form of the integral.
 2. Compensation for rough glass that is not thin-walled. It needs an upper bound of the
    reflect-or-refract albedo in three parameters (μ, α, index); the certified table of EXT-001
    is one, but LightBSDF carries no table.
-3. Generated response vectors (`Gen/Vectors/LightBsdf.lean`) and binding in `mtlx_eval.c`.
+3. Generated response vectors (`Gen/Vectors/LightBsdf.lean`).
+4. LightBSDF in LightRT's Vulkan compute shader (`pt_vk.comp`).

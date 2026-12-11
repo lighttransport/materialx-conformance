@@ -16,6 +16,9 @@ LightBSDF is built so that energy conservation is structural:
   unit budget (`glassLobe`, by `uniformAlbedoResponse_unit`);
 * a rough metal returns the energy its single-scattering lobe cannot carry as a cosine lobe
   of weight `F0 · max 0 (1 - upperA)`, the same layering rule applied to the metal itself;
+* thin-walled glass reflects or passes each visible microfacet straight through, so its two
+  lobes carry at most the `f0 = 1` albedo and the same rule returns `max 0 (1 - upperA)` as
+  cosine lobes (`thinGlass`, `ThinWall`);
 * every parameter is clamped inside the model, so the theorem has no hypothesis on them.
 
 Layer order: `coat → mix(dielectric, metal)`, with
@@ -25,7 +28,7 @@ The sample space is a disjoint union: a polar angle for the cosine lobes (the ma
 `IntegratedAngular`) and the visible-normal sampler's unit square for the GGX reflection lobes
 and the glass lobe. `LightBsdfBounds.lean` gives the closed-form bound LightBSDF uses and its
 Rocq certificate. Volume transport (subsurface walk, Beer absorption), emission and opacity are
-outside the scattering budget. Thin-walled tinting of the transmitted part is not modelled here.
+outside the scattering budget.
 
 No `sorry`, no project axiom, no `native_decide`.
 -/
@@ -78,6 +81,8 @@ structure Params where
   coat_color : Fin 3 → ℝ
   coat_roughness : ℝ
   coat_ior : ℝ
+  transmission_color : Fin 3 → ℝ
+  geometry_thin_walled : Bool
 
 /-- Sample space: a polar angle (cosine lobes) or a visible-normal sample (GGX and glass). -/
 abbrev Sample := ℝ ⊕ (ℝ × ℝ)
@@ -173,6 +178,77 @@ noncomputable def glassLobe (mu alpha eta : ℝ) (hm : 0 < mu) (he : 0 ≤ eta) 
           · simp only [indicator_of_notMem hp]; norm_num
       _ = 1 := by simp
 
+/-- What a thin wall does with a visible-normal sample. `keep` is the fraction of the masked
+weight `G2/G1` the two specular lobes carry (an implementation uses `F + (1 - F) · tint`: reflect
+with the Fresnel probability, pass straight through tinted otherwise); `back` is the share of the
+compensation energy returned above the surface, the rest leaving below it, tinted. The energy
+theorem holds for every such choice. -/
+structure ThinWall where
+  keep : ℝ × ℝ → ℝ
+  keep_measurable : Measurable keep
+  keep_unit : ∀ p, 0 ≤ keep p ∧ keep p ≤ 1
+  back : ℝ
+  back_unit : 0 ≤ back ∧ back ≤ 1
+
+/-- A thin wall that keeps everything and returns the compensation energy above the surface. -/
+noncomputable def ThinWall.opaque : ThinWall where
+  keep := fun _ => 1
+  keep_measurable := measurable_const
+  keep_unit := fun _ => ⟨zero_le_one, le_rfl⟩
+  back := 1
+  back_unit := ⟨zero_le_one, le_rfl⟩
+
+/-- Thin-walled glass in the sampler's coordinates: each visible microfacet reflects or passes
+straight through, mirrored, so both carry the reflection weight `G2/G1`, attenuated by `keep`. -/
+noncomputable def thinGlass (W : ThinWall) (α θo : ℝ) (ho0 : 0 ≤ θo) (ho1 : θo < π/2) :
+    EnergyLobe capInputMeasure where
+  response := capBand.indicator (fun p => W.keep p * reflResponse (cos θo) α 1 p.1 p.2)
+  integrable := by
+    letI := capInputMeasure_probability
+    have hpos := cos_pos_of_mem_Ioo (x := θo) ⟨by linarith [pi_pos], ho1⟩
+    apply Integrable.indicator _ capBand_measurable
+    apply (integrable_const (1:ℝ)).mono'
+      (W.keep_measurable.mul (reflResponse_measurable (cos θo) α 1)).aestronglyMeasurable
+    filter_upwards [capBand_ae] with p hp
+    have hr := reflResponse_unit (cos θo) α 1 p.1 p.2 hpos (cos_le_one _) zero_le_one le_rfl hp.1 hp.2
+    have hk := W.keep_unit p
+    change ‖W.keep p * reflResponse (cos θo) α 1 p.1 p.2‖ ≤ 1
+    rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg hk.1 hr.1)]
+    nlinarith
+  nonneg := by
+    intro p
+    by_cases hp : p ∈ capBand
+    · rw [indicator_of_mem hp]
+      exact mul_nonneg (W.keep_unit p).1 (reflResponse_unit (cos θo) α 1 p.1 p.2
+        (cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], ho1⟩) (cos_le_one _) zero_le_one le_rfl hp.1 hp.2).1
+    · rw [indicator_of_notMem hp]
+  budget := by
+    letI := capInputMeasure_probability
+    have hpos := cos_pos_of_mem_Ioo (x := θo) ⟨by linarith [pi_pos], ho1⟩
+    have hle : ∀ p, capBand.indicator (fun p => W.keep p * reflResponse (cos θo) α 1 p.1 p.2) p ≤ 1 := by
+      intro p
+      by_cases hp : p ∈ capBand
+      · rw [indicator_of_mem hp]
+        have hr := reflResponse_unit (cos θo) α 1 p.1 p.2 hpos (cos_le_one _) zero_le_one le_rfl hp.1 hp.2
+        have hk := W.keep_unit p
+        nlinarith
+      · rw [indicator_of_notMem hp]; norm_num
+    unfold directionalEnergy
+    have hmeas : AEStronglyMeasurable
+        (capBand.indicator (fun p => W.keep p * reflResponse (cos θo) α 1 p.1 p.2)) capInputMeasure :=
+      ((W.keep_measurable.mul (reflResponse_measurable (cos θo) α 1)).indicator
+        capBand_measurable).aestronglyMeasurable
+    have hint : Integrable
+        (capBand.indicator (fun p => W.keep p * reflResponse (cos θo) α 1 p.1 p.2)) capInputMeasure := by
+      apply (integrable_const (1:ℝ)).mono' hmeas
+      filter_upwards [capBand_ae] with p hp
+      have hr := reflResponse_unit (cos θo) α 1 p.1 p.2 hpos (cos_le_one _) zero_le_one le_rfl hp.1 hp.2
+      have hk := W.keep_unit p
+      rw [indicator_of_mem hp, Real.norm_eq_abs, abs_of_nonneg (mul_nonneg hk.1 hr.1)]
+      nlinarith
+    calc _ ≤ ∫ _, (1:ℝ) ∂capInputMeasure := integral_mono hint (integrable_const 1) hle
+      _ = 1 := by simp
+
 /-- A closed-form upper bound of the GGX/Schlick directional albedo. An implementation carries
 one (LightBSDF uses a split sum `f0·A(μ,α) + (1-f0)·B(μ,α)` with certified polynomials); the
 model and its energy theorem hold for any sound bound. -/
@@ -195,6 +271,21 @@ theorem ggx_energy_le_white (α f0 θo : ℝ) (hα : 0 < α) (h0 : 0 ≤ f0) (h0
     rw [ggx_energy, ggx_energy, reflAlbedo_split (cos θo) α f0 hpos (cos_le_one _)]
     have hb := reflAlbedo_black_le_white (cos θo) α hpos (cos_le_one _)
     nlinarith
+
+/-- The thin-walled lobes carry at most the albedo at `f0 = 1`. -/
+theorem thinGlass_energy_le (W : ThinWall) (α θo : ℝ) (hα : 0 < α) (ho0 : 0 ≤ θo)
+    (ho1 : θo < π/2) :
+    (thinGlass W α θo ho0 ho1).energy ≤ (ggx α 1 θo hα zero_le_one le_rfl ho0 ho1).energy := by
+  have hpos := cos_pos_of_mem_Ioo (x := θo) ⟨by linarith [pi_pos], ho1⟩
+  apply integral_mono_ae (thinGlass W α θo ho0 ho1).integrable
+    (ggx α 1 θo hα zero_le_one le_rfl ho0 ho1).integrable
+  filter_upwards [capBand_ae] with p hp
+  change capBand.indicator (fun p => W.keep p * reflResponse (cos θo) α 1 p.1 p.2) p ≤
+    capBand.indicator (fun p => reflResponse (cos θo) α 1 p.1 p.2) p
+  rw [indicator_of_mem hp, indicator_of_mem hp]
+  have hr := reflResponse_unit (cos θo) α 1 p.1 p.2 hpos (cos_le_one _) zero_le_one le_rfl hp.1 hp.2
+  have hk := W.keep_unit p
+  nlinarith
 
 /-- A bound needs the `f0`-free part only at `f0 = 1`: monotonicity gives the rest. -/
 noncomputable def SplitSumUpper.ofWhite (upper : ℝ → ℝ → ℝ → ℝ)
@@ -251,7 +342,7 @@ theorem coatLobe_energy_le (U : SplitSumUpper) (p : Params) (θo : ℝ) (ho0 : 0
   exact mul_le_mul_of_nonneg_left (U.sound _ _ θo _ _ _ ho0 ho1) (clamp01_nonneg _)
 
 /-- One colour channel of the LightBSDF surface, for a view at polar angle `θo`. -/
-noncomputable def surface (U : SplitSumUpper) (p : Params) (inside : Bool) (θo : ℝ)
+noncomputable def surface (U : SplitSumUpper) (W : ThinWall) (p : Params) (inside : Bool) (θo : ℝ)
     (ho0 : 0 ≤ θo) (ho1 : θo < π/2) (i : Fin 3) : EnergyLobe sampleMeasure :=
   let α := alphaOf p.specular_roughness
   let f0s := clamp01 p.specular_weight * f0Of p.specular_ior
@@ -268,8 +359,22 @@ noncomputable def surface (U : SplitSumUpper) (p : Params) (inside : Bool) (θo 
     (clamp01_nonneg _) (clamp01_le_one _)
   let opaqueStack := EnergyLobe.boundLayer spec opaqueBase (U.upper α f0s θo)
     (by rw [EnergyLobe.inr_energy]; exact U.sound α f0s θo _ _ _ ho0 ho1)
-  let glass := (glassLobe (cos θo) α (etaOf p.specular_ior inside)
+  let thickGlass := (glassLobe (cos θo) α (etaOf p.specular_ior inside)
     (cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], ho1⟩) (etaOf_nonneg _ _)).inr polarMeasure
+  have hcomp := mul_unit (sub_nonneg.2 W.back_unit.2) (sub_le_self 1 W.back_unit.1)
+    (clamp01_nonneg (p.transmission_color i)) (clamp01_le_one _)
+  have hcomp1 : W.back + (1 - W.back) * clamp01 (p.transmission_color i) ≤ 1 := by
+    have := mul_le_of_le_one_right (sub_nonneg.2 W.back_unit.2)
+      (clamp01_le_one (p.transmission_color i))
+    linarith
+  let thinStack := EnergyLobe.boundLayer ((thinGlass W α θo ho0 ho1).inr polarMeasure)
+    ((lambert (W.back + (1 - W.back) * clamp01 (p.transmission_color i)) θo
+      (add_nonneg W.back_unit.1 hcomp.1) hcomp1 ho0 ho1).inl capInputMeasure)
+    (U.upperA α θo)
+    (by rw [EnergyLobe.inr_energy]
+        exact (thinGlass_energy_le W α θo (alphaOf_pos _) ho0 ho1).trans
+          (U.soundA α 1 θo (alphaOf_pos _) zero_le_one le_rfl ho0 ho1))
+  let glass := if p.geometry_thin_walled then thinStack else thickGlass
   let dielectric := EnergyLobe.mix opaqueStack glass (clamp01 p.transmission_weight)
     (clamp01_nonneg _) (clamp01_le_one _)
   let metal := EnergyLobe.boundLayer
@@ -288,15 +393,15 @@ noncomputable def surface (U : SplitSumUpper) (p : Params) (inside : Bool) (θo 
 /-- **LightBSDF conserves energy.** For any parameter values, any sound albedo bound, either
 side of the interface and every view above the horizon, each colour channel's directional
 albedo (reflection plus transmission) lies in [0,1]. -/
-theorem lightBsdf_energy (U : SplitSumUpper) (p : Params) (inside : Bool) (θo : ℝ)
+theorem lightBsdf_energy (U : SplitSumUpper) (W : ThinWall) (p : Params) (inside : Bool) (θo : ℝ)
     (ho0 : 0 ≤ θo) (ho1 : θo < π/2) (i : Fin 3) :
-    0 ≤ (surface U p inside θo ho0 ho1 i).energy ∧ (surface U p inside θo ho0 ho1 i).energy ≤ 1 :=
+    0 ≤ (surface U W p inside θo ho0 ho1 i).energy ∧ (surface U W p inside θo ho0 ho1 i).energy ≤ 1 :=
   ⟨EnergyLobe.energy_nonneg _, EnergyLobe.energy_le_one _⟩
 
 /-- The same statement at the RGB response/transmittance interface of the layering framework. -/
-theorem lightBsdf_integratedBudget (U : SplitSumUpper) (p : Params) (inside : Bool) (θo : ℝ)
+theorem lightBsdf_integratedBudget (U : SplitSumUpper) (W : ThinWall) (p : Params) (inside : Bool) (θo : ℝ)
     (ho0 : 0 ≤ θo) (ho1 : θo < π/2) :
-    IntegratedBsdfBudget sampleMeasure (energyLobesBsdf (surface U p inside θo ho0 ho1)) :=
+    IntegratedBsdfBudget sampleMeasure (energyLobesBsdf (surface U W p inside θo ho0 ho1)) :=
   energyLobesBsdf_budget _
 
 end MtlxSpec.LightBsdf

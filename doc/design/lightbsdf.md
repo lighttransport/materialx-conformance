@@ -57,6 +57,10 @@ Lobes (all isotropic GGX with height-correlated Smith masking):
   `F`, refract otherwise; both carry the weight `G2/G1`. Thin-walled: the refracted direction is
   the mirror image of the reflected one. Transmission is tinted by `transmission_color` at the
   surface when thin-walled or `transmission_depth = 0`, and by Beer absorption otherwise.
+  Thin-walled glass also has two cosine lobes of total weight `1 − A_up(μ, α)`: the share
+  `F(μ)` above the surface and the tinted share `1 − F(μ)` below it. Its two specular lobes
+  carry the same weight `G2/G1`, so together at most the `F0 = 1` albedo, and the cosine lobes
+  return what is missing, as for the metal.
 - **coat**: GGX, Schlick with `F0 = F0(coat_ior)`, scaled by `coat_weight`. What lies below is
   tinted by `lerp(1, coat_color, coat_weight)`.
 
@@ -104,8 +108,9 @@ view. That slack is lost energy (see the measurements below). `A_up` and `B_up` 
 replaced by any tighter pair that the same script certifies.
 
 The Lean model states the GGX lobes in the visible-normal sampler's coordinates, where the
-albedo is the mean of `F · G2/G1` over the unit square (`reflAlbedo`). Thin-walled transmission
-tint and Beer absorption are not modelled; both multiply by factors at most one. The C code
+albedo is the mean of `F · G2/G1` over the unit square (`reflAlbedo`). The thin wall is
+modelled for any measurable kept fraction in [0,1] (`ThinWall`), which covers the Fresnel split
+and the tint. Beer absorption is not modelled; it multiplies by a factor at most one. The C code
 evaluates the formulas in binary32; that rounding is outside the proof.
 
 ## Authoring
@@ -123,17 +128,19 @@ evaluates the formulas in binary32; that rounding is outside the proof.
 
 - 400 random materials (inputs drawn from [−0.2, 1.2], both sides, views down to μ = 0.002):
   largest sampled albedo 0.9997 at a standard error near 10⁻³.
-- White materials (all colours 1), where any deficit is model loss: mean loss 10.1 % for views
-  with μ ≥ 0.1, worst 51 % (thin-walled glass at roughness 1, which has no compensation lobe).
-  Including grazing views the mean is 12.4 %; below μ = 1/64 the bound is 1 and the layers
+- White materials (all colours 1), where any deficit is model loss: mean loss 9.7 % for views
+  with μ ≥ 0.1, worst 29 %.
+  Including grazing views the mean is 12.0 %; below μ = 1/64 the bound is 1 and the layers
   under a specular lobe receive nothing. With the earlier uncertified formulas the mean was
   4.9 %: the difference is the slack of the certified bound.
-- Sampling cost: 285 ns per sample against 389 ns for the OpenPBR path in the same binary
+- Sampling cost: 294 ns per sample against 393 ns for the OpenPBR path in the same binary
   (coated partly metallic material, one core, random numbers included).
 
 ## Open items
 
 1. Tighter certified bounds. A leaf check with first-order (mean-value) enclosures would let
    the same run time prove formulas close to the true albedo and recover most of the loss.
-2. Compensation for rough glass.
+2. Compensation for rough glass that is not thin-walled. It needs an upper bound of the
+   reflect-or-refract albedo in three parameters (μ, α, index); the certified table of EXT-001
+   is one, but LightBSDF carries no table.
 3. Generated response vectors (`Gen/Vectors/LightBsdf.lean`) and binding in `mtlx_eval.c`.

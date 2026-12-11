@@ -278,11 +278,12 @@ noncomputable def certifiedUpper (h : ReflBoundCertificates) : SplitSumUpper :=
 the two bound formulas, the surface that layers with `albedoUpper` and `whiteUpper` has, for any
 parameter values, either side of the interface and every view above the horizon, a directional
 albedo (reflection plus transmission) in [0,1] in each colour channel. -/
-theorem lightBsdf_energy_certified (h : ReflBoundCertificates) (p : Params) (inside : Bool)
+theorem lightBsdf_energy_certified (h : ReflBoundCertificates) (W : ThinWall) (p : Params)
+    (inside : Bool)
     (θo : ℝ) (ho0 : 0 ≤ θo) (ho1 : θo < π/2) (i : Fin 3) :
-    0 ≤ (surface (certifiedUpper h) p inside θo ho0 ho1 i).energy ∧
-      (surface (certifiedUpper h) p inside θo ho0 ho1 i).energy ≤ 1 :=
-  lightBsdf_energy (certifiedUpper h) p inside θo ho0 ho1 i
+    0 ≤ (surface (certifiedUpper h) W p inside θo ho0 ho1 i).energy ∧
+      (surface (certifiedUpper h) W p inside θo ho0 ho1 i).energy ≤ 1 :=
+  lightBsdf_energy (certifiedUpper h) W p inside θo ho0 ho1 i
 
 /-- The layer throughputs of the certified surface are the closed forms. -/
 theorem certifiedUpper_upper (h : ReflBoundCertificates) (α f0 θo : ℝ) :

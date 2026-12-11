@@ -165,6 +165,27 @@ static inline double leaf_upper(int iso, Iv mu, Iv al, Iv eta, double floor_lo,
   return isfinite(v) ? v : INFINITY;
 }
 
+/* Upper end of the reflection leaf value F R (Schlick F, the eta slot holds f0), as Rocq
+ * evaluates it in ReflCell.v: Leaf.v leafValue with the Schlick and zero programs. */
+static inline double leaf_refl_upper(int iso, Iv mu, Iv al, Iv f0, double a, double b, double c, double d) {
+  Iv r[128], env[6], st[6];
+  double x0 = dn(2 * M_PI * a), x1 = up(2 * M_PI * b);
+  env[0] = mu; env[1] = al; env[2] = f0; env[3] = iv(c, d);
+  env[4] = icos(x0, x1); env[5] = isin(x0, x1);
+  if (b >= 1) { env[4].lo = -1; env[4].hi = 1; }
+  run_prog(halfProg, halfLen, env, r);
+  st[0] = mu; st[1] = al; st[2] = f0; st[3] = r[half0Root]; st[4] = r[half1Root]; st[5] = r[half2Root];
+  Iv unit = {0, 1};
+  run_prog(schlickProg, schlickLen, st, r);
+  Iv F = imeet(unit, r[schlickRoot]);
+  Iv R;
+  if (iso) { run_prog(isoRProg, isoRLen, st, r); R = imeet(unit, r[isoRRoot]); }
+  else { run_prog(anisoRProg, anisoRLen, st, r); R = imeet(unit, r[anisoRRoot]); }
+  if (bad(F) || bad(R)) return INFINITY;
+  double v = up(F.hi * R.hi);
+  return isfinite(v) ? v : INFINITY;
+}
+
 /* Response value T + F (R - T) for a half-vector interval h (unit vectors), as in leafValue. */
 static inline Iv response_of_half(int iso, Iv mu, Iv al, Iv eta, double floor_lo, const Iv *h) {
   Iv r[128], st[6];

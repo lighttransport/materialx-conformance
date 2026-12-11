@@ -38,10 +38,13 @@ lobes and the layer order; the energy theorem applies to a native implementation
 
 ## 5. Evidence
 
-- Lean: `lightBsdf_energy`, standard axioms only.
+- Lean: `lightBsdf_energy` for any sound bound and `lightBsdf_energy_certified` for the
+  closed-form bound, given the Rocq certificates `ReflBoundCertificates`; standard axioms only.
 - LightRT: `examples/mtlxrender/lightbsdf.h`, `tests/lightbsdf_furnace.c` (figures in the
   design document).
 
 ## 6. Open
 
-The soundness of the two bound formulas is numerical until the interval certificate lands.
+The two bound formulas are certified (`scripts/certify-lightbsdf-bounds.py`, Rocq; Lean
+`lightBsdf_energy_certified`), but looser than the true albedo: white materials lose 12 % on
+average. Tighter certified formulas are open work.

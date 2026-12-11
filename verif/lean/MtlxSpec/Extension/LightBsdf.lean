@@ -1,6 +1,7 @@
 import MtlxSpec.EnergyLobeOps
 import MtlxSpec.GgxFresnelMono
 import MtlxSpec.AlbedoMeasureIdentity
+import MtlxSpec.Extension.LightBsdfRocq
 
 /-!
 EXT-SUPPORT: EXT-003 — LightBSDF (`lightbsdf_surface`), an energy-safe surface model.
@@ -20,9 +21,10 @@ LightBSDF is built so that energy conservation is structural:
 Layer order: `coat → mix(dielectric, metal)`, with
 `dielectric = mix(specular → mix(diffuse, subsurface), glass)`.
 
-The sample space is a disjoint union: a polar angle for the reflection lobes (GGX and Lambert in
-the marginal chart of `IntegratedAngular`) and the visible-normal sampler's unit square for the
-glass lobe. Volume transport (subsurface walk, Beer absorption), emission and opacity are
+The sample space is a disjoint union: a polar angle for the cosine lobes (the marginal chart of
+`IntegratedAngular`) and the visible-normal sampler's unit square for the GGX reflection lobes
+and the glass lobe. `LightBsdfBounds.lean` gives the closed-form bound LightBSDF uses and its
+Rocq certificate. Volume transport (subsurface walk, Beer absorption), emission and opacity are
 outside the scattering budget. Thin-walled tinting of the transmitted part is not modelled here.
 
 No `sorry`, no project axiom, no `native_decide`.
@@ -77,18 +79,63 @@ structure Params where
   coat_roughness : ℝ
   coat_ior : ℝ
 
-/-- Sample space: a polar angle (reflection lobes) or a visible-normal sample (glass lobe). -/
+/-- Sample space: a polar angle (cosine lobes) or a visible-normal sample (GGX and glass). -/
 abbrev Sample := ℝ ⊕ (ℝ × ℝ)
 
 noncomputable abbrev sampleMeasure : Measure Sample :=
   EnergyLobe.sumMeasure polarMeasure capInputMeasure
 
-/-- Isotropic GGX reflection with Schlick Fresnel (`f90 = 1`), seen from polar angle `θo`. -/
-noncomputable def ggx (α f0 θo : ℝ) (hα : 0 < α) (h0 : 0 ≤ f0) (h0' : f0 ≤ 1)
-    (ho0 : 0 ≤ θo) (ho1 : θo < π/2) : EnergyLobe polarMeasure :=
-  angularGgxEnergyLobe α f0 1 (-sin θo) 0 (cos θo) hα
-    (cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], ho1⟩)
-    (by simp [sin_sq_add_cos_sq]) h0 h0' (by norm_num) le_rfl
+/-- The band of sampler coordinates the lobes are supported on. -/
+def capBand : Set (ℝ × ℝ) := {p | 0 ≤ p.2 ∧ p.2 ≤ 1}
+
+theorem capBand_measurable : MeasurableSet capBand :=
+  (measurableSet_le measurable_const measurable_snd).inter
+    (measurableSet_le measurable_snd measurable_const)
+
+theorem capBand_ae : ∀ᵐ p ∂capInputMeasure, p ∈ capBand := by
+  change ∀ᵐ p ∂((volume : Measure ℝ).prod volume).restrict (Set.Ico (0:ℝ) 1 ×ˢ Set.Ico (0:ℝ) 1), _
+  filter_upwards [ae_restrict_mem (measurableSet_Ico.prod measurableSet_Ico)] with p hp
+  exact ⟨hp.2.1, hp.2.2.le⟩
+
+/-- Isotropic GGX reflection with Schlick Fresnel (`f90 = 1`), seen from polar angle `θo`, in
+the visible-normal sampler's coordinates: the sample `(u, v)` carries the weight
+`F · G2/G1` (`reflResponse`), so the lobe's energy is the split-sum albedo `reflAlbedo`. -/
+noncomputable def ggx (α f0 θo : ℝ) (_hα : 0 < α) (h0 : 0 ≤ f0) (h0' : f0 ≤ 1)
+    (ho0 : 0 ≤ θo) (ho1 : θo < π/2) : EnergyLobe capInputMeasure where
+  response := capBand.indicator (fun p => reflResponse (cos θo) α f0 p.1 p.2)
+  integrable := (reflResponse_integrable (cos θo) α f0
+    (cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], ho1⟩) (cos_le_one _) h0 h0').indicator
+    capBand_measurable
+  nonneg := by
+    intro p
+    by_cases hp : p ∈ capBand
+    · rw [indicator_of_mem hp]
+      exact (reflResponse_unit (cos θo) α f0 p.1 p.2
+        (cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], ho1⟩) (cos_le_one _) h0 h0' hp.1 hp.2).1
+    · rw [indicator_of_notMem hp]
+  budget := by
+    letI := capInputMeasure_probability
+    have hpos := cos_pos_of_mem_Ioo (x := θo) ⟨by linarith [pi_pos], ho1⟩
+    unfold directionalEnergy
+    calc _ ≤ ∫ _, (1:ℝ) ∂capInputMeasure := by
+          apply integral_mono ((reflResponse_integrable (cos θo) α f0 hpos (cos_le_one _) h0
+            h0').indicator capBand_measurable) (integrable_const 1)
+          intro p
+          by_cases hp : p ∈ capBand
+          · simp only [indicator_of_mem hp]
+            exact (reflResponse_unit (cos θo) α f0 p.1 p.2 hpos (cos_le_one _) h0 h0' hp.1 hp.2).2
+          · simp only [indicator_of_notMem hp]; norm_num
+      _ = 1 := by simp
+
+/-- The lobe's energy is the split-sum albedo. -/
+theorem ggx_energy (α f0 θo : ℝ) (hα : 0 < α) (h0 : 0 ≤ f0) (h0' : f0 ≤ 1)
+    (ho0 : 0 ≤ θo) (ho1 : θo < π/2) :
+    (ggx α f0 θo hα h0 h0' ho0 ho1).energy = reflAlbedo (cos θo) α f0 := by
+  unfold reflAlbedo
+  change ∫ p, capBand.indicator (fun p => reflResponse (cos θo) α f0 p.1 p.2) p ∂capInputMeasure = _
+  apply integral_congr_ae
+  filter_upwards [capBand_ae] with p hp
+  exact indicator_of_mem hp _
 
 /-- Lambert lobe of albedo `ρ`. -/
 noncomputable def lambert (ρ θo : ℝ) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (ho0 : 0 ≤ θo) (ho1 : θo < π/2) :
@@ -143,7 +190,11 @@ structure SplitSumUpper where
 theorem ggx_energy_le_white (α f0 θo : ℝ) (hα : 0 < α) (h0 : 0 ≤ f0) (h0' : f0 ≤ 1)
     (ho0 : 0 ≤ θo) (ho1 : θo < π/2) :
     (ggx α f0 θo hα h0 h0' ho0 ho1).energy ≤ (ggx α 1 θo hα zero_le_one le_rfl ho0 ho1).energy :=
-  angularGgxEnergyLobe_energy_mono α f0 1 _ _ _ hα _ _ h0 h0' zero_le_one le_rfl h0'
+  by
+    have hpos := cos_pos_of_mem_Ioo (x := θo) ⟨by linarith [pi_pos], ho1⟩
+    rw [ggx_energy, ggx_energy, reflAlbedo_split (cos θo) α f0 hpos (cos_le_one _)]
+    have hb := reflAlbedo_black_le_white (cos θo) α hpos (cos_le_one _)
+    nlinarith
 
 /-- A bound needs the `f0`-free part only at `f0 = 1`: monotonicity gives the rest. -/
 noncomputable def SplitSumUpper.ofWhite (upper : ℝ → ℝ → ℝ → ℝ)
@@ -189,14 +240,14 @@ noncomputable def coatLobe (p : Params) (θo : ℝ) (ho0 : 0 ≤ θo) (ho1 : θo
     EnergyLobe sampleMeasure :=
   ((ggx (alphaOf p.coat_roughness) (f0Of p.coat_ior) θo (alphaOf_pos _) (f0Of_unit _).1
     (f0Of_unit _).2 ho0 ho1).scale (clamp01 p.coat_weight) (clamp01_nonneg _)
-    (clamp01_le_one _)).inl capInputMeasure
+    (clamp01_le_one _)).inr polarMeasure
 
 theorem coatLobe_energy_le (U : SplitSumUpper) (p : Params) (θo : ℝ) (ho0 : 0 ≤ θo)
     (ho1 : θo < π/2) :
     (coatLobe p θo ho0 ho1).energy ≤
       clamp01 p.coat_weight * U.upper (alphaOf p.coat_roughness) (f0Of p.coat_ior) θo := by
   unfold coatLobe
-  rw [EnergyLobe.inl_energy, EnergyLobe.scale_energy]
+  rw [EnergyLobe.inr_energy, EnergyLobe.scale_energy]
   exact mul_le_mul_of_nonneg_left (U.sound _ _ θo _ _ _ ho0 ho1) (clamp01_nonneg _)
 
 /-- One colour channel of the LightBSDF surface, for a view at polar angle `θo`. -/
@@ -209,23 +260,24 @@ noncomputable def surface (U : SplitSumUpper) (p : Params) (inside : Bool) (θo 
   let ρd := clamp01 p.base_weight * clamp01 (p.base_color i)
   have hρd := mul_unit (clamp01_nonneg p.base_weight) (clamp01_le_one _)
     (clamp01_nonneg (p.base_color i)) (clamp01_le_one _)
-  let spec := (ggx α f0s θo (alphaOf_pos _) hf0s.1 hf0s.2 ho0 ho1).inl capInputMeasure
+  let spec := (ggx α f0s θo (alphaOf_pos _) hf0s.1 hf0s.2 ho0 ho1).inr polarMeasure
   let diffuse := (lambert ρd θo hρd.1 hρd.2 ho0 ho1).inl capInputMeasure
   let sss := (lambert (clamp01 (p.subsurface_color i)) θo (clamp01_nonneg _) (clamp01_le_one _)
     ho0 ho1).inl capInputMeasure
   let opaqueBase := EnergyLobe.mix diffuse sss (clamp01 p.subsurface_weight)
     (clamp01_nonneg _) (clamp01_le_one _)
   let opaqueStack := EnergyLobe.boundLayer spec opaqueBase (U.upper α f0s θo)
-    (by rw [EnergyLobe.inl_energy]; exact U.sound α f0s θo _ _ _ ho0 ho1)
+    (by rw [EnergyLobe.inr_energy]; exact U.sound α f0s θo _ _ _ ho0 ho1)
   let glass := (glassLobe (cos θo) α (etaOf p.specular_ior inside)
     (cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], ho1⟩) (etaOf_nonneg _ _)).inr polarMeasure
   let dielectric := EnergyLobe.mix opaqueStack glass (clamp01 p.transmission_weight)
     (clamp01_nonneg _) (clamp01_le_one _)
-  let metal := (EnergyLobe.boundLayer
-    (ggx α (clamp01 (p.base_color i)) θo (alphaOf_pos _) (clamp01_nonneg _) (clamp01_le_one _)
-      ho0 ho1)
-    (lambert (clamp01 (p.base_color i)) θo (clamp01_nonneg _) (clamp01_le_one _) ho0 ho1)
-    (U.upperA α θo) (U.soundA α _ θo _ _ _ ho0 ho1)).inl capInputMeasure
+  let metal := EnergyLobe.boundLayer
+    ((ggx α (clamp01 (p.base_color i)) θo (alphaOf_pos _) (clamp01_nonneg _) (clamp01_le_one _)
+      ho0 ho1).inr polarMeasure)
+    ((lambert (clamp01 (p.base_color i)) θo (clamp01_nonneg _) (clamp01_le_one _) ho0
+      ho1).inl capInputMeasure)
+    (U.upperA α θo) (by rw [EnergyLobe.inr_energy]; exact U.soundA α _ θo _ _ _ ho0 ho1)
   let base := EnergyLobe.mix dielectric metal (clamp01 p.base_metalness)
     (clamp01_nonneg _) (clamp01_le_one _)
   EnergyLobe.boundLayer (coatLobe p θo ho0 ho1)

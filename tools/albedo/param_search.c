@@ -25,9 +25,20 @@
 #define N 64
 #define GRID 1099511627776.0 /* 2^40 */
 #define MAXDEPTH 16
+/* -DREFL: LightBSDF reflection leaves (ReflCell.v): Schlick Fresnel with f0 in the η slot, no
+ * transmission, the VNDF map only, and parameter splits in μ and α only. */
+#ifdef REFL
+#define NMAPS 1
+#define NDIMS 2
+#else
+#define NMAPS 2
+#define NDIMS 3
+#endif
 
 static int E, BUDGET, PDEPTH, RAISE;
 static double ETALO, ETAHI, FLOOR;
+/* slack added to every leaf bound; ALBEDO_PAD widens it for a cell Rocq's intervals reject */
+static double PAD = 1e-10;
 static double UPPER[N][N];
 static char *PLAN[N][N]; /* optional: preorder "S0,W,H,..." (S split, W VNDF, H half) */
 static pthread_mutex_t OUT = PTHREAD_MUTEX_INITIALIZER;
@@ -49,17 +60,24 @@ static void put(Buf *b, const char *t) {
 
 static double grid_up(double v) {
   if (!isfinite(v)) return INFINITY;
-  return (ceil((v + 1e-10) * GRID) + 1) / GRID;
+  return (ceil((v + PAD) * GRID) + 1) / GRID;
 }
 
 /* The leaf bound; for VNDF leaves the isotropic programs are allowed when d < 1 (every cell has
  * μ <= 1: the padded μ interval may end one ulp above 1), and the smaller bound is kept. */
 static double bound(Tree *t, Iv mu, Iv al, Iv eta, double fl, double a, double b, double c, double d, int *iso) {
   *iso = 0;
+#ifdef REFL
+  (void)t; (void)fl;
+  double v = leaf_refl_upper(0, mu, al, eta, a, b, c, d);
+  if (d < 1 && mu.hi <= 1) {
+    double w = leaf_refl_upper(1, mu, al, eta, a, b, c, d);
+#else
   if (t->half) { *iso = 1; return leaf_upper_hm(mu, al, eta, fl, a, b, c, d); }
   double v = leaf_upper(0, mu, al, eta, fl, a, b, c, d);
   if (d < 1) {
     double w = leaf_upper(1, mu, al, eta, fl, a, b, c, d);
+#endif
     if (!(v <= w)) { v = w; *iso = 1; }
   }
   return v > 1 ? 1 : v;
@@ -175,7 +193,7 @@ static Res cell(Tree *t, Iv mu, Iv al, Iv eta, double target, int pd, Buf *out, 
     *plan += **plan == 'S' ? 2 : 1;
     if (**plan == ',') (*plan)++;
   }
-  for (int m = 0; m < 2 && only != 2; m++) {
+  for (int m = 0; m < NMAPS && only != 2; m++) {
     if (only >= 0 && m != only) continue;
     t->half = m; t->mu = mu; t->al = al; t->eta = eta;
     double tot;
@@ -195,7 +213,7 @@ static Res cell(Tree *t, Iv mu, Iv al, Iv eta, double target, int pd, Buf *out, 
   }
   if (pd >= PDEPTH || (only >= 0 && only != 2)) return res;
   Iv a1 = mu, a2 = mu, b1 = al, b2 = al, c1 = eta, c2 = eta;
-  int dim = pd % 3;
+  int dim = pd % NDIMS;
   if (dim == 0) { double m = (mu.lo + mu.hi) / 2; a1.hi = m; a2.lo = m; }
   else if (dim == 1) { double m = (al.lo + al.hi) / 2; b1.hi = m; b2.lo = m; }
   else { double m = (eta.lo + eta.hi) / 2; c1.hi = m; c2.lo = m; }
@@ -244,6 +262,7 @@ static void *worker(void *arg) {
 
 int main(int argc, char **argv) {
   int threads = argc > 1 ? atoi(argv[1]) : 1;
+  if (getenv("ALBEDO_PAD")) PAD = atof(getenv("ALBEDO_PAD"));
   if (scanf("%d %lf %lf %d %d %d", &E, &ETALO, &ETAHI, &BUDGET, &PDEPTH, &RAISE) != 6) return 2;
   char line[4096];
   while (fgets(line, sizeof line, stdin)) {
@@ -259,6 +278,9 @@ int main(int argc, char **argv) {
   if (1 <= lo) FLOOR = (lo - 1) / (hi + 1) * ((lo - 1) / (hi + 1)) / 2;
   else if (0 <= hi && hi <= 1) FLOOR = (1 - hi) / (hi + 1) * ((1 - hi) / (hi + 1)) / 2;
   FLOOR = FLOOR * (1 - 1e-12);
+#ifdef REFL
+  FLOOR = 0;
+#endif
   pthread_t th[64];
   if (threads > 64) threads = 64;
   for (int k = 0; k < threads; k++) pthread_create(&th[k], NULL, worker, NULL);

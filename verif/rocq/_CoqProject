@@ -5,3 +5,5 @@ MtlxAlbedo/LeafH.v
 MtlxAlbedo/Programs.v
 MtlxAlbedo/Cell.v
 MtlxAlbedo/Code.v
+MtlxAlbedo/ReflPrograms.v
+MtlxAlbedo/ReflCell.v

@@ -113,3 +113,7 @@ import MtlxSpec.Extension.PowerLaws
 import MtlxSpec.Extension.NoiseIdentityLaws
 import MtlxSpec.Extension.RealNodeLaws
 import MtlxSpec.Extension.LightBsdf
+import MtlxSpec.Extension.LightBsdfBounds
+import MtlxSpec.Extension.LightBsdfExpr
+import MtlxSpec.Extension.LightBsdfPrograms
+import MtlxSpec.Extension.LightBsdfRocq

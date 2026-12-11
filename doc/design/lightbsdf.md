@@ -64,10 +64,14 @@ Layering rule: a top lobe passes `max(0, 1 − U)` to what lies below, where `U`
 upper bound of the top lobe's directional albedo:
 
 ```
-U(α, F0, μ) = min(1, F0 · A_up(μ, α) + (1 − F0) · B_up(μ, α))
-A_up = 1 − 0.85 α² μ / (0.52 α² + 0.09 α μ + 0.52 μ² + 0.25 μ + 0.0575 α + 0.076 α² μ)
-B_up = 0.02 + (1 − μ)⁵ / (1 + (1.75 α + 9.5 α²) / (μ + 0.32))
+U(α, F0, μ) = min(1, max(ramp(μ), F0 · A_up(μ, α) + (1 − F0) · B_up(μ, α)))
+A_up  = 1 − 0.82 · μ/(μ + 0.48) · t²/(t + 0.04),   t = max(0, α − 0.355)
+B_up  = 0.034 + 0.046 (1−μ) + 0.12 (1−μ)² + 1.25 (1−μ)⁵ / (1 + (0.58 α + 7.4 α²)/(μ + 0.075))
+ramp  = clamp01(2 − 64 μ)
 ```
+
+The metal's cosine lobe uses `min(1, max(ramp, A_up))` for `A_up`. `ramp` is 1 below `μ = 1/64`,
+where nothing is certified, and 0 from `μ = 1/32`.
 
 Here `A` is the GGX albedo with Fresnel 1 and `B` the albedo with Fresnel `(1 − v·h)⁵`, so the
 Schlick albedo is exactly `F0·A + (1−F0)·B`. The coat uses `coat_weight · U`.
@@ -83,11 +87,26 @@ transmission, lies in [0, 1]. The proof uses only:
 - `top + max(0, 1 − U)·base ≤ 1` whenever `U ≥ albedo(top)` (`EnergyLobe.boundLayer`);
 - mixing and scaling by factors in [0,1] preserve the budget.
 
-Status of the bound: the theorem is stated for any `SplitSumUpper` (a pair of functions with
-the two soundness properties). That the formulas above are sound is currently checked
-numerically only (quadrature on a 23 × 22 grid plus 140 random points, smallest margin about
-0.001); the kernel-checked certificate is open work. The Lean thin-walled transmission tint
-and Beer absorption are not modelled; both multiply by factors at most one.
+Status of the bound: both formulas are certified. `scripts/certify-lightbsdf-bounds.py` proves
+with Rocq interval arithmetic, on each cell of the 64 × 64 grid of `α ∈ [1/64, 1]` and
+`μ ∈ [1/64, 1]`, that `A` is at most the smallest value of `A_up` on the cell and `B` at most
+the smallest value of `B_up` (6,614 certificates, 6.7 million checked pieces, about 9 minutes
+on 4 cores, 5 with a filled search cache). Lean turns these facts into the bound
+(`reflAlbedo_le_albedoUpper`) and the energy theorem for exactly these formulas
+(`lightBsdf_energy_certified`). As for the albedo table, the Rocq facts enter Lean as one
+explicit hypothesis, `ReflBoundCertificates`, never as an axiom; what is trusted is listed in
+`verif/rocq/README.md`.
+
+The formulas are as tight as the certificate reaches, not as tight as the albedo. The interval
+search converges at first order, so within the run-time budget it proves `A ≤ 0.65` where the
+true value is 0.31 (`α = 1`, normal view) and leaves `B_up` about 0.034 above `B` at normal
+view. That slack is lost energy (see the measurements below). `A_up` and `B_up` can be
+replaced by any tighter pair that the same script certifies.
+
+The Lean model states the GGX lobes in the visible-normal sampler's coordinates, where the
+albedo is the mean of `F · G2/G1` over the unit square (`reflAlbedo`). Thin-walled transmission
+tint and Beer absorption are not modelled; both multiply by factors at most one. The C code
+evaluates the formulas in binary32; that rounding is outside the proof.
 
 ## Authoring
 
@@ -103,15 +122,18 @@ and Beer absorption are not modelled; both multiply by factors at most one.
 ## Measured behaviour (LightRT, `lightbsdf_furnace`)
 
 - 400 random materials (inputs drawn from [−0.2, 1.2], both sides, views down to μ = 0.002):
-  largest sampled albedo 1.00004 at a standard error near 10⁻³.
-- White materials (all colours 1), where any deficit is model loss: mean loss 4.9 %. The largest
-  losses are rough glass (0.30 at roughness 0.77, 0.50 thin-walled at roughness 1), which has no
-  compensation lobe yet. Smooth and moderately rough materials lose under 5 %.
-- Sampling cost: 282 ns per sample against 407 ns for the OpenPBR path in the same binary
+  largest sampled albedo 0.9997 at a standard error near 10⁻³.
+- White materials (all colours 1), where any deficit is model loss: mean loss 12.2 % for views
+  with μ ≥ 0.1, worst 51 % (thin-walled glass at roughness 1, which has no compensation lobe).
+  Including grazing views the mean is 14.6 %; below μ = 1/64 the bound is 1 and the layers
+  under a specular lobe receive nothing. With the earlier uncertified formulas the mean was
+  4.9 %: the difference is the slack of the certified bound.
+- Sampling cost: 287 ns per sample against 384 ns for the OpenPBR path in the same binary
   (coated partly metallic material, one core, random numbers included).
 
 ## Open items
 
-1. Kernel-checked certificate for `A_up`, `B_up` (2-D interval run in `verif/rocq`).
+1. Tighter certified bounds. A leaf check with first-order (mean-value) enclosures would let
+   the same run time prove formulas close to the true albedo and recover most of the loss.
 2. Compensation for rough glass.
 3. Generated response vectors (`Gen/Vectors/LightBsdf.lean`) and binding in `mtlx_eval.c`.

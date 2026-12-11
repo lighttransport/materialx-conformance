@@ -393,6 +393,14 @@ EXT-002 (certified and fast hair nodes, `materialx/hair/1.0/hair_defs.mtlx`,
 [draft](../issues/spec-extension/EXT-002-hair-bsdf.md)) is locally formalized
 and unsent.
 
+**EXT-003 (LightBSDF).** `lightbsdf_surface`
+(`materialx/lighttransport/1.0/lightbsdf_surface.mtlx`,
+[design](design/lightbsdf.md), [draft](../issues/spec-extension/EXT-003-lightbsdf-surface.md))
+is a surface model whose energy conservation is structural: layers transmit one minus a
+closed-form upper bound of the top lobe's albedo. `MtlxSpec.LightBsdf.lightBsdf_energy` proves
+albedo in [0,1] for all parameter values, given any sound bound. The soundness of the two
+bound formulas is numerical so far. LightRT has the header-only C reference and a furnace test.
+
 **Native LightRT kernel.** `common/hair_chiang.hh` in LightRT (branch
 `mtlx-conformance`) is a spec-exact double kernel. ctest `lightrt_hair_replay`
 checks it against the 351 golden vectors, with a worst relative error of 3.5e-16.
@@ -533,7 +541,9 @@ linear RMSE ≤ 0.02 and mean error ≤ 0.01 per channel.
 - **Renderer-wide conservation.** Neither renderer has a certified conservation
   theorem. The pieces are:
   - conservative mode, which is tested on layers but not certified;
-  - the certified albedo table, which is still mostly oracle data;
+  - the certified albedo table: all 13,858 useful cells are certified through Rocq and the
+    Lean bridge (`usefulCertificates_of_rocq`), but no theorem yet ties the renderer's
+    conservative mode to it;
   - anisotropic and refractive angular adapters, which are not finished;
   - native lobe and transport rounding, which is measured, not proved.
 - **EXT-001 gaps.** See the open list at the end of section 5.

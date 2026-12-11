@@ -6,6 +6,7 @@ part of the vendored specification under `materialx/1.39/`; never edit that tree
 | File | SHA-256 | Origin |
 |---|---|---|
 | `lighttransport_defs.mtlx` | `43e506a3cffa239063d3b98abc029ce3e24721b85d863c720ae6c444ff2b1a3f` | Authored in this repository, 2026-11-23 |
+| `lightbsdf_surface.mtlx` | `0e99091090af380104b583837d67082a0cccf5b2c077e0519d9334bb11506915` | Authored in this repository, 2026-12-11 (EXT-003) |
 
 Provenance class: `authored-extension`. Hash-checked like the spec provenance gate, but
 the check asserts *this exact authored definition* is present, not that it came from

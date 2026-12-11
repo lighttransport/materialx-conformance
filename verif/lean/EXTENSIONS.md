@@ -8,6 +8,7 @@ whereas `EXT-*` rows cite an authored definition library and a local request dra
 | ID | Category | Nodes | Definition | Request draft | Status |
 |---|---|---|---|---|---|
 | EXT-001 | spec-extension-request | `lighttransport:certified_dielectric_bsdf_v1`, `..._conductor_bsdf_v1`, `..._sheen_bsdf_v1`, `..._certified_albedo_lookup_v1`, `openpbr_surface_certified` | `materialx/lighttransport/1.0/lighttransport_defs.mtlx` (SHA-256 in `PROVENANCE.md`) | `issues/spec-extension/EXT-001-certified-energy-bsdf.md` | local draft, locally validated, unsent (2026-11-24) |
+| EXT-003 | spec-extension-request | `lightbsdf_surface` | `materialx/lighttransport/1.0/lightbsdf_surface.mtlx` (SHA-256 in `PROVENANCE.md`) | `issues/spec-extension/EXT-003-lightbsdf-surface.md` | local draft, locally formalized, unsent (2026-12-11) |
 
 Supporting evidence for EXT-001: `doc/validation/joint-weight-envelope.md`
 (P1 derivation and binary32 surrogate feasibility), `issues/materialx/03` (8.9% fitted

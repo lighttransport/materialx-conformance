@@ -112,3 +112,4 @@ import MtlxSpec.Extension.ColorNodeLaws
 import MtlxSpec.Extension.PowerLaws
 import MtlxSpec.Extension.NoiseIdentityLaws
 import MtlxSpec.Extension.RealNodeLaws
+import MtlxSpec.Extension.LightBsdf

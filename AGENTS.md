@@ -22,6 +22,17 @@ against LightUSD, LightRT and the reference MaterialX library. See `README.md` f
   `MtlxSpec/Extension/CapSliverCertData{,.lean}`) are gitignored and never committed; only their seeds (`verif/lean/certificates/albedo/`,
   `verif/lean/certificates/cap-sliver/`) are tracked. Rebuild them with
   `scripts/regenerate-albedo-certificates.py`. Never commit generated proof files over 256 KB.
+  The legacy albedo cells are opt-in and not imported by `MtlxSpec`: the albedo table is
+  certified through Rocq (`scripts/certify-albedo-table.py`, `usefulCertificates_of_rocq`).
+- `MtlxSpec` is the core umbrella and `MtlxSpecExtension` the extension track
+  (`MtlxSpec/Extension/`); each has its own axiom audit (`Audit/Axioms.lean`,
+  `Audit/ExtensionAxioms.lean`). A new core module is imported by `MtlxSpec.lean`, and a new
+  extension module by `MtlxSpecExtension.lean`.
+- Lean builds and certificate generators run within `scripts/lean-resources.sh` limits: by
+  default half the physical cores (`LEAN_CPUS`), 16 GB (`LEAN_MEM_GB`) and `LEAN_NUM_THREADS`
+  set to `LEAN_CPUS`, which bounds lake's concurrent `lean` processes. Never start an unbounded
+  `lake build`; see README "Resource limits". The full check is `scripts/verify-all.sh`
+  (under one hour on 4 cores).
 - After changing a generator run `lake exe mtlxspec-gen --out ../../tests/generated/lean` and
   refresh LightUSD's copy in `tests/core/generated/lean-mtlx/`.
 

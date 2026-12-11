@@ -52,6 +52,7 @@ import MtlxSpec.NoiseRotationConcrete
 
 import MtlxSpec.IntegratedEnergy
 import MtlxSpec.EnergyLobeOps
+import MtlxSpec.GgxFresnelMono
 import MtlxSpec.IntegratedAngular
 import MtlxSpec.OpenPBRFuzz
 import MtlxSpec.OpenPBRTransmission

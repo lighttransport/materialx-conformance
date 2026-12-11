@@ -1,5 +1,5 @@
 import MtlxSpec.EnergyLobeOps
-import MtlxSpec.IntegratedAngular
+import MtlxSpec.GgxFresnelMono
 import MtlxSpec.AlbedoMeasureIdentity
 
 /-!
@@ -138,6 +138,25 @@ structure SplitSumUpper where
   upperA : ℝ → ℝ → ℝ
   soundA : ∀ (α f0 θo : ℝ) (hα : 0 < α) (h0 : 0 ≤ f0) (h0' : f0 ≤ 1) (ho0 : 0 ≤ θo)
     (ho1 : θo < π/2), (ggx α f0 θo hα h0 h0' ho0 ho1).energy ≤ upperA α θo
+
+/-- The albedo at `f0 = 1` bounds the albedo at every `f0`. -/
+theorem ggx_energy_le_white (α f0 θo : ℝ) (hα : 0 < α) (h0 : 0 ≤ f0) (h0' : f0 ≤ 1)
+    (ho0 : 0 ≤ θo) (ho1 : θo < π/2) :
+    (ggx α f0 θo hα h0 h0' ho0 ho1).energy ≤ (ggx α 1 θo hα zero_le_one le_rfl ho0 ho1).energy :=
+  angularGgxEnergyLobe_energy_mono α f0 1 _ _ _ hα _ _ h0 h0' zero_le_one le_rfl h0'
+
+/-- A bound needs the `f0`-free part only at `f0 = 1`: monotonicity gives the rest. -/
+noncomputable def SplitSumUpper.ofWhite (upper : ℝ → ℝ → ℝ → ℝ)
+    (sound : ∀ (α f0 θo : ℝ) (hα : 0 < α) (h0 : 0 ≤ f0) (h0' : f0 ≤ 1) (ho0 : 0 ≤ θo)
+      (ho1 : θo < π/2), (ggx α f0 θo hα h0 h0' ho0 ho1).energy ≤ upper α f0 θo)
+    (upperA : ℝ → ℝ → ℝ)
+    (white : ∀ (α θo : ℝ) (hα : 0 < α) (ho0 : 0 ≤ θo) (ho1 : θo < π/2),
+      (ggx α 1 θo hα zero_le_one le_rfl ho0 ho1).energy ≤ upperA α θo) : SplitSumUpper where
+  upper := upper
+  sound := sound
+  upperA := upperA
+  soundA := fun α f0 θo hα h0 h0' ho0 ho1 =>
+    (ggx_energy_le_white α f0 θo hα h0 h0' ho0 ho1).trans (white α θo hα ho0 ho1)
 
 /-- The trivial bound (no light reaches the layers below); it shows the structure is inhabited. -/
 noncomputable def SplitSumUpper.trivial : SplitSumUpper where

@@ -399,10 +399,10 @@ and unsent.
 is a surface model whose energy conservation is structural: layers transmit one minus a
 closed-form upper bound of the top lobe's albedo. `MtlxSpec.LightBsdf.lightBsdf_energy` proves
 albedo in [0,1] for all parameter values, given any sound bound, and
-`lightBsdf_energy_certified` proves it for the closed-form bound, given the 6,614 Rocq
-certificates of `scripts/certify-lightbsdf-bounds.py` (`ReflBoundCertificates`; about 9 minutes
+`lightBsdf_energy_certified` proves it for the closed-form bound, given the 13,860 Rocq
+certificates of `scripts/certify-lightbsdf-bounds.py` (`ReflBoundCertificates`; about 29 minutes
 on 4 cores, not part of `verify-all.sh`). The certified bound is loose: white materials lose
-12 % on average. LightRT has the header-only C reference and a furnace test.
+10 % on average. LightRT has the header-only C reference and a furnace test.
 
 **Native LightRT kernel.** `common/hair_chiang.hh` in LightRT (branch
 `mtlx-conformance`) is a spec-exact double kernel. ctest `lightrt_hair_replay`

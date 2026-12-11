@@ -30,17 +30,19 @@
 #ifdef REFL
 #define NMAPS 1
 #define NDIMS 2
+#define NMU 128 /* μ columns: cell i is [i/128, (i+1)/128] */
 #else
 #define NMAPS 2
 #define NDIMS 3
+#define NMU N
 #endif
 
 static int E, BUDGET, PDEPTH, RAISE;
 static double ETALO, ETAHI, FLOOR;
 /* slack added to every leaf bound; ALBEDO_PAD widens it for a cell Rocq's intervals reject */
 static double PAD = 1e-10;
-static double UPPER[N][N];
-static char *PLAN[N][N]; /* optional: preorder "S0,W,H,..." (S split, W VNDF, H half) */
+static double UPPER[N][NMU];
+static char *PLAN[N][NMU]; /* optional: preorder "S0,W,H,..." (S split, W VNDF, H half) */
 static pthread_mutex_t OUT = PTHREAD_MUTEX_INITIALIZER;
 
 typedef struct {
@@ -242,13 +244,13 @@ static void *worker(void *arg) {
     pthread_mutex_lock(&Q);
     int k = NEXT++;
     pthread_mutex_unlock(&Q);
-    if (k >= N * N) break;
-    int j = k / N, i = k % N;
+    if (k >= N * NMU) break;
+    int j = k / NMU, i = k % NMU;
     if (!(UPPER[j][i] > 0)) continue;
     out.len = 0; put(&out, "");
     /* the box as the checker sees it: η halving is over the slab's own ends */
     const char *plan = PLAN[j][i];
-    Res r = cell(&t, iv(i / 64.0, (i + 1) / 64.0), iv(j / 64.0, (j + 1) / 64.0), iv(ETALO, ETAHI),
+    Res r = cell(&t, iv(i / (double)NMU, (i + 1) / (double)NMU), iv(j / 64.0, (j + 1) / 64.0), iv(ETALO, ETAHI),
                  UPPER[j][i] - 1e-9, 0, &out, plan ? &plan : NULL);
     pthread_mutex_lock(&OUT);
     if (r.leaves >= 0) printf("P %d %d %d %d : %s\n", E, j, i, r.leaves, out.s);
@@ -269,7 +271,7 @@ int main(int argc, char **argv) {
     int j, i, n = 0;
     double u;
     char plan[4096];
-    if (sscanf(line, "%d %d %lf %n", &j, &i, &u, &n) < 3 || j <= 0 || i <= 0) continue;
+    if (sscanf(line, "%d %d %lf %n", &j, &i, &u, &n) < 3 || j <= 0 || i <= 0 || j >= N || i >= NMU) continue;
     UPPER[j][i] = u;
     if (sscanf(line + n, "%4095s", plan) == 1) PLAN[j][i] = strdup(plan);
   }

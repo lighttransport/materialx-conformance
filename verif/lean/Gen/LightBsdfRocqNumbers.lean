@@ -10,7 +10,7 @@ open MtlxSpec.LightBsdf
 def main : IO Unit := do
   let out ← IO.getStdout
   for j in [1:64] do
-    for i in [1:64] do
+    for i in [2:128] do
       let a := aTarget j i
       let b := bTarget j i
       out.putStrLn s!"A {j} {i} {a.num} {a.den}"

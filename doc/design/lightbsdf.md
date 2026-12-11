@@ -65,8 +65,8 @@ upper bound of the top lobe's directional albedo:
 
 ```
 U(α, F0, μ) = min(1, max(ramp(μ), F0 · A_up(μ, α) + (1 − F0) · B_up(μ, α)))
-A_up  = 1 − 0.82 · μ/(μ + 0.48) · t²/(t + 0.04),   t = max(0, α − 0.355)
-B_up  = 0.034 + 0.046 (1−μ) + 0.12 (1−μ)² + 1.25 (1−μ)⁵ / (1 + (0.58 α + 7.4 α²)/(μ + 0.075))
+A_up  = 1 − 1.13 · μ/(μ + 0.62) · t²/(t + 0.075),   t = max(0, α − 0.28)
+B_up  = 0.017 + 0.044 (1−μ) + 0.122 (1−μ)² + 1.16 (1−μ)⁵ / (1 + (0.74 α + 7.7 α²)/(μ + 0.087))
 ramp  = clamp01(2 − 64 μ)
 ```
 
@@ -88,18 +88,18 @@ transmission, lies in [0, 1]. The proof uses only:
 - mixing and scaling by factors in [0,1] preserve the budget.
 
 Status of the bound: both formulas are certified. `scripts/certify-lightbsdf-bounds.py` proves
-with Rocq interval arithmetic, on each cell of the 64 × 64 grid of `α ∈ [1/64, 1]` and
+with Rocq interval arithmetic, on each cell of the 64 × 128 grid of `α ∈ [1/64, 1]` and
 `μ ∈ [1/64, 1]`, that `A` is at most the smallest value of `A_up` on the cell and `B` at most
-the smallest value of `B_up` (6,614 certificates, 6.7 million checked pieces, about 9 minutes
-on 4 cores, 5 with a filled search cache). Lean turns these facts into the bound
+the smallest value of `B_up` (13,860 certificates, 20.5 million checked pieces, about 29 minutes
+on 4 cores, 16 with a filled search cache). Lean turns these facts into the bound
 (`reflAlbedo_le_albedoUpper`) and the energy theorem for exactly these formulas
 (`lightBsdf_energy_certified`). As for the albedo table, the Rocq facts enter Lean as one
 explicit hypothesis, `ReflBoundCertificates`, never as an axiom; what is trusted is listed in
 `verif/rocq/README.md`.
 
 The formulas are as tight as the certificate reaches, not as tight as the albedo. The interval
-search converges at first order, so within the run-time budget it proves `A ≤ 0.65` where the
-true value is 0.31 (`α = 1`, normal view) and leaves `B_up` about 0.034 above `B` at normal
+search converges at first order, so within the run-time budget it proves `A ≤ 0.54` where the
+true value is 0.31 (`α = 1`, normal view) and leaves `B_up` about 0.017 above `B` at normal
 view. That slack is lost energy (see the measurements below). `A_up` and `B_up` can be
 replaced by any tighter pair that the same script certifies.
 
@@ -123,12 +123,12 @@ evaluates the formulas in binary32; that rounding is outside the proof.
 
 - 400 random materials (inputs drawn from [−0.2, 1.2], both sides, views down to μ = 0.002):
   largest sampled albedo 0.9997 at a standard error near 10⁻³.
-- White materials (all colours 1), where any deficit is model loss: mean loss 12.2 % for views
+- White materials (all colours 1), where any deficit is model loss: mean loss 10.1 % for views
   with μ ≥ 0.1, worst 51 % (thin-walled glass at roughness 1, which has no compensation lobe).
-  Including grazing views the mean is 14.6 %; below μ = 1/64 the bound is 1 and the layers
+  Including grazing views the mean is 12.4 %; below μ = 1/64 the bound is 1 and the layers
   under a specular lobe receive nothing. With the earlier uncertified formulas the mean was
   4.9 %: the difference is the slack of the certified bound.
-- Sampling cost: 287 ns per sample against 384 ns for the OpenPBR path in the same binary
+- Sampling cost: 285 ns per sample against 389 ns for the OpenPBR path in the same binary
   (coated partly metallic material, one core, random numbers included).
 
 ## Open items

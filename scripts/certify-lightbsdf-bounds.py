@@ -3,7 +3,7 @@
 
 LightBSDF bounds the directional albedo of a GGX/Schlick reflection lobe by
 `f0 A_up(mu, alpha) + (1 - f0) B_up(mu, alpha)` (doc/design/lightbsdf.md). This script proves,
-on each cell of the 64 x 64 grid of (alpha, mu) with alpha in [1/64, 1] and mu in [1/64, 1],
+on each cell of the 64 x 128 grid of (alpha, mu) with alpha in [1/64, 1] and mu in [1/64, 1],
 that the albedo at f0 = 1 is at most the smallest value of A_up on the cell and the albedo at
 f0 = 0 at most the smallest value of B_up. An untrusted native search (tools/albedo/
 param_search.c built with -DREFL) proposes a partition of the visible-normal sampler's unit
@@ -15,7 +15,7 @@ every piece with interval arithmetic. The resulting `paramCertS` facts are the h
 The cell targets are computed here in exact rationals; `--check-numbers` compares them with
 the numbers Lean evaluates from its own definitions (Gen/LightBsdfRocqNumbers.lean).
 
-Usage: scripts/certify-lightbsdf-bounds.py [--jobs 4] [--budget 4000]
+Usage: scripts/certify-lightbsdf-bounds.py [--jobs 4] [--budget 6000]
 Needs the opam switch `mtlx-rocq` and a built verif/rocq (see verif/rocq/README.md).
 """
 import argparse
@@ -38,30 +38,31 @@ ROCQ = f'{ROOT}/verif/rocq'
 OUT = f'{ROCQ}/certificates/lightbsdf'
 LEAN = f'{ROOT}/verif/lean'
 TOOLS = f'{ROOT}/tools/albedo'
+NMU = 128  # mu columns (param_search.c NMU, Lean reflCell)
 
 
 def a_upper(mu, al):
     """A_up at rational (mu, alpha): Lean `aUpperQ`."""
-    t = max(Fr(0), al - Fr(71, 200))
-    return 1 - Fr(41, 50) * (mu / (mu + Fr(12, 25))) * (t * t / (t + Fr(1, 25)))
+    t = max(Fr(0), al - Fr(7, 25))
+    return 1 - Fr(113, 100) * (mu / (mu + Fr(31, 50))) * (t * t / (t + Fr(3, 40)))
 
 
 def b_corner(mun, al, mud):
     """B_up with separate numerator and denominator mu: Lean `bCornerQ`."""
     o = 1 - mun
-    return (Fr(17, 500) + Fr(23, 500) * o + Fr(3, 25) * o ** 2
-            + Fr(5, 4) * o ** 5 / (1 + (Fr(29, 50) * al + Fr(37, 5) * al * al) / (mud + Fr(3, 40))))
+    return (Fr(17, 1000) + Fr(11, 250) * o + Fr(61, 500) * o ** 2
+            + Fr(29, 25) * o ** 5 / (1 + (Fr(37, 50) * al + Fr(77, 10) * al * al) / (mud + Fr(87, 1000))))
 
 
 def target(kind, j, i):
     """The smallest value of the bound on cell (j, i): Lean `aTarget` / `bTarget`."""
-    mulo, muhi, alhi = Fr(i, 64), Fr(i + 1, 64), Fr(j + 1, 64)
+    mulo, muhi, alhi = Fr(i, NMU), Fr(i + 1, NMU), Fr(j + 1, 64)
     return a_upper(muhi, alhi) if kind == 'A' else b_corner(muhi, alhi, mulo)
 
 
 def numbers(kind, j, i):
     f0 = Fr(1 if kind == 'A' else 0)
-    return [Fr(i, 64), Fr(i + 1, 64), Fr(j, 64), Fr(j + 1, 64), f0, f0, Fr(0)]
+    return [Fr(i, NMU), Fr(i + 1, NMU), Fr(j, 64), Fr(j + 1, 64), f0, f0, Fr(0)]
 
 
 def pair(q):
@@ -137,7 +138,7 @@ def lean_numbers(jobs):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--jobs', type=int, default=int(os.environ.get('LEAN_CPUS', 0)) or 4)
-    ap.add_argument('--budget', type=int, default=4000, help='leaf budget per piece')
+    ap.add_argument('--budget', type=int, default=6000, help='leaf budget per piece')
     ap.add_argument('--pdepth', type=int, default=2, help='parameter splits for the cells that miss')
     ap.add_argument('--batch-leaves', type=int, default=200000)
     ap.add_argument('--batch', type=int, default=100, help='cells per Rocq file')
@@ -154,7 +155,7 @@ def main():
     table.OUT = OUT
     table.batch_text = batch_text
     t0 = time.time()
-    cells = {k: {(j, i): target(k, j, i) for j in range(1, 64) for i in range(1, 64)
+    cells = {k: {(j, i): target(k, j, i) for j in range(1, 64) for i in range(2, NMU)
                  if not args.rows or j in args.rows} for k in args.kinds}
     if args.check_numbers:
         nums = lean_numbers(args.jobs)

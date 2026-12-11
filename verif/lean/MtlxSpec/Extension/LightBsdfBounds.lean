@@ -6,12 +6,12 @@ EXT-SUPPORT: EXT-003 — the closed-form albedo bound of LightBSDF and its certi
 LightBSDF bounds the albedo of a GGX/Schlick reflection lobe by the split sum
 `min 1 (max ramp (f0 · A_up + (1 - f0) · B_up))` with
 
-* `A_up(μ, α) = 1 - 0.82 · μ/(μ + 0.48) · t²/(t + 0.04)`, `t = max 0 (α - 0.355)`,
-* `B_up(μ, α) = 0.034 + 0.046 (1-μ) + 0.12 (1-μ)² + 1.25 (1-μ)⁵ / (1 + (0.58 α + 7.4 α²)/(μ + 0.075))`,
+* `A_up(μ, α) = 1 - 1.13 · μ/(μ + 0.62) · t²/(t + 0.075)`, `t = max 0 (α - 0.28)`,
+* `B_up(μ, α) = 0.017 + 0.044 (1-μ) + 0.122 (1-μ)² + 1.16 (1-μ)⁵ / (1 + (0.74 α + 7.7 α²)/(μ + 0.087))`,
 * `ramp(μ) = clamp01 (2 - 64 μ)`, which is 1 below `μ = 1/64` where nothing is certified.
 
 `ReflBoundCertificates` states one Rocq certificate (`paramCertS`, `ReflCell.v`) per cell of the
-64 × 64 grid of `(α, μ)` with `α ∈ [1/64, 1]`, `μ ∈ [1/64, 1]`: the albedo at `f0 = 1` is at most
+64 × 128 grid of `(α, μ)` with `α ∈ [1/64, 1]`, `μ ∈ [1/64, 1]`: the albedo at `f0 = 1` is at most
 the smallest value of `A_up` on the cell, and the albedo at `f0 = 0` at most the smallest value
 of `B_up`. `scripts/certify-lightbsdf-bounds.py` produces and checks them. Given these facts,
 `certifiedUpper` is a sound `SplitSumUpper` and `lightBsdf_energy_certified` is the energy theorem
@@ -25,11 +25,11 @@ set_option autoImplicit false
 
 /-- Bound of the albedo at `f0 = 1` (masking loss only). -/
 noncomputable def aUpper (μ α : ℝ) : ℝ :=
-  1 - 41/50 * (μ / (μ + 12/25)) * (max 0 (α - 71/200) ^ 2 / (max 0 (α - 71/200) + 1/25))
+  1 - 113/100 * (μ / (μ + 31/50)) * (max 0 (α - 7/25) ^ 2 / (max 0 (α - 7/25) + 3/40))
 
 /-- `aUpper` on rationals. -/
 def aUpperQ (μ α : ℚ) : ℚ :=
-  1 - 41/50 * (μ / (μ + 12/25)) * (max 0 (α - 71/200) ^ 2 / (max 0 (α - 71/200) + 1/25))
+  1 - 113/100 * (μ / (μ + 31/50)) * (max 0 (α - 7/25) ^ 2 / (max 0 (α - 7/25) + 3/40))
 
 theorem aUpperQ_cast (μ α : ℚ) : ((aUpperQ μ α : ℚ) : ℝ) = aUpper (μ : ℝ) (α : ℝ) := by
   unfold aUpperQ aUpper
@@ -40,13 +40,13 @@ theorem aUpperQ_cast (μ α : ℚ) : ((aUpperQ μ α : ℚ) : ℝ) = aUpper (μ 
 increasing factor (`μd`) separated: `bCorner μn α μd` is antitone in `μn`, `α` and monotone in
 `μd`, so its smallest value on a box is at a corner. -/
 noncomputable def bCorner (μn α μd : ℝ) : ℝ :=
-  17/500 + 23/500 * (1 - μn) + 3/25 * (1 - μn) ^ 2 +
-    5/4 * (1 - μn) ^ 5 / (1 + (29/50 * α + 37/5 * α ^ 2) / (μd + 3/40))
+  17/1000 + 11/250 * (1 - μn) + 61/500 * (1 - μn) ^ 2 +
+    29/25 * (1 - μn) ^ 5 / (1 + (37/50 * α + 77/10 * α ^ 2) / (μd + 87/1000))
 
 /-- `bCorner` on rationals. -/
 def bCornerQ (μn α μd : ℚ) : ℚ :=
-  17/500 + 23/500 * (1 - μn) + 3/25 * (1 - μn) ^ 2 +
-    5/4 * (1 - μn) ^ 5 / (1 + (29/50 * α + 37/5 * α ^ 2) / (μd + 3/40))
+  17/1000 + 11/250 * (1 - μn) + 61/500 * (1 - μn) ^ 2 +
+    29/25 * (1 - μn) ^ 5 / (1 + (37/50 * α + 77/10 * α ^ 2) / (μd + 87/1000))
 
 theorem bCornerQ_cast (μn α μd : ℚ) :
     ((bCornerQ μn α μd : ℚ) : ℝ) = bCorner (μn : ℝ) (α : ℝ) (μd : ℝ) := by
@@ -59,20 +59,20 @@ noncomputable def bUpper (μ α : ℝ) : ℝ := bCorner μ α μ
 
 theorem aUpper_antitone {μ μ' α α' : ℝ} (hμ0 : 0 ≤ μ) (hμ : μ ≤ μ') (hα : α ≤ α') :
     aUpper μ' α' ≤ aUpper μ α := by
-  have ht0 : 0 ≤ max 0 (α - 71/200) := le_max_left _ _
-  have ht : max 0 (α - 71/200) ≤ max 0 (α' - 71/200) := max_le_max le_rfl (by linarith)
-  have hm : μ / (μ + 12/25) ≤ μ' / (μ' + 12/25) := by
+  have ht0 : 0 ≤ max 0 (α - 7/25) := le_max_left _ _
+  have ht : max 0 (α - 7/25) ≤ max 0 (α' - 7/25) := max_le_max le_rfl (by linarith)
+  have hm : μ / (μ + 31/50) ≤ μ' / (μ' + 31/50) := by
     rw [div_le_div_iff₀ (by linarith) (by linarith)]
     nlinarith
-  have hr : max 0 (α - 71/200) ^ 2 / (max 0 (α - 71/200) + 1/25) ≤
-      max 0 (α' - 71/200) ^ 2 / (max 0 (α' - 71/200) + 1/25) := by
-    generalize max 0 (α - 71/200) = t at ht0 ht
-    generalize max 0 (α' - 71/200) = t' at ht
+  have hr : max 0 (α - 7/25) ^ 2 / (max 0 (α - 7/25) + 3/40) ≤
+      max 0 (α' - 7/25) ^ 2 / (max 0 (α' - 7/25) + 3/40) := by
+    generalize max 0 (α - 7/25) = t at ht0 ht
+    generalize max 0 (α' - 7/25) = t' at ht
     rw [div_le_div_iff₀ (by linarith) (by linarith)]
     nlinarith [mul_nonneg (mul_nonneg ht0 (ht0.trans ht)) (sub_nonneg.2 ht),
       mul_nonneg (sub_nonneg.2 ht) (add_nonneg ht0 (ht0.trans ht))]
-  have hm0 : 0 ≤ μ / (μ + 12/25) := div_nonneg hμ0 (by linarith)
-  have hr0 : 0 ≤ max 0 (α - 71/200) ^ 2 / (max 0 (α - 71/200) + 1/25) :=
+  have hm0 : 0 ≤ μ / (μ + 31/50) := div_nonneg hμ0 (by linarith)
+  have hr0 : 0 ≤ max 0 (α - 7/25) ^ 2 / (max 0 (α - 7/25) + 3/40) :=
     div_nonneg (sq_nonneg _) (by linarith)
   have hp := mul_le_mul hm hr hr0 (hm0.trans hm)
   unfold aUpper
@@ -85,71 +85,79 @@ theorem bCorner_mono {μn μn' α α' μd μd' : ℝ} (hn : μn ≤ μn') (hn1 :
   have ho' : 1 - μn' ≤ 1 - μn := by linarith
   have h2 : (1 - μn') ^ 2 ≤ (1 - μn) ^ 2 := pow_le_pow_left₀ ho ho' 2
   have h5 : (1 - μn') ^ 5 ≤ (1 - μn) ^ 5 := pow_le_pow_left₀ ho ho' 5
-  have hg0 : 0 ≤ 29/50 * α + 37/5 * α ^ 2 := by positivity
-  have hg : 29/50 * α + 37/5 * α ^ 2 ≤ 29/50 * α' + 37/5 * α' ^ 2 := by nlinarith
-  have hD : 1 + (29/50 * α + 37/5 * α ^ 2) / (μd + 3/40) ≤
-      1 + (29/50 * α' + 37/5 * α' ^ 2) / (μd' + 3/40) := by
-    have := div_le_div₀ (hg0.trans hg) hg (by linarith : (0:ℝ) < μd' + 3/40) (by linarith : μd' + 3/40 ≤ μd + 3/40)
+  have hg0 : 0 ≤ 37/50 * α + 77/10 * α ^ 2 := by positivity
+  have hg : 37/50 * α + 77/10 * α ^ 2 ≤ 37/50 * α' + 77/10 * α' ^ 2 := by nlinarith
+  have hD : 1 + (37/50 * α + 77/10 * α ^ 2) / (μd + 87/1000) ≤
+      1 + (37/50 * α' + 77/10 * α' ^ 2) / (μd' + 87/1000) := by
+    have := div_le_div₀ (hg0.trans hg) hg (by linarith : (0:ℝ) < μd' + 87/1000) (by linarith : μd' + 87/1000 ≤ μd + 87/1000)
     linarith
-  have hD0 : 0 < 1 + (29/50 * α + 37/5 * α ^ 2) / (μd + 3/40) := by
-    have : 0 ≤ (29/50 * α + 37/5 * α ^ 2) / (μd + 3/40) := div_nonneg hg0 (by linarith)
+  have hD0 : 0 < 1 + (37/50 * α + 77/10 * α ^ 2) / (μd + 87/1000) := by
+    have : 0 ≤ (37/50 * α + 77/10 * α ^ 2) / (μd + 87/1000) := div_nonneg hg0 (by linarith)
     linarith
-  have hf : 5/4 * (1 - μn') ^ 5 / (1 + (29/50 * α' + 37/5 * α' ^ 2) / (μd' + 3/40)) ≤
-      5/4 * (1 - μn) ^ 5 / (1 + (29/50 * α + 37/5 * α ^ 2) / (μd + 3/40)) :=
+  have hf : 29/25 * (1 - μn') ^ 5 / (1 + (37/50 * α' + 77/10 * α' ^ 2) / (μd' + 87/1000)) ≤
+      29/25 * (1 - μn) ^ 5 / (1 + (37/50 * α + 77/10 * α ^ 2) / (μd + 87/1000)) :=
     div_le_div₀ (by have := pow_nonneg (ho.trans ho') 5; linarith) (by linarith) hD0 hD
   unfold bCorner
   linarith
 
-/-- The parameter box of cell `(j, i)`: `μ ∈ [i/64, (i+1)/64]`, `α ∈ [j/64, (j+1)/64]`, and the
+/-- The parameter box of cell `(j, i)`: `μ ∈ [i/128, (i+1)/128]`, `α ∈ [j/64, (j+1)/64]`, and the
 `f0` point `f` in the slot the dielectric programs use for the relative index. -/
 def reflCell (f : ℚ) (j i : ℕ) : RocqCellNumbers :=
-  ⟨i / 64, (i + 1) / 64, j / 64, (j + 1) / 64, f, f, 0⟩
+  ⟨i / 128, (i + 1) / 128, j / 64, (j + 1) / 64, f, f, 0⟩
 
 /-- The smallest value of `A_up` on cell `(j, i)`. -/
-def aTarget (j i : ℕ) : ℚ := aUpperQ ((i + 1) / 64) ((j + 1) / 64)
+def aTarget (j i : ℕ) : ℚ := aUpperQ ((i + 1) / 128) ((j + 1) / 64)
 
 /-- The smallest value of `B_up` on cell `(j, i)`. -/
-def bTarget (j i : ℕ) : ℚ := bCornerQ ((i + 1) / 64) ((j + 1) / 64) (i / 64)
+def bTarget (j i : ℕ) : ℚ := bCornerQ ((i + 1) / 128) ((j + 1) / 64) (i / 128)
 
 /-- What `scripts/certify-lightbsdf-bounds.py` checks in Rocq: on every grid cell where the
 target is below one, a `paramCertS` certificate at `f0 = 1` against `aTarget` and one at
 `f0 = 0` against `bTarget`. -/
 def ReflBoundCertificates : Prop :=
-  ∀ j i : ℕ, 1 ≤ j → j < 64 → 1 ≤ i → i < 64 →
+  ∀ j i : ℕ, 1 ≤ j → j < 64 → 2 ≤ i → i < 128 →
     (aTarget j i < 1 → ∃ t : RocqParamTree, RocqReflParamCertificate (reflCell 1 j i) (aTarget j i) t) ∧
     (bTarget j i < 1 → ∃ t : RocqParamTree, RocqReflParamCertificate (reflCell 0 j i) (bTarget j i) t)
 
-/-- Every point of `[lo/64, 1]` lies in a grid interval `[i/64, (i+1)/64]` with `lo ≤ i < 64`. -/
-theorem grid_cell (x : ℝ) (lo : ℕ) (h0 : (lo:ℝ) / 64 ≤ x) (h1 : x ≤ 1) (hlo : lo ≤ 63) :
-    ∃ i : ℕ, lo ≤ i ∧ i < 64 ∧ (i:ℝ) / 64 ≤ x ∧ x ≤ ((i:ℝ) + 1) / 64 := by
+/-- Every point of `[lo/N, 1]` lies in a grid interval `[i/N, (i+1)/N]` with `lo ≤ i < N`. -/
+theorem grid_cell (N : ℕ) (hN : 0 < N) (x : ℝ) (lo : ℕ) (h0 : (lo:ℝ) / N ≤ x) (h1 : x ≤ 1)
+    (hlo : lo < N) : ∃ i : ℕ, lo ≤ i ∧ i < N ∧ (i:ℝ) / N ≤ x ∧ x ≤ ((i:ℝ) + 1) / N := by
+  have hNr : (0:ℝ) < N := by exact_mod_cast hN
   have hx0 : 0 ≤ x := le_trans (by positivity) h0
   by_cases hx : x < 1
-  · refine ⟨⌊64 * x⌋₊, Nat.le_floor (by linarith), ?_, ?_, ?_⟩
-    · exact (Nat.floor_lt (by linarith)).mpr (by push_cast; linarith)
-    · have := Nat.floor_le (show 0 ≤ 64 * x by linarith)
+  · refine ⟨⌊N * x⌋₊, Nat.le_floor ?_, ?_, ?_, ?_⟩
+    · rw [div_le_iff₀ hNr] at h0
       linarith
-    · have := Nat.lt_floor_add_one (64 * x)
+    · exact (Nat.floor_lt (by positivity)).mpr (by nlinarith)
+    · rw [div_le_iff₀ hNr]
+      have := Nat.floor_le (show 0 ≤ N * x by positivity)
+      linarith
+    · rw [le_div_iff₀ hNr]
+      have := Nat.lt_floor_add_one (N * x)
       linarith
   · have hx1 : x = 1 := le_antisymm h1 (not_lt.mp hx)
-    exact ⟨63, hlo, by norm_num, by rw [hx1]; norm_num, by rw [hx1]; norm_num⟩
+    have hc : ((N - 1 : ℕ) : ℝ) + 1 = N := by exact_mod_cast Nat.sub_add_cancel hN
+    refine ⟨N - 1, by omega, by omega, ?_, ?_⟩
+    · rw [div_le_iff₀ hNr, hx1]; linarith
+    · rw [le_div_iff₀ hNr, hx1]; linarith
 
-theorem reflBoxInv_cell (f : ℚ) (hf0 : 0 ≤ f) (hf1 : f ≤ 1) (j i : ℕ) (hi : i < 64) :
+theorem reflBoxInv_cell (f : ℚ) (hf0 : 0 ≤ f) (hf1 : f ≤ 1) (j i : ℕ) (hi : i < 128) :
     ReflBoxInv (reflCell f j i) := by
   refine ⟨hf0, hf1, ?_, le_rfl⟩
-  change ((i:ℚ) + 1) / 64 ≤ 1
-  have : (i:ℚ) + 1 ≤ 64 := by exact_mod_cast hi
+  change ((i:ℚ) + 1) / 128 ≤ 1
+  have : (i:ℚ) + 1 ≤ 128 := by exact_mod_cast hi
   rw [div_le_one (by norm_num)]
   exact this
 
 /-- A certified cell bounds the albedo at the point `f` on the cell. -/
-theorem reflAlbedo_le_cell (f : ℚ) (hf0 : 0 ≤ f) (hf1 : f ≤ 1) (j i : ℕ) (hi : i < 64)
+theorem reflAlbedo_le_cell (f : ℚ) (hf0 : 0 ≤ f) (hf1 : f ≤ 1) (j i : ℕ) (hi : i < 128)
     (upper : ℚ) (t : RocqParamTree) (h : RocqReflParamCertificate (reflCell f j i) upper t)
-    (μ α : ℝ) (hμ0 : (i:ℝ) / 64 ≤ μ) (hμ1 : μ ≤ ((i:ℝ) + 1) / 64) (hα0 : (j:ℝ) / 64 ≤ α)
+    (μ α : ℝ) (hμ0 : (i:ℝ) / 128 ≤ μ) (hμ1 : μ ≤ ((i:ℝ) + 1) / 128) (hα0 : (j:ℝ) / 64 ≤ α)
     (hα1 : α ≤ ((j:ℝ) + 1) / 64) : reflAlbedo μ α (f:ℝ) ≤ (upper : ℝ) := by
   apply reflAlbedo_le_of_rocq upper t (reflCell f j i) (reflBoxInv_cell f hf0 hf1 j i hi) h μ α (f:ℝ)
-  · change (((i:ℚ) / 64 : ℚ) : ℝ) ≤ μ
+  · change (((i:ℚ) / 128 : ℚ) : ℝ) ≤ μ
     push_cast; exact hμ0
-  · change μ ≤ ((((i:ℚ) + 1) / 64 : ℚ) : ℝ)
+  · change μ ≤ ((((i:ℚ) + 1) / 128 : ℚ) : ℝ)
     push_cast; exact hμ1
   · change (((j:ℚ) / 64 : ℚ) : ℝ) ≤ α
     push_cast; exact hα0
@@ -161,8 +169,11 @@ theorem reflAlbedo_le_cell (f : ℚ) (hf0 : 0 ≤ f) (hf1 : f ≤ 1) (j i : ℕ)
 /-- **Certified `A_up`**: the albedo at `f0 = 1`. -/
 theorem reflAlbedo_white_le (h : ReflBoundCertificates) (μ α : ℝ) (hμ : 1/64 ≤ μ) (hμ1 : μ ≤ 1)
     (hα : 1/64 ≤ α) (hα1 : α ≤ 1) : reflAlbedo μ α 1 ≤ aUpper μ α := by
-  obtain ⟨i, hi2, hi, hi0, hi1⟩ := grid_cell μ 1 (by norm_num; linarith) hμ1 (by norm_num)
-  obtain ⟨j, hj1, hj, hj0, hj1'⟩ := grid_cell α 1 (by norm_num; linarith) hα1 (by norm_num)
+  obtain ⟨i, hi2, hi, hi0, hi1⟩ := grid_cell 128 (by norm_num) μ 2 (by norm_num; linarith) hμ1
+    (by norm_num)
+  obtain ⟨j, hj1, hj, hj0, hj1'⟩ := grid_cell 64 (by norm_num) α 1 (by norm_num; linarith) hα1
+    (by norm_num)
+  simp only [Nat.cast_ofNat] at hi0 hi1 hj0 hj1'
   have hμ0 : 0 < μ := by linarith
   have hcorner : ((aTarget j i : ℚ) : ℝ) ≤ aUpper μ α := by
     unfold aTarget
@@ -180,11 +191,14 @@ theorem reflAlbedo_white_le (h : ReflBoundCertificates) (μ α : ℝ) (hμ : 1/6
 /-- **Certified `B_up`**: the albedo at `f0 = 0`. -/
 theorem reflAlbedo_black_le (h : ReflBoundCertificates) (μ α : ℝ) (hμ : 1/64 ≤ μ) (hμ1 : μ ≤ 1)
     (hα : 1/64 ≤ α) (hα1 : α ≤ 1) : reflAlbedo μ α 0 ≤ bUpper μ α := by
-  obtain ⟨i, hi2, hi, hi0, hi1⟩ := grid_cell μ 1 (by norm_num; linarith) hμ1 (by norm_num)
-  obtain ⟨j, hj1, hj, hj0, hj1'⟩ := grid_cell α 1 (by norm_num; linarith) hα1 (by norm_num)
+  obtain ⟨i, hi2, hi, hi0, hi1⟩ := grid_cell 128 (by norm_num) μ 2 (by norm_num; linarith) hμ1
+    (by norm_num)
+  obtain ⟨j, hj1, hj, hj0, hj1'⟩ := grid_cell 64 (by norm_num) α 1 (by norm_num; linarith) hα1
+    (by norm_num)
+  simp only [Nat.cast_ofNat] at hi0 hi1 hj0 hj1'
   have hμ0 : 0 < μ := by linarith
-  have hi64 : ((i:ℝ) + 1) / 64 ≤ 1 := by
-    have : (i:ℝ) + 1 ≤ 64 := by exact_mod_cast hi
+  have hi64 : ((i:ℝ) + 1) / 128 ≤ 1 := by
+    have : (i:ℝ) + 1 ≤ 128 := by exact_mod_cast hi
     rw [div_le_one (by norm_num)]; exact this
   have hcorner : ((bTarget j i : ℚ) : ℝ) ≤ bUpper μ α := by
     unfold bTarget bUpper

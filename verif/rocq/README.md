@@ -118,14 +118,14 @@ CoqInterval with `ulimit -s unlimited`, or its native compilation overflows the 
 ## LightBSDF albedo bounds
 
 `scripts/certify-lightbsdf-bounds.py` certifies the two closed-form bounds of LightBSDF
-(`doc/design/lightbsdf.md`): on each cell of the 64 × 64 grid of `(α, μ)` it checks a `paramCertS`
+(`doc/design/lightbsdf.md`): on each cell of the 64 × 128 grid of `(α, μ)` it checks a `paramCertS`
 (`ReflCell.v`) at `f0 = 1` against the smallest value of `A_up` on the cell and one at `f0 = 0`
 against the smallest value of `B_up`. The search is `tools/albedo/param_search.c` built with
 `-DREFL`. Lean's `ReflBoundCertificates` (`MtlxSpec/Extension/LightBsdfBounds.lean`) is the
 conjunction of these facts and the hypothesis of `lightBsdf_energy_certified`.
 
 ```sh
-LEAN_CPUS=4 python3 scripts/certify-lightbsdf-bounds.py                  # about 9 min, 5 with the cache
+LEAN_CPUS=4 python3 scripts/certify-lightbsdf-bounds.py                  # about 29 min, 16 with the cache
 LEAN_CPUS=4 python3 scripts/certify-lightbsdf-bounds.py --check-numbers  # also compare targets with Lean
 ```
 

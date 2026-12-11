@@ -46,5 +46,5 @@ lobes and the layer order; the energy theorem applies to a native implementation
 ## 6. Open
 
 The two bound formulas are certified (`scripts/certify-lightbsdf-bounds.py`, Rocq; Lean
-`lightBsdf_energy_certified`), but looser than the true albedo: white materials lose 12 % on
+`lightBsdf_energy_certified`), but looser than the true albedo: white materials lose 10 % on
 average. Tighter certified formulas are open work.

@@ -102,7 +102,7 @@ theorem surface_energy_eq (h : ReflBoundCertificates) (W : ThinWall) (p : Params
                 whiteThroughput p (cos θo) *
                   (lambert (clamp01 (p.base_color i)) θo (clamp01_nonneg _) (clamp01_le_one _)
                     ho0 ho1).energy)) := by
-  unfold surface coatLobe coatThroughput specThroughput whiteThroughput
+  unfold surface surfaceWithGlass coatLobe coatThroughput specThroughput whiteThroughput
   cases hthin : p.geometry_thin_walled <;>
     simp only [EnergyLobe.boundLayer_energy, EnergyLobe.mix_energy, EnergyLobe.scale_energy,
       EnergyLobe.inl_energy, EnergyLobe.inr_energy, certifiedUpper_upper, certifiedUpper_upperA,

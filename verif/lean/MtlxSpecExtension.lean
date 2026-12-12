@@ -120,3 +120,5 @@ import MtlxSpec.Extension.LightBsdfRocq
 import MtlxSpec.Extension.LightBsdfWeights
 import MtlxSpec.Extension.LightBsdfAlbedo
 import MtlxSpec.Extension.LightBsdfDensity
+import MtlxSpec.Extension.LightBsdfGlass
+import MtlxSpec.Extension.LightBsdfSurface

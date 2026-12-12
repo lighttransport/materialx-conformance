@@ -343,9 +343,11 @@ theorem coatLobe_energy_le (U : SplitSumUpper) (p : Params) (θo : ℝ) (ho0 : 0
   rw [EnergyLobe.inr_energy, EnergyLobe.scale_energy]
   exact mul_le_mul_of_nonneg_left (U.sound _ _ θo _ _ _ ho0 ho1) (clamp01_nonneg _)
 
-/-- One colour channel of the LightBSDF surface, for a view at polar angle `θo`. -/
-noncomputable def surface (U : SplitSumUpper) (W : ThinWall) (p : Params) (inside : Bool) (θo : ℝ)
-    (ho0 : 0 ≤ θo) (ho1 : θo < π/2) (i : Fin 3) : EnergyLobe sampleMeasure :=
+/-- SPEC: MaterialX.PBRSpec.md L375-389. Compose a passive thick glass lobe
+with the LightBSDF stack. The thin-wall selection remains inside the graph. -/
+noncomputable def surfaceWithGlass (U : SplitSumUpper) (W : ThinWall) (p : Params)
+    (thick : EnergyLobe capInputMeasure) (θo : ℝ) (ho0 : 0 ≤ θo) (ho1 : θo < π/2)
+    (i : Fin 3) : EnergyLobe sampleMeasure :=
   let α := alphaOf p.specular_roughness
   let f0s := clamp01 p.specular_weight * f0Of p.specular_ior
   have hf0s := mul_unit (clamp01_nonneg p.specular_weight) (clamp01_le_one _)
@@ -361,8 +363,6 @@ noncomputable def surface (U : SplitSumUpper) (W : ThinWall) (p : Params) (insid
     (clamp01_nonneg _) (clamp01_le_one _)
   let opaqueStack := EnergyLobe.boundLayer spec opaqueBase (U.upper α f0s θo)
     (by rw [EnergyLobe.inr_energy]; exact U.sound α f0s θo _ _ _ ho0 ho1)
-  let thickGlass := (glassLobe (cos θo) α (etaOf p.specular_ior inside)
-    (cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], ho1⟩) (etaOf_nonneg _ _)).inr polarMeasure
   have hcomp := mul_unit (sub_nonneg.2 W.back_unit.2) (sub_le_self 1 W.back_unit.1)
     (clamp01_nonneg (p.transmission_color i)) (clamp01_le_one _)
   have hcomp1 : W.back + (1 - W.back) * clamp01 (p.transmission_color i) ≤ 1 := by
@@ -376,7 +376,7 @@ noncomputable def surface (U : SplitSumUpper) (W : ThinWall) (p : Params) (insid
     (by rw [EnergyLobe.inr_energy]
         exact (thinGlass_energy_le W α θo (alphaOf_pos _) ho0 ho1).trans
           (U.soundA α 1 θo (alphaOf_pos _) zero_le_one le_rfl ho0 ho1))
-  let glass := if p.geometry_thin_walled then thinStack else thickGlass
+  let glass := if p.geometry_thin_walled then thinStack else thick.inr polarMeasure
   let dielectric := EnergyLobe.mix opaqueStack glass (clamp01 p.transmission_weight)
     (clamp01_nonneg _) (clamp01_le_one _)
   let metal := EnergyLobe.boundLayer
@@ -391,6 +391,13 @@ noncomputable def surface (U : SplitSumUpper) (W : ThinWall) (p : Params) (insid
     (base.scale (coatTint p.coat_weight (p.coat_color i)) (coatTint_unit _ _).1 (coatTint_unit _ _).2)
     (clamp01 p.coat_weight * U.upper (alphaOf p.coat_roughness) (f0Of p.coat_ior) θo)
     (coatLobe_energy_le U p θo ho0 ho1)
+
+/-- One colour channel of the LightBSDF surface, for a view at polar angle `θo`. -/
+noncomputable def surface (U : SplitSumUpper) (W : ThinWall) (p : Params) (inside : Bool) (θo : ℝ)
+    (ho0 : 0 ≤ θo) (ho1 : θo < π/2) (i : Fin 3) : EnergyLobe sampleMeasure :=
+  surfaceWithGlass U W p
+    (glassLobe (cos θo) (alphaOf p.specular_roughness) (etaOf p.specular_ior inside)
+      (cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], ho1⟩) (etaOf_nonneg _ _)) θo ho0 ho1 i
 
 /-- **LightBSDF conserves energy.** For any parameter values, any sound albedo bound, either
 side of the interface and every view above the horizon, each colour channel's directional

@@ -117,3 +117,4 @@ import MtlxSpec.Extension.LightBsdfBounds
 import MtlxSpec.Extension.LightBsdfExpr
 import MtlxSpec.Extension.LightBsdfPrograms
 import MtlxSpec.Extension.LightBsdfRocq
+import MtlxSpec.Extension.LightBsdfWeights

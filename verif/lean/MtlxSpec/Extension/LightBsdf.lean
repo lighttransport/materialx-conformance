@@ -307,15 +307,17 @@ noncomputable def SplitSumUpper.trivial : SplitSumUpper where
   upperA := fun _ _ => 1
   soundA := fun _ _ _ _ _ _ _ _ => EnergyLobe.energy_le_one _
 
-/-- Relative index seen by the ray: `n` entering, `1/n` leaving. -/
-noncomputable def etaOf (n : ℝ) (inside : Bool) : ℝ := if inside then 1 / iorOf n else iorOf n
+/-- Relative index `n_incident / n_transmitted` of the view's side, the convention of
+`glassLobe` (`Transport.transmitted`, `nativeDielectricPowerFresnel`): `1/n` for a view outside
+the medium, `n` for a view inside it, where total reflection occurs. -/
+noncomputable def etaOf (n : ℝ) (inside : Bool) : ℝ := if inside then iorOf n else 1 / iorOf n
 
 theorem etaOf_nonneg (n : ℝ) (inside : Bool) : 0 ≤ etaOf n inside := by
   have h := iorOf_ge_one n
   unfold etaOf
   split_ifs
-  · positivity
   · linarith
+  · positivity
 
 /-- Coat tint `lerp(1, coat_color, coat_weight)`. -/
 noncomputable def coatTint (w c : ℝ) : ℝ := 1 - clamp01 w * (1 - clamp01 c)

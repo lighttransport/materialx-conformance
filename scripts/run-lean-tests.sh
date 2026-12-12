@@ -27,8 +27,9 @@ echo "== Lean executable checks =="
 echo "== Axiom audits =="
 "$lake" env lean Audit/Axioms.lean
 if [ "${WITH_EXTENSION:-0}" = 1 ]; then
-  "$lake" build MtlxSpecExtension
+  "$lake" build MtlxSpecExtension mtlxspec-ext-gen
   "$lake" env lean Audit/ExtensionAxioms.lean
+  "$lake" exe mtlxspec-ext-gen --check --out "$root/tests/generated/lean"
 fi
 "$lake" env lean Audit/HairAxioms.lean
 

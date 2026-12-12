@@ -59,5 +59,6 @@ if [ "${WITH_EXTENSION:-0}" = 1 ]; then
   cd "$ROOT/verif/lean"
   stage "lake build MtlxSpecExtension" run_capped "$LEAN_MEM_GB" lake build MtlxSpecExtension
   stage "extension axiom audit" run_capped "$LEAN_MEM_GB" lake env lean Audit/ExtensionAxioms.lean
+  stage "extension vectors" run_capped "$LEAN_MEM_GB" lake exe mtlxspec-ext-gen --check --out "$ROOT/tests/generated/lean"
 fi
 echo "== total: $(( $(date +%s) - T0 )) s"

@@ -35,6 +35,10 @@ name = "mtlxspec-gen"
 root = "Gen.Main"
 
 [[lean_exe]]
+name = "mtlxspec-ext-gen"
+root = "Gen.ExtMain"
+
+[[lean_exe]]
 name = "mtlxspec-test"
 root = "Test.Main"
 

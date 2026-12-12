@@ -147,10 +147,14 @@ if(LAKE)
       WORKING_DIRECTORY ${LEAN_DIR})
     add_test(NAME lean_axioms COMMAND ${LAKE} env lean Audit/Axioms.lean WORKING_DIRECTORY ${LEAN_DIR})
     # The extension track (MtlxSpec/Extension/) has its own umbrella and audit (label "extension").
-    add_test(NAME lean_extension_build COMMAND ${LAKE} build MtlxSpecExtension Audit WORKING_DIRECTORY ${LEAN_DIR})
+    add_test(NAME lean_extension_build COMMAND ${LAKE} build MtlxSpecExtension Audit mtlxspec-ext-gen WORKING_DIRECTORY ${LEAN_DIR})
     add_test(NAME lean_extension_axioms COMMAND ${LAKE} env lean Audit/ExtensionAxioms.lean WORKING_DIRECTORY ${LEAN_DIR})
-    set_tests_properties(lean_extension_build lean_extension_axioms PROPERTIES LABELS "lean;proofs;extension" TIMEOUT 7200)
-    set_tests_properties(lean_extension_axioms PROPERTIES DEPENDS lean_extension_build)
+    # LightBSDF response vectors (tests/generated/lean/lightbsdf.inc) come from the extension track.
+    add_test(NAME lean_extension_vectors_check
+      COMMAND ${LAKE} exe mtlxspec-ext-gen --check --out ${SRC}/tests/generated/lean
+      WORKING_DIRECTORY ${LEAN_DIR})
+    set_tests_properties(lean_extension_build lean_extension_axioms lean_extension_vectors_check PROPERTIES LABELS "lean;proofs;extension" TIMEOUT 7200)
+    set_tests_properties(lean_extension_axioms lean_extension_vectors_check PROPERTIES DEPENDS lean_extension_build)
     add_test(NAME lean_audit_runtime_rejection
       COMMAND ${Python3_EXECUTABLE} ${SRC}/tests/lean_audit_runtime_rejection.py
         --lean-dir ${LEAN_DIR} --lake ${LAKE})
@@ -351,6 +355,8 @@ if(LIGHTRT_ROOT)
     --lightrt-root ${LIGHTRT_ROOT} --build-dir ${CMAKE_BINARY_DIR}/lightrt-cpu-replay lean_vectors)
   conf_test(lightrt_bsdf_response ${Python3_EXECUTABLE} ${SRC}/tests/lightrt_cpu_replay.py
     --lightrt-root ${LIGHTRT_ROOT} --build-dir ${CMAKE_BINARY_DIR}/lightrt-cpu-replay bsdf_response)
+  conf_test(lightrt_lightbsdf_response ${Python3_EXECUTABLE} ${SRC}/tests/lightrt_cpu_replay.py
+    --lightrt-root ${LIGHTRT_ROOT} --build-dir ${CMAKE_BINARY_DIR}/lightrt-cpu-replay lightbsdf_response)
   conf_test(lightrt_texture make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-texture)
   conf_test(lightrt_viewdirection make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-viewdirection)
   conf_test(lightrt_conductor_anisotropic make -C ${LIGHTRT_ROOT}/examples/mtlxrender test-conductor-anisotropic)

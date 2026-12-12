@@ -160,6 +160,38 @@ these four functions, so the tiled CPU tracer, the CPU wavefront tracer and the 
 - Not bound: the Vulkan compute megakernel has its own GLSL shading. It prints a warning and
   shades a `lightbsdf_surface` by the OpenPBR model with the same inputs.
 
+## Response vectors
+
+`lake exe mtlxspec-ext-gen` (`Gen/Vectors/LightBsdf.lean`) writes
+`tests/generated/lean/lightbsdf.inc`; LightRT compiles a byte-identical copy in
+`tests/lightbsdf_response.c` (ctest `lightrt_lightbsdf_response`, drift check
+`lean_extension_vectors_check`). The 73 rows are of four kinds:
+
+| Rows | What Lean computes | How |
+|---|---|---|
+| 18 bounds | `albedoUpper`, `whiteUpper` | exact, on rationals (`albedoUpperQ_cast`, `whiteUpperQ_cast`) |
+| 13 throughputs | the coefficients of `surface_energy_eq`: coat, specular and compensation throughputs | exact, on rationals (`coatThroughputQ_cast`, `specThroughputQ_cast`, `whiteThroughputQ_cast`) |
+| 23 sample weights | `reflResponse` and `uniformAlbedoResponse` at a sampler point, with the directions the model's sampler produces; thin wall included | binary64 transcription of the real definitions |
+| 19 pointwise values | value times cosine of the whole surface, above and below, both sides | exact throughputs × sample weight × density of the sampled direction |
+
+`surface_energy_eq` (`LightBsdfWeights.lean`) writes the albedo of the certified surface as
+the sum of its lobe energies with these throughputs as coefficients, so the first two kinds are
+values of the proved model, not of a second implementation. The other two are transcriptions:
+nothing proves the binary64 code equal to the real definitions, and the densities of the
+pointwise rows (visible normals, the reflection and refraction Jacobians) are written in the
+generator, because the model states its lobes in sampler coordinates. For a material with a
+single lobe the C test compares value·cos/pdf with the model's sample weight, which needs no
+density.
+
+`lightbsdf.h` agrees with all rows: bounds and throughputs within 2·10⁻⁷ relative, sample
+weights within 10⁻⁶, pointwise values within 7·10⁻⁶ (binary32 against binary64). Thick glass
+rows use `transmission_depth > 0`: the model has no surface tint for thick glass.
+
+Writing the vectors found one defect in the model: `etaOf` passed the glass lobe the relative
+index in the renderer's convention (transmitted over incident) where the lobe takes incident
+over transmitted, so the model's "inside" was the renderer's outside. The energy theorem holds
+for any index and was unaffected; `etaOf` now returns `1/n` outside and `n` inside.
+
 ## Open items
 
 1. Tighter certified bounds. A first-order (slope arithmetic) leaf was prototyped in the C
@@ -169,5 +201,6 @@ these four functions, so the tiled CPU tracer, the CPU wavefront tracer and the 
 2. Compensation for rough glass that is not thin-walled. It needs an upper bound of the
    reflect-or-refract albedo in three parameters (μ, α, index); the certified table of EXT-001
    is one, but LightBSDF carries no table.
-3. Generated response vectors (`Gen/Vectors/LightBsdf.lean`).
-4. LightBSDF in LightRT's Vulkan compute shader (`pt_vk.comp`).
+3. LightBSDF in LightRT's Vulkan compute shader (`pt_vk.comp`).
+4. A proof that the pointwise densities used by the response vectors integrate to the model's
+   lobes (the change of variables from the sampler square to directions).

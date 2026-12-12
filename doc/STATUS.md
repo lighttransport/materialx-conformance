@@ -25,7 +25,7 @@ Some gates are registered only when their implementation paths are configured.
 | --- | --- | --- |
 | Lean | `lean_build`, `lean_test`, `lean_vectors_check`, `lean_axioms` | The model and proofs compile, runtime checks pass, generated vectors show no drift, and the axiom audit passes |
 | Registries | `spec_citations`, `issue_tags`, `spec_provenance`, `ext_tags`, `hair_ext_tags` | Quoted spec text is at the cited lines, tags and registry rows match one to one, and vendored files match their hashes |
-| Native vectors | `native_vector_copy`, `native_lean_vectors`, `lightrt_vector_copy`, `lightrt_lean_vectors`, `lightrt_bsdf_response` | LightUSD and LightRT compile byte-identical vector copies and replay them |
+| Native vectors | `native_vector_copy`, `native_lean_vectors`, `lightrt_vector_copy`, `lightrt_lean_vectors`, `lightrt_bsdf_response`, `lightrt_lightbsdf_response` | LightUSD and LightRT compile byte-identical vector copies and replay them |
 | Documents | `dump_diff_libraries`, `dump_diff_fixtures`, `dump_diff_corpus`, `upgrade_diff_legacy`, `reference_issue_replay` | Three-way resolved-document dumps, the legacy-upgrade differential, and replay of the confirmed findings against MaterialX 1.39.5 |
 | Graphs/OpenPBR | `nodegraph_formulas`, `openpbr_structure`, `openpbr_source_structure`, `openpbr_vectors` | Reference nodegraphs against node formulas, and OpenPBR 1.1.2 wiring and exact lobe weights |
 | Energy/certificates | `certified_albedo_selftest`, `albedo_lookup_lean_native`, `albedo_certificate_replay`, `cap_sliver_*`, `surrogate_table`, `gpu_kernel_compile` | Certified-numerics tooling, Lean/native table agreement, opt-in kernel certificates and generated-kernel drift |
@@ -404,7 +404,9 @@ certificates of `scripts/certify-lightbsdf-bounds.py` (`ReflBoundCertificates`; 
 on 4 cores, not part of `verify-all.sh`). The certified bound is loose: white materials lose
 10 % on average. LightRT has the header-only C reference, a furnace test, and the renderer
 binding: its CPU tracers and the HIP megakernel render `lightbsdf_surface`; the Vulkan compute
-shader does not.
+shader does not. Response vectors generated from the Lean model (`mtlxspec-ext-gen`,
+`tests/generated/lean/lightbsdf.inc`: exact bounds and layer throughputs, sample weights and
+pointwise values) are replayed by LightRT (`lightrt_lightbsdf_response`).
 
 **Native LightRT kernel.** `common/hair_chiang.hh` in LightRT (branch
 `mtlx-conformance`) is a spec-exact double kernel. ctest `lightrt_hair_replay`

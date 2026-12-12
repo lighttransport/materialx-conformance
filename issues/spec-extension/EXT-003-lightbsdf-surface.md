@@ -41,7 +41,10 @@ lobes and the layer order; the energy theorem applies to a native implementation
 - Lean: `lightBsdf_energy` for any sound bound and `lightBsdf_energy_certified` for the
   closed-form bound, given the Rocq certificates `ReflBoundCertificates`; standard axioms only.
 - LightRT: `examples/mtlxrender/lightbsdf.h`, `tests/lightbsdf_furnace.c` (figures in the
-  design document).
+  design document); bound in the path tracers through `bsdf.c` (`tests/lightbsdf_bind.c`).
+- Response vectors generated from the Lean model (`tests/generated/lean/lightbsdf.inc`, 73
+  rows: exact bounds and layer throughputs, sample weights, pointwise values) replayed by
+  LightRT `tests/lightbsdf_response.c`.
 
 ## 6. Open
 

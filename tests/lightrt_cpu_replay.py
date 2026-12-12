@@ -11,7 +11,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--lightrt-root', type=Path, required=True)
     parser.add_argument('--build-dir', type=Path, required=True)
-    parser.add_argument('target', choices=('lean_vectors', 'bsdf_response'))
+    parser.add_argument('target', choices=('lean_vectors', 'bsdf_response', 'lightbsdf_response'))
     args = parser.parse_args()
     root = args.lightrt_root.resolve()
     source = root/'examples/mtlxrender'
@@ -20,8 +20,10 @@ def main():
     if args.target == 'lean_vectors':
         files = ['tests/lean_vectors.c', 'tests/texture_stub.c', 'mtlx_doc.c',
                  'mtlx_xml.c', 'mtlx_eval.c', 'color.c']
-    else:
+    elif args.target == 'bsdf_response':
         files = ['tests/bsdf_response.c', 'bsdf.c']
+    else:
+        files = ['tests/lightbsdf_response.c']
     command = ['nice', '-n', '10', *shlex.split(os.environ.get('CC', 'cc')),
                '-std=c11', '-O2', '-D_POSIX_C_SOURCE=200809L']
     for directory in [source, source/'tests', root, source/'deps',

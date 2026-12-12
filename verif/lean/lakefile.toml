@@ -51,6 +51,10 @@ name = "mtlxspec-check-direct-graphs"
 root = "Check.GraphImplementationCorpus"
 
 [[lean_exe]]
+name = "mtlxspec-check-openpbr"
+root = "Check.OpenPbrGraph"
+
+[[lean_exe]]
 name = "mtlxspec-binary32"
 root = "Check.Binary32"
 

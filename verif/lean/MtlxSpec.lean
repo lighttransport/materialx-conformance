@@ -439,3 +439,4 @@ import MtlxSpec.OpenPBRMetal
 import MtlxSpec.OpenPBRCoat
 import MtlxSpec.OpenPBRFilm
 import MtlxSpec.OpenPBRDiffuse
+import MtlxSpec.OpenPBRBtdf

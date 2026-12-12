@@ -445,3 +445,4 @@ import MtlxSpec.OpenPBRSubsurface
 import MtlxSpec.OpenPBRView
 import MtlxSpec.OpenPBRThin
 import MtlxSpec.OpenPBRFull
+import MtlxSpec.OpenPBRNative

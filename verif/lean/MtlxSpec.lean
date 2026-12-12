@@ -437,3 +437,4 @@ import MtlxSpec.OpenPBRParams
 import MtlxSpec.OpenPBRGgx
 import MtlxSpec.OpenPBRMetal
 import MtlxSpec.OpenPBRCoat
+import MtlxSpec.OpenPBRFilm

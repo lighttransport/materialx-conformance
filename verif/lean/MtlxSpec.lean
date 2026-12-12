@@ -436,3 +436,4 @@ import MtlxSpec.AlbedoIndexedWitness
 import MtlxSpec.OpenPBRParams
 import MtlxSpec.OpenPBRGgx
 import MtlxSpec.OpenPBRMetal
+import MtlxSpec.OpenPBRCoat

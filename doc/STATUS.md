@@ -1,6 +1,6 @@
 # Status
 
-Status as of 2026-12-09.
+Status as of 2026-12-12.
 
 This page summarizes what the repository proves, tests and has found. The
 undated reports under [`validation/`](validation/) hold the detailed evidence,
@@ -27,7 +27,7 @@ Some gates are registered only when their implementation paths are configured.
 | Registries | `spec_citations`, `issue_tags`, `spec_provenance`, `ext_tags`, `hair_ext_tags` | Quoted spec text is at the cited lines, tags and registry rows match one to one, and vendored files match their hashes |
 | Native vectors | `native_vector_copy`, `native_lean_vectors`, `lightrt_vector_copy`, `lightrt_lean_vectors`, `lightrt_bsdf_response`, `lightrt_lightbsdf_response` | LightUSD and LightRT compile byte-identical vector copies and replay them |
 | Documents | `dump_diff_libraries`, `dump_diff_fixtures`, `dump_diff_corpus`, `upgrade_diff_legacy`, `reference_issue_replay` | Three-way resolved-document dumps, the legacy-upgrade differential, and replay of the confirmed findings against MaterialX 1.39.5 |
-| Graphs/OpenPBR | `nodegraph_formulas`, `openpbr_structure`, `openpbr_source_structure`, `openpbr_vectors` | Reference nodegraphs against node formulas, and OpenPBR 1.1.2 wiring and exact lobe weights |
+| Graphs/OpenPBR | `openpbr_graph`, `nodegraph_formulas`, `openpbr_structure`, `openpbr_source_structure`, `openpbr_vectors` | Reference nodegraphs against node formulas, and OpenPBR 1.1.2 wiring and exact lobe weights |
 | Energy/certificates | `certified_albedo_selftest`, `albedo_lookup_lean_native`, `albedo_certificate_replay`, `cap_sliver_*`, `surrogate_table`, `gpu_kernel_compile` | Certified-numerics tooling, Lean/native table agreement, opt-in kernel certificates and generated-kernel drift |
 | Images | `materialxview_image_comparison`, `osl_image_comparison`, `gpu_furnace_energy` | Optional renderer differentials (see section 8) |
 | Hair | `hair*` (`scripts/check-hair-all.sh`, `scripts/check-hair-renderer.sh`) | HairSpec build, runtime checks, axiom audit, fast-kernel budget, LUT drift and renderer parity |
@@ -135,7 +135,7 @@ The Lean model uses Lean and Mathlib `v4.35.0` (see
 | Graphs and evaluation | `Graph`, `GraphNested`, `GraphTotal`, `StdSound`, `Eval` | Fuel semantics, totality, congruence and flattening; see section 3 |
 | Standard nodes, noise, texture | `Ops`, `OpsReal`, `Noise`, `NoiseRotation*`, `Texture` | See section 3. Perlin range proved: `|perlin2| ≤ 1.9848`, `|perlin3| ≤ 1.964` (`NoiseRange`) |
 | pbrlib BSDF/EDF/VDF | `Bsdf` | Pointwise equations and invariants for GGX, Smith G2, Fresnel, Oren–Nayar/EON, Burley, sheen, conductors, emission and Henyey–Greenstein, plus mix/layer algebra |
-| OpenPBR | `OpenPBR`, `OpenPbrResponse`, `OpenPBRIntegrated` | Mixture and coat formulas with unit-range proofs, 10 exact vectors and a conditional integrated-energy contract |
+| OpenPBR | `OpenPBRFull`, `OpenPBRNative` | Concrete conservative BSDF energy theorem, 10 exact weight vectors and a conditional native dielectric scale corollary |
 | Integrated energy | `Energy*`, `Integrated*`, `HemisphereCoordinates` | See section 5 |
 | Finite arithmetic | `VerifiedSinCos*`, `Binary32*`, finite enclosures | See section 6 |
 | Extension (EXT-001) | `MtlxSpec/Extension/*` | See section 5 |
@@ -143,8 +143,8 @@ The Lean model uses Lean and Mathlib `v4.35.0` (see
 **Axiom policy.** The model contains no `sorry`, no project axioms and no
 `native_decide`; `Audit/Axioms.lean` enforces this, and its only allowed
 dependencies are `propext`, `Classical.choice` and `Quot.sound`. The latest
-`MtlxSpec` audit reports **61,686 theorems in 1,430 modules** (`lake build`: 10,529
-jobs, all green). Kernel-checked
+`MtlxSpec` audit reports **10,747 theorems in 423 core modules** with the
+legacy generated certificate cells excluded. Kernel-checked
 certificates use `decide +kernel`.
 
 The opt-in cap-sliver certificate data (`CapSliverCertData`) is not imported by
@@ -152,7 +152,7 @@ the `MtlxSpec` umbrella. Its own gates (`cap_sliver_kernel`, `cap_sliver_axioms`
 build and audit it. They require the full certificate replay (hours, and several GB
 of memory per module), so they fail until that build has been run.
 
-**Spec issues.** [`ISSUES.md`](../verif/lean/ISSUES.md) lists 27 `LEAN-*` rows,
+**Spec issues.** [`ISSUES.md`](../verif/lean/ISSUES.md) lists 31 `LEAN-*` rows,
 grouped by status:
 
 | Status | Rows | Meaning |
@@ -186,19 +186,21 @@ Several spec gaps now have explicit theorems:
   integrability.
 - A concrete opaque GGX/EON/metal/coat OpenPBR specialization.
 
-The full OpenPBR theorem still takes contracts for the lobes it does not model.
-  `OpenPBRFuzz` discharges the fuzz contract for the reference `sheen_bsdf` closure
-  (response `color·f`, throughput `1 − E`) when its albedo table covers the lobe
-  (`∫ f ≤ E ≤ 1`), and proves the contract unsatisfiable for a white fuzz colour when
-  `∫ f > 1` (LEAN-701) or when the table under-covers the lobe.
-  `OpenPBRTransmission` discharges the transmission contract for any T-mode BTDF kernel with
-  `∫ k ≤ 1`, proves the graph's glass layer budgeted, and computes its transmitted energy
-  `(1 − E_R) ∫ k`: the Fresnel factor is applied twice (LEAN-702), losing `F (1 − F)`
-  (about 5% at IOR 1.6) on a smooth interface.
+[`openPbr_energy`](design/openpbr-energy.md) proves a per-channel integrated
+budget for the conservative OpenPBR 1.1.2 BSDF at every valid material and
+view above the horizon. The proof needs no lobe contracts or table premise.
+It combines polar marginals with visible-normal sampler coordinates. The
+general theorem allows separate local base and coat views. It retains the
+graph's double Fresnel attenuation of transmission (LEAN-702).
+
+The conservative reading clamps F82 reflectance (LEAN-703), makes Zeltner
+fuzz nonnegative and normalizes it (LEAN-704), normalizes thin-wall
+qualitative Oren–Nayar reflection (LEAN-705) and omits fitted GGX gain
+(LEAN-706). The earlier abstract layer theorems remain available separately.
 
 **Counterexamples.** The Conty–Kulla sheen lobe is not energy-conserving
-(LEAN-701: albedo 1.495). MaterialX's fitted GGX compensation creates up to
-8.9% energy at grazing angles
+(LEAN-701: albedo 1.495). The fitted GGX compensation creates
+between 8.9% and 9% energy for a smooth white mirror at view cosine 0.1
 ([`issues/materialx/03`](../issues/materialx/03-ggx-albedo-fit-grazing-energy.md)).
 Native integrated-energy diagnostics cover 216 cases per renderer
 ([`issues/lightrt/06`](../issues/lightrt/06-integrated-energy-budgets.md)).
@@ -216,7 +218,7 @@ Native integrated-energy diagnostics cover 216 cases per renderer
   reserve of 1.5e-3.
 - Rational certificates discharge 140 of 14,139 useful installed cells (row `η 1, α 32`
   is complete for `μ ≥ 3/64`, row `η 1, α 48` for `μ ≥ 7/64`, checked per leaf by the indexed checker); the other table
-  entries are still oracle data. A further 184 committed seeds are certified by Rocq leaf
+  entries require a separate route in that legacy checker. A further 184 committed seeds are certified by Rocq leaf
   checks with a Lean bridge (`albedo_rocq_certificates`); their Lean cell bounds are
   conditional on the Rocq `claims` theorems, and no downstream theorem uses them yet. See [certified albedo](validation/certified-albedo.md) and
   [integrated energy](validation/integrated-energy.md).
@@ -520,7 +522,7 @@ linear RMSE ≤ 0.02 and mean error ≤ 0.01 per channel.
 - The OpenPBR graph applies the glass Fresnel twice
   ([`issues/materialx/02`](../issues/materialx/02-openpbr-transmission-double-fresnel.md)).
   Emulating the double Fresnel in LightRT gives 0.1287, against OSL's 0.1258.
-- The fitted GGX albedo creates up to 8.9% energy at grazing angles
+- The fitted GGX albedo creates over 8.9% energy at view cosine 0.1
   ([`03`](../issues/materialx/03-ggx-albedo-fit-grazing-energy.md)).
 - The sheen albedo exceeds 1
   ([`01`](../issues/materialx/01-sheen-brdf-albedo-exceeds-one.md)).
@@ -530,7 +532,7 @@ linear RMSE ≤ 0.02 and mean error ≤ 0.01 per channel.
 
 | Registry | Contents | Enforced by |
 | --- | --- | --- |
-| [`verif/lean/ISSUES.md`](../verif/lean/ISSUES.md) | 27 `LEAN-*` spec findings, plus IMPL-001 to IMPL-029 implementation defects | `issue_tags`, `spec_citations`, `reference_issue_replay` |
+| [`verif/lean/ISSUES.md`](../verif/lean/ISSUES.md) | 31 `LEAN-*` spec findings, plus IMPL-001 to IMPL-029 implementation defects | `issue_tags`, `spec_citations`, `reference_issue_replay` |
 | [`verif/lean/EXTENSIONS.md`](../verif/lean/EXTENSIONS.md) | EXT-001 certified-energy BSDF | `ext_tags` |
 | [`verif/lean/HAIR_ISSUES.md`](../verif/lean/HAIR_ISSUES.md) | HAIR-001 to HAIR-005 | `scripts/check-hair-issues.sh` |
 | [`verif/lean/HAIR_EXTENSIONS.md`](../verif/lean/HAIR_EXTENSIONS.md) | EXT-002 hair nodes | `hair_ext_tags` |
@@ -546,13 +548,14 @@ linear RMSE ≤ 0.02 and mean error ≤ 0.01 per channel.
   compilation only (glslc, NVRTC, HIPRTC). The Vulkan ray-query defects in
   `issues/lightusd/05` and `06` are open.
 - **Renderer-wide conservation.** Neither renderer has a certified conservation
-  theorem. The pieces are:
-  - conservative mode, which is tested on layers but not certified;
-  - the certified albedo table: all 13,858 useful cells are certified through Rocq and the
-    Lean bridge (`usefulCertificates_of_rocq`), but no theorem yet ties the renderer's
-    conservative mode to it;
-  - anisotropic and refractive angular adapters, which are not finished;
-  - native lobe and transport rounding, which is measured, not proved.
+  theorem. The current results cover individual parts of the renderer.
+  - Layer tests exercise conservative mode.
+  - All 13,858 useful table cells are certified through Rocq and the
+    Lean bridge (`usefulCertificates_of_rocq`). The conditional
+    `openPbr_native_dielectric_energy` corollary covers the rounded scale applied
+    to exact isotropic dielectric power. The full native graph remains open.
+  - Anisotropic and refractive angular adapters remain incomplete.
+  - Native lobe and transport rounding have measurement coverage only.
 - **EXT-001 gaps.** See the open list at the end of section 5.
 - **Graph flattening.** Single-call premises follow from local well-formedness
   (`GraphCallWellFormed`), multiple and nested calls from body checks

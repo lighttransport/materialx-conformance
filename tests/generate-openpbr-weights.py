@@ -134,8 +134,8 @@ def build_vectors(materials_dir, library_path):
         modulated_base_darkening = [darkening_weight * value + (1 - darkening_weight)
                                     for value in base_darkening]
         coat_attenuation = [coat_weight * color + (1 - coat_weight) for color in coat_color]
-        thin_reflection = (1 + anisotropy) / 2
-        thin_transmission = 1 - thin_reflection
+        thin_transmission = (1 + anisotropy) / 2
+        thin_reflection = 1 - thin_transmission
         selected_subsurface = (1 - transmission) * subsurface
         weights = {
             "diffuse": (1 - transmission) * (1 - subsurface) * base,

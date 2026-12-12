@@ -107,7 +107,7 @@ def main() -> int:
     binding("dielectric_transmission", "ior", "nodename", "modulated_eta_s")
     binding("dielectric_transmission", "scatter_mode", "value", "T")
 
-    # The thin-walled subsurface mix gives reflection q=(1+a)/2 and transmission 1-q.
+    # The thin-walled subsurface mix gives transmission q=(1+a)/2 and reflection 1-q.
     node("subsurface_thin_walled", "mix")
     binding("subsurface_thin_walled", "fg", "nodename",
             "subsurface_thin_walled_transmission_bsdf")

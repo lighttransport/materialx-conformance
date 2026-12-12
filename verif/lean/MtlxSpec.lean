@@ -441,3 +441,4 @@ import MtlxSpec.OpenPBRFilm
 import MtlxSpec.OpenPBRDiffuse
 import MtlxSpec.OpenPBRBtdf
 import MtlxSpec.OpenPBRZeltner
+import MtlxSpec.OpenPBRSubsurface

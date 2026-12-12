@@ -62,6 +62,7 @@ noise, 5xx texture, 6xx pbrlib BSDFs, 7xx OpenPBR, 8xx geometric and units.
 | LEAN-702 | `openPbrGlass` | PBRSpec L286, L1142 | The microfacet BTDF used by `dielectric_bsdf` in T mode already carries `1 − F` per microfacet, and `layer` additionally scales its base by the R top's transmittance `1 − E_R`. The OpenPBR graph layers `dielectric_bsdf(R)` over `dielectric_bsdf(T)`, so glass transmits `(1 − E_R)(1 − F)` instead of `1 − F`: about 5% lost per smooth interface at IOR 1.6 (`smoothInterface_double_fresnel_ior16`). Read off `open_pbr_surface.mtlx` and the reference GLSL/OSL closures; OSL comparison probes confirm the extra factor (`issues/materialx/02`). | spec-gap | derived |
 | LEAN-703 | `f82Literal` | PBRSpec L697-712 | With black facing reflectance and zero edge tint the Hoffman dip gives −25/768 at cosine 1/2. The conservative reading clamps the result (`f82_negative_witness`). | spec-gap | derived |
 | LEAN-704 | `amplitude` | PBRSpec L2352-2375 | The Zeltner Gaussian plus offset is negative at normal view and roughness 1/10 (`amplitude_negative`). The passive lobe removes negative power before normalization. | spec-gap | derived |
+| LEAN-705 | `qualitative` | PBRSpec L478-497 | White thin-wall qualitative Oren–Nayar exceeds one for roughness 1/10 and view π/2 − 1/10 (`qualitative_overshoot`). Divide by the larger of unity and the exact white integral. | spec-gap | derived |
 
 ## Implementation defects found
 

@@ -12,10 +12,10 @@ responses, transmission volume transport, energy compensation, or sampling.
 -/
 namespace MtlxSpec
 
-/-- The thin-walled subsurface graph mixes transmission (background) with
-reflection (foreground) at `0.5 * (1 + anisotropy)`. -/
+/-- The thin-walled subsurface graph mixes transmission (foreground) with
+reflection (background) at `0.5 * (1 + anisotropy)`. -/
 noncomputable def openPbrThinWallReflectionWeight (anisotropy : ℝ) : ℝ :=
-  (1 + anisotropy) / 2
+  (1 - anisotropy) / 2
 
 noncomputable def openPbrThinWallTransmissionWeight (anisotropy : ℝ) : ℝ :=
   1 - openPbrThinWallReflectionWeight anisotropy
@@ -31,10 +31,10 @@ theorem openPbrThinWallWeights_bounded (anisotropy : ℝ)
       openPbrThinWallReflectionWeight anisotropy ≤ 1 ∧
       0 ≤ openPbrThinWallTransmissionWeight anisotropy ∧
       openPbrThinWallTransmissionWeight anisotropy ≤ 1 := by
-  change 0 ≤ (1 + anisotropy) / 2 ∧
-    (1 + anisotropy) / 2 ≤ 1 ∧
-    0 ≤ 1 - (1 + anisotropy) / 2 ∧
-    1 - (1 + anisotropy) / 2 ≤ 1
+  change 0 ≤ (1 - anisotropy) / 2 ∧
+    (1 - anisotropy) / 2 ≤ 1 ∧
+    0 ≤ 1 - (1 - anisotropy) / 2 ∧
+    1 - (1 - anisotropy) / 2 ≤ 1
   constructor
   · linarith
   · constructor
@@ -397,11 +397,11 @@ noncomputable def evalOpenPbrWeightExpr : OpenPbrWeightExpr → OpenPbrWeightLob
       weight * evalOpenPbrWeightExpr foreground target +
         (1 - weight) * evalOpenPbrWeightExpr background target
 
-/-- Graph subexpression: the thin-walled mix uses reflection as foreground at
-`0.5 * (1 + anisotropy)` and transmission as background. -/
+/-- Graph subexpression: the thin-walled mix uses transmission as foreground at
+`0.5 * (1 + anisotropy)` and reflection as background. -/
 noncomputable def openPbrThinWallExpr (anisotropy : ℝ) : OpenPbrWeightExpr :=
-  .mix (openPbrThinWallReflectionWeight anisotropy)
-    (.lobe .thinWallReflection) (.lobe .thinWallTransmission)
+  .mix (openPbrThinWallTransmissionWeight anisotropy)
+    (.lobe .thinWallTransmission) (.lobe .thinWallReflection)
 
 /-- Graph subexpression: select thin-walled or volume subsurface. The selector
 is one for `geometry_thin_walled = true` and zero otherwise. -/
@@ -429,7 +429,7 @@ noncomputable def openPbrDielectricSubstrateExpr
 theorem openPbrThinWallExpr_reflection (anisotropy : ℝ) :
     evalOpenPbrWeightExpr (openPbrThinWallExpr anisotropy) .thinWallReflection =
       openPbrThinWallReflectionWeight anisotropy := by
-  simp [openPbrThinWallExpr, evalOpenPbrWeightExpr]
+  simp [openPbrThinWallExpr, evalOpenPbrWeightExpr, openPbrThinWallTransmissionWeight]
 
 theorem openPbrThinWallExpr_transmission (anisotropy : ℝ) :
     evalOpenPbrWeightExpr (openPbrThinWallExpr anisotropy) .thinWallTransmission =
@@ -472,7 +472,7 @@ theorem openPbrDielectricSubstrateExpr_subsurface
       openPbrSubsurfaceContributionWeight subsurfaceWeight transmissionWeight := by
   simp [openPbrDielectricSubstrateExpr, openPbrOpaqueBaseExpr,
     openPbrSelectedSubsurfaceExpr, openPbrThinWallExpr,
-    evalOpenPbrWeightExpr, openPbrThinWallReflectionWeight,
+    evalOpenPbrWeightExpr, openPbrThinWallTransmissionWeight, openPbrThinWallReflectionWeight,
     openPbrSubsurfaceContributionWeight]
   ring_nf
 

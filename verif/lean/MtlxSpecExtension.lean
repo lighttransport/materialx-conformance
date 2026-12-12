@@ -118,3 +118,5 @@ import MtlxSpec.Extension.LightBsdfExpr
 import MtlxSpec.Extension.LightBsdfPrograms
 import MtlxSpec.Extension.LightBsdfRocq
 import MtlxSpec.Extension.LightBsdfWeights
+import MtlxSpec.Extension.LightBsdfAlbedo
+import MtlxSpec.Extension.LightBsdfDensity

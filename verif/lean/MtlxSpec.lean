@@ -434,3 +434,4 @@ import MtlxSpec.AlbedoRocqTable
 import MtlxSpec.AlbedoDyadicWitness
 import MtlxSpec.AlbedoIndexedWitness
 import MtlxSpec.OpenPBRParams
+import MtlxSpec.OpenPBRGgx

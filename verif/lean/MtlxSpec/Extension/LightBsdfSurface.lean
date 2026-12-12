@@ -59,5 +59,17 @@ theorem tintedGlass_energy (θ a η : ℝ) (ha : 0 < a) (he : 0 ≤ η)
   rw [EnergyLobe.mix_energy, thin_energy, glass_energy _ _ _ _ ha]
   ring
 
+theorem physical_energy_closed (cert : ReflBoundCertificates) (p : Params) (inside : Bool)
+    (d s θ : ℝ) (ht : 0 ≤ θ) (ht1 : θ < π/2) (i : Fin 3) :
+    let μ := cos θ
+    let a := alphaOf p.specular_roughness
+    let η := etaOf p.specular_ior inside
+    let r := thinAlbedo (splitWall μ a η 0 (etaOf_nonneg _ _)) μ a
+    (physicalSurface (certifiedUpper cert) p inside d s θ ht ht1 i).energy =
+      stackAlbedo (wall p θ i) p
+        (r + thickTint (p.transmission_color i) d s * (visibleNormalAlbedo μ a η - r)) μ i := by
+  dsimp only [physicalSurface]
+  rw [stack_energy_closed, tintedGlass_energy _ _ _ (alphaOf_pos _)]
+
 end
 end MtlxSpec.LightBsdf

@@ -110,8 +110,41 @@ replaced by any tighter pair that the same script certifies.
 The Lean model states the GGX lobes in the visible-normal sampler's coordinates, where the
 albedo is the mean of `F · G2/G1` over the unit square (`reflAlbedo`). The thin wall is
 modelled for any measurable kept fraction in [0,1] (`ThinWall`), which covers the Fresnel split
-and the tint. Beer absorption is not modelled; it multiplies by a factor at most one. The C code
-evaluates the formulas in binary32; that rounding is outside the proof.
+and the tint. The concrete `wall` uses the exterior ratio from both sides of a sheet.
+`physicalSurface` takes a transmission depth and a segment length in addition to the original
+parameters. At nonpositive depth it applies the surface tint. At positive depth it raises the
+clamped color to the nonnegative distance divided by depth. `thickTint_segments` proves that
+successive Beer factors multiply. `tintedGlass_response` leaves reflection unchanged and
+attenuates transmission alone. `physical_energy` uses exact directional albedos and
+`physical_energy_certified` uses the closed-form bounds under `ReflBoundCertificates`.
+
+### Optional thick-glass compensation
+
+`LightBsdfCompensation.lean` budgets the gain against the clear interface before applying
+tint. If the clear albedo E is positive, a gain of 1/E restores unit energy for white glass
+(`compensated_white`). For an executable gain, `tableGain` uses the EXT-001 installed table
+and its rounded binary64 scale. `tableSurface_energy` requires the useful-cell certificates
+and exact agreement between the rational lookup triple and the real view cosine, roughness
+parameter α and index ratio. The gain scales both branches and leaves thin walls alone.
+The LightRT LightBSDF implementation still uses unit gain for thick glass. Its binary32
+arithmetic and any rounding of table coordinates are outside the proof.
+
+### Binary32 scope
+
+`LightBsdfBinary32.lean` evaluates the two renderer bounds on finite binary32 inputs
+using exact rational arithmetic and nearest-even rounding after each literal and operation.
+It assumes no multiply-add contraction. The kernel checks the following witnesses, also
+reproduced with the C header compiled with `-ffp-contract=off`.
+
+| Formula | α | μ | Binary32 result | Compared to exact formula |
+|---|---:|---:|---:|---|
+| White | 1 | 1 | 2286555/4194304 | lower by more than 3 × 10⁻⁸ |
+| White | 1 | 1/2 | 2814593/4194304 | higher |
+| Schlick, F₀ = 0 | 1/2 | 1/2 | 10319105/134217728 | lower |
+
+A rounded value below the exact upper bound may still exceed the physical albedo.
+To transfer the energy proof to C, one must account for the rounding error or prove
+sufficient slack in the bound.
 
 ## Authoring
 
@@ -176,16 +209,19 @@ these four functions, so the tiled CPU tracer, the CPU wavefront tracer and the 
 
 `surface_energy_eq` (`LightBsdfWeights.lean`) writes the albedo of the certified surface as
 the sum of its lobe energies with these throughputs as coefficients, so the first two kinds are
-values of the proved model, not of a second implementation. The other two are transcriptions:
-nothing proves the binary64 code equal to the real definitions, and the densities of the
-pointwise rows (visible normals, the reflection and refraction Jacobians) are written in the
-generator, because the model states its lobes in sampler coordinates. For a material with a
+values of the proved model, not of a second implementation. The floating-point rows remain transcriptions.
+At the real-valued level `lambert_energy` and `physical_energy_closed` eliminate the symbolic
+Lambert integrals. `ggx_integral` and `thin_integral` integrate the visible-normal reflection
+density, folding the two sides of a thin sheet together. `glass_integral` adds reflection
+and regular refraction on its outgoing image. `glass_matched` handles the transmission atom
+at equal indices. `eval_jacobian` converts the generator's reciprocal index convention.
+These results do not verify the generator's binary64 evaluation. For a material with a
 single lobe the C test compares value·cos/pdf with the model's sample weight, which needs no
 density.
 
 `lightbsdf.h` agrees with all rows: bounds and throughputs within 2·10⁻⁷ relative, sample
 weights within 10⁻⁶, pointwise values within 7·10⁻⁶ (binary32 against binary64). Thick glass
-rows use `transmission_depth > 0`: the model has no surface tint for thick glass.
+rows use `transmission_depth > 0` and test the interface before path absorption.
 
 Writing the vectors found one defect in the model: `etaOf` passed the glass lobe the relative
 index in the renderer's convention (transmitted over incident) where the lobe takes incident
@@ -198,9 +234,6 @@ for any index and was unaffected; `etaOf` now returns `1/n` outside and `n` insi
    search and gives no gain at equal run time: about six times the cost per leaf for a bound
    that is better only at the roughest cells. The search converges slowly in the sampler
    square, so tighter formulas need more run time or a different form of the integral.
-2. Compensation for rough glass that is not thin-walled. It needs an upper bound of the
-   reflect-or-refract albedo in three parameters (μ, α, index); the certified table of EXT-001
-   is one, but LightBSDF carries no table.
+2. Uniform binary32 error bounds for the C formulas and binary64 agreement for the generator.
 3. LightBSDF in LightRT's Vulkan compute shader (`pt_vk.comp`).
-4. A proof that the pointwise densities used by the response vectors integrate to the model's
-   lobes (the change of variables from the sampler square to directions).
+4. Native integration of optional thick-glass compensation, including lookup rounding.

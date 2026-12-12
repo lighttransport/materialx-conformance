@@ -122,3 +122,5 @@ import MtlxSpec.Extension.LightBsdfAlbedo
 import MtlxSpec.Extension.LightBsdfDensity
 import MtlxSpec.Extension.LightBsdfGlass
 import MtlxSpec.Extension.LightBsdfSurface
+import MtlxSpec.Extension.LightBsdfCompensation
+import MtlxSpec.Extension.LightBsdfBinary32

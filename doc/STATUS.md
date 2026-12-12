@@ -409,6 +409,12 @@ binding: its CPU tracers and the HIP megakernel render `lightbsdf_surface`; the 
 shader does not. Response vectors generated from the Lean model (`mtlxspec-ext-gen`,
 `tests/generated/lean/lightbsdf.inc`: exact bounds and layer throughputs, sample weights and
 pointwise values) are replayed by LightRT (`lightrt_lightbsdf_response`).
+The extension proves the Lambert integral, real-valued outgoing density identities and
+a concrete surface budget with transmission tint and Beer absorption. Optional thick-glass
+compensation uses EXT-001 certificates at exactly represented lookup inputs
+(`tableSurface_energy`). The renderer still uses uncompensated thick glass. Kernel-checked
+binary32 witnesses show that the renderer bounds can round in either direction without
+contraction. A uniform binary32 energy guarantee remains open.
 
 **Native LightRT kernel.** `common/hair_chiang.hh` in LightRT (branch
 `mtlx-conformance`) is a spec-exact double kernel. ctest `lightrt_hair_replay`

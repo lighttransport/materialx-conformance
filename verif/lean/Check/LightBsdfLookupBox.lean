@@ -1,4 +1,4 @@
-import MtlxSpec.Extension.LightBsdfPrepare
+import MtlxSpec.Extension.LightBsdfEnclosedUpper
 
 open MtlxSpec.LightBsdf MtlxSpec.Certified MtlxSpec.AlbedoTableLookup
 
@@ -14,7 +14,10 @@ def main : IO Unit := do
   let matched := { glass with eta := ⟨1, 0, le_rfl⟩ }
   let missing := { glass with alpha := ⟨1/128, 0, le_rfl⟩ }
   let prepared := preparedBox (23/32) (3/2) true (1/2) 0 (3/4) 1
+  let bound := enclosedAlbedoUpper32 (alphaAxis (23/32)) (specularF0Axis 1 (3/2))
+    (viewAxis (1/2) 0 (3/4))
   let checks : List (String × Bool) := [
+    ("enclosed reflection bound", 0 < bound && bound < 1),
     ("prepared inputs", prepared.supported && prepared.gain > 1),
     ("single cell", insideCell.cells == [32] && glass.upper == installedEntryQ 1 32 32 &&
         glass.gain > 1),

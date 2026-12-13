@@ -129,3 +129,4 @@ import MtlxSpec.Extension.LightBsdfBinary32Albedo
 import MtlxSpec.Extension.LightBsdfBinary32Surface
 import MtlxSpec.Extension.LightBsdfLookupBox
 import MtlxSpec.Extension.LightBsdfPrepare
+import MtlxSpec.Extension.LightBsdfEnclosedUpper

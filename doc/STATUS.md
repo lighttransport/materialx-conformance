@@ -428,8 +428,9 @@ and all 13,858 useful EXT-001 cells certified. `LightBsdfPrepare.lean` encloses
 an explicit binary32 preparation of α, the index ratio, F₀ and the view cosine,
 and `preparedSurface_energy` carries the first three lookup coordinates into the
 compensated surface budget. Strict C replay matched 1920 further words.
-Renderer correspondence, use of the preparation error in the reflection bounds,
-and layer and lobe rounding remain open.
+`physical_energy_enclosed` evaluates the reflection bounds over the same
+enclosures. Renderer correspondence, binary32 evaluation of the enclosure
+endpoints, and layer and lobe rounding remain open.
 
 **Native LightRT kernel.** `common/hair_chiang.hh` in LightRT (branch
 `mtlx-conformance`) is a spec-exact double kernel. ctest `lightrt_hair_replay`

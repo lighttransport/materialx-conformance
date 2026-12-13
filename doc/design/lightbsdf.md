@@ -261,7 +261,15 @@ replay reproduces it with an exact binary64 product and a residual test for `1 -
 4096 words over 512 rows.
 
 `preparedLayers_energy` chains the three steps: from binary32 parameters and an accepted view
-direction to an albedo in [0,1], under `ReflBoundCertificates`. `scripts/check-lightbsdf-binary32.sh` also replays 384 preparation
+direction to an albedo in [0,1], under `ReflBoundCertificates`.
+
+`LightBsdfRoundedInputs.lean` removes the exact evaluation points. `wordAxis` rounds both ends
+of an enclosure outward to binary32 values, `wordAlbedoUpper32` computes the μ width term with
+upward operations, and `preparedWords_energy` is the end-to-end statement with these. It also
+rounds the two lobe albedo products inward, `base_weight * base_color` and
+`back + (1 - back) * tint` (`diffuseAlbedo32`, `compAlbedo32`); `total_mono` shows that lower
+lobe energies keep the budget. These two products assume `back` is itself a binary32 value and
+have no C replay. Rounding in GGX and glass sampling weights remains open. `scripts/check-lightbsdf-binary32.sh` also replays 384 preparation
 rows, 1920 words, against strict C.
 
 Run `scripts/check-lightbsdf-binary32.sh` with the repository resource limits.

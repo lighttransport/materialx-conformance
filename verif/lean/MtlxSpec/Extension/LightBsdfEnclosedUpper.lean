@@ -56,9 +56,10 @@ def enclosedAlbedoUpper32 (A F M : LookupAxis) : ℚ :=
   outwardUnit32 (max (correctedAlbedoUpper32 A.lo F.lo M.lo)
     (correctedAlbedoUpper32 A.lo F.hi M.lo) + 4 * (M.hi - M.lo))
 
-theorem albedoUpper_le_enclosed (A F M : LookupAxis) (h : Usable A F M) (α f μ : ℝ)
+theorem albedoUpper_le_min (A F M : LookupAxis) (h : Usable A F M) (α f μ : ℝ)
     (ha : A.Covers α) (hf : F.Covers f) (hm : M.Covers μ) :
-    albedoUpper α f μ ≤ enclosedAlbedoUpper32 A F M := by
+    albedoUpper α f μ ≤ min 1 (max (correctedAlbedoUpper32 A.lo F.lo M.lo : ℝ)
+      (correctedAlbedoUpper32 A.lo F.hi M.lo) + 4 * ((M.hi:ℝ) - M.lo)) := by
   obtain ⟨al, ah, fl, fh, ml, mh⟩ := h
   have al' : (1/64 : ℝ) ≤ A.lo := by
     have := (Rat.cast_le (K := ℝ)).mpr al; simpa using this
@@ -130,13 +131,17 @@ theorem albedoUpper_le_enclosed (A F M : LookupAxis) (h : Usable A F M) (α f μ
       linarith [le_max_right (min 1 (max (ramp M.lo) c₁)) (1:ℝ)]
     rw [min_eq_right h1, min_eq_right h2]
     exact (min_le_right _ _).trans inner
-  refine main.trans ?_
+  exact main.trans (min_le_min le_rfl (add_le_add_left (max_le_max (bound _) (bound _)) _))
+
+theorem albedoUpper_le_enclosed (A F M : LookupAxis) (h : Usable A F M) (α f μ : ℝ)
+    (ha : A.Covers α) (hf : F.Covers f) (hm : M.Covers μ) :
+    albedoUpper α f μ ≤ enclosedAlbedoUpper32 A F M := by
   have q : min (1:ℚ) (max (correctedAlbedoUpper32 A.lo F.lo M.lo)
       (correctedAlbedoUpper32 A.lo F.hi M.lo) + 4 * (M.hi - M.lo)) ≤
       enclosedAlbedoUpper32 A F M := min_le_outwardUnit32 _
   have q' := (Rat.cast_le (K := ℝ)).mpr q
   push_cast [Rat.cast_min, Rat.cast_max] at q'
-  refine le_trans (min_le_min le_rfl (add_le_add_left (max_le_max (bound _) (bound _)) _)) q'
+  exact (albedoUpper_le_min A F M h α f μ ha hf hm).trans q'
 
 theorem whiteUpper_le_enclosed (A M : LookupAxis) (al : 1/64 ≤ A.lo) (ah : A.hi ≤ 1)
     (ml : 0 ≤ M.lo) (α μ : ℝ) (ha : A.Covers α) (hm : M.Covers μ) :

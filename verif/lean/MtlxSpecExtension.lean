@@ -131,3 +131,4 @@ import MtlxSpec.Extension.LightBsdfLookupBox
 import MtlxSpec.Extension.LightBsdfPrepare
 import MtlxSpec.Extension.LightBsdfEnclosedUpper
 import MtlxSpec.Extension.LightBsdfRoundedLayers
+import MtlxSpec.Extension.LightBsdfRoundedInputs

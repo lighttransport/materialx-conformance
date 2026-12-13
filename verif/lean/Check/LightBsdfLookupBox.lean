@@ -1,4 +1,4 @@
-import MtlxSpec.Extension.LightBsdfRoundedLayers
+import MtlxSpec.Extension.LightBsdfRoundedInputs
 
 open MtlxSpec.LightBsdf MtlxSpec.Certified MtlxSpec.AlbedoTableLookup
 
@@ -26,7 +26,14 @@ def main : IO Unit := do
   let glassValue := T * (3/4) * (1/4)
   let want : List ℚ := [spec, spec * (1 - bound) * (3/4), spec * (1 - bound) * (1/4), glassValue,
     glassValue * (3/4), T * (1/4), T * (1/4) * (3/4)]
+  let alphaWords := wordAxis (alphaAxis (23/32)) (1/64)
+  let f0Words := wordAxis (specularF0Axis 1 (3/2)) 0
+  let viewWords := wordAxis (viewAxis (1/2) 0 (3/4)) 0
+  let wordBound := wordAlbedoUpper32 alphaWords f0Words viewWords
   let checks : List (String × Bool) := [
+    ("word endpoints", bound ≤ wordBound && wordBound - bound < 1/100000),
+    ("lobe albedos", diffuseAlbedo32 (4/5) (1/2) ≤ 2/5 && 2/5 - diffuseAlbedo32 (4/5) (1/2) < 1/1000000
+        && compAlbedo32 (1/4) (1/2) == 5/8),
     ("rounded layers", (exact.zip want).all fun (a, b) => a ≤ b && b - a < 1/100000),
     ("enclosed reflection bound", 0 < bound && bound < 1),
     ("prepared inputs", prepared.supported && prepared.gain > 1),

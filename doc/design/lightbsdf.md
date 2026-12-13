@@ -209,6 +209,11 @@ one for every accepted direction word, and `maskDown32_le_one` gives the same fo
 So direction errors cannot create energy. They can still bias the result: the accuracy of the
 sampled directions is proved only by the EXT-001 VNDF chain at its grid nodes.
 
+`LightBsdfRoundedReflection.lean` covers one step of direction generation: for view and normal
+words with components at most one, each component of the binary32 `2 (v·h) h − v` is within
+64·2⁻²⁴ of the exact reflection of those words (`reflect32_error`). It has no C replay. The
+sampled normal, refraction and renormalisation are not covered.
+
 ### Optional thick-glass compensation
 
 `LightBsdfCompensation.lean` budgets the gain against the clear interface before applying

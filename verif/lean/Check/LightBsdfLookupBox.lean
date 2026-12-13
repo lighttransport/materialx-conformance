@@ -1,4 +1,4 @@
-import MtlxSpec.Extension.LightBsdfLookupBox
+import MtlxSpec.Extension.LightBsdfPrepare
 
 open MtlxSpec.LightBsdf MtlxSpec.Certified MtlxSpec.AlbedoTableLookup
 
@@ -13,7 +13,9 @@ def main : IO Unit := do
   let slabExit := { glass with eta := ⟨3/2, 1/50, by norm_num⟩ }
   let matched := { glass with eta := ⟨1, 0, le_rfl⟩ }
   let missing := { glass with alpha := ⟨1/128, 0, le_rfl⟩ }
+  let prepared := preparedBox (23/32) (3/2) true (1/2) 0 (3/4) 1
   let checks : List (String × Bool) := [
+    ("prepared inputs", prepared.supported && prepared.gain > 1),
     ("single cell", insideCell.cells == [32] && glass.upper == installedEntryQ 1 32 32 &&
         glass.gain > 1),
     ("four cells", acrossEdge.cells == [31, 32] &&

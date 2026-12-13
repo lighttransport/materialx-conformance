@@ -424,8 +424,12 @@ contraction. `physical_energy_rounded` proves a surface budget with outward-corr
 binary32 reflection bounds and exact layer arithmetic under the reflection certificates.
 Standalone strict C replay matched 960 output words. The extension-enabled gate
 passed in 1,683 seconds, with 10,747 core and 11,716 extension-audit theorems
-and all 13,858 useful EXT-001 cells certified. Native parameter preparation,
-layer and lobe rounding remain open.
+and all 13,858 useful EXT-001 cells certified. `LightBsdfPrepare.lean` encloses
+an explicit binary32 preparation of α, the index ratio, F₀ and the view cosine,
+and `preparedSurface_energy` carries the first three lookup coordinates into the
+compensated surface budget. Strict C replay matched 1920 further words.
+Renderer correspondence, use of the preparation error in the reflection bounds,
+and layer and lobe rounding remain open.
 
 **Native LightRT kernel.** `common/hair_chiang.hh` in LightRT (branch
 `mtlx-conformance`) is a spec-exact double kernel. ctest `lightrt_hair_replay`

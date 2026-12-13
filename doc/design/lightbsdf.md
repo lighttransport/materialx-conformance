@@ -217,7 +217,33 @@ quotients below that threshold. The supported range is α ∈ [1/64, 1] and μ, 
 `physical_energy_rounded` uses the reflection certificates and the corrected bounds
 in the exact layer composition. The bound adapter returns one where decoded arguments
 disagree with the physical inputs or fall outside the supported range. Parameter
-preparation, rounded layer arithmetic and native lobe evaluation remain open.
+preparation is enclosed as described below but not yet used by this theorem; rounded layer
+arithmetic and native lobe evaluation remain open.
+
+### Binary32 parameter preparation
+
+`LightBsdfPrepare.lean` states its own operation order. Agreement with a renderer is not
+claimed. Inputs are finite binary32 values, each operation rounds to nearest even with gradual
+underflow, and nothing is contracted. `u = 2^-24`, `η_sub = 2^-150`.
+
+| Quantity | Operations | Proved error |
+|---|---|---|
+| α | `max(fl(r̄*r̄), 1/64)`, r̄ = r clamped to [0,1] | `u + η_sub`; zero when r̄² ≤ 1/64 |
+| index | `max(fl(21/20), min(3, n))` | `2u` (21/20 is not a binary32 value) |
+| index ratio | the index inside, `fl(1/index)` outside | `4u` |
+| F₀ | `q = fl(fl(n−1)/fl(n+1))`, `fl(q*q)` | `68u`; `70u` after the specular weight |
+| view cosine | `fl(z / sqrt(fl(fl(fl(x*x)+fl(y*y))+fl(z*z))))` | `160u` |
+
+The view bound assumes `z > 0` and `1/4 ≤ x²+y²+z² ≤ 4`. Its target is the real cosine of the
+input direction. The model surface does not apply the `μ ≥ 10⁻⁴` floor listed above, and
+neither does this preparation.
+
+`preparedBox_covers` shows that the box built from these values contains the physical μ, α and
+index ratio. Each axis is clipped to its physical range, so α = 1 stays supported.
+`preparedSurface_energy` then gives the compensated surface budget from binary32 inputs, under
+the EXT-001 useful-cell certificates and exact layer arithmetic. The F₀ bounds are not yet
+used by a surface theorem. `scripts/check-lightbsdf-binary32.sh` also replays 384 preparation
+rows, 1920 words, against strict C.
 
 Run `scripts/check-lightbsdf-binary32.sh` with the repository resource limits.
 The standalone strict C replay matched all 960 Lean output words across 240 input
@@ -346,6 +372,8 @@ for any index and was unaffected; `etaOf` now returns `1/n` outside and `n` insi
    search and gives no gain at equal run time: about six times the cost per leaf for a bound
    that is better only at the roughest cells. The search converges slowly in the sampler
    square, so tighter formulas need more run time or a different form of the integral.
-2. Rounded parameter and layer arithmetic and binary64 agreement for the generator.
+2. Using the preparation error in the reflection bounds (`roundedUpper` still returns one when
+   a decoded value differs from the physical one), rounded layer arithmetic, renderer
+   correspondence and binary64 agreement for the generator.
 3. LightBSDF in LightRT's Vulkan compute shader (`pt_vk.comp`).
 4. Native integration of optional thick-glass compensation, including lookup rounding.

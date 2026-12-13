@@ -431,8 +431,14 @@ compensated surface budget. Strict C replay matched 1920 further words.
 `physical_energy_enclosed` evaluates the reflection bounds over the same
 enclosures. `roundedLayers_energy` keeps the albedo in [0,1] when the layer
 coefficients are computed in binary32 with inward rounding. Renderer
-correspondence, binary32 evaluation of the enclosure endpoints, C replay of the
-layer rounding, and lobe rounding remain open.
+A strict C replay matched 4096 layer words. `preparedWords_energy` chains
+binary32 parameters and a view direction, with binary32 evaluation points, to an
+albedo in [0,1] under the reflection certificates, and the two lobe albedo
+products are rounded inward. A 50-digit recomputation agrees with the 42
+floating-point response rows within 4.1·10⁻¹¹ (measured). A wider pilot of
+tighter reflection targets did not justify replacing the formulas. Renderer
+correspondence, rounding in GGX and glass sampling weights, and native
+thick-glass integration remain open.
 
 **Native LightRT kernel.** `common/hair_chiang.hh` in LightRT (branch
 `mtlx-conformance`) is a spec-exact double kernel. ctest `lightrt_hair_replay`

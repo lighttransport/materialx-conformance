@@ -164,6 +164,21 @@ applies the same outward correction. These columns measure prospective weights.
 | 31 | 81,791 | 82,688 | 85,378 |
 | 63 | 325,166 | 325,825 | 327,801 |
 
+A second pilot at 1/256 located where the reduction starts to certify (4 cores, 204 s,
+761 of 1,008 targets). All misses are in the white formula `A`.
+
+| Row | Certified of 252 | Uncertified `A` columns |
+|---|---:|---|
+| 2 | 141 | 111 cells, from column 2 |
+| 4 | 164 | 88 cells, columns 40–127 |
+| 8 | 204 | 48 cells, columns 80–127 |
+| 16 | 252 | none |
+
+With rows 31 and 63 from the first pilot, a reduction restricted to α ≥ 17/64 is a candidate,
+but rows 9–15 and 17–62 are untried. The formulas are unchanged: adopting one needs a full
+replay of every row, continuity at the transition, new response vectors and the matching
+renderer header, for at most a few thousandths of compensation weight.
+
 ### Optional thick-glass compensation
 
 `LightBsdfCompensation.lean` budgets the gain against the clear interface before applying

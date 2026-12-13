@@ -438,8 +438,9 @@ products are rounded inward. Interval arithmetic places the 42 floating-point
 response rows within 4.2·10⁻¹¹ of their formulas. A directed-rounded reflection
 weight never exceeds `F · G2/G1`. An optional tighter reflection pair for
 α ≥ 13/64 is proved under its own certificate hypothesis; the model's formulas
-are unchanged. Renderer
-correspondence, rounding in direction sampling and glass Fresnel weights, and native
+are unchanged. The glass Fresnel term is enclosed from both sides in binary32,
+and sample weights are at most one for any accepted direction words. Renderer
+correspondence, the accuracy of sampled directions for general inputs, and native
 thick-glass integration remain open.
 
 **Native LightRT kernel.** `common/hair_chiang.hh` in LightRT (branch

@@ -256,8 +256,12 @@ rounded inward, and each subtracted albedo bound rounded outward. `surfaceWithGl
 writes the exact albedo as lobe energies times coefficients for any sound bound and any thick
 glass lobe. `roundedLayers_energy` shows that the same sum with the rounded coefficients stays
 in [0,1], given upper words for the three bounds. The lobe energies, including the Lambert
-albedo products, stay exact. Inward rounding is defined on exact rationals: a renderer needs
-directed rounding or a residual test to reproduce it, and no C replay covers it yet. `scripts/check-lightbsdf-binary32.sh` also replays 384 preparation
+albedo products, stay exact. Inward rounding is defined on exact rationals. The strict C
+replay reproduces it with an exact binary64 product and a residual test for `1 - x`, matching
+4096 words over 512 rows.
+
+`preparedLayers_energy` chains the three steps: from binary32 parameters and an accepted view
+direction to an albedo in [0,1], under `ReflBoundCertificates`. `scripts/check-lightbsdf-binary32.sh` also replays 384 preparation
 rows, 1920 words, against strict C.
 
 Run `scripts/check-lightbsdf-binary32.sh` with the repository resource limits.

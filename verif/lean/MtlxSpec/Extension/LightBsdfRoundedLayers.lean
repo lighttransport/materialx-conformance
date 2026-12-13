@@ -279,4 +279,31 @@ theorem roundedLayers_energy (U : SplitSumUpper) (W : ThinWall) (q : ParamsQ)
   have e := surfaceWithGlass_energy U W q.toReal thick θo ho0 ho1 i
   exact e ▸ EnergyLobe.energy_le_one _
 
+/-! ### From prepared inputs to the albedo -/
+
+/-- Binary32 preparation, enclosed reflection bounds and inward-rounded layer coefficients:
+the albedo stays in `[0,1]` under the reflection certificates. -/
+theorem preparedLayers_energy (cert : ReflBoundCertificates) (W : ThinWall) (q : ParamsQ)
+    (thick : EnergyLobe capInputMeasure) (θ : ℝ) (ht : 0 ≤ θ) (ht1 : θ < π/2) (i : Fin 3)
+    {x y z : ℚ} (h : ViewInput x y z)
+    (hθ : cos θ = z / √((x*x + y*y + z*z : ℚ) : ℝ)) :
+    let M := viewAxis x y z
+    let E := lobeEnergies W q.toReal thick θ ht ht1 i
+    let c := roundedLayers q
+      (enclosedAlbedoUpper32 (alphaAxis q.coat_roughness) (coatF0Axis q.coat_ior) M)
+      (enclosedAlbedoUpper32 (alphaAxis q.specular_roughness)
+        (specularF0Axis q.specular_weight q.specular_ior) M)
+      (correctedWhiteUpper32 (alphaAxis q.specular_roughness).lo M.lo) i
+    0 ≤ E.total c.real ∧ E.total c.real ≤ 1 := by
+  obtain ⟨uc, ac, fc, mc⟩ := prepared_coat q.coat_roughness q.coat_ior h θ hθ
+  obtain ⟨us, as, fs, ms⟩ := prepared_specular q.specular_roughness q.specular_weight
+    q.specular_ior h θ hθ
+  refine roundedLayers_energy (certifiedUpper cert) W q thick θ ht ht1 i _ _ _ ?_ ?_ ?_
+  · rw [certifiedUpper_upper]
+    exact albedoUpper_le_enclosed _ _ _ uc _ _ _ ac fc mc
+  · rw [certifiedUpper_upper]
+    exact albedoUpper_le_enclosed _ _ _ us _ _ _ as fs ms
+  · rw [certifiedUpper_upperA]
+    exact whiteUpper_le_enclosed _ _ us.1 us.2.1 us.2.2.2.2.1 _ _ as ms
+
 end MtlxSpec.LightBsdf

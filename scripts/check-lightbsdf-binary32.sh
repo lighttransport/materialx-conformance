@@ -5,14 +5,18 @@ cd "$(dirname "$0")/.."
 source scripts/lean-resources.sh
 mkdir -p build
 work=$(mktemp -d "$PWD/build/lightbsdf-replay.XXXXXXXX")
-trap 'rm -f "$work/replay" "$work/words" "$work/prepare"; rmdir "$work"' EXIT
+trap 'rm -f "$work/replay" "$work/words" "$work/prepare" "$work/layers"; rmdir "$work"' EXIT
 "${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
   tests/lightbsdf_binary32.c -lm -o "$work/replay"
 "${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
   tests/lightbsdf_prepare.c -lm -o "$work/prepare"
+"${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
+  tests/lightbsdf_layers.c -lm -o "$work/layers"
 cd verif/lean
-"${LEAN_RUN[@]}" lake build MtlxSpec.Extension.LightBsdfBinary32Surface MtlxSpec.Extension.LightBsdfPrepare
+"${LEAN_RUN[@]}" lake build MtlxSpec.Extension.LightBsdfBinary32Surface MtlxSpec.Extension.LightBsdfPrepare MtlxSpec.Extension.LightBsdfRoundedLayers
 "${LEAN_RUN[@]}" lake env lean --run Check/LightBsdfBinary32.lean > "$work/words"
 "$work/replay" < "$work/words"
 "${LEAN_RUN[@]}" lake env lean --run Check/LightBsdfPrepare.lean > "$work/words"
 "$work/prepare" < "$work/words"
+"${LEAN_RUN[@]}" lake env lean --run Check/LightBsdfLayers.lean > "$work/words"
+"$work/layers" < "$work/words"

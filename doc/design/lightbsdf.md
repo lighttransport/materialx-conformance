@@ -126,8 +126,24 @@ tint. If the clear albedo E is positive, a gain of 1/E restores unit energy for 
 and its rounded binary64 scale. `tableSurface_energy` requires the useful-cell certificates
 and exact agreement between the rational lookup triple and the real view cosine, roughness
 parameter α and index ratio. The gain scales both branches and leaves thin walls alone.
-The LightRT LightBSDF implementation still uses unit gain for thick glass. Its binary32
-arithmetic and any rounding of table coordinates are outside the proof.
+`enclosedSurface_energy` accepts a decoded triple with a nonnegative rational error
+radius for each coordinate. The caller must prove that the physical parameters lie
+inside those intervals. `LookupAxis.mem_cells` includes every closed grid cell that
+shares a point with the interval, including both sides of a grid boundary. The
+lookup takes the maximum over their Cartesian product. It requires one checked IOR
+slab covering the entire interval. Unsupported coordinates, index matching and
+any touched entry of one give unit gain. `LookupBox.gain_safe` uses the installed
+useful-cell certificates and the rounded binary64 scale throughout the box.
+
+The executable check `lake env lean --run Check/LightBsdfLookupBox.lean` in the
+capped Lean environment exercises a single cell, four cells, an exact edge, an
+unsupported axis, a slab exit, index matching and an uncertified entry. Its Lean
+example specializes the energy identity at one absorption depth to clear white
+and fully absorbing transmission, preserving the reflection term.
+
+LightRT integration requires the LightBSDF source and a bound on errors in its
+coordinate preparation. The available renderer checkout lacks the LightBSDF
+header and response test. The enclosure proof applies to the optional Lean path.
 
 ### Binary32 scope
 

@@ -412,7 +412,10 @@ pointwise values) are replayed by LightRT (`lightrt_lightbsdf_response`).
 The extension proves the Lambert integral, real-valued outgoing density identities and
 a concrete surface budget with transmission tint and Beer absorption. Optional thick-glass
 compensation uses EXT-001 certificates at exactly represented lookup inputs
-(`tableSurface_energy`). The renderer still uses uncompensated thick glass. Kernel-checked
+(`tableSurface_energy`) or throughout supplied coordinate error intervals
+(`enclosedSurface_energy`). Seven lookup checks passed. The five OpenPBR CTests
+passed. The external LightRT response CTest failed to compile because the checkout
+lacked `tests/lightbsdf_response.c`. Renderer integration remains open. Kernel-checked
 binary32 witnesses show that the renderer bounds can round in either direction without
 contraction. `physical_energy_rounded` proves a surface budget with outward-corrected
 binary32 reflection bounds and exact layer arithmetic under the reflection certificates.

@@ -1,0 +1,45 @@
+import MtlxSpec.Extension.LightBsdfLookupBox
+
+open MtlxSpec.LightBsdf MtlxSpec.Certified MtlxSpec.AlbedoTableLookup
+
+private def insideCell : LookupAxis := ⟨65/128, 1/1024, by norm_num⟩
+private def acrossEdge : LookupAxis := ⟨1/2, 1/1024, by norm_num⟩
+private def glass : LookupBox := ⟨insideCell, insideCell, ⟨3/2, 1/10000, by norm_num⟩, 1⟩
+
+def main : IO Unit := do
+  let crossed := { glass with mu := acrossEdge, alpha := acrossEdge }
+  let atEdge : LookupAxis := ⟨1/2, 0, le_rfl⟩
+  let unsupported := { glass with mu := ⟨1/1024, 1/512, by norm_num⟩ }
+  let slabExit := { glass with eta := ⟨3/2, 1/50, by norm_num⟩ }
+  let matched := { glass with eta := ⟨1, 0, le_rfl⟩ }
+  let missing := { glass with alpha := ⟨1/128, 0, le_rfl⟩ }
+  let checks : List (String × Bool) := [
+    ("single cell", insideCell.cells == [32] && glass.upper == installedEntryQ 1 32 32 &&
+        glass.gain > 1),
+    ("four cells", acrossEdge.cells == [31, 32] &&
+        crossed.upper == rectangleMax installedEntryQ 1 31 32 31 32 && crossed.gain > 1),
+    ("boundary", atEdge.cells == [31, 32]),
+    ("unsupported", unsupported.gain == 1),
+    ("IOR slab exit", slabExit.gain == 1),
+    ("index match", matched.gain == 1),
+    ("uncertified", missing.supported && missing.upper == 1 && missing.gain == 1)]
+  for (name, ok) in checks do
+    unless ok do throw (IO.userError s!"lookup failure: {name}")
+  IO.println s!"{checks.length} lookup cases passed"
+
+-- At one absorption depth, specialize the proved energy identity to white
+-- and fully absorbing transmission. Reflection survives in both cases.
+open Real MtlxSpec MtlxSpec.Transport
+
+example (b : LookupBox) (cert : UsefulInstalledAlbedoCertificates)
+    (θ a e d : ℝ) (ht : 0 ≤ θ) (ht1 : θ < π/2) (ha : 0 < a) (he : 0 ≤ e)
+    (hd : 0 < d) (h : b.Covers (cos θ) a e) :
+    let safe := b.gain_safe cert _ _ _ h (cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], ht1⟩) ha he
+    let energy := fun c =>
+      (compensatedGlass θ a e ha he ht ht1 c d d b.gain safe.1 safe.2).energy
+    energy 1 = b.gain * visibleNormalAlbedo (cos θ) a e ∧
+    energy 0 = b.gain * thinAlbedo (splitWall (cos θ) a e 0 he) (cos θ) a := by
+  dsimp only
+  constructor
+  · simpa [clamp01] using b.energy_at_depth cert θ a e d 1 ht ht1 ha he hd h
+  · simpa [clamp01] using b.energy_at_depth cert θ a e d 0 ht ht1 ha he hd h

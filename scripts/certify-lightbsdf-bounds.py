@@ -136,6 +136,7 @@ def lean_numbers(jobs):
 
 
 def main():
+    global OUT
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--jobs', type=int, default=int(os.environ.get('LEAN_CPUS', 0)) or 4)
     ap.add_argument('--budget', type=int, default=6000, help='leaf budget per piece')
@@ -149,7 +150,15 @@ def main():
     ap.add_argument('--check-numbers', action='store_true',
                     help='compare the targets with the numbers Lean evaluates')
     ap.add_argument('--engine', choices=['native', 'vm'], default='native')
+    ap.add_argument('--reduction', type=Fr, choices=[Fr(0), Fr(1, 1024), Fr(1, 256)],
+                    default=Fr(0), help='experimental proportional reduction of both targets')
+    ap.add_argument('--out', type=os.path.abspath, default=OUT,
+                    help='directory for search trees, generated proofs and summary')
     args = ap.parse_args()
+    OUT = args.out
+    if args.reduction:
+        OUT = os.path.join(OUT, f'pilot-{args.reduction.denominator}')
+        print(f'Experimental targets reduced by {args.reduction}; cache {OUT}', flush=True)
     resource.setrlimit(resource.RLIMIT_STACK, (resource.RLIM_INFINITY, resource.RLIM_INFINITY))
     os.makedirs(OUT, exist_ok=True)
     table.OUT = OUT
@@ -163,6 +172,10 @@ def main():
         print(f'targets: {sum(map(len, cells.values()))} compared with Lean, {len(bad)} differ {bad[:5]}')
         if bad:
             sys.exit(1)
+    if args.reduction:
+        # Check the original Lean formula above before applying the experimental factor.
+        cells = {kind: {cell: u * (1 - args.reduction) for cell, u in targets.items()}
+                 for kind, targets in cells.items()}
     exe = build_search()
     env = table.rocq_env()
     cpus = sorted(os.sched_getaffinity(0))[:args.jobs]
@@ -180,6 +193,11 @@ def main():
         again = {c: u for c, u in todo.items() if c not in trees}
         if again and args.pdepth > 0:
             trees.update(search(exe, kind, again, args.budget, args.pdepth, args.jobs))
+        if args.reduction and args.pdepth == 2:
+            missed_depth_two = {c: u for c, u in todo.items() if c not in trees}
+            if missed_depth_two:
+                print(f'{kind}: retrying {len(missed_depth_two)} misses at depth 3', flush=True)
+                trees.update(search(exe, kind, missed_depth_two, args.budget, 3, args.jobs))
         for (j, i), toks in trees.items():
             u = todo[(j, i)]
             term, nl = table.encode_param(toks, numbers(kind, j, i), u)

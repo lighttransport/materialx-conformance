@@ -118,6 +118,52 @@ successive Beer factors multiply. `tintedGlass_response` leaves reflection uncha
 attenuates transmission alone. `physical_energy` uses exact directional albedos and
 `physical_energy_certified` uses the closed-form bounds under `ReflBoundCertificates`.
 
+### Reflection target pilots
+
+The four-core clean-cache run compared 15,876 rational targets with Lean and
+found zero differences. Of these, 2,016 targets were at least one and followed
+from the single-scatter budget. Rocq certified the other 13,860 cells across
+20,512,293 pieces in 1,890 seconds wall time. One cell needed a retry with
+extra slack. This EXT-003 run is separate from the installed EXT-001 table gate.
+
+Both proportional reductions increased the measured white compensation headroom.
+Neither passed the pilot. The search failed to produce trees for smooth white
+reflection even after retrying misses at subdivision depth three. All submitted
+trees passed Rocq after retries. A search miss leaves the target unproved.
+The certified formulas remain the baseline.
+
+| Relative reduction | Certified / required | Missing A cells (row, inclusive columns) | Pieces | Seconds |
+|---|---:|---|---:|---:|
+| 1/1024 | 648 / 756 | 1, 20–127 | 930,194 | 110 |
+| 1/256 | 630 / 756 | 1, 2–127 | 830,054 | 183 |
+
+The pilot first checks the baseline rational targets, then applies the exact
+relative reduction to each target. The two experimental runs return a failure
+status for incomplete coverage. Each writes a separate cache and summary.
+Run from the repository root with a built Rocq library and Lean modules.
+
+```bash
+export LEAN_CPUS=4 LEAN_NUM_THREADS=4 LEAN_MEM_GB=16
+source scripts/lean-resources.sh
+"${LEAN_RUN[@]}" opam exec --switch mtlx-rocq -- python3 scripts/certify-lightbsdf-bounds.py --jobs 4 --check-numbers --out build/bsdf-baseline
+for reduction in 1/1024 1/256; do
+  "${LEAN_RUN[@]}" opam exec --switch mtlx-rocq -- python3 scripts/certify-lightbsdf-bounds.py --jobs 4 --check-numbers --rows 1 31 63 --reduction "$reduction" --out build/bsdf-pilots
+done
+(cd verif/lean && "${LEAN_RUN[@]}" lake env lean --run Check/LightBsdfHeadroom.lean)
+```
+
+Mean headroom is the available weight of the white compensation lobe, in
+parts per million rounded down. Each row samples α = (row + 1)/64 and
+μ = i/128 for i from 13 through 128. The experimental schedule multiplies
+the raw white bound by the reduced factor with nearest-even rounding, then
+applies the same outward correction. These columns measure prospective weights.
+
+| Row | Baseline | 1/1024 | 1/256 |
+|---|---:|---:|---:|
+| 1 | 0 | 946 | 3,875 |
+| 31 | 81,791 | 82,688 | 85,378 |
+| 63 | 325,166 | 325,825 | 327,801 |
+
 ### Optional thick-glass compensation
 
 `LightBsdfCompensation.lean` budgets the gain against the clear interface before applying

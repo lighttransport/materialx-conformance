@@ -402,10 +402,13 @@ is a surface model whose energy conservation is structural: layers transmit one 
 closed-form upper bound of the top lobe's albedo. `MtlxSpec.LightBsdf.lightBsdf_energy` proves
 albedo in [0,1] for all parameter values, given any sound bound, and
 `lightBsdf_energy_certified` proves it for the closed-form bound, given the 13,860 Rocq
-certificates of `scripts/certify-lightbsdf-bounds.py` (`ReflBoundCertificates`; about 29 minutes
-on 4 cores, not part of `verify-all.sh`). The certified bound is loose: white materials lose
-10 % on average. LightRT has the header-only C reference, a furnace test, and the renderer
-binding: its CPU tracers and the HIP megakernel render `lightbsdf_surface`; the Vulkan compute
+certificates of `scripts/certify-lightbsdf-bounds.py` (`ReflBoundCertificates`).
+The independent four-core run certified all required cells in 1,890 seconds.
+Reductions of 1/1024 and 1/256 left 108 and 126 pilot cells unproved respectively,
+so the baseline was retained. White materials lose about 10 % on average in
+the earlier furnace measurements. The LightRT feature checkout used for those
+measurements included the header-only C reference, furnace test and renderer
+binding. Its CPU tracers and the HIP megakernel render `lightbsdf_surface`; the Vulkan compute
 shader does not. Response vectors generated from the Lean model (`mtlxspec-ext-gen`,
 `tests/generated/lean/lightbsdf.inc`: exact bounds and layer throughputs, sample weights and
 pointwise values) are replayed by LightRT (`lightrt_lightbsdf_response`).

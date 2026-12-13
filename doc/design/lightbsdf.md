@@ -191,7 +191,9 @@ would need the matching renderer header before a renderer could use it.
 numerator down, the denominator and its square roots up. `weightDown32_below` proves that the
 result lies between 0 and the exact value at the same direction words, for α in [0,1], |x| and
 |y| at most 2 and 0 < z ≤ 2. Glass samples carry the same `G2/G1`. Errors in producing the
-sampled directions are not covered, and there is no C replay of these operations.
+sampled directions are not covered. `tests/lightbsdf_weight.c` computes the same operations in
+strict C, rounding from each nearest result and its exact residual without changing the rounding
+mode, and matches Lean bit for bit on 512 input rows.
 
 ### Optional thick-glass compensation
 
@@ -433,7 +435,7 @@ for any index and was unaffected; `etaOf` now returns `1/n` outside and `n` insi
    search and gives no gain at equal run time: about six times the cost per leaf for a bound
    that is better only at the roughest cells. The search converges slowly in the sampler
    square, so tighter formulas need more run time or a different form of the integral.
-2. Rounding in direction sampling and in the glass Fresnel weights, a C replay of the rounded
-   reflection weight, and renderer correspondence.
+2. Rounding in direction sampling and in the glass Fresnel weights, and renderer
+   correspondence.
 3. LightBSDF in LightRT's Vulkan compute shader (`pt_vk.comp`).
 4. Native integration of optional thick-glass compensation, including lookup rounding.

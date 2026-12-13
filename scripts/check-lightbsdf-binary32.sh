@@ -5,19 +5,23 @@ cd "$(dirname "$0")/.."
 source scripts/lean-resources.sh
 mkdir -p build
 work=$(mktemp -d "$PWD/build/lightbsdf-replay.XXXXXXXX")
-trap 'rm -f "$work/replay" "$work/words" "$work/prepare" "$work/layers"; rmdir "$work"' EXIT
+trap 'rm -f "$work/replay" "$work/words" "$work/prepare" "$work/layers" "$work/weight"; rmdir "$work"' EXIT
 "${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
   tests/lightbsdf_binary32.c -lm -o "$work/replay"
 "${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
   tests/lightbsdf_prepare.c -lm -o "$work/prepare"
 "${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
   tests/lightbsdf_layers.c -lm -o "$work/layers"
+"${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
+  tests/lightbsdf_weight.c -lm -o "$work/weight"
 cd verif/lean
-"${LEAN_RUN[@]}" lake build MtlxSpec.Extension.LightBsdfBinary32Surface MtlxSpec.Extension.LightBsdfPrepare MtlxSpec.Extension.LightBsdfRoundedLayers
+"${LEAN_RUN[@]}" lake build MtlxSpec.Extension.LightBsdfBinary32Surface MtlxSpec.Extension.LightBsdfPrepare MtlxSpec.Extension.LightBsdfRoundedLayers MtlxSpec.Extension.LightBsdfRoundedWeight
 "${LEAN_RUN[@]}" lake env lean --run Check/LightBsdfBinary32.lean > "$work/words"
 "$work/replay" < "$work/words"
 "${LEAN_RUN[@]}" lake env lean --run Check/LightBsdfPrepare.lean > "$work/words"
 "$work/prepare" < "$work/words"
 "${LEAN_RUN[@]}" lake env lean --run Check/LightBsdfLayers.lean > "$work/words"
 "$work/layers" < "$work/words"
+"${LEAN_RUN[@]}" lake env lean --run Check/LightBsdfWeight.lean > "$work/words"
+"$work/weight" < "$work/words"
 python3 -I ../../scripts/check-lightbsdf-vectors.py ../../tests/generated/lean/lightbsdf.inc

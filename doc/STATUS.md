@@ -414,7 +414,10 @@ a concrete surface budget with transmission tint and Beer absorption. Optional t
 compensation uses EXT-001 certificates at exactly represented lookup inputs
 (`tableSurface_energy`). The renderer still uses uncompensated thick glass. Kernel-checked
 binary32 witnesses show that the renderer bounds can round in either direction without
-contraction. A uniform binary32 energy guarantee remains open.
+contraction. `physical_energy_rounded` proves a surface budget with outward-corrected
+binary32 reflection bounds and exact layer arithmetic under the reflection certificates.
+Standalone strict C replay matched 960 output words. Native parameter preparation,
+layer and lobe rounding remain open.
 
 **Native LightRT kernel.** `common/hair_chiang.hh` in LightRT (branch
 `mtlx-conformance`) is a spec-exact double kernel. ctest `lightrt_hair_replay`

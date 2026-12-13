@@ -143,8 +143,23 @@ reproduced with the C header compiled with `-ffp-contract=off`.
 | Schlick, F₀ = 0 | 1/2 | 1/2 | 10319105/134217728 | lower |
 
 A rounded value below the exact upper bound may still exceed the physical albedo.
-To transfer the energy proof to C, one must account for the rounding error or prove
-sufficient slack in the bound.
+The corrected variant adds 2⁻¹⁵ to the capped white result and 2⁻⁶ to the capped
+Schlick result. It rounds each corrected sum upward and caps it at one.
+`schlick32_error` includes both products, the rounded complement and the final addition.
+`albedoUpperQ_le_correctedAlbedoUpper32` handles the grazing ramp separately below
+μ = 1/64. The corrected evaluators return one directly there and skip the raw
+quotients below that threshold. The supported range is α ∈ [1/64, 1] and μ, F₀ ∈ [0, 1].
+
+`physical_energy_rounded` uses the reflection certificates and the corrected bounds
+in the exact layer composition. The bound adapter returns one where decoded arguments
+disagree with the physical inputs or fall outside the supported range. Parameter
+preparation, rounded layer arithmetic and native lobe evaluation remain open.
+
+Run `scripts/check-lightbsdf-binary32.sh` with the repository resource limits.
+The standalone strict C replay matched all 960 Lean output words across 240 input
+triples, including the three witnesses, the α floor, both ramp boundaries, subnormal
+μ, interior F₀ and saturation. It checks the raw and corrected schedules independently
+of the external renderer.
 
 ## Authoring
 
@@ -234,6 +249,6 @@ for any index and was unaffected; `etaOf` now returns `1/n` outside and `n` insi
    search and gives no gain at equal run time: about six times the cost per leaf for a bound
    that is better only at the roughest cells. The search converges slowly in the sampler
    square, so tighter formulas need more run time or a different form of the integral.
-2. Uniform binary32 error bounds for the C formulas and binary64 agreement for the generator.
+2. Rounded parameter and layer arithmetic and binary64 agreement for the generator.
 3. LightBSDF in LightRT's Vulkan compute shader (`pt_vk.comp`).
 4. Native integration of optional thick-glass compensation, including lookup rounding.

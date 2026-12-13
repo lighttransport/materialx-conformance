@@ -175,9 +175,9 @@ private theorem round32_value_nonneg (b : Bits) (hf : exponent b < 255) (h : 0 �
   rw [round32, roundRat_value_positive _ p big, nearestMagnitude_exact _ m]
 
 /-- `v` is a nonnegative finite binary32 value. -/
-private def Good (q : ℚ) : Prop := 0 ≤ q ∧ round32 q = q
+def Good (q : ℚ) : Prop := 0 ≤ q ∧ round32 q = q
 
-private theorem good_up (q : ℚ) (h0 : 0 ≤ q) (h1 : q ≤ 1000) : Good (up32 q) := by
+theorem good_up (q : ℚ) (h0 : 0 ≤ q) (h1 : q ≤ 1000) : Good (up32 q) := by
   have n : 0 ≤ up32 q := h0.trans (le_up32 q (by rwa [abs_of_nonneg h0]))
   obtain ⟨e, he⟩ := around_some q (by rwa [abs_of_nonneg h0])
   have c := around_roundRat_sound q false e he
@@ -197,7 +197,7 @@ private theorem good_upCap64 (q : ℚ) (h0 : 0 ≤ q) (h1 : q ≤ 64) : Good (up
   · exact ⟨by norm_num, by decide +kernel⟩
   · exact good_up q h0 (by linarith)
 
-private theorem good_down (q : ℚ) (h0 : 0 ≤ q) (h1 : q ≤ 1000) : Good (down32 q) := by
+theorem good_down (q : ℚ) (h0 : 0 ≤ q) (h1 : q ≤ 1000) : Good (down32 q) := by
   obtain ⟨e, he⟩ := around_some q (by rwa [abs_of_nonneg h0])
   have c := around_roundRat_sound q false e he
   have f : exponent (roundRat q).bits < 255 :=

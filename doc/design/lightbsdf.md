@@ -195,6 +195,20 @@ sampled directions are not covered. `tests/lightbsdf_weight.c` computes the same
 strict C, rounding from each nearest result and its exact residual without changing the rounding
 mode, and matches Lean bit for bit on 512 input rows.
 
+### Rounded glass Fresnel and sampling
+
+`LightBsdfRoundedFresnel.lean` encloses the dielectric Fresnel term in binary32 from both
+sides, for η in [1/4,4] and c in [0,1] (`fresnel_bounds`). `transmitLow` is a lower bound of
+`1 − F`, taken from the upper side. Near total internal reflection the enclosure widens with the
+square root and stays sound. At c = 0 the upper side is set to one. `tests/lightbsdf_fresnel.c`
+matches 99 input pairs bit for bit, including both sides of a critical cosine.
+
+`glassSample_le_one` needs no bound on the sampler's direction error: with any selection
+probability word and each branch weighted by its rounded mask, a glass sample returns at most
+one for every accepted direction word, and `maskDown32_le_one` gives the same for reflection.
+So direction errors cannot create energy. They can still bias the result: the accuracy of the
+sampled directions is proved only by the EXT-001 VNDF chain at its grid nodes.
+
 ### Optional thick-glass compensation
 
 `LightBsdfCompensation.lean` budgets the gain against the clear interface before applying
@@ -435,7 +449,7 @@ for any index and was unaffected; `etaOf` now returns `1/n` outside and `n` insi
    search and gives no gain at equal run time: about six times the cost per leaf for a bound
    that is better only at the roughest cells. The search converges slowly in the sampler
    square, so tighter formulas need more run time or a different form of the integral.
-2. Rounding in direction sampling and in the glass Fresnel weights, and renderer
-   correspondence.
+2. Accuracy of sampled directions for general α and view, a model of the renderer's sine and
+   cosine, and renderer correspondence.
 3. LightBSDF in LightRT's Vulkan compute shader (`pt_vk.comp`).
 4. Native integration of optional thick-glass compensation, including lookup rounding.

@@ -380,7 +380,10 @@ Lambert integrals. `ggx_integral` and `thin_integral` integrate the visible-norm
 density, folding the two sides of a thin sheet together. `glass_integral` adds reflection
 and regular refraction on its outgoing image. `glass_matched` handles the transmission atom
 at equal indices. `eval_jacobian` converts the generator's reciprocal index convention.
-These results do not verify the generator's binary64 evaluation. For a material with a
+These results do not verify the generator's binary64 evaluation. Lean's `Float` is opaque,
+so this is measured instead: `python3 -I scripts/check-lightbsdf-vectors.py` recomputes the 42
+floating-point rows from the same formulas at 50 digits. The worst error relative to
+max(1, value) is 4.5·10⁻¹³ for the sample weights and 4.1·10⁻¹¹ for the pointwise values. For a material with a
 single lobe the C test compares value·cos/pdf with the model's sample weight, which needs no
 density.
 

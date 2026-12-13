@@ -6,6 +6,34 @@ namespace MtlxSpec.LightBsdf
 open Binary32 Real
 set_option maxHeartbeats 2000000
 
+/-- The cap keeps both correction sums below two. If upward rounding
+needs a neighbor, the enclosure check also guarantees a finite upper word. -/
+theorem correction_finite (m raw reserve : ℚ) (hr : 0 ≤ reserve) (hr1 : reserve < 1) :
+    let q := cap32 m raw + reserve
+    exponent (roundRat q).bits < 255 ∧
+    (∀ e, around (roundRat q).bits = some e → exponent e.upper < 255) ∧
+    0 ≤ outwardUnit32 q ∧ outwardUnit32 q ≤ 1 := by
+  intro q
+  have hc : 0 ≤ cap32 m raw := by
+    unfold cap32 clamp01Q
+    exact le_min zero_le_one (le_max_of_le_left (le_max_left _ _))
+  have hq : 0 ≤ q := add_nonneg hc hr
+  have hq1 : q < 2 := by
+    have hu : cap32 m raw ≤ 1 := min_le_left _ _
+    unfold q
+    linarith
+  refine ⟨roundRat_finite_of_small q (by rwa [abs_of_nonneg hq]), ?_, ?_, ?_⟩
+  · intro e he
+    exact (around_roundRat_sound q false e he).1.2
+  · exact (le_min zero_le_one hq).trans (min_le_outwardUnit32 q)
+  · unfold outwardUnit32
+    dsimp only
+    split
+    · exact min_le_left _ _
+    · split
+      · exact min_le_left _ _
+      · exact le_rfl
+
 private theorem endpoint_ranges (a m : ℚ) (ha : 0 ≤ a) (ha1 : a ≤ 1)
     (hm : 0 ≤ m) (hm1 : m ≤ 1) :
     |aUpperQ m a| ≤ 2 ∧ |bCornerQ m a m| ≤ 2 := by

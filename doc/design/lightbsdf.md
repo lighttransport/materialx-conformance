@@ -207,6 +207,8 @@ reproduced with the C header compiled with `-ffp-contract=off`.
 A rounded value below the exact upper bound may still exceed the physical albedo.
 The corrected variant adds 2⁻¹⁵ to the capped white result and 2⁻⁶ to the capped
 Schlick result. It rounds each corrected sum upward and caps it at one.
+`correction_finite` proves the corrected sum rounds to a finite word and any
+accepted upper neighbor is finite for every reserve in [0, 1).
 `schlick32_error` includes both products, the rounded complement and the final addition.
 `albedoUpperQ_le_correctedAlbedoUpper32` handles the grazing ramp separately below
 μ = 1/64. The corrected evaluators return one directly there and skip the raw
@@ -222,6 +224,39 @@ The standalone strict C replay matched all 960 Lean output words across 240 inpu
 triples, including the three witnesses, the α floor, both ramp boundaries, subnormal
 μ, interior F₀ and saturation. It checks the raw and corrected schedules independently
 of the external renderer.
+
+### Verification record
+
+The extension-enabled gate passed in 1,683 seconds on four cores. The core
+audit covered 10,747 theorems in 423 modules and the extension audit covered
+11,716 in 532 modules. Both reported only `propext`, `Quot.sound` and
+`Classical.choice`. Rocq accepted all 13,858 useful EXT-001 cells in 1,618
+seconds with a populated tree cache. Extension vectors were current. All 65
+citation fragments and both extension tags passed.
+
+Run these checks from the repository root. The build-local temporary directory
+avoids a quota error encountered while compiling the native search in the system
+temporary directory.
+
+```bash
+export LEAN_CPUS=4 LEAN_NUM_THREADS=4 LEAN_MEM_GB=16
+source scripts/lean-resources.sh
+mkdir -p build/bsdf-tmp
+export TMPDIR="$PWD/build/bsdf-tmp"
+WITH_EXTENSION=1 scripts/verify-all.sh
+scripts/check-lightbsdf-binary32.sh
+(cd verif/lean && "${LEAN_RUN[@]}" lake env lean --run Check/LightBsdfLookupBox.lean)
+python3 scripts/check-lean-spec-citations.py --max-unverified 0
+bash scripts/check-ext-tags.sh
+cmake -S . -B build/bsdf-conformance -DMATERIALX_ROOT="$PWD/../MaterialX" -DLIGHTRT_ROOT="$PWD/../lightrt"
+ctest --test-dir build/bsdf-conformance -R 'openpbr|lightbsdf' --output-on-failure
+```
+
+All five OpenPBR tests passed. The LightRT response CTest failed at compilation
+because revision `9b0ea41` lacks `examples/mtlxrender/tests/lightbsdf_response.c`.
+The LightBSDF header and furnace test were also absent. The feature revision
+`009acf3` was unavailable, so renderer integration, gain-bit replay and the two
+renderer-mode furnace runs remain unverified.
 
 ## Authoring
 

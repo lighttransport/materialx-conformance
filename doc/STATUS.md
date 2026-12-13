@@ -422,7 +422,9 @@ lacked `tests/lightbsdf_response.c`. Renderer integration remains open. Kernel-c
 binary32 witnesses show that the renderer bounds can round in either direction without
 contraction. `physical_energy_rounded` proves a surface budget with outward-corrected
 binary32 reflection bounds and exact layer arithmetic under the reflection certificates.
-Standalone strict C replay matched 960 output words. Native parameter preparation,
+Standalone strict C replay matched 960 output words. The extension-enabled gate
+passed in 1,683 seconds, with 10,747 core and 11,716 extension-audit theorems
+and all 13,858 useful EXT-001 cells certified. Native parameter preparation,
 layer and lobe rounding remain open.
 
 **Native LightRT kernel.** `common/hair_chiang.hh` in LightRT (branch

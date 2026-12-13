@@ -434,10 +434,12 @@ coefficients are computed in binary32 with inward rounding. Renderer
 A strict C replay matched 4096 layer words. `preparedWords_energy` chains
 binary32 parameters and a view direction, with binary32 evaluation points, to an
 albedo in [0,1] under the reflection certificates, and the two lobe albedo
-products are rounded inward. A 50-digit recomputation agrees with the 42
-floating-point response rows within 4.1·10⁻¹¹ (measured). A wider pilot of
-tighter reflection targets did not justify replacing the formulas. Renderer
-correspondence, rounding in GGX and glass sampling weights, and native
+products are rounded inward. Interval arithmetic places the 42 floating-point
+response rows within 4.2·10⁻¹¹ of their formulas. A directed-rounded reflection
+weight never exceeds `F · G2/G1`. An optional tighter reflection pair for
+α ≥ 13/64 is proved under its own certificate hypothesis; the model's formulas
+are unchanged. Renderer
+correspondence, rounding in direction sampling and glass Fresnel weights, and native
 thick-glass integration remain open.
 
 **Native LightRT kernel.** `common/hair_chiang.hh` in LightRT (branch

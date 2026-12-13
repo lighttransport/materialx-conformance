@@ -1,4 +1,4 @@
-import MtlxSpec.Extension.LightBsdfRoundedInputs
+import MtlxSpec.Extension.LightBsdfRoundedWeight
 
 open MtlxSpec.LightBsdf MtlxSpec.Certified MtlxSpec.AlbedoTableLookup
 
@@ -30,7 +30,9 @@ def main : IO Unit := do
   let f0Words := wordAxis (specularF0Axis 1 (3/2)) 0
   let viewWords := wordAxis (viewAxis (1/2) 0 (3/4)) 0
   let wordBound := wordAlbedoUpper32 alphaWords f0Words viewWords
+  let weight := weightDown32 (1/4) (1/25) (7/8) (1/2) 0 (13/16) (-1/4) (1/4) (7/8)
   let checks : List (String × Bool) := [
+    ("rounded weight", 0 < weight && weight < 1),
     ("word endpoints", bound ≤ wordBound && wordBound - bound < 1/100000),
     ("lobe albedos", diffuseAlbedo32 (4/5) (1/2) ≤ 2/5 && 2/5 - diffuseAlbedo32 (4/5) (1/2) < 1/1000000
         && compAlbedo32 (1/4) (1/2) == 5/8),

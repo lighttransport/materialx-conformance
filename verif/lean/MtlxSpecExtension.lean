@@ -132,3 +132,5 @@ import MtlxSpec.Extension.LightBsdfPrepare
 import MtlxSpec.Extension.LightBsdfEnclosedUpper
 import MtlxSpec.Extension.LightBsdfRoundedLayers
 import MtlxSpec.Extension.LightBsdfRoundedInputs
+import MtlxSpec.Extension.LightBsdfRoundedWeight
+import MtlxSpec.Extension.LightBsdfTightBounds

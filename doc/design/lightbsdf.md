@@ -164,20 +164,34 @@ applies the same outward correction. These columns measure prospective weights.
 | 31 | 81,791 | 82,688 | 85,378 |
 | 63 | 325,166 | 325,825 | 327,801 |
 
-A second pilot at 1/256 located where the reduction starts to certify (4 cores, 204 s,
-761 of 1,008 targets). All misses are in the white formula `A`.
+A second pilot at 1/256 covered rows 2, 4, 8 and 9–63 (all of 16 among them). All misses
+are in the white formula `A`.
 
-| Row | Certified of 252 | Uncertified `A` columns |
-|---|---:|---|
-| 2 | 141 | 111 cells, from column 2 |
-| 4 | 164 | 88 cells, columns 40–127 |
-| 8 | 204 | 48 cells, columns 80–127 |
-| 16 | 252 | none |
+| Rows | Result |
+|---|---|
+| 2, 4, 8 | 111, 88 and 48 of 252 targets uncertified |
+| 9, 10, 11, 12 | 36, 25, 12 and 1 uncertified `A` cells |
+| 13–63 | every `A` and `B` target certified |
 
-With rows 31 and 63 from the first pilot, a reduction restricted to α ≥ 17/64 is a candidate,
-but rows 9–15 and 17–62 are untried. The formulas are unchanged: adopting one needs a full
-replay of every row, continuity at the transition, new response vectors and the matching
-renderer header, for at most a few thousandths of compensation weight.
+`LightBsdfTightBounds.lean` turns the last line into an optional bound: under
+`ReflBoundCertificates` and `ReflTightCertificates`, both formulas times 255/256 are sound for
+α ≥ 13/64, and `tightUpper` is a `SplitSumUpper` with `lightBsdf_energy_tight`. The second
+hypothesis is what this run checks:
+
+```sh
+python3 scripts/certify-lightbsdf-bounds.py --jobs 4 --rows $(seq 13 63) --reduction 1/256
+```
+
+The model's formulas and vectors are unchanged. The tighter pair has a jump at α = 13/64 and
+would need the matching renderer header before a renderer could use it.
+
+### Rounded reflection weight
+
+`LightBsdfRoundedWeight.lean` rounds `F · G2/G1` in binary32 toward a smaller result: the
+numerator down, the denominator and its square roots up. `weightDown32_below` proves that the
+result lies between 0 and the exact value at the same direction words, for α in [0,1], |x| and
+|y| at most 2 and 0 < z ≤ 2. Glass samples carry the same `G2/G1`. Errors in producing the
+sampled directions are not covered, and there is no C replay of these operations.
 
 ### Optional thick-glass compensation
 
@@ -396,9 +410,11 @@ density, folding the two sides of a thin sheet together. `glass_integral` adds r
 and regular refraction on its outgoing image. `glass_matched` handles the transmission atom
 at equal indices. `eval_jacobian` converts the generator's reciprocal index convention.
 These results do not verify the generator's binary64 evaluation. Lean's `Float` is opaque,
-so this is measured instead: `python3 -I scripts/check-lightbsdf-vectors.py` recomputes the 42
-floating-point rows from the same formulas at 50 digits. The worst error relative to
-max(1, value) is 4.5·10⁻¹³ for the sample weights and 4.1·10⁻¹¹ for the pointwise values. For a material with a
+so the rows are checked instead: `python3 -I scripts/check-lightbsdf-vectors.py` encloses the
+same formulas in outward-rounded interval arithmetic. Each of the 42 floating-point rows is
+within 4.6·10⁻¹³ (sample weights) or 4.2·10⁻¹¹ (pointwise values) of them, relative to
+max(1, value). This covers these rows and these transcribed formulas, not the generator on
+other inputs. For a material with a
 single lobe the C test compares value·cos/pdf with the model's sample weight, which needs no
 density.
 
@@ -417,7 +433,7 @@ for any index and was unaffected; `etaOf` now returns `1/n` outside and `n` insi
    search and gives no gain at equal run time: about six times the cost per leaf for a bound
    that is better only at the roughest cells. The search converges slowly in the sampler
    square, so tighter formulas need more run time or a different form of the integral.
-2. Binary32 evaluation of the enclosure endpoints, rounding inside the lobes, renderer
-   correspondence and binary64 agreement for the generator.
+2. Rounding in direction sampling and in the glass Fresnel weights, a C replay of the rounded
+   reflection weight, and renderer correspondence.
 3. LightBSDF in LightRT's Vulkan compute shader (`pt_vk.comp`).
 4. Native integration of optional thick-glass compensation, including lookup rounding.

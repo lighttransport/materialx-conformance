@@ -20,3 +20,4 @@ cd verif/lean
 "$work/prepare" < "$work/words"
 "${LEAN_RUN[@]}" lake env lean --run Check/LightBsdfLayers.lean > "$work/words"
 "$work/layers" < "$work/words"
+python3 -I ../../scripts/check-lightbsdf-vectors.py ../../tests/generated/lean/lightbsdf.inc

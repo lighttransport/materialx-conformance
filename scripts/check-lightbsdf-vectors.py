@@ -1,21 +1,112 @@
 #!/usr/bin/env python3
-"""EXT-SUPPORT: EXT-003 -- recompute the floating-point LightBSDF vector rows at 50 digits.
+"""EXT-SUPPORT: EXT-003 -- enclose the floating-point LightBSDF vector rows.
 
-Measures how far the binary64 generator (Gen/Vectors/LightBsdf.lean) is from the same formulas
-in high precision. This is a test on the printed rows, not a proof.
+Evaluates the same formulas in outward-rounded interval arithmetic and bounds how far each
+printed row is from them. The bound is rigorous for these 42 rows and these transcribed
+formulas. It says nothing about the generator (Gen/Vectors/LightBsdf.lean) on other inputs,
+and it is not a Lean proof. A comparison that an interval cannot decide fails the run.
 """
 import re
 import sys
-from decimal import Decimal as D, getcontext
+from decimal import Context, Decimal as D, ROUND_CEILING, ROUND_FLOOR
 from fractions import Fraction as F
 from pathlib import Path
 
-getcontext().prec = 50
-PI = D("3.14159265358979323846264338327950288419716939937510582097494459")
+DOWN = Context(prec=50, rounding=ROUND_FLOOR)
+UP = Context(prec=50, rounding=ROUND_CEILING)
+
+
+class I:
+    """A closed interval. Every operation rounds its endpoints outward."""
+
+    def __init__(self, lo, hi=None):
+        if isinstance(lo, str):
+            lo = D(lo)
+        self.lo = D(lo)
+        self.hi = self.lo if hi is None else D(hi)
+        assert self.lo <= self.hi
+
+    @staticmethod
+    def of(x):
+        return x if isinstance(x, I) else I(x)
+
+    def __add__(self, o):
+        o = I.of(o)
+        return I(DOWN.add(self.lo, o.lo), UP.add(self.hi, o.hi))
+
+    def __neg__(self):
+        return I(self.hi.copy_negate(), self.lo.copy_negate())
+
+    def __sub__(self, o):
+        return self + (-I.of(o))
+
+    def __rsub__(self, o):
+        return I.of(o) - self
+
+    def __mul__(self, o):
+        o = I.of(o)
+        ends = [(a, b) for a in (self.lo, self.hi) for b in (o.lo, o.hi)]
+        return I(min(DOWN.multiply(a, b) for a, b in ends),
+                 max(UP.multiply(a, b) for a, b in ends))
+
+    def __truediv__(self, o):
+        o = I.of(o)
+        assert o.lo > 0 or o.hi < 0, "division by an interval containing zero"
+        return self * I(DOWN.divide(1, o.hi), UP.divide(1, o.lo))
+
+    def __rtruediv__(self, o):
+        return I.of(o) / self
+
+    __radd__ = __add__
+    __rmul__ = __mul__
+
+    def __pow__(self, n):
+        out = I(1)
+        for _ in range(n):
+            out = out * self
+        if n % 2 == 0:  # an even power is nonnegative
+            out = I(max(out.lo, D(0)), out.hi)
+        return out
+
+    def sqrt(self):
+        assert self.hi >= 0
+        lo, hi = max(self.lo, D(0)), self.hi
+        # Decimal.sqrt ignores the rounding mode, so step one unit outward.
+        return I(max(D(0), DOWN.next_minus(DOWN.sqrt(lo))), UP.next_plus(UP.sqrt(hi)))
+
+    def _cmp(self, o):
+        o = I.of(o)
+        if self.hi < o.lo:
+            return -1
+        if self.lo > o.hi:
+            return 1
+        if self.lo == self.hi == o.lo == o.hi:
+            return 0
+        raise ArithmeticError(f"undecided comparison {self.lo} {o.lo}")
+
+    def __lt__(self, o):
+        return self._cmp(o) < 0
+
+    def __le__(self, o):
+        return self._cmp(o) <= 0
+
+    def __gt__(self, o):
+        return self._cmp(o) > 0
+
+    def __ge__(self, o):
+        return self._cmp(o) >= 0
+
+    @property
+    def mid(self):
+        return (self.lo + self.hi) / 2
+
+
+PI = I("3.14159265358979323846264338327950288419716939937510",
+       "3.14159265358979323846264338327950288419716939937511")
 
 
 def dec(q):
-    return D(q.numerator) / D(q.denominator)
+    return I(q.numerator) / I(q.denominator)
 
 
 def parse(token):
@@ -27,13 +118,15 @@ def parse(token):
 
 
 def series(x, start):
-    term = D(1) if start == 0 else x
+    term = I(1) if start == 0 else x
     total, n = term, start
-    while abs(term) > D("1e-55"):
-        term *= -x * x / ((n + 1) * (n + 2))
+    while max(abs(term.lo), abs(term.hi)) > D("1e-45") or n < 20:
+        term = term * (-(x * x)) / ((n + 1) * (n + 2))
         total += term
         n += 2
-    return total
+    # Alternating tail with decreasing terms (|x| <= 7, n >= 20): below the last term.
+    last = max(abs(term.lo), abs(term.hi))
+    return total + I(-last, last)
 
 
 def dot(a, b):
@@ -46,7 +139,7 @@ def normalize(a):
 
 
 def view(mu):
-    return [(1 - mu * mu).sqrt(), D(0), mu]
+    return [(1 - mu * mu).sqrt(), I(0), mu]
 
 
 def cap_half(alpha, v, u, w):
@@ -55,7 +148,7 @@ def cap_half(alpha, v, u, w):
     r = (1 - z * z).sqrt()
     phi = 2 * PI * u
     h = [r * series(phi, 0) + s[0], r * series(phi, 1) + s[1], z + s[2]]
-    return normalize([alpha * h[0], alpha * h[1], max(h[2], D(0))])
+    return normalize([alpha * h[0], alpha * h[1], h[2] if h[2] > 0 else I(0)])
 
 
 def reflected(v, h):
@@ -75,7 +168,7 @@ def transmitted(eta, v, h):
 
 def fresnel(eta, c):
     if tir(eta, c):
-        return D(1)
+        return I(1)
     t = (1 - eta * eta * (1 - c * c)).sqrt()
     ip = lambda a, b: ((a - b) / (a + b)) ** 2
     return (ip(eta * c, t) + ip(c, eta * t)) / 2
@@ -87,7 +180,7 @@ def root(alpha, x, y, z):
 
 def mask(alpha, v, lx, ly, cl):
     if cl <= 0:
-        return D(0)
+        return I(0)
     rv = root(alpha, *v)
     return cl * (v[2] + rv) / (v[2] * root(alpha, lx, ly, cl) + cl * rv)
 
@@ -179,8 +272,8 @@ def glass_row(t):
     if thin:
         wt = [wr[0], wr[1], -wr[2]]
     else:
-        wt = [D(0), D(0), D(-1)] if total else transmitted(eta, v, h)
-    mt = mr if thin else D(0) if total else mask(alpha, v, wt[0], wt[1], -wt[2])
+        wt = [I(0), I(0), I(-1)] if total else transmitted(eta, v, h)
+    mt = mr if thin else I(0) if total else mask(alpha, v, wt[0], wt[1], -wt[2])
     return wr + wt + [f, mr, mt, f * mr + (1 - f) * mt], t[8:]
 
 
@@ -198,7 +291,7 @@ def eval_row(t):
     flip = -1 if inside else 1
     v = [wo[0], wo[1], flip * wo[2]]
     wi = [wi[0], wi[1], flip * wi[2]]
-    mu = F(round(v[2] * 10**6), 10**6)  # the generator's mu is this short rational
+    mu = F(round(v[2].mid * 10**6), 10**6)  # the generator's mu is this short rational
     alpha, alpha_c = dec(alpha_of(rough)), dec(alpha_of(crough))
     f0s = dec(clamp(sw) * f0_of(ior))
     f0c = dec(f0_of(cior))
@@ -242,7 +335,7 @@ def eval_row(t):
             out.append(below * (1 - m) * tw * (1 - fresnel(eta, voh)) * mask(alpha, v, wi[0], wi[1], ci)
                        * visible_d(alpha, v, h) * jac)
         else:
-            out.append(D(0))
+            out.append(I(0))
     return out, t[31:]
 
 
@@ -260,11 +353,13 @@ def main():
         assert len(got) == len(want), (kind, t[0], len(got), len(want))
         count[kind] += 1
         for x, y in zip(got, want):
-            err = abs(x - dec(parse(y))) / max(D(1), abs(x))
+            diff = x - dec(parse(y))
+            size = D(0) if x.lo <= 0 <= x.hi else min(abs(x.lo), abs(x.hi))
+            err = UP.divide(max(abs(diff.lo), abs(diff.hi)), max(D(1), size))
             if err > worst[kind][0]:
                 worst[kind] = (err, t[0])
     for kind in kinds:
-        print(f"{kind}: {count[kind]} rows, worst error {worst[kind][0]:.2e} (row {worst[kind][1]})")
+        print(f"{kind}: {count[kind]} rows, error at most {worst[kind][0]:.2e} (row {worst[kind][1]})")
     if sum(count.values()) != 42 or any(w[0] > D("1e-8") for w in worst.values()):
         sys.exit("FAIL")
 

@@ -429,8 +429,10 @@ an explicit binary32 preparation of α, the index ratio, F₀ and the view cosin
 and `preparedSurface_energy` carries the first three lookup coordinates into the
 compensated surface budget. Strict C replay matched 1920 further words.
 `physical_energy_enclosed` evaluates the reflection bounds over the same
-enclosures. Renderer correspondence, binary32 evaluation of the enclosure
-endpoints, and layer and lobe rounding remain open.
+enclosures. `roundedLayers_energy` keeps the albedo in [0,1] when the layer
+coefficients are computed in binary32 with inward rounding. Renderer
+correspondence, binary32 evaluation of the enclosure endpoints, C replay of the
+layer rounding, and lobe rounding remain open.
 
 **Native LightRT kernel.** `common/hair_chiang.hh` in LightRT (branch
 `mtlx-conformance`) is a spec-exact double kernel. ctest `lightrt_hair_replay`

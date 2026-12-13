@@ -249,7 +249,15 @@ larger of the two F₀ ends at that corner and adds four times the μ width, the
 `prepared_specular` and `prepared_coat` show that the prepared axes meet its conditions, so it
 does not fall back to one for them. `physical_energy_enclosed` is the surface budget under the
 reflection certificates. The evaluation points are exact rationals (the lower ends and the
-width term are not shown to be binary32 operations). `scripts/check-lightbsdf-binary32.sh` also replays 384 preparation
+width term are not shown to be binary32 operations).
+
+`LightBsdfRoundedLayers.lean` computes the layer coefficients with each product and complement
+rounded inward, and each subtracted albedo bound rounded outward. `surfaceWithGlass_energy`
+writes the exact albedo as lobe energies times coefficients for any sound bound and any thick
+glass lobe. `roundedLayers_energy` shows that the same sum with the rounded coefficients stays
+in [0,1], given upper words for the three bounds. The lobe energies, including the Lambert
+albedo products, stay exact. Inward rounding is defined on exact rationals: a renderer needs
+directed rounding or a residual test to reproduce it, and no C replay covers it yet. `scripts/check-lightbsdf-binary32.sh` also replays 384 preparation
 rows, 1920 words, against strict C.
 
 Run `scripts/check-lightbsdf-binary32.sh` with the repository resource limits.
@@ -379,7 +387,7 @@ for any index and was unaffected; `etaOf` now returns `1/n` outside and `n` insi
    search and gives no gain at equal run time: about six times the cost per leaf for a bound
    that is better only at the roughest cells. The search converges slowly in the sampler
    square, so tighter formulas need more run time or a different form of the integral.
-2. Binary32 evaluation of the enclosure endpoints, rounded layer arithmetic, renderer
+2. Binary32 evaluation of the enclosure endpoints, rounding inside the lobes, renderer
    correspondence and binary64 agreement for the generator.
 3. LightBSDF in LightRT's Vulkan compute shader (`pt_vk.comp`).
 4. Native integration of optional thick-glass compensation, including lookup rounding.

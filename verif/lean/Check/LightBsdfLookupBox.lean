@@ -1,4 +1,4 @@
-import MtlxSpec.Extension.LightBsdfEnclosedUpper
+import MtlxSpec.Extension.LightBsdfRoundedLayers
 
 open MtlxSpec.LightBsdf MtlxSpec.Certified MtlxSpec.AlbedoTableLookup
 
@@ -16,7 +16,18 @@ def main : IO Unit := do
   let prepared := preparedBox (23/32) (3/2) true (1/2) 0 (3/4) 1
   let bound := enclosedAlbedoUpper32 (alphaAxis (23/32)) (specularF0Axis 1 (3/2))
     (viewAxis (1/2) 0 (3/4))
+  let q : ParamsQ := ⟨1, fun _ => 1/2, 1/4, 1, 23/32, 3/2, 1/4, 1/4, fun _ => 1/2, 1/4,
+    fun _ => 1/2, 1/2, 3/2, fun _ => 1, false⟩
+  let c := roundedLayers q (1/8) bound (1/4) 0
+  let exact : List ℚ := [c.spec, c.diffuse, c.sss, c.glass, c.glassComp, c.metal, c.metalComp]
+  -- exact values at these inputs, from the same formulas without rounding
+  let T : ℚ := (1 - 1/4 * (1/2)) * (1 - 1/4 * (1/8))
+  let spec := T * (3/4) * (3/4)
+  let glassValue := T * (3/4) * (1/4)
+  let want : List ℚ := [spec, spec * (1 - bound) * (3/4), spec * (1 - bound) * (1/4), glassValue,
+    glassValue * (3/4), T * (1/4), T * (1/4) * (3/4)]
   let checks : List (String × Bool) := [
+    ("rounded layers", (exact.zip want).all fun (a, b) => a ≤ b && b - a < 1/100000),
     ("enclosed reflection bound", 0 < bound && bound < 1),
     ("prepared inputs", prepared.supported && prepared.gain > 1),
     ("single cell", insideCell.cells == [32] && glass.upper == installedEntryQ 1 32 32 &&

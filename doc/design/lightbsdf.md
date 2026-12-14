@@ -391,6 +391,14 @@ renderer-mode furnace runs remain unverified.
 
 ## Measured behaviour (LightRT, `lightbsdf_furnace`)
 
+The LightRT sources these figures and the renderer section below were measured on were
+never pushed. `lightbsdf.h` has been rewritten from this document and the Lean model, in
+`examples/mtlxrender` (tests under `examples/mtlxrender/tests`). The rewrite replays the 73
+rows, with layer weights compared absolutely (2·10⁻⁷). Its furnace test finds a largest
+sampled albedo of 0.975 and a white loss of 14.2 % mean, 46 % worst for μ ≥ 0.1, over its own
+random materials; the figures below were not reproduced. Its binding test reaches 0.996. It
+has no HIP or Vulkan shading, and its speed was not measured.
+
 - 400 random materials (inputs drawn from [−0.2, 1.2], both sides, views down to μ = 0.002):
   largest sampled albedo 0.9997 at a standard error near 10⁻³.
 - White materials (all colours 1), where any deficit is model loss: mean loss 9.7 % for views

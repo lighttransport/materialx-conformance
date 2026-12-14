@@ -214,6 +214,22 @@ words with components at most one, each component of the binary32 `2 (v·h) h �
 64·2⁻²⁴ of the exact reflection of those words (`reflect32_error`). It has no C replay. The
 sampled normal, refraction and renormalisation are not covered.
 
+### Measured direction error
+
+`scripts/lightbsdf-direction-error.c` compares the binary32 sampler and reflection with 80-bit
+arithmetic on the same words (x86-64, glibc `sinf`/`cosf`, no contraction).
+
+| Inputs | Worst distance between the two unit directions |
+|---|---|
+| 4·10⁶ random `u`, `w` on the 24-bit grid for each of 25 (α, μ) | 1.5·10⁻³ (α = 1/64, μ = 1/2); errors above 10⁻³ in at most 0.5 per 10⁶ samples |
+| targeted search, `u` near 1/2 and `w` near 1 | 0.43 (α = 1, μ = 1/4) |
+
+In the corner the cap point nearly cancels the stretched view before normalisation, so rounding
+decides the direction. There is therefore no uniform small error bound: a proof must exclude
+a region and bound its probability, as the EXT-001 VNDF chain does at its grid nodes. Sample
+weights stay at most one there. These are searches with a model transcription, not a proof and
+not a measurement of the renderer or a GPU.
+
 ### Optional thick-glass compensation
 
 `LightBsdfCompensation.lean` budgets the gain against the clear interface before applying

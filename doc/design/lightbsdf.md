@@ -211,7 +211,8 @@ sampled directions is proved only by the EXT-001 VNDF chain at its grid nodes.
 
 `LightBsdfRoundedReflection.lean` covers one step of direction generation: for view and normal
 words with components at most one, each component of the binary32 `2 (v·h) h − v` is within
-64·2⁻²⁴ of the exact reflection of those words (`reflect32_error`). It has no C replay. The
+64·2⁻²⁴ of the exact reflection of those words (`reflect32_error`). `tests/lightbsdf_reflection.c`
+matches Lean on 512 input rows, up to the sign of zero. The
 sampled normal, refraction and renormalisation are not covered.
 
 ### Measured direction error

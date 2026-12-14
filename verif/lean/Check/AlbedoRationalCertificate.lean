@@ -1,5 +1,6 @@
 import MtlxSpec.AlbedoRationalWitnessExport
 import Gen.ExprCode
+import Gen.FloatWitness
 import MtlxSpec.AlbedoCachedWitness
 import MtlxSpec.AlbedoRegionOracle
 import MtlxSpec.AlbedoInstalledBounds
@@ -14,6 +15,7 @@ private structure Candidate where
 private structure Generation where
   candidates : Array Candidate := #[]
   visited : Nat := 0
+  rejected : Nat := 0
   achieved : Rat := 0
   target : Rat := 0
 
@@ -46,9 +48,15 @@ private def diagnose (params : RationalAlbedoParameters) (a b c d : Rat)
       cache := fun q => if q=expr then result else previous q
     IO.eprintln s!"half{k.val}_accepted={(cache (albedoHalfExpr k)).isSome}"
 
-private def exportCandidate (isotropic : Bool) (source : AlbedoParameterBox) (a b c d : Rat) :
+/-- Set by `--float`: candidates from hardware binary64 intervals (`Gen.FloatWitness`). -/
+initialize floatCandidates : IO.Ref Bool ← IO.mkRef false
+
+private def exportCandidate (isotropic : Bool) (source : AlbedoParameterBox) (a b c d : Rat) (fast : Bool := false) :
     Option RationalAlbedoRangeWitness :=
-  if isotropic then exportIsotropicAlbedoRange source a b c d
+  if fast then
+    if isotropic then Gen.FloatWitness.exportFloatIsotropicRange source a b c d
+    else Gen.FloatWitness.exportFloatAlbedoRange source a b c d
+  else if isotropic then exportIsotropicAlbedoRange source a b c d
   else exportRationalAlbedoRange source a b c d
 
 private def checkCandidateLeaf (isotropic : Bool) (params : RationalAlbedoParameters)
@@ -62,10 +70,11 @@ private def generate (source : AlbedoParameterBox) (params : RationalAlbedoParam
     let state ← get
     if state.visited%256=0 then
       IO.eprintln s!"visited={state.visited} useful_candidates={state.candidates.size}"
-    match exportCandidate isotropic source a b c d with
+    match exportCandidate isotropic source a b c d (← floatCandidates.get) with
     | none => pure (.leaf none)
     | some proof =>
       let some bounds := checkCandidateLeaf isotropic params (some proof) a b c d | do
+        if ← floatCandidates.get then return .leaf none
         diagnose params a b c d proof
         throw (IO.userError s!"rational candidate rejected at {a},{b},{c},{d}")
       let gain := (b-a)*(d-c)-bounds.integral.upper
@@ -132,12 +141,17 @@ private def generateAdaptive (source : AlbedoParameterBox) (params : RationalAlb
     modify fun state => { state with visited := state.visited+1 }
     let state ← get
     if state.visited%256=0 then
-      IO.eprintln s!"adaptive_visited={state.visited} gain={state.achieved} target={state.target}"
-    let proof := exportCandidate isotropic source a b c d
+      IO.eprintln s!"adaptive_visited={state.visited} rejected={state.rejected} gain={state.achieved} target={state.target}"
+    let proof := exportCandidate isotropic source a b c d (← floatCandidates.get)
     let candidate ← match proof with
       | none => pure none
       | some proof => do
         let some bounds := checkCandidateLeaf isotropic params (some proof) a b c d | do
+          if ← floatCandidates.get then
+            -- An untrusted float candidate the checker rejects: no candidate for this box.
+            modify fun s => { s with rejected := s.rejected+1 }
+            pure none
+          else
           diagnose params a b c d proof
           throw (IO.userError "adaptive rational candidate rejected")
         pure (some (proof,(b-a)*(d-c)-bounds.integral.upper))
@@ -333,10 +347,11 @@ def main (args : List String) : IO Unit := do
   let mut cached := false
   let mut predecessors : List String := []
   let mut remaining := args
-  while remaining.head? = some "--isotropic" || remaining.head? = some "--cached" || remaining.head? = some "--after" do
+  while remaining.head? = some "--isotropic" || remaining.head? = some "--cached" || remaining.head? = some "--after" || remaining.head? = some "--float" do
     match remaining with
     | "--isotropic"::rest => isotropic := true; remaining := rest
     | "--cached"::rest => cached := true; remaining := rest
+    | "--float"::rest => floatCandidates.set true; remaining := rest
     | "--after"::predecessor::rest =>
       unless predecessor.startsWith "MtlxSpec." && predecessor.toList.all (fun c => c.isAlphanum || c == '_' || c == '.') do
         throw (IO.userError "invalid predecessor module")

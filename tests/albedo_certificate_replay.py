@@ -52,8 +52,13 @@ def main():
             after = [arg for module in metadata['predecessors'] for arg in ('--after', module)]
             if metadata.get('leaf_checker') in ('dyadic', 'indexed'):
                 after.append('--' + metadata['leaf_checker'])
+            floats = ['--float'] if metadata.get('candidates') == 'float' else []
+            if floats:
+                after.append('--float-candidates')
+            if metadata['lanes'] == 2:
+                after.append('--two-lanes')
             output = root/f'{name}.lean'
-            result = subprocess.run([str(generator),'--isotropic','--cached',str(seed),str(output),*indices],
+            result = subprocess.run([str(generator),*floats,'--isotropic','--cached',str(seed),str(output),*indices],
                                     text=True,capture_output=True,timeout=600)
             assert result.returncode == 0, result.stdout+result.stderr
             assert Path(str(output)+'.uvs').read_bytes() == seed.read_bytes()

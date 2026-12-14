@@ -79,12 +79,17 @@ def main():
                 indices = [e, j, i]
                 seed = seeds / f'eta{e}-alpha{j}-mu{i}.uvs'
             output = Path(directory) / f'{name}.lean'
-            run([str(generator), '--isotropic', '--cached', str(seed), str(output), *indices], 3600)
+            floats = ['--float'] if metadata.get('candidates') == 'float' else []
+            run([str(generator), *floats, '--isotropic', '--cached', str(seed), str(output), *indices], 3600)
             shard = [sys.executable, str(ROOT / 'scripts/shard-albedo-certificate.py'), str(output),
                      '--lean-dir', str(lean), '--regenerate',
                      *(arg for module in metadata['predecessors'] for arg in ('--after', module))]
             if metadata.get('leaf_checker') in ('dyadic', 'indexed'):
                 shard.append('--' + metadata['leaf_checker'])
+            if metadata.get('candidates') == 'float':
+                shard.append('--float-candidates')
+            if metadata['lanes'] == 2:
+                shard.append('--two-lanes')
             run(shard, 120)
             count += 1
     cap = lean / 'MtlxSpec/Extension/CapSliverCertData.lean'

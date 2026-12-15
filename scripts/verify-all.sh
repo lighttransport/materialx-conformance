@@ -18,6 +18,10 @@ export LEAN_CPUS="${LEAN_CPUS:-4}" LEAN_MEM_GB="${LEAN_MEM_GB:-16}"
 # ROCQ_MEM_GB (default 10; 5 GB is OOM-killed) for Rocq, the rest for Lean (the core build peaks
 # at about 4.4 GB with 4 concurrent `lean` processes).
 export ROCQ_MEM_GB="${ROCQ_MEM_GB:-10}"
+# Parallel Rocq table jobs; each native compilation takes about 1.1 GB. With more than 4 Lean
+# threads, lower ROCQ_JOBS and ROCQ_MEM_GB so Lean keeps enough of the budget (8 threads did
+# not fit in 14 GB).
+export ROCQ_JOBS="${ROCQ_JOBS:-$LEAN_CPUS}"
 run_capped() {  # run_capped GB command...
   local gb=$1; shift
   if command -v systemd-run >/dev/null 2>&1 && systemd-run --user --scope --quiet true >/dev/null 2>&1; then
@@ -48,7 +52,7 @@ stage "rocq library" run_capped "$ROCQ_MEM_GB" opam exec --switch mtlx-rocq -- s
 TABLE_LOG="$ROOT/verif/rocq/certificates/table/verify-all.log"
 mkdir -p "$(dirname "$TABLE_LOG")"
 ( stage "albedo table (rocq)" run_capped "$ROCQ_MEM_GB" opam exec --switch mtlx-rocq -- \
-    python3 "$ROOT/scripts/certify-albedo-table.py" --jobs "$LEAN_CPUS" ) > "$TABLE_LOG" 2>&1 &
+    python3 "$ROOT/scripts/certify-albedo-table.py" --jobs "$ROCQ_JOBS" ) > "$TABLE_LOG" 2>&1 &
 TABLE_PID=$!
 # One Lake run for both umbrellas, so the extension build shares the cores with the table run
 # instead of waiting for it. Measured with a 14 GB Lean cap; below that the extension is built

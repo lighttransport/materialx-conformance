@@ -51,9 +51,15 @@ stage "rocq library" run_capped "$ROCQ_MEM_GB" opam exec --switch mtlx-rocq -- s
   "cd '$ROOT/verif/rocq' && rocq makefile -f _CoqProject -o Makefile >/dev/null && make -j$LEAN_CPUS"
 TABLE_LOG="$ROOT/verif/rocq/certificates/table/verify-all.log"
 mkdir -p "$(dirname "$TABLE_LOG")"
+# Rocq's native compiler leaves a Coq_native* directory (about 5 MB) per batch in TMPDIR, and /tmp
+# can be RAM-backed: keep them on disk and remove them afterwards.
+ROCQ_TMP="$ROOT/verif/rocq/certificates/table/tmp"
+rm -rf "$ROCQ_TMP"; mkdir -p "$ROCQ_TMP"
 # nice: the Lean build is the critical path; the table fills the cores it leaves idle.
-( stage "albedo table (rocq)" run_capped "$ROCQ_MEM_GB" nice -n 19 opam exec --switch mtlx-rocq -- \
-    python3 "$ROOT/scripts/certify-albedo-table.py" --jobs "$ROCQ_JOBS" ) > "$TABLE_LOG" 2>&1 &
+( TMPDIR="$ROCQ_TMP"; export TMPDIR
+  stage "albedo table (rocq)" run_capped "$ROCQ_MEM_GB" nice -n 19 opam exec --switch mtlx-rocq -- \
+    python3 "$ROOT/scripts/certify-albedo-table.py" --jobs "$ROCQ_JOBS"
+  rm -rf "$ROCQ_TMP" ) > "$TABLE_LOG" 2>&1 &
 TABLE_PID=$!
 # One Lake run for both umbrellas, so the extension build shares the cores with the table run
 # instead of waiting for it. Measured with a 14 GB Lean cap; below that the extension is built

@@ -489,6 +489,21 @@ with step factors at most one, has expected weight at most one for every step li
 (`walkWeight_unit`). No certificates are needed. These results do not show that the walk is
 unbiased or reciprocal, or that the C and GLSL code realize the kernels.
 
+Exit directions are tested, not proved, by LightRT
+`examples/mtlxrender/tests/lightbsdf_walk_dir.c` (roughness 0.2, 0.5, 1; IOR 1.5, 2.4; both sides;
+0, 60 and 80 degrees):
+
+- Against a separately written binary64 tracer of the same Smith model, the 257-bin exit
+  histograms agree in all 36 cases at 16 million samples each (largest chi2/dof 1.26, |z| 3.8).
+  A walk that keeps its height across a refraction fails 19 of the 36.
+- Binned flux reciprocity holds for reflection and transmission in all 6 roughness/IOR cases.
+  It does not detect that broken walk, so it is a weak check.
+- Against rays on a generated Gaussian height field (Beckmann slopes, with the walk switched to
+  Beckmann), the total variation distance is at most 0.012 at roughness 0.2 and 0.5 (sampling
+  noise about 0.002) and reaches 0.081 at roughness 1. This is the error of the Smith model on
+  that surface. It does not measure the GGX walk itself.
+- The CUDA build puts 3 of 28 million samples in another bin than the CPU. HIP is untested.
+
 ## Open items
 
 1. Tighter certified bounds. A first-order (slope arithmetic) leaf was prototyped in the C

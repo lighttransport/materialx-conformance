@@ -126,6 +126,8 @@ import MtlxSpec.Extension.LightBsdfCompensation
 import MtlxSpec.Extension.LightBsdfWalk
 import MtlxSpec.Extension.LightBsdfWalkStep
 import MtlxSpec.Extension.LightBsdfPow
+import MtlxSpec.Extension.LightBsdfTurnSinCos
+import MtlxSpec.Extension.LightBsdfWalkScatter
 import MtlxSpec.Extension.LightBsdfBinary32
 import MtlxSpec.Extension.LightBsdfBinary32Bound
 import MtlxSpec.Extension.LightBsdfBinary32Albedo

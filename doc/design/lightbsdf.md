@@ -522,25 +522,41 @@ LightRT's `tests/lightbsdf_pow_test.c` runs the same operations: 600 inputs agre
 `powfModel` bit for bit (`Check/LightBsdfPowVectors.lean` produces them), and 40 million random
 inputs stay within 0.31 of the proved bound (worst relative error `5.3e-6`, at large `|y|`).
 The CUDA build (`lightbsdf_pow_test.cu`) matches the 600 vectors and 20 million CPU results
-exactly; the GLSL copy (with `precise`) has no bit-level test of its own, only the walk
-comparison with C in `test_lightbsdf_vk.c` (mean albedo `1.0000/0.8282/0.5661` against
-`1.0000/0.8281/0.5660`). The proof is for `|y| <= 1000`; the walk can reach larger `Λ` near
-grazing, where the error grows linearly in `|y|` and the exponent is clamped at `±100`.
+exactly. The GLSL copy (with `precise`) is tested the same way inside `test_lightbsdf_vk.c`:
+all 600 vectors match bit for bit on an RTX 3070 and on lavapipe. Vulkan allows 2.5 ulp for `/`,
+and with a plain division 4 of the 600 differed on the 3070 (by up to 30 ulp of a tiny result,
+from one step in `(M-1)/(M+1)`), so the GLSL corrects its reciprocal estimate with an exact
+fma residual. The proof is for `|y| <= 1000`; the walk can reach larger `Λ` near grazing, where
+the error grows linearly in `|y|` and the exponent is clamped at `±100`.
 
-Exit directions are tested, not proved, by LightRT
-`examples/mtlxrender/tests/lightbsdf_walk_dir.c` (roughness 0.2, 0.5, 1; IOR 1.5, 2.4; both sides;
-0, 60 and 80 degrees):
+The azimuth of the visible-normal sampler and of the cosine-lobe sampler uses `lb_sincos_turn`
+instead of libm `sinf`/`cosf`. The generic `VerifiedTrig.sincos` (a 256-bit Payne–Hanek
+reduction) costs about 20 times libm, so the angle `2π u` is reduced exactly instead: `q` is
+the nearest integer to `4u`, `x = 4u - q` is exact, `r = x · π/2` is rounded once, and the
+existing rounded sine and cosine kernels and quadrant reconstruction follow.
+`LightBsdfTurnSinCos.lean` proves `turnSincos_error`: both results are within `2^-20` of the real
+values. LightRT's `lightbsdf_sincos_test.c` matches 714 vectors of the Lean model bit for bit
+(`Check/LightBsdfTurnSincosVectors.lean`) and checks all `2^24 + 1` inputs `u = k 2^-24` against
+long double: the worst error is `9.7e-8`, below the bound `9.5e-7` and below `4.1e-7` for libm
+applied to the rounded `2π u`. The walk costs the same as before (110 ns per walk at roughness
+0.2 and 0.5, 163 ns at 1.0 on radv). The CUDA build and the CPU now put 0 of 28 million
+samples in different bins (3 before), and the GLSL `lb_sincos_turn` matches the 714 vectors
+bit for bit on both Vulkan devices.
 
-- Against a separately written binary64 tracer of the same Smith model, the 257-bin exit
-  histograms agree in all 36 cases at 16 million samples each (largest chi2/dof 1.26, |z| 3.8).
-  A walk that keeps its height across a refraction fails 19 of the 36.
-- Binned flux reciprocity holds for reflection and transmission in all 6 roughness/IOR cases.
-  It does not detect that broken walk, so it is a weak check.
-- Against rays on a generated Gaussian height field (Beckmann slopes, with the walk switched to
-  Beckmann), the total variation distance is at most 0.012 at roughness 0.2 and 0.5 (sampling
-  noise about 0.002) and reaches 0.081 at roughness 1. This is the error of the Smith model on
-  that surface. It does not measure the GGX walk itself.
-- The CUDA build puts 3 of 28 million samples in another bin than the CPU. HIP is untested.
+`LightBsdfWalkScatter.lean` models the step after a collision. `lb_walk` takes `from = -w`,
+draws `h` with `lb_half`, then reflects with probability `lb_fresnel(η, from·h)` (the test
+`rng < F`) and otherwise refracts, mirrors into the other side's frame and crosses.
+`scatterLaw` is that step as a measure on `Vec × Bool`. `scatterLaw_univ` shows it is a
+probability measure for every probability law of `h` and every measurable `F`: the test
+`rng < F` makes the reflection probability `clamp01 F`, so a rounded `F` above one is harmless.
+`walk_le_one_scatter` then proves the walk's expected weight is at most one for this concrete
+step and any measurable state update, so the energy bound no longer assumes an arbitrary
+kernel. `lbFresnel_mem` proves the exact-arithmetic Fresnel value is in `[0, 1]`,
+`lbFresnel_lt_one` that a refracted direction is only drawn where the Snell discriminant is
+positive, and `scatterTo_unit` that the new direction is a unit vector (reusing `reflected_unit`
+and `transmitted_unit`). This is an energy and well-definedness result; it does not show that
+`lb_half` samples the visible normal density, that the walk is unbiased or reciprocal, or bound
+the float error of `lb_half` and `lb_fresnel`.
 
 ## Open items
 
@@ -548,8 +564,7 @@ Exit directions are tested, not proved, by LightRT
    search and gives no gain at equal run time: about six times the cost per leaf for a bound
    that is better only at the roughest cells. The search converges slowly in the sampler
    square, so tighter formulas need more run time or a different form of the integral.
-2. Accuracy of sampled directions for general α and view, a model of the renderer's sine and
-   cosine, and renderer correspondence.
-3. The VNDF and Fresnel kernel after the collision (modelled only as an arbitrary Markov
-   kernel), the transmitted tint factor, a bit-level test of the GLSL `lb_pow`, and the `powf`
-   bound for `|y| > 1000`.
+2. Accuracy of sampled directions for general α and view, and renderer correspondence.
+3. The float error of `lb_half` and `lb_fresnel`, that `lb_half` samples the visible normal
+   density (proved for the certified sampler of EXT-001, not for this code), unbiasedness and
+   reciprocity of the walk, the transmitted tint factor, and the `powf` bound for `|y| > 1000`.

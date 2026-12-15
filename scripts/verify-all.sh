@@ -51,7 +51,8 @@ stage "rocq library" run_capped "$ROCQ_MEM_GB" opam exec --switch mtlx-rocq -- s
   "cd '$ROOT/verif/rocq' && rocq makefile -f _CoqProject -o Makefile >/dev/null && make -j$LEAN_CPUS"
 TABLE_LOG="$ROOT/verif/rocq/certificates/table/verify-all.log"
 mkdir -p "$(dirname "$TABLE_LOG")"
-( stage "albedo table (rocq)" run_capped "$ROCQ_MEM_GB" opam exec --switch mtlx-rocq -- \
+# nice: the Lean build is the critical path; the table fills the cores it leaves idle.
+( stage "albedo table (rocq)" run_capped "$ROCQ_MEM_GB" nice -n 19 opam exec --switch mtlx-rocq -- \
     python3 "$ROOT/scripts/certify-albedo-table.py" --jobs "$ROCQ_JOBS" ) > "$TABLE_LOG" 2>&1 &
 TABLE_PID=$!
 # One Lake run for both umbrellas, so the extension build shares the cores with the table run
@@ -63,9 +64,7 @@ if [ "${WITH_EXTENSION:-0}" = 1 ]; then
   if [ "$LEAN_GB" -ge 14 ]; then TARGETS+=(MtlxSpecExtension mtlxspec-ext-gen); else EXT_LATER=1; fi
 fi
 stage "lake build ${TARGETS[*]}" run_capped "$LEAN_GB" lake build "${TARGETS[@]}"
-# The two audits share nothing: run them side by side (the extension one after its build).
-stage "axiom audit" run_capped "$LEAN_GB" lake env lean Audit/Axioms.lean &
-AUDIT_PID=$!
+stage "axiom audit" run_capped "$LEAN_GB" lake env lean Audit/Axioms.lean
 table_rc=0; wait "$TABLE_PID" || table_rc=$?
 cat "$TABLE_LOG"
 [ "$table_rc" = 0 ] || { echo "albedo table run failed ($table_rc)"; exit 1; }
@@ -75,10 +74,6 @@ if [ "${WITH_EXTENSION:-0}" = 1 ]; then
     stage "lake build MtlxSpecExtension" run_capped "$LEAN_MEM_GB" lake build MtlxSpecExtension
   fi
   stage "extension axiom audit" run_capped "$LEAN_MEM_GB" lake env lean Audit/ExtensionAxioms.lean
-fi
-audit_rc=0; wait "$AUDIT_PID" || audit_rc=$?
-[ "$audit_rc" = 0 ] || { echo "axiom audit failed ($audit_rc)"; exit 1; }
-if [ "${WITH_EXTENSION:-0}" = 1 ]; then
   stage "extension vectors" run_capped "$LEAN_MEM_GB" lake exe mtlxspec-ext-gen --check --out "$ROOT/tests/generated/lean"
 fi
 echo "== total: $(( $(date +%s) - T0 )) s"

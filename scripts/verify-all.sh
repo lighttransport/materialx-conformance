@@ -7,7 +7,7 @@
 #   4. certify-albedo-table.py        (every useful albedo cell through Rocq; tree cache if present)
 # Prints the wall time of each stage. Target: under one hour on 4 cores with a filled tree cache
 # (fill it once with `certify-albedo-table.py --search-only`, about 23 min).
-# WITH_EXTENSION=1 also builds and audits the extension umbrella (outside the one-hour budget).
+# WITH_EXTENSION=1 also builds and audits the extension umbrella (outside the one-hour budget below a 24 GB cap).
 # Needs the opam switch `mtlx-rocq` (verif/rocq/README.md).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -50,14 +50,24 @@ mkdir -p "$(dirname "$TABLE_LOG")"
 ( stage "albedo table (rocq)" run_capped "$ROCQ_MEM_GB" opam exec --switch mtlx-rocq -- \
     python3 "$ROOT/scripts/certify-albedo-table.py" --jobs "$LEAN_CPUS" ) > "$TABLE_LOG" 2>&1 &
 TABLE_PID=$!
-stage "lake build MtlxSpec" run_capped "$LEAN_GB" lake build MtlxSpec Audit
+# One Lake run for both umbrellas, so the extension build shares the cores with the table run
+# instead of waiting for it. Measured with a 14 GB Lean cap; below that the extension is built
+# afterwards, with the whole budget.
+TARGETS=(MtlxSpec Audit)
+EXT_LATER=0
+if [ "${WITH_EXTENSION:-0}" = 1 ]; then
+  if [ "$LEAN_GB" -ge 14 ]; then TARGETS+=(MtlxSpecExtension); else EXT_LATER=1; fi
+fi
+stage "lake build ${TARGETS[*]}" run_capped "$LEAN_GB" lake build "${TARGETS[@]}"
 stage "axiom audit" run_capped "$LEAN_GB" lake env lean Audit/Axioms.lean
 table_rc=0; wait "$TABLE_PID" || table_rc=$?
 cat "$TABLE_LOG"
 [ "$table_rc" = 0 ] || { echo "albedo table run failed ($table_rc)"; exit 1; }
 if [ "${WITH_EXTENSION:-0}" = 1 ]; then
   cd "$ROOT/verif/lean"
-  stage "lake build MtlxSpecExtension" run_capped "$LEAN_MEM_GB" lake build MtlxSpecExtension
+  if [ "$EXT_LATER" = 1 ]; then
+    stage "lake build MtlxSpecExtension" run_capped "$LEAN_MEM_GB" lake build MtlxSpecExtension
+  fi
   stage "extension axiom audit" run_capped "$LEAN_MEM_GB" lake env lean Audit/ExtensionAxioms.lean
   stage "extension vectors" run_capped "$LEAN_MEM_GB" lake exe mtlxspec-ext-gen --check --out "$ROOT/tests/generated/lean"
 fi

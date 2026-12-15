@@ -500,8 +500,32 @@ mass hypothesis of `walkAlbedo_le_one` from the sampler's own formulas. LightRT'
 with the formulas in 145 binomial checks (`lightbsdf_walk_dir.c`; a mutated exponent fails 68).
 In exact arithmetic the cap at one in `lb_walk` never acts; in binary32 it absorbs an overshoot
 of about `1.2e-7 / (Λ u^Λ)` that comes from rounding the escape threshold. The VNDF and Fresnel
-choice after the collision is an arbitrary Markov kernel here, and no float error bound for
-`powf` is proved.
+choice after the collision is an arbitrary Markov kernel here.
+
+The walk does not call libm `powf`. `lb_pow(x, y) = exp2(y log2 x)` is built from two
+polynomials, written with separate binary32 multiplies and adds, and the Lean modules
+`LightBsdfPowSeries/Round/Exp/Log/Pow.lean` bound its error:
+
+- `log2` splits `x = M 2^E` (`M` in `[0.7071, 1.4142)`), takes `s = (M-1)/(M+1)` and a degree-9
+  odd polynomial in `s`; `log2Frac_logb` proves the result within `8 u` of the real `log2 M`
+  (`u = 2^-24`; series truncation about `1.3 u`, rounding `6 u`).
+- `exp2` takes the nearest integer `k`, `f = t - k` and a degree-6 polynomial;
+  `exp2_poly_error` proves `|P(f) - 2^f| <= 22 u` for `|f| <= 13/25`.
+- `powf_error` composes them: for `|y| <= 1000` and `|τ| <= 100` (`τ = y log2 x`) the relative
+  error is at most `36 u + 13 u |y| + 3 u |τ|`, which is about `2^-18.5` at `y = 1` and grows
+  with the exponent because `t = y log2 x` is rounded.
+- Rounded Horner steps are proved by one induction (`rh_error`) from the repository's
+  `round32_*_error` lemmas; the extension axiom audit is unchanged. The five modules add about
+  95 CPU seconds to the gate.
+
+LightRT's `tests/lightbsdf_pow_test.c` runs the same operations: 600 inputs agree with the Lean
+`powfModel` bit for bit (`Check/LightBsdfPowVectors.lean` produces them), and 40 million random
+inputs stay within 0.31 of the proved bound (worst relative error `5.3e-6`, at large `|y|`).
+The CUDA build (`lightbsdf_pow_test.cu`) matches the 600 vectors and 20 million CPU results
+exactly; the GLSL copy (with `precise`) has no bit-level test of its own, only the walk
+comparison with C in `test_lightbsdf_vk.c` (mean albedo `1.0000/0.8282/0.5661` against
+`1.0000/0.8281/0.5660`). The proof is for `|y| <= 1000`; the walk can reach larger `Λ` near
+grazing, where the error grows linearly in `|y|` and the exponent is clamped at `±100`.
 
 Exit directions are tested, not proved, by LightRT
 `examples/mtlxrender/tests/lightbsdf_walk_dir.c` (roughness 0.2, 0.5, 1; IOR 1.5, 2.4; both sides;
@@ -526,5 +550,6 @@ Exit directions are tested, not proved, by LightRT
    square, so tighter formulas need more run time or a different form of the integral.
 2. Accuracy of sampled directions for general α and view, a model of the renderer's sine and
    cosine, and renderer correspondence.
-3. A float error bound for the walk's `powf` evaluations, the VNDF and Fresnel kernel after the
-   collision (modelled only as an arbitrary Markov kernel), and the transmitted tint factor.
+3. The VNDF and Fresnel kernel after the collision (modelled only as an arbitrary Markov
+   kernel), the transmitted tint factor, a bit-level test of the GLSL `lb_pow`, and the `powf`
+   bound for `|y| > 1000`.

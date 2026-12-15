@@ -489,6 +489,20 @@ with step factors at most one, has expected weight at most one for every step li
 (`walkWeight_unit`). No certificates are needed. These results do not show that the walk is
 unbiased or reciprocal, or that the C and GLSL code realize the kernels.
 
+`LightBsdfWalkStep.lean` models the height step of the walk (`upHeight`, `downHeight`, the
+escape probability `u^Λ`). It proves that a collision never leaves `[u, 1]` upward or `[0, u]`
+downward, that the collision height has the Smith free-path distribution (`upCollision_Iic`:
+`1 - (u/x)^Λ`; `downCollision_Iic`: `(x/u)^k`), that escaping plus colliding has probability one
+(`step_mass`), and, for any Markov kernel that picks the next state and step factors at most
+one, that the walk's expected weight is at most one (`walk_le_one_of_step`). This supplies the
+mass hypothesis of `walkAlbedo_le_one` from the sampler's own formulas. LightRT's
+`lb_collide` is the same expression; its escape rate and collision-height distribution agree
+with the formulas in 145 binomial checks (`lightbsdf_walk_dir.c`; a mutated exponent fails 68).
+In exact arithmetic the cap at one in `lb_walk` never acts; in binary32 it absorbs an overshoot
+of about `1.2e-7 / (Λ u^Λ)` that comes from rounding the escape threshold. The VNDF and Fresnel
+choice after the collision is an arbitrary Markov kernel here, and no float error bound for
+`powf` is proved.
+
 Exit directions are tested, not proved, by LightRT
 `examples/mtlxrender/tests/lightbsdf_walk_dir.c` (roughness 0.2, 0.5, 1; IOR 1.5, 2.4; both sides;
 0, 60 and 80 degrees):
@@ -512,4 +526,5 @@ Exit directions are tested, not proved, by LightRT
    square, so tighter formulas need more run time or a different form of the integral.
 2. Accuracy of sampled directions for general α and view, a model of the renderer's sine and
    cosine, and renderer correspondence.
-3. Correspondence of the renderer's walk with the kernels of `LightBsdfWalk.lean`.
+3. A float error bound for the walk's `powf` evaluations, the VNDF and Fresnel kernel after the
+   collision (modelled only as an arbitrary Markov kernel), and the transmitted tint factor.

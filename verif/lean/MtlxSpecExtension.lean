@@ -124,6 +124,7 @@ import MtlxSpec.Extension.LightBsdfGlass
 import MtlxSpec.Extension.LightBsdfSurface
 import MtlxSpec.Extension.LightBsdfCompensation
 import MtlxSpec.Extension.LightBsdfWalk
+import MtlxSpec.Extension.LightBsdfWalkStep
 import MtlxSpec.Extension.LightBsdfBinary32
 import MtlxSpec.Extension.LightBsdfBinary32Bound
 import MtlxSpec.Extension.LightBsdfBinary32Albedo

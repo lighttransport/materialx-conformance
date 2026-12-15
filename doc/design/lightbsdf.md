@@ -473,6 +473,22 @@ index in the renderer's convention (transmitted over incident) where the lobe ta
 over transmitted, so the model's "inside" was the renderer's outside. The energy theorem holds
 for any index and was unaffected; `etaOf` now returns `1/n` outside and `n` inside.
 
+## Multiple scattering in thick glass
+
+The renderer's optional compensation for thick glass is a random walk on the Smith microsurface
+(Heitz et al. 2016), replacing the table gain of `LightBsdfCompensation.lean`. The table gain was
+weak (mean white-glass albedo 0.800 to 0.817), and tightening its bounds took days of
+certification. With the walk, 300 white thick glasses (IOR 1.05 to 3, all roughness, both sides)
+went from a mean albedo of 0.837 to 1.000. Light sampling covers the walk's single-scatter
+reflection; transmission and repeated scattering are sampled only.
+
+`LightBsdfWalk.lean` proves that a walk whose leaving and continuing masses share at most one,
+with step factors at most one, has expected weight at most one for every step limit
+(`walkAlbedo_le_one`); that the stack with such a walk as its thick lobe conserves energy
+(`surfaceWithWalk_energy`); and that a binary32 product of factors in [0,1] stays in [0,1]
+(`walkWeight_unit`). No certificates are needed. These results do not show that the walk is
+unbiased or reciprocal, or that the C and GLSL code realize the kernels.
+
 ## Open items
 
 1. Tighter certified bounds. A first-order (slope arithmetic) leaf was prototyped in the C
@@ -481,5 +497,4 @@ for any index and was unaffected; `etaOf` now returns `1/n` outside and `n` insi
    square, so tighter formulas need more run time or a different form of the integral.
 2. Accuracy of sampled directions for general α and view, a model of the renderer's sine and
    cosine, and renderer correspondence.
-3. LightBSDF in LightRT's Vulkan compute shader (`pt_vk.comp`).
-4. Native integration of optional thick-glass compensation, including lookup rounding.
+3. Correspondence of the renderer's walk with the kernels of `LightBsdfWalk.lean`.

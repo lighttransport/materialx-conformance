@@ -31,29 +31,29 @@ theorem rel_q {u e a2 v vh a2h w p1 p2 qh : ℝ}
   rw [← hqdef]
   have hw0 : 0 ≤ 1 - a2 := by linarith
   have hq0 : 0 ≤ q := by rw [hqdef]; positivity
-  have hqa : a2 ≤ q := by rw [hqdef]; nlinarith [mul_nonneg hw0 (sq_nonneg v)]
+  have hqa : a2 ≤ q := by rw [hqdef]; linarith only [mul_nonneg hw0 (sq_nonneg v)]
   have hv2 : v ^ 2 ≤ 1 := by nlinarith
   have hwv : (1 - a2) * v ^ 2 ≤ q - a2 := by rw [hqdef]; linarith
-  have hav : a2 * v ^ 2 ≤ q := by rw [hqdef]; nlinarith [mul_nonneg ha0 (sub_nonneg.mpr hv2), mul_nonneg hw0 (sq_nonneg v)]
+  have hav : a2 * v ^ 2 ≤ q := by rw [hqdef]; linarith only [mul_nonneg ha0 (sub_nonneg.mpr hv2), mul_nonneg hw0 (sq_nonneg v)]
   -- input facts
   have hverr : |vh - v| ≤ e * v := by
     have := hv; unfold Rel at this; rwa [abs_of_nonneg hv0] at this
   have hvh0 : 0 ≤ vh := by have := (abs_le.mp hverr).1; nlinarith
-  have hvhb : vh ≤ (1 + e) * v := by have := (abs_le.mp hverr).2; nlinarith
+  have hvhb : vh ≤ (1 + e) * v := by have := (abs_le.mp hverr).2; linarith
   have hvh2 : vh ^ 2 ≤ (1 + e) ^ 2 * v ^ 2 := by
-    nlinarith [mul_le_mul hvhb hvhb hvh0 (by positivity)]
+    linarith only [mul_le_mul hvhb hvhb hvh0 (by positivity)]
   have hvv : |vh ^ 2 - v ^ 2| ≤ (2 * e + e ^ 2) * v ^ 2 := by
     have : vh ^ 2 - v ^ 2 = (vh - v) * (vh + v) := by ring
     rw [this, abs_mul]
     have h1 : |vh + v| ≤ (2 + e) * v := by
-      rw [abs_of_nonneg (by positivity)]; nlinarith
+      rw [abs_of_nonneg (by positivity)]; linarith
     calc |vh - v| * |vh + v| ≤ (e * v) * ((2 + e) * v) :=
           mul_le_mul hverr h1 (abs_nonneg _) (by positivity)
       _ = _ := by ring
   have haerr : |a2h - a2| ≤ u * a2 := by
     have := ha; unfold Rel at this; rwa [abs_of_nonneg ha0] at this
-  have ha2h : a2h ≤ (1 + u) * a2 := by have := (abs_le.mp haerr).2; nlinarith
-  have ha2h0 : 0 ≤ a2h := by have := (abs_le.mp haerr).1; nlinarith [mul_nonneg ha0 (sub_nonneg.mpr hu1)]
+  have ha2h : a2h ≤ (1 + u) * a2 := by have := (abs_le.mp haerr).2; linarith
+  have ha2h0 : 0 ≤ a2h := by have := (abs_le.mp haerr).1; linarith [mul_nonneg ha0 (sub_nonneg.mpr hu1)]
   -- the rounded (1 - â²)
   have hwerr : |w - (1 - a2)| ≤ u * (1 - a2) + 2 * u * a2 := by
     have h1 := hw.abs_sub
@@ -63,13 +63,13 @@ theorem rel_q {u e a2 v vh a2h w p1 p2 qh : ℝ}
     have e2 : |(1 - a2h) - (1 - a2)| ≤ u * a2 := by
       rw [show (1 - a2h) - (1 - a2) = -(a2h - a2) by ring, abs_neg]; exact haerr
     have e3 : |1 - a2h| ≤ (1 - a2) + u * a2 := by
-      rw [abs_le]; constructor <;> nlinarith [(abs_le.mp haerr).1, (abs_le.mp haerr).2]
+      rw [abs_le]; constructor <;> linarith [(abs_le.mp haerr).1, (abs_le.mp haerr).2]
     nlinarith [mul_le_mul_of_nonneg_left e3 hu, mul_nonneg hu ha0]
   have hwb : |w| ≤ (1 + u) * (1 - a2) + 2 * u * a2 := by
     have : |w| ≤ |w - (1 - a2)| + |1 - a2| := by
       calc |w| = |(w - (1 - a2)) + (1 - a2)| := by ring_nf
         _ ≤ _ := abs_add_le _ _
-    rw [abs_of_nonneg hw0] at this; nlinarith
+    rw [abs_of_nonneg hw0] at this; linarith
   -- the exact product of the rounded values and its error
   obtain ⟨P, hP⟩ : ∃ P : ℝ, P = w * vh * vh := ⟨_, rfl⟩
   have hPb : |P| ≤ (1 + u) * (1 + e) ^ 2 * q := by
@@ -79,7 +79,7 @@ theorem rel_q {u e a2 v vh a2h w p1 p2 qh : ℝ}
       mul_le_mul hwb hvh2 (by positivity) (by positivity)
     have h2 : ((1 + u) * (1 - a2) + 2 * u * a2) * v ^ 2 ≤ (1 + u) * q := by
       nlinarith [mul_nonneg ha0 (sub_nonneg.mpr hv2), mul_nonneg ha0 hu, mul_nonneg ha0 (sub_nonneg.mpr hu1)]
-    nlinarith [mul_le_mul_of_nonneg_left h2 (sq_nonneg (1 + e))]
+    linarith [mul_le_mul_of_nonneg_left h2 (sq_nonneg (1 + e))]
   have hPT : |P - (1 - a2) * v ^ 2| ≤ (3 * u * (1 + e) ^ 2 + 2 * e + e ^ 2) * q := by
     have : P - (1 - a2) * v ^ 2 = (w - (1 - a2)) * vh ^ 2 + (1 - a2) * (vh ^ 2 - v ^ 2) := by
       rw [hP]; ring

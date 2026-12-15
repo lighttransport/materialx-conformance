@@ -321,7 +321,7 @@ theorem aRaw32_rough_error (t t' et : ℚ) (ht : 0 ≤ t) (ht' : 0 ≤ t') (ht1 
     linarith [u32q_le, eta32q_le, u32q_nonneg, eta32q_nonneg]
   -- squared numerator
   have hfinp : |t' * t'| < magnitudeRat maxFinite + pow2 103 :=
-    lt_maxMag (by rw [abs_mul]; nlinarith [htabs, abs_nonneg t'])
+    lt_maxMag (by rw [abs_mul]; nlinarith only [htabs, abs_nonneg t'])
   have hp := round32_mul_error t' t' t' t' 0 0 t' t'
     (by simp) (by simp) (by rw [abs_of_nonneg ht']) (by rw [abs_of_nonneg ht']) hfinp
   have hp' : |round32 (t' * t') - t' ^ 2| ≤ u32q * t' ^ 2 + eta32q := by
@@ -340,9 +340,9 @@ theorem aRaw32_rough_error (t t' et : ℚ) (ht : 0 ≤ t) (ht' : 0 ≤ t') (ht1 
     have h := hq
     rw [zero_add] at h
     have h3b : |round32 (3/40)| ≤ 1 := h3abs
-    nlinarith [h, htabs, h3b, u32q_nonneg, eta32q_nonneg]
+    nlinarith only [h, htabs, h3b, u32q_nonneg, eta32q_nonneg]
   have hes : (2 + 3/40) * u32q + 2 * eta32q ≤ 1/100 := by
-    nlinarith [u32q_le, eta32q_le, u32q_nonneg, eta32q_nonneg]
+    linarith only [u32q_le, eta32q_le, u32q_nonneg, eta32q_nonneg]
   set q' := round32 (t' + round32 (3/40)) with hq'def
   set qa := t' + 3/40 with hqadef
   have hqraw : |q' - qa| ≤ (2 + 3/40) * u32q + 2 * eta32q := by
@@ -384,15 +384,15 @@ theorem aRaw32_rough_error (t t' et : ℚ) (ht : 0 ≤ t) (ht' : 0 ≤ t') (ht1 
       have hu0 : 0 ≤ u32q * t' ^ 2 + eta32q := by
         have := mul_nonneg u32q_nonneg (sq_nonneg t'); linarith [eta32q_nonneg]
       have he0 : 0 ≤ (2 + 3/40) * u32q + 2 * eta32q := by
-        nlinarith [u32q_nonneg, eta32q_nonneg]
+        linarith only [u32q_nonneg, eta32q_nonneg]
       have h1 : (u32q * t' ^ 2 + eta32q) * qa ≤ (u32q * t' ^ 2 + eta32q) * (16 * (q' * qa)) := by
         apply mul_le_mul_of_nonneg_left _ hu0
-        nlinarith [hq'ge, hqa]
+        nlinarith only [hq'ge, hqa]
       have h2 : t' ^ 2 * ((2 + 3/40) * u32q + 2 * eta32q) ≤
           ((2 + 3/40) * u32q + 2 * eta32q) * (q' * qa) := by
         rw [mul_comm (t' ^ 2)]
         exact mul_le_mul_of_nonneg_left hq2 he0
-      nlinarith [h1, h2]
+      linarith only [h1, h2]
     linarith [hnum, hmain]
   -- rounding of the quotient stays below one
   set p' := round32 (t' * t') with hp'def
@@ -464,7 +464,7 @@ theorem aRaw32_error (α μ : ℚ) (hα0 : 1/64 ≤ α) (hα1 : α ≤ 1)
     exact aRaw32_view_error μ hμ0 hμ1
   have het : |t' - tE| ≤ (2 + 7/25) * u32q + 2 * eta32q := ht
   have het1 : (2 + 7/25) * u32q + 2 * eta32q ≤ 1/100 := by
-    nlinarith [u32q_le, eta32q_le, u32q_nonneg, eta32q_nonneg]
+    linarith only [u32q_le, eta32q_le, u32q_nonneg, eta32q_nonneg]
   have ht0 : 0 ≤ t' := by rw [ht'def]; exact le_max_left _ _
   have htE0 : 0 ≤ tE := by rw [htEdef]; exact le_max_left _ _
   have htE1 : tE ≤ 18/25 := by
@@ -478,11 +478,11 @@ theorem aRaw32_error (α μ : ℚ) (hα0 : 1/64 ≤ α) (hα1 : α ≤ 1)
   -- rough
   have hr0 := aRaw32_rough_error tE t' ((2 + 7/25) * u32q + 2 * eta32q)
     htE0 ht0 (le_trans htE1 (by norm_num)) ht'1 het
-  have ht'2 : t' ^ 2 ≤ 1 := by nlinarith [ht0, ht1]
+  have ht'2 : t' ^ 2 ≤ 1 := by nlinarith only [ht0, ht1]
   have hr : |r' - rE| ≤ 20 * u32q + 20 * eta32q + ((2 + 7/25) * u32q + 2 * eta32q) := by
     rw [hr'def, hrEdef]
     refine hr0.trans ?_
-    nlinarith [u32q_nonneg, eta32q_nonneg, mul_nonneg u32q_nonneg (sub_nonneg.mpr ht'2)]
+    linarith only [u32q_nonneg, eta32q_nonneg, mul_nonneg u32q_nonneg (sub_nonneg.mpr ht'2)]
   -- 113/100 literal
   have h113 : |round32 (113/100) - 113/100| ≤ 113/100 * u32q + eta32q := by
     have h := round32_error (113/100) (lt_maxMag (x := (113/100 : ℚ)) (by norm_num))
@@ -500,7 +500,7 @@ theorem aRaw32_error (α μ : ℚ) (hα0 : 1/64 ≤ α) (hα1 : α ≤ 1)
       rw [hvEdef, abs_of_nonneg (by positivity), div_le_one (by linarith)]
       linarith
     have h2 : (5/3) * u32q + eta32q + (25/9) * ((2 + 31/50) * u32q + 2 * eta32q) ≤ 1 := by
-      nlinarith [u32q_le, eta32q_le, u32q_nonneg, eta32q_nonneg]
+      linarith only [u32q_le, eta32q_le, u32q_nonneg, eta32q_nonneg]
     linarith [abs_sub_abs_le_abs_sub v' vE, hv, h1, h2]
   -- m2
   have hfin2 : |round32 (113/100) * v'| < magnitudeRat maxFinite + pow2 103 :=
@@ -514,24 +514,24 @@ theorem aRaw32_error (α μ : ℚ) (hα0 : 1/64 ≤ α) (hα1 : α ≤ 1)
   have hm2' : |m2 - 113/100 * vE| ≤ 30 * u32q + 20 * eta32q := by
     rw [hm2def]
     refine hm2.trans ?_
-    nlinarith [u32q_le, eta32q_le, u32q_nonneg, eta32q_nonneg]
+    nlinarith only [u32q_le, eta32q_le, u32q_nonneg, eta32q_nonneg]
   have hm2abs : |m2| ≤ 3 := by
     have h1 : |113/100 * vE| ≤ 2 := by
       rw [abs_mul, abs_of_pos (by norm_num : (0:ℚ) < 113/100), hvEdef]
       have h2 : |μ / (μ + 31/50)| ≤ 1 := by
         rw [abs_of_nonneg (by positivity), div_le_one (by linarith)]
         linarith
-      nlinarith [h2]
+      linarith only [h2]
     have h2 : 30 * u32q + 20 * eta32q ≤ 1 := by
-      nlinarith [u32q_le, eta32q_le, u32q_nonneg, eta32q_nonneg]
+      linarith only [u32q_le, eta32q_le, u32q_nonneg, eta32q_nonneg]
     linarith [abs_sub_abs_le_abs_sub m2 (113/100 * vE), hm2', h1, h2]
   -- r' bounds
   have hrE1 : |rE| ≤ 1 := by
     rw [hrEdef, abs_of_nonneg (by positivity), div_le_one (by linarith)]
-    nlinarith [htE0, htE1]
+    nlinarith only [htE0, htE1]
   have hr2 : |r'| ≤ 2 := by
     have h2 : 20 * u32q + 20 * eta32q + ((2 + 7/25) * u32q + 2 * eta32q) ≤ 1 := by
-      nlinarith [u32q_le, eta32q_le, u32q_nonneg, eta32q_nonneg]
+      linarith only [u32q_le, eta32q_le, u32q_nonneg, eta32q_nonneg]
     linarith [abs_sub_abs_le_abs_sub r' rE, hr, hrE1, h2]
   -- m3
   have hfin3 : |m2 * r'| < magnitudeRat maxFinite + pow2 103 :=
@@ -555,9 +555,9 @@ theorem aRaw32_error (α μ : ℚ) (hα0 : 1/64 ≤ α) (hα1 : α ≤ 1)
   have hm3abs : |m3| ≤ 3 := by
     have h1 : |113/100 * vE * rE| ≤ 2 := by
       rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0:ℚ) < 113/100)]
-      nlinarith [hrE1, hvE1, abs_nonneg vE, abs_nonneg rE]
+      nlinarith only [hrE1, hvE1, abs_nonneg vE, abs_nonneg rE]
     have h2 : 140 * u32q + 120 * eta32q + 4 * ((2 + 7/25) * u32q + 2 * eta32q) ≤ 1 := by
-      nlinarith [u32q_le, eta32q_le, u32q_nonneg, eta32q_nonneg]
+      linarith only [u32q_le, eta32q_le, u32q_nonneg, eta32q_nonneg]
     linarith [abs_sub_abs_le_abs_sub m3 (113/100 * vE * rE), hm3', h1, h2]
   have htri4 : |1 - m3| ≤ 1 + |m3| := by
     have := abs_add_le (1:ℚ) (-m3)
@@ -574,7 +574,7 @@ theorem aRaw32_error (α μ : ℚ) (hα0 : 1/64 ≤ α) (hα1 : α ≤ 1)
     simp only [abs_one] at h
     have hm3le : |m3| ≤ 3 := hm3abs
     have hmul : u32q * (1 + |m3|) ≤ 4 * u32q := by
-      nlinarith [hm3le, u32q_nonneg,
+      linarith only [hm3le, u32q_nonneg,
         mul_nonneg u32q_nonneg (by linarith : (0:ℚ) ≤ 3 - |m3|)]
     linarith [h, hmul, eta32q_nonneg, u32q_nonneg]
   refine hfinal.trans ?_

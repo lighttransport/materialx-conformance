@@ -38,14 +38,14 @@ theorem half_component {u η B x y ie p rh : ℝ} (hu : 0 ≤ u) (hη : 0 < η) 
     have : |ie| ≤ |1 / η| + |ie - 1 / η| := by
       calc |ie| = |1 / η + (ie - 1 / η)| := by ring_nf
         _ ≤ _ := abs_add_le _ _
-    nlinarith [mul_le_mul_of_nonneg_left hi0 hu]
+    linarith [mul_le_mul_of_nonneg_left hi0 hu]
   have hyie : |y * ie| ≤ (1 + u) * B := by
-    rw [abs_mul]; nlinarith [abs_nonneg ie, abs_nonneg y, mul_le_mul hy hie_b (abs_nonneg _) (by norm_num)]
+    rw [abs_mul]; linarith only [abs_nonneg ie, abs_nonneg y, mul_le_mul hy hie_b (abs_nonneg _) (by norm_num)]
   have hpy : |p - y / η| ≤ (2 * u + u ^ 2) * B := by
     have e : y * ie - y / η = y * (ie - 1 / η) := by ring
     have h4 : |y * ie - y / η| ≤ u * B := by
       rw [e, abs_mul]
-      nlinarith [mul_le_mul hy (h1.trans (mul_le_mul_of_nonneg_left hi0 hu)) (abs_nonneg _) (by norm_num),
+      linarith only [mul_le_mul hy (h1.trans (mul_le_mul_of_nonneg_left hi0 hu)) (abs_nonneg _) (by norm_num),
         abs_nonneg (ie - 1 / η)]
     have : |p - y / η| ≤ |p - y * ie| + |y * ie - y / η| := by
       calc |p - y / η| = |(p - y * ie) + (y * ie - y / η)| := by ring_nf
@@ -100,7 +100,7 @@ theorem rel_sumsq {A m r1 r2 r3 q1 q2 q3 : ℝ} (hA : 0 ≤ A) (hm : 0 < m)
   have hsum : |r1| + |r2| + |r3| ≤ 7 / 4 * s := by
     have hsq : (|r1| + |r2| + |r3|) ^ 2 ≤ 3 * H := by
       rw [hH]
-      nlinarith [sq_abs r1, sq_abs r2, sq_abs r3, sq_nonneg (|r1| - |r2|), sq_nonneg (|r1| - |r3|),
+      linarith only [sq_abs r1, sq_abs r2, sq_abs r3, sq_nonneg (|r1| - |r2|), sq_nonneg (|r1| - |r3|),
         sq_nonneg (|r2| - |r3|)]
     nlinarith [abs_nonneg r1, abs_nonneg r2, abs_nonneg r3]
   have key : ∀ q r : ℝ, |q - r| ≤ A → |q ^ 2 - r ^ 2| ≤ 2 * A * |r| + A ^ 2 := by

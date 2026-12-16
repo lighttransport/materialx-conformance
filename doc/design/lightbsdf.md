@@ -634,9 +634,16 @@ the float error of `lb_fresnel`.
    `c = 2 (n·s) n − s` has the partial derivatives of `cX_hasDerivAt_x` to `cY_hasDerivAt_y` and the
    determinant `∂(c_x, c_y)/∂(x, y) = 4 t c_z / N` with `t = n·s` (`jacobian_det`), so
    `dc_x dc_y / |c_z| = 4 t dx dy / N`, the area Jacobian `4 (n·s)`. `reflect_unit` shows the reflected vector is a unit vector and `reflect_injOn` that the map is injective on
-   `{t > 0, c_z ≥ 0}`, which is the hypothesis of the change-of-variables theorem. The pushforward of the cap law
-   (`z` uniform on `[−s_z, 1]`, `φ` uniform) through this change of variables needs the measure-theoretic
-   change-of-variables theorem and is not proved: in polar coordinates about `s` the reflection doubles the polar angle, so
+   `{t > 0, c_z ≥ 0}`, which is the hypothesis of the change-of-variables theorem. `LightBsdfHalfChange.lean` gives the Fréchet derivative of the reflection map on the open disk
+   (`hasFDerivAt_reflectMap`) and its determinant (`det_reflectDeriv`); `LightBsdfHalfPush.lean` proves
+   that the map sends `Sp` (`c_z > 0`) onto the open unit disk and `Sm` (`c_z < 0`) onto the band
+   `1 − s_z² < c_x² + c_y² < 1` (`image_pos`, `image_neg`), is injective on each, and applies Mathlib's
+   change-of-variables theorem (`change_pos`, `change_neg`: `∫_{image} g = ∫_S (±4 t c_z / N) g(R p) dp`).
+   `LightBsdfHalfCap.lean` has the polar-coordinate integral on the disk (`lintegral_disk_polar`). The
+   pushforward of the cap law (`z` uniform on `[−s_z, 1]`, `φ` uniform) to `(c_x, c_y)` is not finished:
+   it needs the affine substitutions in `u₁` and `u₂`, the shift of `φ` from `(0, 2π)` to `(−π, π)`, and
+   `r = √(1 − z²)` on `z > 0` and `z < 0`, which give
+   `E[g] = 1/(2π(1 + s_z)) (∫_{disk} g/c_z + ∫_{band} g/|c_z|)`. What is not proved: in polar coordinates about `s` the reflection doubles the polar angle, so
    `dω_c = sin 2θ dθ dψ = 4 cos θ dω_n`, which gives the density `2 (n·s)/(π (1 + s_z))` on the
    hemisphere, but this is not formalized.
 

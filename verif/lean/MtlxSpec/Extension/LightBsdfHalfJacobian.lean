@@ -120,19 +120,23 @@ theorem reflect_unit {a b c₀ x y : ℝ} (hs : a * a + b * b + c₀ * c₀ = 1)
   have e1 : x * x + y * y + N * N = 1 := by linarith
   linear_combination (4 * t ^ 2) * e1 + hs + (4 * t) * ht
 
-/-- **The reflection map is injective on `{t > 0, c_z ≥ 0}`.** Two unit normals with positive `n·s` whose
-reflections have the same `(c_x, c_y)` and a nonnegative `c_z` coincide. -/
+/-- **The reflection map is injective on `{t > 0}` restricted to one sign of `c_z`.** Two unit normals with
+positive `n·s` whose reflections have the same `(c_x, c_y)` and `c_z c_z' ≥ 0` coincide. -/
 theorem reflect_injOn {a b c₀ x y x' y' : ℝ} (hs : a * a + b * b + c₀ * c₀ = 1)
     (h : 0 < 1 - x * x - y * y) (h' : 0 < 1 - x' * x' - y' * y')
     (ht : 0 < tdot a b c₀ x y) (ht' : 0 < tdot a b c₀ x' y')
-    (hz : 0 ≤ cZ a b c₀ x y) (hz' : 0 ≤ cZ a b c₀ x' y')
+    (hz : 0 ≤ cZ a b c₀ x y * cZ a b c₀ x' y')
     (hx : cX a b c₀ x y = cX a b c₀ x' y') (hy : cY a b c₀ x y = cY a b c₀ x' y') :
     x = x' ∧ y = y' := by
   have u := reflect_unit hs h
   have u' := reflect_unit hs h'
   have hzz : cZ a b c₀ x y = cZ a b c₀ x' y' := by
     have e : cZ a b c₀ x y ^ 2 = cZ a b c₀ x' y' ^ 2 := by rw [hx, hy] at u; linarith
-    exact (sq_eq_sq₀ hz hz').1 e
+    rcases sq_eq_sq_iff_eq_or_eq_neg.1 e with h1 | h1
+    · exact h1
+    · have h0 : cZ a b c₀ x y = 0 := by
+        rw [h1] at hz; nlinarith [sq_nonneg (cZ a b c₀ x' y')]
+      rw [h0] at h1; linarith
   have hN2 : Nz x y * Nz x y = 1 - x * x - y * y := Real.mul_self_sqrt h.le
   have hN2' : Nz x' y' * Nz x' y' = 1 - x' * x' - y' * y' := Real.mul_self_sqrt h'.le
   have hN : 0 < Nz x y := Real.sqrt_pos.2 h

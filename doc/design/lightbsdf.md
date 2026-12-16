@@ -622,6 +622,18 @@ the float error of `lb_fresnel`.
    `(π/2)(x + q)`. That `x = u4 − kf` is exact in binary32 (Sterbenz: `|x| ≤ 1/2` and `u4 ∈ [k/2, 2k]` for
    `k ≥ 1`) is argued, not formalized here.
 
+   `LightBsdfHalfGeometry.lean` proves the geometry that the density of the half-vector rests on, with
+   no measure theory: `capPoint_unit` (the cap point is a unit vector), `cap_area_element` (the area
+   element of `(z, φ) ↦ c` is exactly `dz dφ`, with the derivatives of `capPoint_hasDerivAt_z` and
+   `capPoint_hasDerivAt_phi`, so uniform `(z, φ)` is uniform on the cap), `z0_affine` and `z0_mem` (`z` is
+   uniform on `[-s_z, 1]` for uniform `u₂`), `reflect_half` (for unit `c`, `s`: `n = (c + s)/‖c + s‖`
+   has `n·s = ‖c + s‖/2` and `c = 2 (n·s) n − s`, so the half-vector map inverts reflection) and
+   `qStar_eq_cap` (`q*` is the unstretched sum of the cap point and the view). The change of variables
+   from `c` to `n` (area Jacobian `4 (n·s)`) and the pushforward of the cap law need a measure on the
+   sphere and are not proved: in polar coordinates about `s` the reflection doubles the polar angle, so
+   `dω_c = sin 2θ dθ dψ = 4 cos θ dω_n`, which gives the density `2 (n·s)/(π (1 + s_z))` on the
+   hemisphere, but this is not formalized.
+
    That `lb_half` samples the visible normal density (proved for the certified sampler of EXT-001,
    not for this code), unbiasedness and reciprocity of the walk, and the transmitted tint factor
    are also open; the direction test checks them statistically.

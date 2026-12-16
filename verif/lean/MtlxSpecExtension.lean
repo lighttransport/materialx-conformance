@@ -135,6 +135,7 @@ import MtlxSpec.Extension.LightBsdfHalfEnd
 import MtlxSpec.Extension.LightBsdfFresnelRel
 import MtlxSpec.Extension.LightBsdfHalfGeometry
 import MtlxSpec.Extension.LightBsdfHalfJacobian
+import MtlxSpec.Extension.LightBsdfHalfChange
 import MtlxSpec.Extension.LightBsdfBinary32
 import MtlxSpec.Extension.LightBsdfBinary32Bound
 import MtlxSpec.Extension.LightBsdfBinary32Albedo

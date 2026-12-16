@@ -514,20 +514,29 @@ polynomials, written with separate binary32 multiplies and adds, and the Lean mo
 - `powf_error` composes them: for `|y| <= 1000` and `|τ| <= 100` (`τ = y log2 x`) the relative
   error is at most `36 u + 13 u |y| + 3 u |τ|`, which is about `2^-18.5` at `y = 1` and grows
   with the exponent because `t = y log2 x` is rounded.
+- `powf_error_rel` removes the bound on `|y|`. `log2Frac_rel_error` shows that for a mantissa on
+  the binary32 grid the error of the rounded `log2` is proportional to `|s|` (`21 u |s|`), because
+  `M - 1` and the quotient `s` have relative errors only, and `log2Frac_rel_logb` turns that into
+  `28 u |s| <= 9.8 u |log2 M|`. For any `y` with `|τ| <= 100` the relative error of `lb_pow` is then
+  at most `36 u + 36 u |τ|`: a large `y` with `x` near one no longer loses accuracy (the absolute
+  `8 u` of `log2Frac_logb` made the first bound grow like `13 u |y|`). The two bounds are not
+  comparable (the first is smaller for small `|y|` and large `|τ|`), so both stay.
 - Rounded Horner steps are proved by one induction (`rh_error`) from the repository's
   `round32_*_error` lemmas; the extension axiom audit is unchanged. The five modules add about
   95 CPU seconds to the gate.
 
 LightRT's `tests/lightbsdf_pow_test.c` runs the same operations: 600 inputs agree with the Lean
 `powfModel` bit for bit (`Check/LightBsdfPowVectors.lean` produces them), and 40 million random
-inputs stay within 0.31 of the proved bound (worst relative error `5.3e-6`, at large `|y|`).
+inputs stay within 0.31 of the proved bound (worst relative error `5.3e-6`, at large `|y|`); 680 000
+cases with `|y|` up to `10^7` and `x` within `2^21` ulps of one stay within `36 u + 36 u |τ|`
+(worst `233 u`).
 The CUDA build (`lightbsdf_pow_test.cu`) matches the 600 vectors and 20 million CPU results
 exactly. The GLSL copy (with `precise`) is tested the same way inside `test_lightbsdf_vk.c`:
 all 600 vectors match bit for bit on an RTX 3070 and on lavapipe. Vulkan allows 2.5 ulp for `/`,
 and with a plain division 4 of the 600 differed on the 3070 (by up to 30 ulp of a tiny result,
 from one step in `(M-1)/(M+1)`), so the GLSL corrects its reciprocal estimate with an exact
-fma residual. The proof is for `|y| <= 1000`; the walk can reach larger `Λ` near grazing, where
-the error grows linearly in `|y|` and the exponent is clamped at `±100`.
+fma residual. Outside `|τ| <= 100` the walk clamps the exponent to `±100`, so the bound does not
+apply there.
 
 The azimuth of the visible-normal sampler and of the cosine-lobe sampler uses `lb_sincos_turn`
 instead of libm `sinf`/`cosf`. The generic `VerifiedTrig.sincos` (a 256-bit Payne–Hanek
@@ -565,6 +574,14 @@ the float error of `lb_half` and `lb_fresnel`.
    that is better only at the roughest cells. The search converges slowly in the sampler
    square, so tighter formulas need more run time or a different form of the integral.
 2. Accuracy of sampled directions for general α and view, and renderer correspondence.
-3. The float error of `lb_half` and `lb_fresnel`, that `lb_half` samples the visible normal
-   density (proved for the certified sampler of EXT-001, not for this code), unbiasedness and
-   reciprocity of the walk, the transmitted tint factor, and the `powf` bound for `|y| > 1000`.
+3. The float error of `lb_half` and `lb_fresnel` is not proved. For `lb_fresnel`
+   `tests/lightbsdf_fresnel_err.c` measures it against long double: at most `5 u` for `η < 1`
+   (no total internal reflection), up to about `1.1e4 u` (`7e-4`) near the critical angle for
+   IORs 1.05 to 3, where the binary32 Snell discriminant `1 - η²(1 - c²)` has an absolute error
+   of a few `u` and its square root amplifies it, and for `η = 1` exactly the discriminant
+   cancels so that `F = 1` instead of `0` for `c < 2^-12`. Writing the discriminant as
+   `(1 - η)(1 + η) + (η c)²` fixes the last case but made the critical-angle error larger at
+   `η = 3` in a trial, so the renderer keeps the first form. That `lb_half` samples the visible
+   normal density (proved for the certified sampler of EXT-001, not for this code),
+   unbiasedness and reciprocity of the walk, and the transmitted tint factor are also open; the
+   direction test checks them statistically.

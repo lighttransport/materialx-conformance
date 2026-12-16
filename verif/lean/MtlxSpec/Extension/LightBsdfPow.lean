@@ -1,4 +1,5 @@
 import MtlxSpec.Extension.LightBsdfPowLog
+import MtlxSpec.Extension.LightBsdfPowLogRel
 
 /-! EXT-003 — error bound for the walk's own `powf`.
 
@@ -261,5 +262,190 @@ theorem powf_error (M : ℚ) (E : ℤ) (y : ℚ) (k : ℤ) (h1 : 7 / 10 ≤ M) (
   apply mul_le_mul_of_nonneg_left _ (by positivity)
   rw [hur] at hcore hu0R ⊢
   nlinarith [abs_nonneg (y : ℝ), abs_nonneg ((y : ℝ) * L0), abs_nonneg ((t : ℝ) - (y : ℝ) * L0)]
+
+set_option maxHeartbeats 4000000 in
+/-- **Verified `powf`, relative form.** Same as `powf_error` without the bound on `|y|`: for
+`x = M · 2^E` (`M ∈ [7/10, 3/2]` on the binary32 grid, `|E| ≤ 150`), any `y` with exponent
+`τ = y log₂ x`, `|τ| ≤ 100`, and `k` the nearest integer to the rounded exponent, the result is
+within the relative error `36 u + 36 u |τ|` of `x^y`. The logarithm is accurate relative to
+itself (`log2Frac_rel_logb`), so a large `y` with `x` near one no longer loses accuracy. -/
+theorem powf_error_rel (M : ℚ) (E : ℤ) (y : ℚ) (k : ℤ) (h1 : 7 / 10 ≤ M) (h2 : M ≤ 3 / 2)
+    (hg : ∃ j : ℤ, M = (j : ℚ) / 2 ^ 24) (hE : |(E : ℚ)| ≤ 150)
+    (hτ : |(y : ℝ) * ((E : ℝ) + Real.logb 2 (M : ℝ))| ≤ 100)
+    (hk : |expoStage M E y - k| ≤ 1 / 2) :
+    |(powfModel M E y k : ℝ) - ((M : ℝ) * (2 : ℝ) ^ E) ^ (y : ℝ)| ≤
+      ((M : ℝ) * (2 : ℝ) ^ E) ^ (y : ℝ) *
+        (36 * (u32q : ℝ) + 36 * (u32q : ℝ) * |(y : ℝ) * ((E : ℝ) + Real.logb 2 (M : ℝ))|) := by
+  have hu := u32q_nonneg
+  have hη := eta32q_nonneg
+  have hur := u_real''
+  have hu0R : (0 : ℝ) ≤ u32q := by exact_mod_cast hu
+  have hu7 : (u32q : ℝ) ≤ 1 / 10000000 := by rw [hur]; norm_num
+  have hMp : (0 : ℝ) < M := by
+    have := (Rat.cast_le (K := ℝ)).2 h1; push_cast at this; linarith
+  have hηR : (eta32q : ℝ) ≤ (u32q : ℝ) * (u32q : ℝ) / 1000000 := by
+    have : eta32q ≤ u32q * u32q / 1000000 := by unfold eta32q u32q pow2; norm_num
+    have := (Rat.cast_le (K := ℝ)).2 this; push_cast at this; exact this
+  have hη0R : (0 : ℝ) ≤ eta32q := by exact_mod_cast hη
+  have huu : (u32q : ℝ) * (u32q : ℝ) ≤ (u32q : ℝ) * (1 / 10000000) :=
+    mul_le_mul_of_nonneg_left hu7 hu0R
+  set l := log2Frac M with hldef
+  obtain ⟨hlerr, hslow⟩ := log2Frac_rel_logb M h1 h2 hg
+  have hs5 : |(((M - 1) / (M + 1) : ℚ) : ℝ)| ≤ 1 / 5 := by
+    have hM1 : (0 : ℚ) < M + 1 := by linarith
+    have : |((M - 1) / (M + 1) : ℚ)| ≤ 1 / 5 := by
+      rw [abs_le]; constructor
+      · rw [le_div_iff₀ hM1]; linarith
+      · rw [div_le_iff₀ hM1]; linarith
+    have h' := (Rat.cast_le (K := ℝ)).2 this
+    rw [Rat.cast_abs] at h'
+    simpa using h'
+  set sR : ℝ := |(((M - 1) / (M + 1) : ℚ) : ℝ)| with hsR
+  have hsR0 : 0 ≤ sR := abs_nonneg _
+  set L0 : ℝ := (E : ℝ) + Real.logb 2 (M : ℝ) with hL0
+  set q : ℚ := (E : ℚ) + l with hq
+  have hqR : (q : ℝ) = (E : ℝ) + (l : ℝ) := by rw [hq]; push_cast; ring
+  have hqL : |(q : ℝ) - L0| ≤ 28 * (u32q : ℝ) * sR := by
+    have : (q : ℝ) - L0 = (l : ℝ) - Real.logb 2 (M : ℝ) := by rw [hqR, hL0]; ring
+    rw [this]; exact hlerr
+  have hlb := logb_mant_le M h1 h2
+  have hE0 : E = 0 ∨ 1 ≤ |(E : ℝ)| := by
+    rcases eq_or_ne E 0 with h | h
+    · left; exact h
+    · right; have : (1 : ℤ) ≤ |E| := Int.one_le_abs h
+      have h' : ((1 : ℤ) : ℝ) ≤ ((|E| : ℤ) : ℝ) := by exact_mod_cast this
+      simpa using h'
+  have hLge : 1 / 4 ≤ |L0| ∨ E = 0 := by
+    rcases hE0 with h | h
+    · right; exact h
+    · left
+      have h3 := abs_sub_abs_le_abs_sub (E : ℝ) (-(Real.logb 2 (M : ℝ)))
+      rw [abs_neg] at h3
+      have e : (E : ℝ) - -Real.logb 2 (M : ℝ) = L0 := by rw [hL0]; ring
+      rw [e] at h3; linarith only [h3, h, hlb]
+  have hqA : |(q : ℝ) - L0| ≤ 23 * (u32q : ℝ) * |L0| := by
+    refine hqL.trans ?_
+    rcases hLge with hL | h
+    · have : 28 * (u32q : ℝ) * sR ≤ 28 * (u32q : ℝ) * (1 / 5) :=
+        mul_le_mul_of_nonneg_left hs5 (by positivity)
+      have h4 := mul_le_mul_of_nonneg_left hL hu0R
+      linarith only [this, h4, hu0R]
+    · have hL : L0 = Real.logb 2 (M : ℝ) := by rw [hL0, h]; simp
+      rw [hL]
+      have h4 := mul_le_mul_of_nonneg_left hslow hu0R
+      have h5 := mul_nonneg hu0R (abs_nonneg (Real.logb 2 (M : ℝ)))
+      linarith only [h4, h5]
+  have hτ0 : |(y : ℝ)| * |L0| ≤ 100 := by rw [← abs_mul]; exact hτ
+  have hx : ((M : ℝ) * (2 : ℝ) ^ E) ^ (y : ℝ) = (2 : ℝ) ^ ((y : ℝ) * L0) := by
+    have h2M : (2 : ℝ) ^ (Real.logb 2 (M : ℝ)) = M := Real.rpow_logb two_pos (by norm_num) hMp
+    have e : (M : ℝ) * (2 : ℝ) ^ E = (2 : ℝ) ^ L0 := by
+      rw [hL0, Real.rpow_add two_pos, h2M, Real.rpow_intCast]; ring
+    rw [e, ← Real.rpow_mul two_pos.le]; congr 1; ring
+  have hpm : powfModel M E y k = exp2Stage (expoStage M E y) k := rfl
+  -- the exponent error: `|t - τ| ≤ 25.2 u |τ| + η`
+  have hexp : |((expoStage M E y : ℚ) : ℝ) - (y : ℝ) * L0| ≤
+      252 / 10 * (u32q : ℝ) * |(y : ℝ) * L0| + (eta32q : ℝ) := by
+    by_cases hdeg : M = 1 ∧ E = 0
+    · obtain ⟨hM, hE'⟩ := hdeg
+      have hz0 : round32 0 = 0 := by rw [round32, roundRat_value_zero]
+      have h0 : expoStage M E y = 0 := by
+        subst hM; subst hE'
+        simp [expoStage, log2Frac, hz0]
+      have hL : L0 = 0 := by rw [hL0, hE']; subst hM; simp
+      rw [h0, hL]; simp; positivity
+    · have hLlow : (u32q : ℝ) / 2 ≤ |L0| := by
+        rcases hLge with hL | h
+        · linarith only [hL, hu7]
+        · have hM : M ≠ 1 := fun hM => hdeg ⟨hM, h⟩
+          have hsl := s_lower_of_grid M h1 h2 hg hM
+          have hsl' : (u32q : ℝ) / 3 ≤ sR := by
+            have h' := (Rat.cast_le (K := ℝ)).2 hsl
+            rw [hsR]
+            push_cast at h' ⊢
+            exact h'
+          have hL : L0 = Real.logb 2 (M : ℝ) := by rw [hL0, h]; simp
+          rw [hL]; linarith only [hsl', hslow, hu0R]
+      have hL0a : |L0| ≤ 152 := by
+        have h3 := abs_add_le (E : ℝ) (Real.logb 2 (M : ℝ))
+        have hEr : |(E : ℝ)| ≤ 150 := by
+          have h' := (Rat.cast_le (K := ℝ)).2 hE
+          rw [Rat.cast_abs] at h'
+          simpa using h'
+        rw [hL0]; linarith only [h3, hEr, hlb]
+      have hu_L : (u32q : ℝ) * |L0| ≤ 1 / 10000000 * |L0| :=
+        mul_le_mul_of_nonneg_right hu7 (abs_nonneg L0)
+      have hqup : |(q : ℝ)| ≤ |L0| + 23 * (u32q : ℝ) * |L0| := by
+        have h3 := abs_sub_abs_le_abs_sub (q : ℝ) L0
+        linarith only [h3, hqA]
+      have hqlow : (99 / 100 : ℝ) * |L0| ≤ |(q : ℝ)| := by
+        have h3 := abs_sub_abs_le_abs_sub L0 (q : ℝ)
+        rw [abs_sub_comm] at h3
+        linarith only [h3, hqA, hu_L, abs_nonneg L0]
+      have hqQ : |q| ≤ 1000 := by
+        have : |(q : ℝ)| ≤ 1000 := by linarith only [hqup, hL0a, hu_L]
+        exact_mod_cast this
+      have hLqe := round32_error q (lt_maxMag hqQ)
+      set Lq := round32 q with hLqdef
+      have hLqR : |(Lq : ℝ) - (q : ℝ)| ≤ 1001 / 1000 * (u32q : ℝ) * |(q : ℝ)| := by
+        have h : |((Lq - q : ℚ) : ℝ)| ≤ ((u32q * |q| + eta32q : ℚ) : ℝ) := by
+          rw [← Rat.cast_abs]; exact_mod_cast hLqe
+        push_cast at h
+        have hqg : (99 / 100 : ℝ) * ((u32q : ℝ) / 2) ≤ |(q : ℝ)| := by
+          have := mul_le_mul_of_nonneg_left hLlow (by norm_num : (0 : ℝ) ≤ 99 / 100)
+          linarith only [this, hqlow]
+        have h4 := mul_le_mul_of_nonneg_left hqg hu0R
+        have e1 : (eta32q : ℝ) ≤ 1 / 1000 * (u32q : ℝ) * |(q : ℝ)| := by
+          nlinarith only [hηR, h4, hu0R]
+        linarith only [h, e1]
+      have hLqL : |(Lq : ℝ) - L0| ≤ 241 / 10 * (u32q : ℝ) * |L0| := by
+        have h3 := abs_sub_le (Lq : ℝ) (q : ℝ) L0
+        have h4 := mul_le_mul_of_nonneg_left hqup hu0R
+        have h5 : (u32q : ℝ) * (u32q : ℝ) * |L0| ≤ (u32q : ℝ) * (1 / 10000000) * |L0| :=
+          mul_le_mul_of_nonneg_right huu (abs_nonneg L0)
+        nlinarith only [h3, hLqR, hqA, h4, h5, hu_L, hu0R, mul_nonneg hu0R (abs_nonneg L0)]
+      have hLq' : |(Lq : ℝ)| ≤ |L0| + 241 / 10 * (u32q : ℝ) * |L0| := by
+        have h3 := abs_sub_abs_le_abs_sub (Lq : ℝ) L0
+        linarith only [h3, hLqL]
+      have hyLq2 : |(y : ℝ) * (Lq : ℝ)| ≤ (1 + 241 / 10 * (u32q : ℝ)) * |(y : ℝ) * L0| := by
+        rw [abs_mul, abs_mul]
+        calc |(y : ℝ)| * |(Lq : ℝ)| ≤ |(y : ℝ)| * (|L0| + 241 / 10 * (u32q : ℝ) * |L0|) :=
+              mul_le_mul_of_nonneg_left hLq' (abs_nonneg _)
+          _ = (1 + 241 / 10 * (u32q : ℝ)) * (|(y : ℝ)| * |L0|) := by ring
+      have hyLq : |(y : ℝ) * (Lq : ℝ)| ≤ 101 := by
+        have h3 := mul_le_mul_of_nonneg_left hτ (by positivity : (0 : ℝ) ≤ 1 + 241 / 10 * (u32q : ℝ))
+        linarith only [hyLq2, h3, hu7]
+      have hyLqQ : |y * Lq| ≤ 1000 := by
+        have : |((y * Lq : ℚ) : ℝ)| ≤ 1000 := by push_cast; linarith only [hyLq]
+        exact_mod_cast this
+      have hte := round32_error (y * Lq) (lt_maxMag hyLqQ)
+      have ht : expoStage M E y = round32 (y * Lq) := rfl
+      have hte' : |((expoStage M E y : ℚ) : ℝ) - (y : ℝ) * (Lq : ℝ)| ≤
+          (u32q : ℝ) * |(y : ℝ) * (Lq : ℝ)| + (eta32q : ℝ) := by
+        rw [ht]
+        have h : |((round32 (y * Lq) - y * Lq : ℚ) : ℝ)| ≤ ((u32q * |y * Lq| + eta32q : ℚ) : ℝ) := by
+          rw [← Rat.cast_abs]; exact_mod_cast hte
+        push_cast at h; exact h
+      have e1 : (y : ℝ) * (Lq : ℝ) - (y : ℝ) * L0 = (y : ℝ) * ((Lq : ℝ) - L0) := by ring
+      have hyd : |(y : ℝ) * ((Lq : ℝ) - L0)| ≤ 241 / 10 * (u32q : ℝ) * |(y : ℝ) * L0| := by
+        rw [abs_mul, abs_mul]
+        calc |(y : ℝ)| * |(Lq : ℝ) - L0| ≤ |(y : ℝ)| * (241 / 10 * (u32q : ℝ) * |L0|) :=
+              mul_le_mul_of_nonneg_left hLqL (abs_nonneg _)
+          _ = 241 / 10 * (u32q : ℝ) * (|(y : ℝ)| * |L0|) := by ring
+      have h5 := abs_sub_le ((expoStage M E y : ℚ) : ℝ) ((y : ℝ) * (Lq : ℝ)) ((y : ℝ) * L0)
+      rw [e1] at h5
+      have h6 := mul_le_mul_of_nonneg_left hyLq2 hu0R
+      have hττ : (u32q : ℝ) * (u32q : ℝ) * |(y : ℝ) * L0| ≤ (u32q : ℝ) * (1 / 10000000) * |(y : ℝ) * L0| :=
+        mul_le_mul_of_nonneg_right huu (abs_nonneg _)
+      nlinarith only [h5, hte', hyd, h6, hττ, hu0R, mul_nonneg hu0R (abs_nonneg ((y : ℝ) * L0))]
+  have hτa := abs_nonneg ((y : ℝ) * L0)
+  have het : |((expoStage M E y : ℚ) : ℝ) - (y : ℝ) * L0| ≤ 1 / 100 := by
+    have h8 : 252 / 10 * (u32q : ℝ) * |(y : ℝ) * L0| ≤ 252 / 10 * (u32q : ℝ) * 100 :=
+      mul_le_mul_of_nonneg_left hτ (by positivity)
+    linarith only [hexp, h8, hηR, huu, hu7, hu0R]
+  have hstage := exp2Stage_error (expoStage M E y) k ((y : ℝ) * L0) hk het
+  rw [hx, hpm]
+  refine hstage.trans ?_
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
+  nlinarith only [hexp, hηR, huu, hu7, hu0R, hτa]
 
 end MtlxSpec.LightBsdf.Pow

@@ -5,6 +5,9 @@ import MtlxSpec.Binary32Sqrt
 /-! EXT-SUPPORT: EXT-003 — error enclosures for binary32 parameter preparation.
 
 The operation order below is this model's own; agreement with a renderer is not claimed.
+`preparedSurface_energy` at the end uses the table gain, which the renderer's random walk has
+superseded (see `LightBsdfCompensation`); the preparation error bounds before it do not depend on
+the table gain.
 Every operation rounds to nearest even with gradual underflow and no contraction. Inputs are
 the exact values of finite binary32 words. -/
 namespace MtlxSpec.LightBsdf

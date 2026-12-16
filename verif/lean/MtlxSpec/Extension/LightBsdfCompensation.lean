@@ -2,7 +2,11 @@ import MtlxSpec.Extension.LightBsdfSurface
 import MtlxSpec.AlbedoRocqTable
 
 /-! EXT-SUPPORT: EXT-003 — optional thick-glass compensation. Use the clear
-interface for the budget so compensation never cancels absorption. -/
+interface for the budget so compensation never cancels absorption.
+
+SUPERSEDED as the renderer's method: the renderer now compensates thick glass with the random
+walk of `LightBsdfWalk.lean`, not this table gain. The theorems stay valid; they cost about 7 s of
+the gate and `LightBsdfLookupBox` and `LightBsdfPrepare` build on them. -/
 namespace MtlxSpec.LightBsdf
 open Real MeasureTheory Transport Certified AlbedoTableLookup
 noncomputable section

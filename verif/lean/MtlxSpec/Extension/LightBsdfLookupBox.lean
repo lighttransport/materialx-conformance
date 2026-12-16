@@ -1,6 +1,9 @@
 import MtlxSpec.Extension.LightBsdfCompensation
 
-/-! EXT-SUPPORT: EXT-003 — compensation for rounded table coordinates. -/
+/-! EXT-SUPPORT: EXT-003 — compensation for rounded table coordinates.
+
+SUPERSEDED as the renderer's method (see `LightBsdfCompensation`): the renderer compensates thick
+glass with a random walk, not a table lookup. Kept because `LightBsdfPrepare` builds on it. -/
 namespace MtlxSpec.LightBsdf
 open Real Transport Certified AlbedoTableLookup
 

@@ -581,7 +581,21 @@ the float error of `lb_half` and `lb_fresnel`.
    of a few `u` and its square root amplifies it, and for `η = 1` exactly the discriminant
    cancels so that `F = 1` instead of `0` for `c < 2^-12`. Writing the discriminant as
    `(1 - η)(1 + η) + (η c)²` fixes the last case but made the critical-angle error larger at
-   `η = 3` in a trial, so the renderer keeps the first form. That `lb_half` samples the visible
-   normal density (proved for the certified sampler of EXT-001, not for this code),
-   unbiasedness and reciprocity of the walk, and the transmitted tint factor are also open; the
-   direction test checks them statistically.
+   `η = 3` in a trial, so the renderer keeps the first form.
+
+   For `lb_half` two building blocks are proved (`LightBsdfNormalizeRel.lean`): the rounding of
+   `lb_normalize` (`normalize_component_rel`: each component has relative error at most `5.1 u`
+   against `a_i / ‖a‖`, because every term of the sum is nonnegative), and the perturbation bound
+   `normalize_perturb` (`‖w/‖w‖ − v/‖v‖‖ ≤ 2‖w − v‖/‖v‖`), which turns an absolute error `δ` of the
+   input of the last normalization into at most `2 δ / m` of the output, `m = |(a h.x, a h.y, h.z)|`.
+   `tests/lightbsdf_half_err.c` measures the whole function against long double: the error times
+   `m` stays below about `10 u` when `m < 0.5` (the input error is a few `u`), and for `m >= 0.5` the
+   error reaches `1.3e3 u` (`7.5e-5`) at roughness 1. That is the square-root sensitivity of
+   `r = sqrt(1 - z²)` near the cap edge, where an absolute error of `~30 u` in `1 - z²` becomes up
+   to `sqrt(30 u) ≈ 1.4e-3` in `r`; a complete bound will have this `sqrt(u)` term. Still to
+   prove: the stages for `z`, `r`, `h` and the clamp `max(h.z, 0)`, combined with
+   `turnSincos_error` and the two lemmas above.
+
+   That `lb_half` samples the visible normal density (proved for the certified sampler of EXT-001,
+   not for this code), unbiasedness and reciprocity of the walk, and the transmitted tint factor
+   are also open; the direction test checks them statistically.

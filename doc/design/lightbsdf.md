@@ -661,7 +661,9 @@ the float error of `lb_fresnel`.
    (`image_Tpos`); `{c_z = 0}` has measure zero (`Zc_null`: it lies in the zero set of a polynomial whose vertical
    fibres are finite, by Fubini); hence `vndf_law_support`: for `a > 0`, `v_z > 0` and measurable `f`,
    `E[f(Φ(n'))] = ∫_{v·n > 0} vndfXY · f`. So the exact `lb_half` sampler draws the GGX visible-normal density
-   `G₁ D (v·n) / (v_z N)`. What is not proved: in polar coordinates about `s` the reflection doubles the polar angle, so
+   `G₁ D (v·n) / (v_z N)`. `LightBsdfScatterBalance.lean` states the balance of one reflection step:
+   `v_z · density · N / G₁ = D(n) (v·n)` (`vndf_balance`), equal for a direction and its mirror image about `n`
+   (`reflect_balance`). What is not proved: in polar coordinates about `s` the reflection doubles the polar angle, so
    `dω_c = sin 2θ dθ dψ = 4 cos θ dω_n`, which gives the density `2 (n·s)/(π (1 + s_z))` on the
    hemisphere, but this is not formalized.
 

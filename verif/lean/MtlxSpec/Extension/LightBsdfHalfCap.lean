@@ -260,4 +260,105 @@ theorem lintegral_annulus_polar (G : ℝ × ℝ → ℝ≥0∞) {ρ : ℝ} (hρ 
   rw [setLIntegral_congr_fun htm key, lintegral_indicator hbox, Measure.restrict_restrict hbox,
     inter_eq_left.2 hsub]
 
+/-- The cap point `(r cos φ, r sin φ)` with `r = √(1 - z²)`, as a function of `(z, φ)`. -/
+noncomputable def capXY (z φ : ℝ) : ℝ × ℝ :=
+  (Real.sqrt (1 - z * z) * cos φ, Real.sqrt (1 - z * z) * sin φ)
+
+theorem capXY_periodic (g : ℝ × ℝ → ℝ≥0∞) (z x : ℝ) :
+    g (capXY z (x + 2 * π)) = g (capXY z x) := by
+  simp [capXY, cos_add_two_pi, sin_add_two_pi]
+
+theorem measurable_capXY : Measurable (fun p : ℝ × ℝ => capXY p.1 p.2) := by
+  unfold capXY; fun_prop
+
+theorem sqrt_one_sub_sq {r : ℝ} (h : 0 < 1 - r * r) :
+    Real.sqrt (1 - Real.sqrt (1 - r * r) * Real.sqrt (1 - r * r)) = Real.sqrt (r * r) := by
+  rw [Real.mul_self_sqrt h.le]; congr 1; ring
+
+/-- The weight `1 / c_z = 1 / √(1 - x² - y²)` of the cap law on the unit disk. -/
+noncomputable def wCz (q : ℝ × ℝ) : ℝ≥0∞ :=
+  ENNReal.ofReal (Real.sqrt (1 - (q.1 * q.1 + q.2 * q.2)))⁻¹
+
+theorem measurable_wCz : Measurable wCz := by
+  unfold wCz; fun_prop
+
+theorem capXY_pos {r : ℝ} (hr : r ∈ Ioo (0 : ℝ) 1) (φ : ℝ) :
+    capXY (Real.sqrt (1 - r * r)) φ = (r * cos φ, r * sin φ) := by
+  have h : 0 < 1 - r * r := by nlinarith [hr.1, hr.2]
+  have := sqrt_one_sub_sq h
+  simp only [capXY, this, Real.sqrt_mul_self hr.1.le]
+
+theorem capXY_neg {r : ℝ} (hr : r ∈ Ioo (0 : ℝ) 1) (φ : ℝ) :
+    capXY (-Real.sqrt (1 - r * r)) φ = (r * cos φ, r * sin φ) := by
+  have h : 0 < 1 - r * r := by nlinarith [hr.1, hr.2]
+  have := sqrt_one_sub_sq h
+  simp only [capXY, neg_mul_neg, this, Real.sqrt_mul_self hr.1.le]
+
+theorem wCz_polar {r : ℝ} (hr : r ∈ Ioo (0 : ℝ) 1) (φ : ℝ) :
+    ENNReal.ofReal (r / Real.sqrt (1 - r * r)) =
+      ENNReal.ofReal r * wCz (r * cos φ, r * sin φ) := by
+  have hsq : (r * cos φ) * (r * cos φ) + (r * sin φ) * (r * sin φ) = r * r := by
+    nlinarith [sin_sq_add_cos_sq φ]
+  unfold wCz
+  simp only [hsq]
+  rw [← ENNReal.ofReal_mul hr.1.le, div_eq_mul_inv]
+
+/-- **Upper half of the cap law:** `∫_{z ∈ (0,1)} ∫_{φ ∈ (-π,π)} g(capXY z φ) = ∫_{disk} g / c_z`. -/
+theorem half_pos (g : ℝ × ℝ → ℝ≥0∞) (hg : Measurable g) :
+    ∫⁻ z in Ioo (0 : ℝ) 1, ∫⁻ φ in Ioo (-π) π, g (capXY z φ) =
+      ∫⁻ q in {q : ℝ × ℝ | q.1 * q.1 + q.2 * q.2 < 1}, wCz q * g q := by
+  rw [lintegral_z_pos (fun z => ∫⁻ φ in Ioo (-π) π, g (capXY z φ)), lintegral_disk_polar, Measure.volume_eq_prod,
+    setLIntegral_prod _ (by
+      refine Measurable.aemeasurable ?_
+      have := measurable_wCz.comp (show Measurable fun p : ℝ × ℝ => (p.1 * cos p.2, p.1 * sin p.2) by fun_prop)
+      exact (by fun_prop : Measurable fun p : ℝ × ℝ => ENNReal.ofReal p.1).mul (this.mul (hg.comp (by fun_prop))))]
+  refine setLIntegral_congr_fun measurableSet_Ioo fun r hr => ?_
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine setLIntegral_congr_fun measurableSet_Ioo fun φ _ => ?_
+  rw [capXY_pos hr, wCz_polar hr φ, mul_assoc]
+
+/-- **Lower half of the cap law:** with `ρ = √(1 - c₀²)`,
+`∫_{z ∈ (-c₀,0)} ∫_{φ ∈ (-π,π)} g(capXY z φ) = ∫_{ρ² < |q|² < 1} g / c_z`. -/
+theorem half_neg (g : ℝ × ℝ → ℝ≥0∞) (hg : Measurable g) {c₀ : ℝ} (h0 : 0 < c₀) (h1 : c₀ ≤ 1) :
+    ∫⁻ z in Ioo (-c₀) 0, ∫⁻ φ in Ioo (-π) π, g (capXY z φ) =
+      ∫⁻ q in {q : ℝ × ℝ | Real.sqrt (1 - c₀ * c₀) * Real.sqrt (1 - c₀ * c₀) < q.1 * q.1 + q.2 * q.2 ∧
+        q.1 * q.1 + q.2 * q.2 < 1}, wCz q * g q := by
+  rw [lintegral_z_neg (fun z => ∫⁻ φ in Ioo (-π) π, g (capXY z φ)) h0 h1,
+    lintegral_annulus_polar _ (Real.sqrt_nonneg _), Measure.volume_eq_prod,
+    setLIntegral_prod _ (by
+      refine Measurable.aemeasurable ?_
+      have := measurable_wCz.comp (show Measurable fun p : ℝ × ℝ => (p.1 * cos p.2, p.1 * sin p.2) by fun_prop)
+      exact (by fun_prop : Measurable fun p : ℝ × ℝ => ENNReal.ofReal p.1).mul (this.mul (hg.comp (by fun_prop))))]
+  refine setLIntegral_congr_fun measurableSet_Ioo fun r hr => ?_
+  have hr' : r ∈ Ioo (0 : ℝ) 1 := ⟨lt_of_le_of_lt (Real.sqrt_nonneg _) hr.1, hr.2⟩
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine setLIntegral_congr_fun measurableSet_Ioo fun φ _ => ?_
+  rw [capXY_neg hr', wCz_polar hr' φ, mul_assoc]
+
+/-- **The cap law in `(c_x, c_y)` coordinates.** For `0 < s_z ≤ 1`, a measurable `g` and the sampler's
+`z = 1 - (1 + s_z) u₂`, `φ = 2π u₁` with `(u₁, u₂)` uniform on the unit square:
+`E[g(c_x, c_y)] = (2π (1 + s_z))⁻¹ (∫_{disk} g/c_z + ∫_{ρ² < |q|² < 1} g/c_z)`, `ρ = √(1 - s_z²)`. -/
+theorem cap_law (g : ℝ × ℝ → ℝ≥0∞) (hg : Measurable g) {sz : ℝ} (h0 : 0 < sz) (h1 : sz ≤ 1) :
+    ∫⁻ p in Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1, g (capXY (1 - (1 + sz) * p.2) (2 * π * p.1)) =
+      ENNReal.ofReal ((2 * π)⁻¹ * (1 + sz)⁻¹) *
+        ((∫⁻ q in {q : ℝ × ℝ | q.1 * q.1 + q.2 * q.2 < 1}, wCz q * g q) +
+          ∫⁻ q in {q : ℝ × ℝ | Real.sqrt (1 - sz * sz) * Real.sqrt (1 - sz * sz) < q.1 * q.1 + q.2 * q.2 ∧
+            q.1 * q.1 + q.2 * q.2 < 1}, wCz q * g q) := by
+  have hsz : -1 < sz := by linarith
+  have hmeas : Measurable fun p : ℝ × ℝ => g (capXY (1 - (1 + sz) * p.2) (2 * π * p.1)) :=
+    hg.comp (measurable_capXY.comp
+      (show Measurable fun p : ℝ × ℝ => (1 - (1 + sz) * p.2, 2 * π * p.1) by fun_prop))
+  rw [Measure.volume_eq_prod, setLIntegral_prod_symm _ hmeas.aemeasurable]
+  have inner : ∀ u2 : ℝ, ∫⁻ u1 in Ioo (0 : ℝ) 1, g (capXY (1 - (1 + sz) * u2) (2 * π * u1)) =
+      ENNReal.ofReal (2 * π)⁻¹ * ∫⁻ φ in Ioo (-π) π, g (capXY (1 - (1 + sz) * u2) φ) := fun u2 => by
+    rw [lintegral_turn (fun φ => g (capXY (1 - (1 + sz) * u2) φ)),
+      lintegral_shift _ (capXY_periodic g _)]
+  rw [lintegral_congr fun u2 => inner u2, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    lintegral_height (fun z => ∫⁻ φ in Ioo (-π) π, g (capXY z φ)) hsz,
+    lintegral_Ioo_split _ (by linarith : -sz ≤ (0 : ℝ)) (by norm_num : (0 : ℝ) < 1),
+    half_pos g hg, half_neg g hg h0 h1, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  rw [add_comm]
+  rfl
+
 end MtlxSpec.LightBsdf.HalfCap

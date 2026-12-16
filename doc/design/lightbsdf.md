@@ -640,10 +640,13 @@ the float error of `lb_fresnel`.
    `1 − s_z² < c_x² + c_y² < 1` (`image_pos`, `image_neg`), is injective on each, and applies Mathlib's
    change-of-variables theorem (`change_pos`, `change_neg`: `∫_{image} g = ∫_S (±4 t c_z / N) g(R p) dp`).
    `LightBsdfHalfCap.lean` has the polar-coordinate integral on the disk (`lintegral_disk_polar`). The
-   pushforward of the cap law (`z` uniform on `[−s_z, 1]`, `φ` uniform) to `(c_x, c_y)` is not finished:
-   it needs the affine substitutions in `u₁` and `u₂`, the shift of `φ` from `(0, 2π)` to `(−π, π)`, and
-   `r = √(1 − z²)` on `z > 0` and `z < 0`, which give
-   `E[g] = 1/(2π(1 + s_z)) (∫_{disk} g/c_z + ∫_{band} g/|c_z|)`. What is not proved: in polar coordinates about `s` the reflection doubles the polar angle, so
+   pushforward of the cap law to `(c_x, c_y)` is proved (`cap_law`, for `0 < s_z ≤ 1` and measurable `g`):
+   the substitutions `φ = 2π u₁` (`lintegral_turn`), the shift to `(−π, π)` (`lintegral_shift`),
+   `z = 1 − (1 + s_z) u₂` (`lintegral_height`), and `z = ±√(1 − r²)` (`lintegral_z_pos`,
+   `lintegral_z_neg`) combine with the polar integrals on the disk and the annulus into
+   `E[g] = 1/(2π(1 + s_z)) (∫_{disk} g/c_z + ∫_{ρ² < |q|² < 1} g/c_z)`, `ρ = √(1 − s_z²)`. Joining this with
+   `change_pos` and `change_neg` to get the density on the hemisphere of normals is not yet done.
+   What is not proved: in polar coordinates about `s` the reflection doubles the polar angle, so
    `dω_c = sin 2θ dθ dψ = 4 cos θ dω_n`, which gives the density `2 (n·s)/(π (1 + s_z))` on the
    hemisphere, but this is not formalized.
 

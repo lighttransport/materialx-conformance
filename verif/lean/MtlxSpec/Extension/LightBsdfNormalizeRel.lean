@@ -16,20 +16,19 @@ namespace MtlxSpec.LightBsdf.NormalizeRel
 
 open MtlxSpec.LobeError
 
-/-- The rounding steps of `lb_normalize` on one component `x` of `(x, y, z)`, as standard-model facts. -/
-structure NormalizeSteps (u x y z p1 p2 p3 q1 q2 l o : ℝ) : Prop where
+/-- The rounding steps that produce the length `l = sqrtf((x x + y y) + z z)` of `lb_normalize`. -/
+structure LengthSteps (u x y z p1 p2 p3 q1 q2 l : ℝ) : Prop where
   m1 : Fl u (x * x) p1
   m2 : Fl u (y * y) p2
   m3 : Fl u (z * z) p3
   a1 : Fl u (p1 + p2) q1
   a2 : Fl u (q1 + p3) q2
   sq : Fl u (Real.sqrt q2) l
-  dv : Fl u (x / l) o
 
-theorem normalize_component_rel {u x y z p1 p2 p3 q1 q2 l o : ℝ} (hu0 : 0 ≤ u)
-    (hu : u ≤ 1 / 16777216) (hN : 0 < x * x + y * y + z * z)
-    (h : NormalizeSteps u x y z p1 p2 p3 q1 q2 l o) :
-    |o - x / Real.sqrt (x * x + y * y + z * z)| ≤ 51 / 10 * u * |x / Real.sqrt (x * x + y * y + z * z)| := by
+/-- The computed length has relative error at most `4.002 u`. -/
+theorem length_rel {u x y z p1 p2 p3 q1 q2 l : ℝ} (hu0 : 0 ≤ u) (hu : u ≤ 1 / 16777216)
+    (h : LengthSteps u x y z p1 p2 p3 q1 q2 l) :
+    |l - Real.sqrt (x * x + y * y + z * z)| ≤ 4002 / 1000 * u * Real.sqrt (x * x + y * y + z * z) := by
   have r0 : ∀ t : ℝ, MtlxSpec.LobeError.Rel t t 0 := fun t => by simp [MtlxSpec.LobeError.Rel]
   have hx2 : 0 ≤ x * x := mul_self_nonneg x
   have hy2 : 0 ≤ y * y := mul_self_nonneg y
@@ -41,7 +40,6 @@ theorem normalize_component_rel {u x y z p1 p2 p3 q1 q2 l o : ℝ} (hu0 : 0 ≤ 
   have e3 : MtlxSpec.LobeError.Rel (z * z) p3 u := by
     simpa using rel_mul hu0 le_rfl le_rfl (r0 z) (r0 z) h.m3
   have hu6 : u ≤ 1 / 16000000 := by linarith
-  have hsmall : u * u ≤ u / 1000000 := by nlinarith
   have e12 := rel_add_nonneg hu0 hu0 hu0 hx2 hy2 e1 e2 h.a1
   rw [max_self] at e12
   have hm : max (u + u * (1 + u)) u = u + u * (1 + u) := max_eq_left (by nlinarith)
@@ -53,17 +51,26 @@ theorem normalize_component_rel {u x y z p1 p2 p3 q1 q2 l o : ℝ} (hu0 : 0 ≤ 
   have hb30 : 0 ≤ b3 := by rw [hb3d]; positivity
   have hb31 : b3 ≤ 1 := by linarith
   have e4 := rel_sqrt hu0 hb30 hb31 (by positivity : 0 ≤ x * x + y * y + z * z) e123 h.sq
-  set b4 : ℝ := b3 + u * (1 + b3) with hb4d
-  have hb4 : b4 ≤ 4002 / 1000 * u := by
-    rw [hb4d]; nlinarith [mul_nonneg hu0 hb30]
-  have hb40 : 0 ≤ b4 := by rw [hb4d]; positivity
-  have hb41 : b4 < 1 := by linarith
-  have hsq0 : Real.sqrt (x * x + y * y + z * z) ≠ 0 := (Real.sqrt_pos.2 hN).ne'
-  have e5 := rel_div hu0 le_rfl hb40 hb41 hsq0 (r0 x) e4 h.dv
+  unfold MtlxSpec.LobeError.Rel at e4
+  rw [abs_of_nonneg (Real.sqrt_nonneg _)] at e4
+  refine e4.trans (mul_le_mul_of_nonneg_right ?_ (Real.sqrt_nonneg _))
+  nlinarith [mul_nonneg hu0 hb30]
+
+/-- One output component of `lb_normalize`: `o = fl(t / l)` with `l` of relative error `4.002 u`. -/
+theorem div_component_rel {u t l o N : ℝ} (hu0 : 0 ≤ u) (hu : u ≤ 1 / 16777216) (hN : 0 < N)
+    (hl : |l - Real.sqrt N| ≤ 4002 / 1000 * u * Real.sqrt N) (dv : Fl u (t / l) o) :
+    |o - t / Real.sqrt N| ≤ 51 / 10 * u * |t / Real.sqrt N| := by
+  have r0 : ∀ t : ℝ, MtlxSpec.LobeError.Rel t t 0 := fun t => by simp [MtlxSpec.LobeError.Rel]
+  have hsq0 : Real.sqrt N ≠ 0 := (Real.sqrt_pos.2 hN).ne'
+  have hb40 : 0 ≤ 4002 / 1000 * u := by positivity
+  have hb41 : 4002 / 1000 * u < 1 := by linarith
+  have e4 : MtlxSpec.LobeError.Rel (Real.sqrt N) l (4002 / 1000 * u) := by
+    unfold MtlxSpec.LobeError.Rel; rw [abs_of_nonneg (Real.sqrt_nonneg _)]; exact hl
+  have e5 := rel_div hu0 le_rfl hb40 hb41 hsq0 (r0 t) e4 dv
   unfold MtlxSpec.LobeError.Rel at e5
-  have hε : ((1 + 0) * (1 + u) + b4 - 1) / (1 - b4) + 0 ≤ 51 / 10 * u := by
+  have hε : ((1 + 0) * (1 + u) + 4002 / 1000 * u - 1) / (1 - 4002 / 1000 * u) + 0 ≤ 51 / 10 * u := by
     rw [add_zero, div_le_iff₀ (by linarith)]
-    nlinarith [mul_nonneg hu0 hb40]
+    nlinarith [mul_nonneg hu0 hu0]
   exact e5.trans (mul_le_mul_of_nonneg_right hε (abs_nonneg _))
 
 /-- Normalization is 2-Lipschitz relative to the length of the exact input:

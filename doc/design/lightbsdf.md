@@ -583,18 +583,26 @@ the float error of `lb_half` and `lb_fresnel`.
    `(1 - η)(1 + η) + (η c)²` fixes the last case but made the critical-angle error larger at
    `η = 3` in a trial, so the renderer keeps the first form.
 
-   For `lb_half` two building blocks are proved (`LightBsdfNormalizeRel.lean`): the rounding of
-   `lb_normalize` (`normalize_component_rel`: each component has relative error at most `5.1 u`
-   against `a_i / ‖a‖`, because every term of the sum is nonnegative), and the perturbation bound
-   `normalize_perturb` (`‖w/‖w‖ − v/‖v‖‖ ≤ 2‖w − v‖/‖v‖`), which turns an absolute error `δ` of the
-   input of the last normalization into at most `2 δ / m` of the output, `m = |(a h.x, a h.y, h.z)|`.
-   `tests/lightbsdf_half_err.c` measures the whole function against long double: the error times
-   `m` stays below about `10 u` when `m < 0.5` (the input error is a few `u`), and for `m >= 0.5` the
-   error reaches `1.3e3 u` (`7.5e-5`) at roughness 1. That is the square-root sensitivity of
-   `r = sqrt(1 - z²)` near the cap edge, where an absolute error of `~30 u` in `1 - z²` becomes up
-   to `sqrt(30 u) ≈ 1.4e-3` in `r`; a complete bound will have this `sqrt(u)` term. Still to
-   prove: the stages for `z`, `r`, `h` and the clamp `max(h.z, 0)`, combined with
-   `turnSincos_error` and the two lemmas above.
+   For `lb_half` the rounding error is proved (`LightBsdfNormalizeRel.lean`, `LightBsdfHalfRel.lean`).
+   `length_rel` and `div_component_rel` show that `lb_normalize` returns each component within
+   `5.1 u` relative of the exact `a_i / ‖a‖` for any input length, because every term of the sum is
+   nonnegative; `normalize_perturb` shows that normalization is 2-Lipschitz relative to the exact
+   input length, `‖w/‖w‖ − v/‖v‖‖ ≤ 2‖w − v‖/‖v‖`. `stage_z`, `stage_r`, `stage_h` and `stage_hz` bound
+   the stages of the sampler, and `lb_half_error` composes them from the rounding of every
+   operation: against the ideal sampler evaluated on the binary32-rounded stretched view
+   `(fl(a v.x), fl(a v.y), v.z)` the computed direction is within
+   `5.1 u + 2 √3 (1/500 + 2.1 u) / ‖q*‖` of `q*/‖q*‖`, where `q* = (a h*.x, a h*.y, h*.z)` is the
+   exact stretched half-vector. The `1/500` comes from the radius: `r = √(1 − z²)` turns an absolute
+   error of about `42 u` in `1 − z²` into up to `√(42 u) ≈ 1.6e-3` near the edge of the cap, so the
+   theorem is a worst-case bound and is loose in practice. `tests/lightbsdf_half_err.c` checks the
+   bound on 12 million random inputs (roughness 0.05 to 1, views from 1e-3 to 1 in cosine): no
+   violation, and the largest error reaches 2% of it (error times `m` is below `10 u` for
+   `m < 0.5`, and the error reaches `1.3e3 u` at roughness 1 for `m ≥ 0.5`). Not covered: the
+   rounding of `a v.x` and `a v.y` (the reference starts from the rounded view; it moves the unit
+   vector by at most `2 u`), the hypotheses on sine and cosine (`|ŝ − sin φ|, |ĉ − cos φ| ≤ 10⁻⁶`)
+   are met by `turnSincos_error` (`2^-20`) but are not linked to it in a single theorem, and
+   underflow (all intermediate values are assumed to be normal numbers, as in the other
+   rounding bounds of this track).
 
    That `lb_half` samples the visible normal density (proved for the certified sampler of EXT-001,
    not for this code), unbiasedness and reciprocity of the walk, and the transmitted tint factor

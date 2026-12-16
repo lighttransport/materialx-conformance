@@ -70,4 +70,59 @@ theorem lintegral_turn (G : ℝ → ℝ≥0∞) :
   rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ hπ.ne', ENNReal.ofReal_one,
     one_mul]
 
+/-- The integral over `(a, c)` is the sum over `(a, b)` and `(b, c)`: the point `b` is a null set. -/
+theorem lintegral_Ioo_split (G : ℝ → ℝ≥0∞) {a b c : ℝ} (hab : a ≤ b) (hbc : b < c) :
+    ∫⁻ x in Ioo a c, G x = (∫⁻ x in Ioo a b, G x) + ∫⁻ x in Ioo b c, G x := by
+  have h1 : ∫⁻ x in Ioc a b, G x = ∫⁻ x in Ioo a b, G x :=
+    (setLIntegral_congr (Ioo_ae_eq_Ioc (a := a) (b := b))).symm
+  rw [← Ioc_union_Ioo_eq_Ioo hab hbc, lintegral_union measurableSet_Ioo
+    (Set.disjoint_left.2 fun x hx hx' => absurd hx.2 (not_le.2 hx'.1)), h1]
+
+/-- **The azimuth range.** For `2π`-periodic `G`, `∫_{(0,2π)} G = ∫_{(-π,π)} G`. -/
+theorem lintegral_shift (G : ℝ → ℝ≥0∞) (hper : ∀ x, G (x + 2 * π) = G x) :
+    ∫⁻ φ in Ioo (0 : ℝ) (2 * π), G φ = ∫⁻ φ in Ioo (-π) π, G φ := by
+  have hπ : 0 < π := Real.pi_pos
+  have hBC : ∫⁻ x in Ioo π (2 * π), G x = ∫⁻ x in Ioo (-π) 0, G x := by
+    have h := lintegral_image_eq_lintegral_abs_deriv_mul (f := fun x : ℝ => x + 2 * π)
+      (f' := fun _ => 1) (s := Ioo (-π) 0) measurableSet_Ioo
+      (fun x _ => ((hasDerivAt_id' x).add_const (2 * π)).hasDerivWithinAt)
+      (fun x _ y _ h => by simpa using h) G
+    have himg : (fun x : ℝ => x + 2 * π) '' Ioo (-π) 0 = Ioo π (2 * π) := by
+      ext y
+      constructor
+      · rintro ⟨x, ⟨h0, h1⟩, rfl⟩; constructor <;> linarith
+      · rintro ⟨h0, h1⟩; exact ⟨y - 2 * π, ⟨by linarith, by linarith⟩, by ring⟩
+    rw [himg] at h
+    rw [h]
+    simp only [abs_one, ENNReal.ofReal_one, one_mul]
+    exact lintegral_congr fun x => hper x
+  rw [lintegral_Ioo_split G (by linarith : (0 : ℝ) ≤ π) (by linarith : π < 2 * π),
+    lintegral_Ioo_split G (by linarith : -π ≤ (0 : ℝ)) (by linarith : (0 : ℝ) < π), hBC]
+  exact add_comm (G := ℝ≥0∞) _ _
+
+/-- **The height `z = 1 - (1 + s_z) u₂`.** For `s_z > -1`:
+`∫_{(0,1)} H(1 - (1 + s_z) u) du = (1 + s_z)⁻¹ ∫_{(-s_z, 1)} H z dz`, so `z` is uniform on `[-s_z, 1]`. -/
+theorem lintegral_height (H : ℝ → ℝ≥0∞) {sz : ℝ} (hsz : -1 < sz) :
+    ∫⁻ u in Ioo (0 : ℝ) 1, H (1 - (1 + sz) * u) =
+      ENNReal.ofReal (1 + sz)⁻¹ * ∫⁻ z in Ioo (-sz) 1, H z := by
+  have hk : 0 < 1 + sz := by linarith
+  have h := lintegral_image_eq_lintegral_abs_deriv_mul (f := fun u : ℝ => 1 - (1 + sz) * u)
+    (f' := fun _ => -(1 + sz)) (s := Ioo (0 : ℝ) 1) measurableSet_Ioo
+    (fun u _ => (((hasDerivAt_id' u).const_mul (1 + sz)).const_sub 1).hasDerivWithinAt.congr_deriv
+      (by simp))
+    (fun u _ v _ h => by simpa [hk.ne'] using h) H
+  have himg : (fun u : ℝ => 1 - (1 + sz) * u) '' Ioo (0 : ℝ) 1 = Ioo (-sz) 1 := by
+    ext z
+    constructor
+    · rintro ⟨u, ⟨hu0, hu1⟩, rfl⟩; constructor <;> nlinarith
+    · rintro ⟨h0, h1⟩
+      refine ⟨(1 - z) / (1 + sz), ⟨by apply div_pos <;> linarith, ?_⟩, by field_simp; ring⟩
+      rw [div_lt_one hk]; linarith
+  rw [himg] at h
+  rw [h, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  simp only [abs_neg, abs_of_pos hk]
+  refine lintegral_congr fun u => ?_
+  rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ hk.ne', ENNReal.ofReal_one,
+    one_mul]
+
 end MtlxSpec.LightBsdf.HalfCap

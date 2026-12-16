@@ -656,9 +656,12 @@ the float error of `lb_fresnel`.
    (`det_stretchDeriv`), injective on the disk (`stretch_injOn`), and its change of variables
    (`lchange_stretch`). `LightBsdfHalfVndf.lean` proves `vndf_identity` (`K' · 4 t'/N' = (a²/L⁴) · vndfXY(Φ p')`),
    `vndf_law` (the law of `Φ(n')` is `vndfXY` on `Φ(Sp)` and `Φ(Sm)`) and `vndfXY_eq` (for a unit view with `v_z > 0`,
-   `vndfXY = G₁ D (v·n)/(v_z N)` with the model's `ggxD` and `smithG1`). So the walk's `lb_half` samples the GGX
-   visible-normal density in exact arithmetic, up to the null set `c_z = 0` and the identification of
-   `Φ(Sp) ∪ Φ(Sm)` with `{v·n > 0}`. What is not proved: in polar coordinates about `s` the reflection doubles the polar angle, so
+   `vndfXY = G₁ D (v·n)/(v_z N)` with the model's `ggxD` and `smithG1`). `LightBsdfHalfSupport.lean` closes the support: `Φ` maps the disk onto itself
+   (`stretch_surj`), `n'·s = L (v·n)/W` (`tdot_stretch`), so `Φ` maps `{n'·s > 0}` onto `{v·n > 0}`
+   (`image_Tpos`); `{c_z = 0}` has measure zero (`Zc_null`: it lies in the zero set of a polynomial whose vertical
+   fibres are finite, by Fubini); hence `vndf_law_support`: for `a > 0`, `v_z > 0` and measurable `f`,
+   `E[f(Φ(n'))] = ∫_{v·n > 0} vndfXY · f`. So the exact `lb_half` sampler draws the GGX visible-normal density
+   `G₁ D (v·n) / (v_z N)`. What is not proved: in polar coordinates about `s` the reflection doubles the polar angle, so
    `dω_c = sin 2θ dθ dψ = 4 cos θ dω_n`, which gives the density `2 (n·s)/(π (1 + s_z))` on the
    hemisphere, but this is not formalized.
 

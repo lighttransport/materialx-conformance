@@ -617,8 +617,10 @@ the float error of `lb_fresnel`.
    rounded view, and takes the azimuth as `φ = (π/2)(x + q)` with `(sin φ, cos φ)` the verified
    `turnSincos q x` (`2^-20 ≤ 10⁻⁶`), so the sine and cosine are part of the one theorem. Not
    covered: underflow (all intermediate values are assumed to be normal numbers, as in the other
-   rounding bounds of this track), and the mapping from the float `u` to `(q, x)`, which is the
-   hypothesis of `turnSincos_error`.
+   rounding bounds of this track). The azimuth `2π u` is tied to the verified model by `turn_trig`: with
+   `k` the nearest integer to `4u`, `x = 4u − k` and `q = k mod 4`, the sine and cosine of `2π u` are those of
+   `(π/2)(x + q)`. That `x = u4 − kf` is exact in binary32 (Sterbenz: `|x| ≤ 1/2` and `u4 ∈ [k/2, 2k]` for
+   `k ≥ 1`) is argued, not formalized here.
 
    That `lb_half` samples the visible normal density (proved for the certified sampler of EXT-001,
    not for this code), unbiasedness and reciprocity of the walk, and the transmitted tint factor

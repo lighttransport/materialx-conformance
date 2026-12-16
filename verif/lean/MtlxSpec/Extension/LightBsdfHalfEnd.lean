@@ -160,19 +160,37 @@ theorem qstar_round {u a w φ px py qx qy vz : ℝ} (hu0 : 0 ≤ u) (ha0 : 0 ≤
   rw [e]
   exact norm3_le cx cy cz
 
+/-- **The azimuth `2π u` as the verified model sees it.** `lb_sincos_turn` takes `k` the nearest integer
+to `4u`, `x = 4u - k` (exact, `|x| ≤ 1/2`) and the quadrant `q = k mod 4`; then `sin(2π u)` and
+`cos(2π u)` are those of `(π/2)(x + q)`, because `k - q` is a multiple of `4`. -/
+theorem turn_trig (u0 x : ℝ) (k : ℤ) (hx : x = 4 * u0 - k) :
+    Real.sin (2 * Real.pi * u0) = Real.sin (Real.pi / 2 * (x + (((k % 4).toNat : ℕ) : ℝ))) ∧
+    Real.cos (2 * Real.pi * u0) = Real.cos (Real.pi / 2 * (x + (((k % 4).toNat : ℕ) : ℝ))) := by
+  have hq : (((k % 4).toNat : ℕ) : ℤ) = k % 4 := Int.toNat_of_nonneg (Int.emod_nonneg _ (by norm_num))
+  have hk : (k : ℝ) = (((k % 4).toNat : ℕ) : ℝ) + 4 * ((k / 4 : ℤ) : ℝ) := by
+    have h : k % 4 + 4 * (k / 4) = k := by omega
+    have h2 : ((((k % 4).toNat : ℕ) : ℤ) : ℝ) + 4 * ((k / 4 : ℤ) : ℝ) = (k : ℝ) := by
+      rw [hq]; exact_mod_cast h
+    push_cast at h2 ⊢; linarith
+  have e : 2 * Real.pi * u0 = Real.pi / 2 * (x + (((k % 4).toNat : ℕ) : ℝ)) + ((k / 4 : ℤ) : ℝ) * (2 * Real.pi) := by
+    rw [hx]; linear_combination (Real.pi / 2) * hk
+  rw [e]
+  exact ⟨Real.sin_add_int_mul_two_pi _ _, Real.cos_add_int_mul_two_pi _ _⟩
+
 set_option maxHeartbeats 8000000 in
 /-- **`lb_half`, end to end.** The computed direction `(o_x, o_y, o_z)` is within
 `5.1 u + 2√3 (1/500 + 2.1 u)/‖q̂‖ + 2√3 (√(4u) + 4u)/‖q*‖` of the ideal visible-normal half-vector
 `q*/‖q*‖` of the **exact** stretched view `(a v_x, a v_y, v_z)`, where `q̂` is the same construction on
-the rounded view; the azimuth is `φ = (π/2)(x + q)` and `(s_p, c_p)` the verified `turnSincos q x`
-(`|x| ≤ 1/2`). The `√(4u)` is the rounding of the view carried through `r = sqrt(1 - z²)`. -/
+the rounded view; the azimuth `φ` has the sine and cosine of `(π/2)(x + q)` and `(s_p, c_p)` is the verified `turnSincos q x`
+(`|x| ≤ 1/2`; see `turn_trig` for `φ = 2π u`). The `√(4u)` is the rounding of the view carried through `r = sqrt(1 - z²)`. -/
 theorem lb_half_error_end {u a w vx vy vz φ sp cp : ℝ} {q : ℕ} {x : ℚ}
     {px py p1 p2 p3 q1 q2 l sxh syh szh : ℝ}
     {t1 t2 pz zh qz bz rh m1 m2 hxh hyh hzh : ℝ}
     {X Y p1' p2' p3' q1' q2' l' ox oy oz : ℝ}
     (hu0 : 0 ≤ u) (hu : u ≤ 1 / 16777216) (ha0 : 0 ≤ a) (ha1 : a ≤ 1)
     (hw0 : 0 ≤ w) (hw1 : w ≤ 1) (hvz : 0 < vz)
-    (hx : |x| ≤ 1 / 2) (hφ : φ = Real.pi / 2 * ((x : ℝ) + (q : ℝ)))
+    (hx : |x| ≤ 1 / 2) (hs : Real.sin φ = Real.sin (Real.pi / 2 * ((x : ℝ) + (q : ℝ))))
+    (hc : Real.cos φ = Real.cos (Real.pi / 2 * ((x : ℝ) + (q : ℝ))))
     (hsp : sp = ((MtlxSpec.Binary32.value (LightBsdf.Turn.turnSincos q x).sinBits : ℚ) : ℝ))
     (hcp : cp = ((MtlxSpec.Binary32.value (LightBsdf.Turn.turnSincos q x).cosBits : ℚ) : ℝ))
     (fpx : Fl u (a * vx) px) (fpy : Fl u (a * vy) py)
@@ -195,9 +213,9 @@ theorem lb_half_error_end {u a w vx vy vz φ sp cp : ℝ} {q : ℕ} {x : ℚ}
   have h20 : ((2 : ℝ) ^ (-20 : Int)) ≤ 1 / 1000000 := by
     rw [zpow_neg]; norm_num
   have hsp' : |sp - Real.sin φ| ≤ 1 / 1000000 := by
-    rw [hsp, hφ]; exact e1.trans h20
+    rw [hsp, hs]; exact e1.trans h20
   have hcp' : |cp - Real.cos φ| ≤ 1 / 1000000 := by
-    rw [hcp, hφ]; exact e2.trans h20
+    rw [hcp, hc]; exact e2.trans h20
   have h1 := lb_half_error hu0 hu ha0 ha1 hw0 hw1 hvz hsp' hcp' len0 dsx dsy dsz fz1 fz2 fz3 fz4
     fr1 fr2 fr3 fh1 fh2 fh3 fh4 fh5 fX fY len1 dX dY dZ hN hq
   obtain ⟨vx1, vy1, vz1⟩ := view_round (vx := vx) (vy := vy) hu0 hvz fpx fpy

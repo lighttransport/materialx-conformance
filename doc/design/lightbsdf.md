@@ -564,8 +564,8 @@ kernel. `lbFresnel_mem` proves the exact-arithmetic Fresnel value is in `[0, 1]`
 `lbFresnel_lt_one` that a refracted direction is only drawn where the Snell discriminant is
 positive, and `scatterTo_unit` that the new direction is a unit vector (reusing `reflected_unit`
 and `transmitted_unit`). This is an energy and well-definedness result; it does not show that
-`lb_half` samples the visible normal density, that the walk is unbiased or reciprocal, or bound
-the float error of `lb_half` and `lb_fresnel`.
+`lb_half` samples the visible normal density, that the walk is unbiased or reciprocal, or bounds
+the float error of `lb_fresnel`.
 
 ## Open items
 
@@ -574,7 +574,7 @@ the float error of `lb_half` and `lb_fresnel`.
    that is better only at the roughest cells. The search converges slowly in the sampler
    square, so tighter formulas need more run time or a different form of the integral.
 2. Accuracy of sampled directions for general α and view, and renderer correspondence.
-3. The float error of `lb_half` and `lb_fresnel` is not proved. For `lb_fresnel`
+3. The float error of `lb_fresnel` is not proved (that of `lb_half` is, below). For `lb_fresnel`
    `tests/lightbsdf_fresnel_err.c` measures it against long double: at most `5 u` for `η < 1`
    (no total internal reflection), up to about `1.1e4 u` (`7e-4`) near the critical angle for
    IORs 1.05 to 3, where the binary32 Snell discriminant `1 - η²(1 - c²)` has an absolute error
@@ -597,12 +597,19 @@ the float error of `lb_half` and `lb_fresnel`.
    theorem is a worst-case bound and is loose in practice. `tests/lightbsdf_half_err.c` checks the
    bound on 12 million random inputs (roughness 0.05 to 1, views from 1e-3 to 1 in cosine): no
    violation, and the largest error reaches 2% of it (error times `m` is below `10 u` for
-   `m < 0.5`, and the error reaches `1.3e3 u` at roughness 1 for `m ≥ 0.5`). Not covered: the
-   rounding of `a v.x` and `a v.y` (the reference starts from the rounded view; it moves the unit
-   vector by at most `2 u`), the hypotheses on sine and cosine (`|ŝ − sin φ|, |ĉ − cos φ| ≤ 10⁻⁶`)
-   are met by `turnSincos_error` (`2^-20`) but are not linked to it in a single theorem, and
-   underflow (all intermediate values are assumed to be normal numbers, as in the other
-   rounding bounds of this track).
+   `m < 0.5`, and the error reaches `1.3e3 u` at roughness 1 for `m ≥ 0.5`).
+
+   `LightBsdfHalfEnd.lean` closes the two gaps of `lb_half_error`. `view_round` shows that rounding
+   `a v.x` and `a v.y` moves the unit vector of the view by at most `2 u` per component, and
+   `qstar_round` carries that through the sampler: `r = √(1 − z²)` shifts by at most `√(4 u)`, so the
+   two half-vectors differ by at most `√3 (√(4 u) + 4 u)`. `lb_half_error_end` then bounds the
+   computed direction against the ideal sampler on the **exact** view `(a v.x, a v.y, v.z)` by
+   `5.1 u + 2 √3 (1/500 + 2.1 u)/‖q̂‖ + 2 √3 (√(4 u) + 4 u)/‖q*‖`, where `q̂` is the construction on the
+   rounded view, and takes the azimuth as `φ = (π/2)(x + q)` with `(sin φ, cos φ)` the verified
+   `turnSincos q x` (`2^-20 ≤ 10⁻⁶`), so the sine and cosine are part of the one theorem. Not
+   covered: underflow (all intermediate values are assumed to be normal numbers, as in the other
+   rounding bounds of this track), and the mapping from the float `u` to `(q, x)`, which is the
+   hypothesis of `turnSincos_error`.
 
    That `lb_half` samples the visible normal density (proved for the certified sampler of EXT-001,
    not for this code), unbiasedness and reciprocity of the walk, and the transmitted tint factor

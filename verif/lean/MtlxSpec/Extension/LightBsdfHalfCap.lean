@@ -125,4 +125,139 @@ theorem lintegral_height (H : ℝ → ℝ≥0∞) {sz : ℝ} (hsz : -1 < sz) :
   rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ hk.ne', ENNReal.ofReal_one,
     one_mul]
 
+theorem hasDerivAt_sqrt_one_sub {r : ℝ} (h : 0 < 1 - r * r) :
+    HasDerivAt (fun t : ℝ => Real.sqrt (1 - t * t)) (-r / Real.sqrt (1 - r * r)) r := by
+  have h1 : HasDerivAt (fun t : ℝ => 1 - t * t) (-(2 * r)) r := by
+    have := ((hasDerivAt_id' r).mul (hasDerivAt_id' r)).const_sub 1
+    convert this using 1; ring
+  have h2 := h1.sqrt h.ne'
+  have e : -(2 * r) / (2 * Real.sqrt (1 - r * r)) = -r / Real.sqrt (1 - r * r) := by
+    have : Real.sqrt (1 - r * r) ≠ 0 := (Real.sqrt_pos.2 h).ne'
+    field_simp
+  rw [e] at h2
+  exact h2
+
+/-- **`z > 0`:** with `z = √(1 - r²)`, `∫_{(0,1)} H(z) dz = ∫_{(0,1)} (r/√(1 - r²)) H(√(1 - r²)) dr`. -/
+theorem lintegral_z_pos (H : ℝ → ℝ≥0∞) :
+    ∫⁻ z in Ioo (0 : ℝ) 1, H z =
+      ∫⁻ r in Ioo (0 : ℝ) 1, ENNReal.ofReal (r / Real.sqrt (1 - r * r)) * H (Real.sqrt (1 - r * r)) := by
+  have hpos : ∀ r ∈ Ioo (0 : ℝ) 1, 0 < 1 - r * r := fun r hr => by nlinarith [hr.1, hr.2]
+  have h := lintegral_image_eq_lintegral_abs_deriv_mul (f := fun r : ℝ => Real.sqrt (1 - r * r))
+    (f' := fun r => -r / Real.sqrt (1 - r * r)) (s := Ioo (0 : ℝ) 1) measurableSet_Ioo
+    (fun r hr => (hasDerivAt_sqrt_one_sub (hpos r hr)).hasDerivWithinAt)
+    (fun r hr r' hr' h => by
+      have e := congrArg (fun t => t ^ 2) h
+      simp only [Real.sq_sqrt (hpos r hr).le, Real.sq_sqrt (hpos r' hr').le] at e
+      nlinarith [hr.1, hr'.1]) H
+  have himg : (fun r : ℝ => Real.sqrt (1 - r * r)) '' Ioo (0 : ℝ) 1 = Ioo 0 1 := by
+    ext z
+    constructor
+    · rintro ⟨r, hr, rfl⟩
+      exact ⟨Real.sqrt_pos.2 (hpos r hr), by rw [Real.sqrt_lt' one_pos]; nlinarith [hr.1]⟩
+    · rintro ⟨h0, h1⟩
+      refine ⟨Real.sqrt (1 - z * z), ⟨Real.sqrt_pos.2 (by nlinarith), ?_⟩, ?_⟩
+      · rw [Real.sqrt_lt' one_pos]; nlinarith
+      · simp only []
+        rw [Real.mul_self_sqrt (by nlinarith)]
+        rw [show 1 - (1 - z * z) = z * z by ring, Real.sqrt_mul_self h0.le]
+  rw [himg] at h
+  rw [h]
+  refine setLIntegral_congr_fun measurableSet_Ioo fun r hr => ?_
+  have hs : 0 < Real.sqrt (1 - r * r) := Real.sqrt_pos.2 (hpos r hr)
+  rw [abs_of_neg (div_neg_of_neg_of_pos (by linarith [hr.1]) hs), neg_div', neg_neg]
+
+/-- **`z < 0`:** with `z = -√(1 - r²)` and `ρ = √(1 - s_z²)`,
+`∫_{(-s_z,0)} H(z) dz = ∫_{(ρ,1)} (r/√(1 - r²)) H(-√(1 - r²)) dr`. -/
+theorem lintegral_z_neg (H : ℝ → ℝ≥0∞) {c₀ : ℝ} (h0 : 0 < c₀) (h1 : c₀ ≤ 1) :
+    ∫⁻ z in Ioo (-c₀) 0, H z =
+      ∫⁻ r in Ioo (Real.sqrt (1 - c₀ * c₀)) 1,
+        ENNReal.ofReal (r / Real.sqrt (1 - r * r)) * H (-Real.sqrt (1 - r * r)) := by
+  set ρ := Real.sqrt (1 - c₀ * c₀) with hρ
+  have hρ0 : 0 ≤ ρ := Real.sqrt_nonneg _
+  have hρ2 : ρ * ρ = 1 - c₀ * c₀ := Real.mul_self_sqrt (by nlinarith)
+  have hpos : ∀ r ∈ Ioo ρ 1, 0 < 1 - r * r := fun r hr => by nlinarith [hr.1, hr.2]
+  have hr0 : ∀ r ∈ Ioo ρ 1, 0 < r := fun r hr => lt_of_le_of_lt hρ0 hr.1
+  have h := lintegral_image_eq_lintegral_abs_deriv_mul (f := fun r : ℝ => -Real.sqrt (1 - r * r))
+    (f' := fun r => r / Real.sqrt (1 - r * r)) (s := Ioo ρ 1) measurableSet_Ioo
+    (fun r hr => by
+      have := (hasDerivAt_sqrt_one_sub (hpos r hr)).neg
+      exact (this.congr_deriv (by ring)).hasDerivWithinAt)
+    (fun r hr r' hr' h => by
+      have e := congrArg (fun t => t ^ 2) (neg_inj.1 h)
+      simp only [Real.sq_sqrt (hpos r hr).le, Real.sq_sqrt (hpos r' hr').le] at e
+      nlinarith [hr0 r hr, hr0 r' hr']) H
+  have himg : (fun r : ℝ => -Real.sqrt (1 - r * r)) '' Ioo ρ 1 = Ioo (-c₀) 0 := by
+    ext z
+    constructor
+    · rintro ⟨r, hr, rfl⟩
+      have hs : 0 < Real.sqrt (1 - r * r) := Real.sqrt_pos.2 (hpos r hr)
+      refine ⟨?_, by linarith⟩
+      have : Real.sqrt (1 - r * r) < c₀ := by
+        rw [Real.sqrt_lt' h0]; nlinarith [hr.1, hρ2, hρ0]
+      linarith
+    · rintro ⟨hz0, hz1⟩
+      have hz2 : z * z < c₀ * c₀ := by nlinarith
+      have hz3 : 0 < z * z := by nlinarith
+      refine ⟨Real.sqrt (1 - z * z), ⟨?_, ?_⟩, ?_⟩
+      · exact Real.sqrt_lt_sqrt (by nlinarith) (by nlinarith)
+      · rw [Real.sqrt_lt' one_pos]; nlinarith
+      · simp only []
+        rw [Real.mul_self_sqrt (by nlinarith)]
+        rw [show 1 - (1 - z * z) = (-z) * (-z) by ring, Real.sqrt_mul_self (by linarith)]
+        ring
+  rw [himg] at h
+  rw [h]
+  refine setLIntegral_congr_fun measurableSet_Ioo fun r hr => ?_
+  have hs : 0 < Real.sqrt (1 - r * r) := Real.sqrt_pos.2 (hpos r hr)
+  rw [abs_of_pos (div_pos (hr0 r hr) hs)]
+
+/-- **Polar coordinates on an annulus** `ρ² < x² + y² < 1`, `0 ≤ ρ`. -/
+theorem lintegral_annulus_polar (G : ℝ × ℝ → ℝ≥0∞) {ρ : ℝ} (hρ : 0 ≤ ρ) :
+    ∫⁻ q in {q : ℝ × ℝ | ρ * ρ < q.1 * q.1 + q.2 * q.2 ∧ q.1 * q.1 + q.2 * q.2 < 1}, G q =
+      ∫⁻ p in Ioo ρ 1 ×ˢ Ioo (-π) π,
+        ENNReal.ofReal p.1 * G (p.1 * cos p.2, p.1 * sin p.2) := by
+  set D : Set (ℝ × ℝ) := {q | ρ * ρ < q.1 * q.1 + q.2 * q.2 ∧ q.1 * q.1 + q.2 * q.2 < 1} with hD
+  have hDm : MeasurableSet D := by
+    have h1 : MeasurableSet {q : ℝ × ℝ | ρ * ρ < q.1 * q.1 + q.2 * q.2} :=
+      measurableSet_lt measurable_const (by fun_prop)
+    have h2 : MeasurableSet {q : ℝ × ℝ | q.1 * q.1 + q.2 * q.2 < 1} :=
+      measurableSet_lt (by fun_prop) measurable_const
+    exact h1.inter h2
+  have h1 := lintegral_comp_polarCoord_symm (D.indicator G)
+  rw [← lintegral_indicator hDm, ← h1]
+  have hsub : Ioo ρ 1 ×ˢ Ioo (-π) π ⊆ polarCoord.target :=
+    fun p hp => ⟨lt_of_le_of_lt hρ hp.1.1, hp.2⟩
+  have hbox : MeasurableSet (Ioo ρ 1 ×ˢ Ioo (-π) π) := measurableSet_Ioo.prod measurableSet_Ioo
+  have htm : MeasurableSet polarCoord.target := polarCoord.open_target.measurableSet
+  have hsymm : ∀ p : ℝ × ℝ, polarCoord.symm p = (p.1 * cos p.2, p.1 * sin p.2) := fun p => rfl
+  have key : ∀ p ∈ polarCoord.target,
+      ENNReal.ofReal p.1 • (D.indicator G) (polarCoord.symm p) =
+        (Ioo ρ 1 ×ˢ Ioo (-π) π).indicator
+          (fun p : ℝ × ℝ => ENNReal.ofReal p.1 * G (p.1 * cos p.2, p.1 * sin p.2)) p := by
+    intro p hp
+    have hp1 : 0 < p.1 := hp.1
+    have hsq : (p.1 * cos p.2) * (p.1 * cos p.2) + (p.1 * sin p.2) * (p.1 * sin p.2) = p.1 * p.1 := by
+      nlinarith [sin_sq_add_cos_sq p.2]
+    by_cases h : ρ < p.1 ∧ p.1 < 1
+    · have hmem : p ∈ Ioo ρ 1 ×ˢ Ioo (-π) π := ⟨⟨h.1, h.2⟩, hp.2⟩
+      have hD' : polarCoord.symm p ∈ D := by
+        rw [hsymm]
+        change ρ * ρ < (p.1 * cos p.2) * (p.1 * cos p.2) + (p.1 * sin p.2) * (p.1 * sin p.2) ∧
+          (p.1 * cos p.2) * (p.1 * cos p.2) + (p.1 * sin p.2) * (p.1 * sin p.2) < 1
+        rw [hsq]; constructor <;> nlinarith [h.1, h.2]
+      rw [indicator_of_mem hmem, indicator_of_mem hD', hsymm]
+      simp
+    · have hmem : p ∉ Ioo ρ 1 ×ˢ Ioo (-π) π := fun hh => h ⟨hh.1.1, hh.1.2⟩
+      have hD' : polarCoord.symm p ∉ D := by
+        rw [hsymm]
+        change ¬ (ρ * ρ < (p.1 * cos p.2) * (p.1 * cos p.2) + (p.1 * sin p.2) * (p.1 * sin p.2) ∧
+          (p.1 * cos p.2) * (p.1 * cos p.2) + (p.1 * sin p.2) * (p.1 * sin p.2) < 1)
+        rw [hsq]
+        rintro ⟨ha, hb⟩
+        exact h ⟨by nlinarith, by nlinarith⟩
+      rw [indicator_of_notMem hmem, indicator_of_notMem hD']
+      simp
+  rw [setLIntegral_congr_fun htm key, lintegral_indicator hbox, Measure.restrict_restrict hbox,
+    inter_eq_left.2 hsub]
+
 end MtlxSpec.LightBsdf.HalfCap

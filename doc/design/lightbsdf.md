@@ -651,7 +651,14 @@ the float error of `lb_fresnel`.
    `E[f(n_x, n_y)] = (2π(1 + c₀))⁻¹ ∫_{Sp ∪ Sm} (4 t / N) f dx dy`, `t = n·s`, `N = n_z`. With `dω = dx dy / N` this
    is the density `2 (n·s) / (π (1 + c₀))`, and `half_density_mass` shows it integrates to one
    (`∫ (4 t / N) dx dy = 2π(1 + c₀)` over `Sp ∪ Sm`). So the stretched-cap sampler draws the visible normals of the
-   *stretched* view. What is not proved: in polar coordinates about `s` the reflection doubles the polar angle, so
+   *stretched* view. `LightBsdfHalfStretch.lean` treats the unstretching `n = normalize(a n'_x, a n'_y, n'_z)` as the
+   radial map `Φ(x, y) = (a x, a y)/L`, `L² = (1 − r²) + a² r²`, with Jacobian determinant `a²/L⁴`
+   (`det_stretchDeriv`), injective on the disk (`stretch_injOn`), and its change of variables
+   (`lchange_stretch`). `LightBsdfHalfVndf.lean` proves `vndf_identity` (`K' · 4 t'/N' = (a²/L⁴) · vndfXY(Φ p')`),
+   `vndf_law` (the law of `Φ(n')` is `vndfXY` on `Φ(Sp)` and `Φ(Sm)`) and `vndfXY_eq` (for a unit view with `v_z > 0`,
+   `vndfXY = G₁ D (v·n)/(v_z N)` with the model's `ggxD` and `smithG1`). So the walk's `lb_half` samples the GGX
+   visible-normal density in exact arithmetic, up to the null set `c_z = 0` and the identification of
+   `Φ(Sp) ∪ Φ(Sm)` with `{v·n > 0}`. What is not proved: in polar coordinates about `s` the reflection doubles the polar angle, so
    `dω_c = sin 2θ dθ dψ = 4 cos θ dω_n`, which gives the density `2 (n·s)/(π (1 + s_z))` on the
    hemisphere, but this is not formalized.
 

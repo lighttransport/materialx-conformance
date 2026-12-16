@@ -1,4 +1,5 @@
 import MtlxSpec.AlbedoUniformBudget
+import MtlxSpec.AlbedoBoundsDefs
 import MtlxSpec.DielectricFresnelLower
 
 namespace MtlxSpec.Certified
@@ -41,13 +42,6 @@ theorem albedoCap_incidence_le_one (mu alpha u v : ℝ) (hm : 0 ≤ mu) (hm1 : m
   unfold dot at hv hh hz ⊢
   nlinarith
 
-/-- Computable conservative floor on an eta interval. A slab crossing one
-has no positive universal Fresnel floor. -/
-def rationalFresnelFloor (lo hi : Rat) : Rat :=
-  if 1 ≤ lo then ((lo-1)/(hi+1))^2/2
-  else if 0 ≤ hi ∧ hi ≤ 1 then ((1-hi)/(hi+1))^2/2
-  else 0
-
 theorem rationalFresnelFloor_nonneg (lo hi : Rat) : 0 ≤ rationalFresnelFloor lo hi := by
   unfold rationalFresnelFloor
   split_ifs <;> positivity
@@ -87,11 +81,6 @@ theorem rationalFresnelFloor_sound (lo hi : Rat) (eta c : ℝ)
     simp only [Rat.cast_div,Rat.cast_pow,Rat.cast_sub,Rat.cast_add,Rat.cast_one,Rat.cast_ofNat]
     linarith
   · simpa only [Rat.cast_zero] using (MtlxSpec.nativeDielectricPowerFresnel_range eta c he0 hc).1
-
-/-- The analytic floor is enabled only when the parameter box guarantees a
-unit physical view; other boxes retain the proved zero floor. -/
-def albedoParameterFresnelFloor (params : Fin 3 → IntegralBounds) : Rat :=
-  if (params 0).upper ≤ 1 then rationalFresnelFloor (params 2).lower (params 2).upper else 0
 
 theorem albedoParameterFresnelFloor_sound (params : Fin 3 → IntegralBounds)
     (mu alpha eta u v : ℝ) (hm : (params 0).Contains mu) (he : (params 2).Contains eta)

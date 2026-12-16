@@ -427,6 +427,8 @@ import MtlxSpec.AlbedoCertifiedHighRoughRegionScale
 
 import MtlxSpec.AlbedoRocqBridge
 import MtlxSpec.AlbedoRocqPrograms
+import MtlxSpec.AlbedoBoundsDefs
+import MtlxSpec.AlbedoCellNumbers
 import MtlxSpec.AlbedoRocqCell
 import MtlxSpec.AlbedoHalfMap
 import MtlxSpec.AlbedoRocqHalf

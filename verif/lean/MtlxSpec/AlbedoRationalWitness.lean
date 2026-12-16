@@ -9,7 +9,6 @@ open MeasureTheory MtlxSpec.Transport
 set_option maxHeartbeats 3000000
 set_option maxRecDepth 20000
 
-abbrev RationalAlbedoParameters := Fin 3 → IntegralBounds
 abbrev RationalExpressionWitness := List (Expr × IntegralBounds)
 
 def rationalAlbedoGeometryBox (params : RationalAlbedoParameters)

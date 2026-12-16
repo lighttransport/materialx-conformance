@@ -1,4 +1,5 @@
 import MtlxSpec.AlbedoRocqPrograms
+import MtlxSpec.AlbedoCellNumbers
 
 /-!
 # Albedo cell bounds from Rocq leaf certificates
@@ -337,22 +338,8 @@ The generated cell files state the Rocq facts with literal numbers, exactly as t
 (`Forall (leafClaimOf P) leaves`) states them, and check by evaluation that those numbers are the
 cell's parameters and the tree's certified leaves. -/
 
-structure RocqCellNumbers where
-  muLo : Rat
-  muHi : Rat
-  alLo : Rat
-  alHi : Rat
-  etaLo : Rat
-  etaHi : Rat
-  floor : Rat
-  deriving DecidableEq
-
 /-- A certified leaf `(iso, a, b, c, d, U)`, as in Rocq `leaf`. -/
 abbrev RocqLeaf := Bool × Rat × Rat × Rat × Rat × Rat
-
-def rocqCellNumbersOf (params : RationalAlbedoParameters) : RocqCellNumbers :=
-  ⟨(params 0).lower, (params 0).upper, (params 1).lower, (params 1).upper, (params 2).lower,
-    (params 2).upper, albedoParameterFresnelFloor params⟩
 
 def certifiedLeaves (tree : WitnessUvPartition RocqLeafWitness) : List RocqLeaf :=
   (tree.leafBoxes 0 1 0 1).filterMap fun x =>

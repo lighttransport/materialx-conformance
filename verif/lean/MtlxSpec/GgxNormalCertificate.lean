@@ -1,4 +1,5 @@
 import MtlxSpec.GgxNormalIntegral
+import MtlxSpec.AlbedoBoundsDefs
 import MtlxSpec.IntervalProgram
 
 /-!
@@ -29,22 +30,6 @@ set_option maxRecDepth 20000
       (fun t ht => (hp t ht).2.2)
     simpa using h
 
-
-structure IntegralBounds where
-  lower : Rat
-  upper : Rat
-  deriving Repr, DecidableEq
-
-def IntegralBounds.add (a b : IntegralBounds) : IntegralBounds :=
-  ⟨a.lower+b.lower,a.upper+b.upper⟩
-
-def IntegralBounds.Contains (b : IntegralBounds) (x : ℝ) : Prop :=
-  (b.lower:ℝ) ≤ x ∧ x ≤ (b.upper:ℝ)
-
-theorem IntegralBounds.add_sound (a b : IntegralBounds) (x y : ℝ)
-    (ha : a.Contains x) (hb : b.Contains y) : (a.add b).Contains (x+y) := by
-  simp only [IntegralBounds.Contains,IntegralBounds.add,Rat.cast_add] at *
-  exact ⟨add_le_add ha.1 hb.1,add_le_add ha.2 hb.2⟩
 
 def normalCellBox (alpha eta a b : Bits) : Nat → Enclosure :=
   fun n => if n=0 then ⟨a,b⟩ else if n=1 then ⟨alpha,alpha⟩ else ⟨eta,eta⟩

@@ -1,15 +1,10 @@
 import MtlxSpec.AlbedoRationalWitness
 import MtlxSpec.AlbedoInstalledBounds
+import MtlxSpec.AlbedoCellNumbers
 
 namespace MtlxSpec.Certified
 open MtlxSpec.AlbedoTableLookup
 set_option maxHeartbeats 3000000
-
-/-- Exact installed closed-cell domain. Eta uses the stored binary64 dyadics,
-not decimal approximations or rounded binary32 endpoints. -/
-def installedAlbedoCellParameters (e j i : Nat) : RationalAlbedoParameters :=
-  ![⟨(i:Rat)/64,((i+1:Nat):Rat)/64⟩,⟨(j:Rat)/64,((j+1:Nat):Rat)/64⟩,
-    ⟨installedEtaCentre e-installedEtaHalfwidth,installedEtaCentre e+installedEtaHalfwidth⟩]
 
 def InstalledVisibleAlbedoCellBound (e j i : Nat) : Prop :=
   ∀ mu alpha eta : ℝ,

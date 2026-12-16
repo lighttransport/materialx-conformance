@@ -1,4 +1,4 @@
-import MtlxSpec.AlbedoRocqCell
+import MtlxSpec.AlbedoCellNumbers
 
 /-! Prints the numbers Lean's `installedVisibleAlbedoCell_of_rocq_code` hypothesis names, for
 the cells read from stdin (`e j i` per line): `rocqCellNumbersOf (installedAlbedoCellParameters e

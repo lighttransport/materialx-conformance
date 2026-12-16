@@ -644,9 +644,14 @@ the float error of `lb_fresnel`.
    the substitutions `φ = 2π u₁` (`lintegral_turn`), the shift to `(−π, π)` (`lintegral_shift`),
    `z = 1 − (1 + s_z) u₂` (`lintegral_height`), and `z = ±√(1 − r²)` (`lintegral_z_pos`,
    `lintegral_z_neg`) combine with the polar integrals on the disk and the annulus into
-   `E[g] = 1/(2π(1 + s_z)) (∫_{disk} g/c_z + ∫_{ρ² < |q|² < 1} g/c_z)`, `ρ = √(1 − s_z²)`. Joining this with
-   `change_pos` and `change_neg` to get the density on the hemisphere of normals is not yet done.
-   What is not proved: in polar coordinates about `s` the reflection doubles the polar angle, so
+   `E[g] = 1/(2π(1 + s_z)) (∫_{disk} g/c_z + ∫_{ρ² < |q|² < 1} g/c_z)`, `ρ = √(1 − s_z²)`. `LightBsdfHalfDensity.lean` joins
+   this with the change of variables: `lchange_pos` and `lchange_neg` are the `ℝ≥0∞` forms, `cap_law_pm` allows an
+   integrand that depends on the sign of `c_z`, `hv_R` shows that the half-vector `(c + s)/‖c + s‖` undoes the
+   reflection, and `half_density` states, for a unit view `s = (a, b, c₀)` with `c₀ > 0` and any measurable `f`,
+   `E[f(n_x, n_y)] = (2π(1 + c₀))⁻¹ ∫_{Sp ∪ Sm} (4 t / N) f dx dy`, `t = n·s`, `N = n_z`. With `dω = dx dy / N` this
+   is the density `2 (n·s) / (π (1 + c₀))`, and `half_density_mass` shows it integrates to one
+   (`∫ (4 t / N) dx dy = 2π(1 + c₀)` over `Sp ∪ Sm`). So the stretched-cap sampler draws the visible normals of the
+   *stretched* view. What is not proved: in polar coordinates about `s` the reflection doubles the polar angle, so
    `dω_c = sin 2θ dθ dψ = 4 cos θ dω_n`, which gives the density `2 (n·s)/(π (1 + s_z))` on the
    hemisphere, but this is not formalized.
 

@@ -574,14 +574,23 @@ the float error of `lb_fresnel`.
    that is better only at the roughest cells. The search converges slowly in the sampler
    square, so tighter formulas need more run time or a different form of the integral.
 2. Accuracy of sampled directions for general α and view, and renderer correspondence.
-3. The float error of `lb_fresnel` is not proved (that of `lb_half` is, below). For `lb_fresnel`
-   `tests/lightbsdf_fresnel_err.c` measures it against long double: at most `5 u` for `η < 1`
-   (no total internal reflection), up to about `1.1e4 u` (`7e-4`) near the critical angle for
-   IORs 1.05 to 3, where the binary32 Snell discriminant `1 - η²(1 - c²)` has an absolute error
-   of a few `u` and its square root amplifies it, and for `η = 1` exactly the discriminant
-   cancels so that `F = 1` instead of `0` for `c < 2^-12`. Writing the discriminant as
-   `(1 - η)(1 + η) + (η c)²` fixes the last case but made the critical-angle error larger at
-   `η = 3` in a trial, so the renderer keeps the first form.
+3. The float error of `lb_fresnel` and `lb_half` is proved with explicit domains; what is left is
+   noted below. For `lb_fresnel` (`LightBsdfFresnelRel.lean`), `lb_fresnel_error` and
+   `lb_fresnel_error_tir` show that for `0 ≤ η ≤ 4`, `m = min(c, ηc)` and `100 u ≤ m` the computed
+   term is within `(135 u + 10 (√(120 u) + 1.1 u)) / m` of the exact one, in both branches
+   (`k̂ > 0` and the early return `1`). The pieces: `snell_k_error` (the binary32 discriminant
+   `1 - η²(1 - c²)` is within `120 u` of the exact one), `root_error` (`√` turns that into
+   `√(120 u)`, the loss at the critical angle), `phi_lip` (the exact term is Lipschitz in `t = √k`
+   with constant `10/m`) and `chain_error` (the remaining arithmetic is within `135 u/m` of the
+   exact term at the computed `t̂`). `tests/lightbsdf_fresnel_err.c` checks the bound against long
+   double: no violation, and the largest error is at most about 4% of it. The empirical
+   error itself grows with the number of samples as they approach the critical angle: at most
+   `5 u` for `η < 1`, `1.1e4 u` (`7e-4`) at 2 million samples and `3.3e4 u` (`2e-3`) at 20 million
+   for IORs 1.05 to 3. Not covered: `c` or `ηc` below `100 u` (grazing incidence), `η > 4`,
+   and `η = 1` exactly, where the discriminant `1 - (1 - c²)` cancels so that `F = 1` instead of
+   `0` for `c < 2^-12`; there the proved bound is above 1, so it is vacuous. Writing the discriminant as `(1 - η)(1 + η) + (η c)²`
+   removes that case but made the critical-angle error larger at `η = 3` in a trial, so the
+   renderer keeps the first form.
 
    For `lb_half` the rounding error is proved (`LightBsdfNormalizeRel.lean`, `LightBsdfHalfRel.lean`).
    `length_rel` and `div_component_rel` show that `lb_normalize` returns each component within

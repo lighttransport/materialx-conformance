@@ -48,4 +48,26 @@ theorem lintegral_disk_polar (G : ℝ × ℝ → ℝ≥0∞) :
   rw [setLIntegral_congr_fun htm key, lintegral_indicator hbox, Measure.restrict_restrict hbox,
     inter_eq_left.2 hsub]
 
+/-- **The azimuth `φ = 2π u₁`.** `∫_{(0,1)} G(2π u) du = (2π)⁻¹ ∫_{(0, 2π)} G φ dφ`. -/
+theorem lintegral_turn (G : ℝ → ℝ≥0∞) :
+    ∫⁻ u in Ioo (0 : ℝ) 1, G (2 * π * u) =
+      ENNReal.ofReal (2 * π)⁻¹ * ∫⁻ φ in Ioo (0 : ℝ) (2 * π), G φ := by
+  have hπ : 0 < 2 * π := by positivity
+  have h := lintegral_image_eq_lintegral_abs_deriv_mul (f := fun u : ℝ => 2 * π * u)
+    (f' := fun _ => 2 * π) (s := Ioo (0 : ℝ) 1) measurableSet_Ioo
+    (fun u _ => ((hasDerivAt_id' u).const_mul (2 * π)).hasDerivWithinAt.congr_deriv (by simp))
+    (fun u _ v _ h => by simpa [hπ.ne'] using h) G
+  have himg : (fun u : ℝ => 2 * π * u) '' Ioo (0 : ℝ) 1 = Ioo 0 (2 * π) := by
+    ext φ
+    constructor
+    · rintro ⟨u, ⟨hu0, hu1⟩, rfl⟩; constructor <;> nlinarith
+    · rintro ⟨h0, h1⟩
+      exact ⟨φ / (2 * π), ⟨by positivity, by rw [div_lt_one hπ]; exact h1⟩, by field_simp⟩
+  rw [himg] at h
+  rw [h, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  simp only [abs_of_pos hπ]
+  refine lintegral_congr fun u => ?_
+  rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ hπ.ne', ENNReal.ofReal_one,
+    one_mul]
+
 end MtlxSpec.LightBsdf.HalfCap

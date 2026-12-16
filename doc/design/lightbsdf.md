@@ -665,7 +665,18 @@ the float error of `lb_fresnel`.
    `v_z · density · N / G₁ = D(n) (v·n)` (`vndf_balance`), equal for a direction and its mirror image about `n`
    (`reflect_balance`). What is not proved: in polar coordinates about `s` the reflection doubles the polar angle, so
    `dω_c = sin 2θ dθ dψ = 4 cos θ dω_n`, which gives the density `2 (n·s)/(π (1 + s_z))` on the
-   hemisphere, but this is not formalized.
+   hemisphere; this is `half_density` (the Jacobian `4 t c_z / N` is `det_reflectDeriv`).
+
+   **First order of the walk (`LightBsdfSmithFirst.lean`, `LightBsdfFirstBounce.lean`).** A downward ray has
+   `lb_lambda = −(1 + Λᵢ)`, so its collision height has the law `downCollision (1 + Λᵢ) 1`; `smithG1_eq_lam` and
+   `smithG2_eq_lam` write the model's `G₁ = 1/(1 + Λ)` and `G₂ = 1/(1 + Λᵢ + Λₒ)`. A reflected ray escapes from
+   height `x` with probability `x^{Λₒ}`, and `first_order_exit` shows that `∫ x^{Λₒ} d downCollision(1 + Λᵢ, 1) =
+   (1 + Λᵢ)/(1 + Λᵢ + Λₒ) = G₂/G₁`. `first_bounce_law` puts the five draws of the first bounce together: collision
+   `r`, the two draws of `lb_half`, the Fresnel coin and the escape draw. For any measurable `F : [-1, 1] → [0, 1]`
+   and measurable test function `h` of the outgoing direction, `E[1{c < F(v·n), ωₒ_z > 0, r' ≤ x^{Λₒ}} h(ωₒ)] =
+   ∫_{v·n > 0} vndfXY · F(v·n) · G₂/G₁ · h(ωₒ) dn`, with `vndfXY = G₁ D (v·n)/(v_z N)` (`vndfXY_eq`). The
+   Fresnel value is an arbitrary function of `v·n`; this is the first-order term of the walk, and the higher orders
+   remain covered by the energy bound and the statistical test.
 
    That `lb_half` samples the visible normal density (proved for the certified sampler of EXT-001,
    not for this code), unbiasedness and reciprocity of the walk, and the transmitted tint factor

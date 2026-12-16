@@ -144,6 +144,7 @@ import MtlxSpec.Extension.LightBsdfHalfVndf
 import MtlxSpec.Extension.LightBsdfHalfSupport
 import MtlxSpec.Extension.LightBsdfScatterBalance
 import MtlxSpec.Extension.LightBsdfSmithFirst
+import MtlxSpec.Extension.LightBsdfFirstBounce
 import MtlxSpec.Extension.LightBsdfBinary32
 import MtlxSpec.Extension.LightBsdfBinary32Bound
 import MtlxSpec.Extension.LightBsdfBinary32Albedo

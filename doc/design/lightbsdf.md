@@ -633,7 +633,8 @@ the float error of `lb_fresnel`.
    disk coordinates `n = (x, y, N)`, `N = √(1 − x² − y²)`, `dω_n = dx dy / N`, the reflection map
    `c = 2 (n·s) n − s` has the partial derivatives of `cX_hasDerivAt_x` to `cY_hasDerivAt_y` and the
    determinant `∂(c_x, c_y)/∂(x, y) = 4 t c_z / N` with `t = n·s` (`jacobian_det`), so
-   `dc_x dc_y / |c_z| = 4 t dx dy / N`, the area Jacobian `4 (n·s)`. The pushforward of the cap law
+   `dc_x dc_y / |c_z| = 4 t dx dy / N`, the area Jacobian `4 (n·s)`. `reflect_unit` shows the reflected vector is a unit vector and `reflect_injOn` that the map is injective on
+   `{t > 0, c_z ≥ 0}`, which is the hypothesis of the change-of-variables theorem. The pushforward of the cap law
    (`z` uniform on `[−s_z, 1]`, `φ` uniform) through this change of variables needs the measure-theoretic
    change-of-variables theorem and is not proved: in polar coordinates about `s` the reflection doubles the polar angle, so
    `dω_c = sin 2θ dθ dψ = 4 cos θ dω_n`, which gives the density `2 (n·s)/(π (1 + s_z))` on the

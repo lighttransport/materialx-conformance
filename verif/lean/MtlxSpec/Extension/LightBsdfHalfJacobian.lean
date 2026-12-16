@@ -109,4 +109,54 @@ theorem jacobian_det {a b c₀ x y : ℝ} (h : 0 < 1 - x * x - y * y) :
     _ = 4 * t * (2 * t * N - c₀) / N := by
         rw [hs]; field_simp; ring
 
+/-- **The reflected vector is a unit vector:** `c_x² + c_y² + c_z² = 1` for a unit `s` and a unit `n`. -/
+theorem reflect_unit {a b c₀ x y : ℝ} (hs : a * a + b * b + c₀ * c₀ = 1) (h : 0 < 1 - x * x - y * y) :
+    cX a b c₀ x y ^ 2 + cY a b c₀ x y ^ 2 + cZ a b c₀ x y ^ 2 = 1 := by
+  have hN2 : Nz x y * Nz x y = 1 - x * x - y * y := Real.mul_self_sqrt h.le
+  have ht : tdot a b c₀ x y = a * x + b * y + c₀ * Nz x y := rfl
+  unfold cX cY cZ
+  generalize tdot a b c₀ x y = t at ht ⊢
+  generalize Nz x y = N at hN2 ht ⊢
+  have e1 : x * x + y * y + N * N = 1 := by linarith
+  linear_combination (4 * t ^ 2) * e1 + hs + (4 * t) * ht
+
+/-- **The reflection map is injective on `{t > 0, c_z ≥ 0}`.** Two unit normals with positive `n·s` whose
+reflections have the same `(c_x, c_y)` and a nonnegative `c_z` coincide. -/
+theorem reflect_injOn {a b c₀ x y x' y' : ℝ} (hs : a * a + b * b + c₀ * c₀ = 1)
+    (h : 0 < 1 - x * x - y * y) (h' : 0 < 1 - x' * x' - y' * y')
+    (ht : 0 < tdot a b c₀ x y) (ht' : 0 < tdot a b c₀ x' y')
+    (hz : 0 ≤ cZ a b c₀ x y) (hz' : 0 ≤ cZ a b c₀ x' y')
+    (hx : cX a b c₀ x y = cX a b c₀ x' y') (hy : cY a b c₀ x y = cY a b c₀ x' y') :
+    x = x' ∧ y = y' := by
+  have u := reflect_unit hs h
+  have u' := reflect_unit hs h'
+  have hzz : cZ a b c₀ x y = cZ a b c₀ x' y' := by
+    have e : cZ a b c₀ x y ^ 2 = cZ a b c₀ x' y' ^ 2 := by rw [hx, hy] at u; linarith
+    exact (sq_eq_sq₀ hz hz').1 e
+  have hN2 : Nz x y * Nz x y = 1 - x * x - y * y := Real.mul_self_sqrt h.le
+  have hN2' : Nz x' y' * Nz x' y' = 1 - x' * x' - y' * y' := Real.mul_self_sqrt h'.le
+  have hN : 0 < Nz x y := Real.sqrt_pos.2 h
+  have hN' : 0 < Nz x' y' := Real.sqrt_pos.2 h'
+  simp only [cX] at hx
+  simp only [cY] at hy
+  simp only [cZ] at hzz
+  generalize tdot a b c₀ x y = t at ht hx hy hzz
+  generalize tdot a b c₀ x' y' = t' at ht' hx hy hzz
+  generalize Nz x y = N at hN hN2 hzz
+  generalize Nz x' y' = N' at hN' hN2' hzz
+  have k1 : t * x = t' * x' := by linarith
+  have k2 : t * y = t' * y' := by linarith
+  have k3 : t * N = t' * N' := by linarith
+  have tt : t ^ 2 = t' ^ 2 := by
+    have e1 : x * x + y * y + N * N = 1 := by linarith
+    have e2 : x' * x' + y' * y' + N' * N' = 1 := by linarith
+    calc t ^ 2 = t ^ 2 * (x * x + y * y + N * N) := by rw [e1]; ring
+      _ = (t * x) ^ 2 + (t * y) ^ 2 + (t * N) ^ 2 := by ring
+      _ = (t' * x') ^ 2 + (t' * y') ^ 2 + (t' * N') ^ 2 := by rw [k1, k2, k3]
+      _ = t' ^ 2 * (x' * x' + y' * y' + N' * N') := by ring
+      _ = t' ^ 2 := by rw [e2]; ring
+  have htt : t = t' := (sq_eq_sq₀ ht.le ht'.le).1 tt
+  subst htt
+  exact ⟨mul_left_cancel₀ ht.ne' k1, mul_left_cancel₀ ht.ne' k2⟩
+
 end MtlxSpec.LightBsdf.HalfJacobian

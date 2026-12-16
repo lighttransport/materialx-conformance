@@ -139,6 +139,7 @@ import MtlxSpec.Extension.LightBsdfHalfChange
 import MtlxSpec.Extension.LightBsdfHalfPush
 import MtlxSpec.Extension.LightBsdfHalfCap
 import MtlxSpec.Extension.LightBsdfHalfDensity
+import MtlxSpec.Extension.LightBsdfHalfStretch
 import MtlxSpec.Extension.LightBsdfBinary32
 import MtlxSpec.Extension.LightBsdfBinary32Bound
 import MtlxSpec.Extension.LightBsdfBinary32Albedo

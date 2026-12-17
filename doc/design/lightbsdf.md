@@ -762,6 +762,27 @@ the float error of `lb_fresnel`.
    of the smallness conditions holds on 2832 (reflection) and 2790 (refraction). None of these are derived from bounds on
    the inputs.
 
+   **The same measurement on GPUs** (LightRT `tests/lightbsdf_walk_precision.cpp gen|cmp`,
+   `tests/lightbsdf_walk_dump.cu`, `tests/test_lightbsdf_vk.c walkdump`): the first 2 million walks of each row above
+   run through `lb_walk` on CUDA (`nvcc --fmad=false`, RTX 3070), and through the GLSL port on lavapipe and on RADV
+   (AMD Vega 11), then compare with `double`. Path is judged by exit, bounce count and crossing count, as the GPU does
+   not return the event string. CUDA and lavapipe match the CPU `lb_walk` bit for bit on all 8 million walks. RADV
+   differs from it in the last bits of the exit direction on 1.2 to 1.6 million of every 2 million, but takes the same
+   path as `double` on all 8 million. Its error is about 1.3 times the CPU's at the median and similar in the tail:
+
+   | roughness | CPU median | RADV median | CPU p99.9 | RADV p99.9 | CPU max | RADV max |
+   |---|---|---|---|---|---|---|
+   | uniform in [0, 1] | 5.8e-8 | 7.9e-8 | 2.8e-6 | 3.5e-6 | 7.6e-4 | 8.5e-4 |
+   | 0.1 | 4.5e-8 | 6.3e-8 | 4.3e-6 | 5.0e-6 | 8.8e-3 | 8.8e-3 |
+   | 0.5 | 5.7e-8 | 7.6e-8 | 2.6e-6 | 3.2e-6 | 1.3e-4 | 1.3e-4 |
+   | 1.0 | 8.5e-8 | 1.1e-7 | 2.4e-6 | 2.9e-6 | 1.4e-4 | 6.9e-5 |
+
+   The 8.8e-3 worst case at roughness 0.1 is the same on the CPU and on RADV, which points to the input and not to the
+   arithmetic of either (the walk itself was not inspected). Two million walks per row are too few to see the
+   different-path rate (3 to 4 in 10 million on the CPU), so this run shows no path differences on any device and says
+   nothing about their rate on the GPUs. The RADV run used the system Mesa with the system `libdrm_amdgpu`. CUDA ran at
+   12 blocks while another process used the GPU, and no timing was taken. HIP was not run.
+
    **Walk direction test rerun (`lightbsdf_walk_dir.c`, LightRT `866d261`, CPU, 4000000 samples per histogram).**
    The renderer's walk passes: 0 of 36 cases differ from the separately written Smith tracer (largest χ²/dof 1.149)
    and 0 of 6 reciprocity cases fail. The `WALK_BROKEN` control fails 19 of 36 reference cases but still passes all 6

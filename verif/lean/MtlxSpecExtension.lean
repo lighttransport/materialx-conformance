@@ -146,6 +146,7 @@ import MtlxSpec.Extension.LightBsdfScatterBalance
 import MtlxSpec.Extension.LightBsdfSmithFirst
 import MtlxSpec.Extension.LightBsdfFirstBounce
 import MtlxSpec.Extension.LightBsdfRefractJacobian
+import MtlxSpec.Extension.LightBsdfRefractPush
 import MtlxSpec.Extension.LightBsdfBinary32
 import MtlxSpec.Extension.LightBsdfBinary32Bound
 import MtlxSpec.Extension.LightBsdfBinary32Albedo

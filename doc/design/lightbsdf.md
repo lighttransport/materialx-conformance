@@ -686,7 +686,11 @@ the float error of `lb_fresnel`.
    `t = v·n`, `k = 1 − η²(1 − t²) > 0`, `m = η t − √k`: `T` is a unit vector (`refract_unit`), `n·T = −√k`
    (`refract_dot`), the Fréchet derivative of `(x, y) ↦ (T_x, T_y)` has determinant `m² (−T_z) / (N √k)`
    (`hasFDerivAt_refractMap`, `det_refractDeriv`), and where `T` points down `dω_T = (m²/√k) dω_n`
-   (`refract_solid_angle`). Injectivity, the change of variables and the transmission lobe are open.
+   (`refract_solid_angle`). `LightBsdfRefractPush.lean`: on the set `Sr` of normals with `v·n > 0`, `k > 0` and
+   `T_z < 0` the map is injective for `η > 0`, `η ≠ 1` (`injOn_Sr`; `m (η t + √k) = η² − 1` fixes the sign of `m`, and
+   `m n = T + η v`; at `η = 1` the map is constant), its image is the set of downward `T` whose generalized
+   half-vector `σ (T + η v)`, `σ = sign(η − 1)`, has `n_z > 0`, `v·n > 0` and `T·n < 0` (`image_Sr`), and
+   `lchange_refract` is the change of variables with weight `m² (−T_z)/(N √k)`. The transmission lobe is open.
 
    That `lb_half` samples the visible normal density (proved for the certified sampler of EXT-001,
    not for this code), unbiasedness and reciprocity of the walk, and the transmitted tint factor

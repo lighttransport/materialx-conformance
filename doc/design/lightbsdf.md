@@ -682,6 +682,12 @@ the float error of `lb_fresnel`.
    coordinates of `ωₒ` the density is `lobe = D F G₂ / (4 v_z c_z)`. `lobe_reciprocal` shows the lobe is unchanged
    when `v` and `ωₒ` are swapped (`hvOut_symm`). This is reflection only; refraction is open.
 
+   **Refraction Jacobian (`LightBsdfRefractJacobian.lean`).** For the `lb_refract` map `T = (η t − √k) n − η v`,
+   `t = v·n`, `k = 1 − η²(1 − t²) > 0`, `m = η t − √k`: `T` is a unit vector (`refract_unit`), `n·T = −√k`
+   (`refract_dot`), the Fréchet derivative of `(x, y) ↦ (T_x, T_y)` has determinant `m² (−T_z) / (N √k)`
+   (`hasFDerivAt_refractMap`, `det_refractDeriv`), and where `T` points down `dω_T = (m²/√k) dω_n`
+   (`refract_solid_angle`). Injectivity, the change of variables and the transmission lobe are open.
+
    That `lb_half` samples the visible normal density (proved for the certified sampler of EXT-001,
    not for this code), unbiasedness and reciprocity of the walk, and the transmitted tint factor
    are also open; the direction test checks them statistically.

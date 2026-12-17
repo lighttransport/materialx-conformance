@@ -357,7 +357,7 @@ theorem lb_half_error {u a w vz φ sp cp : ℝ}
     {t1 t2 pz zh qz bz rh m1 m2 hxh hyh hzh : ℝ}
     {X Y p1' p2' p3' q1' q2' l' ox oy oz : ℝ}
     (hu0 : 0 ≤ u) (hu : u ≤ 1 / 16777216) (ha0 : 0 ≤ a) (ha1 : a ≤ 1)
-    (hw0 : 0 ≤ w) (hw1 : w ≤ 1) (hvz : 0 < vz)
+    (hw0 : 0 ≤ w) (hw1 : w ≤ 1) (hvz : 0 < px * px + py * py + vz * vz)
     (hsp : |sp - Real.sin φ| ≤ 1 / 1000000) (hcp : |cp - Real.cos φ| ≤ 1 / 1000000)
     (len0 : NormalizeRel.LengthSteps u px py vz p1 p2 p3 q1 q2 l)
     (dsx : Fl u (px / l) sxh) (dsy : Fl u (py / l) syh) (dsz : Fl u (vz / l) szh)
@@ -375,7 +375,7 @@ theorem lb_half_error {u a w vz φ sp cp : ℝ}
       51 / 10 * u + 2 * (Real.sqrt 3 * (1 / 500 + 21 / 10 * u)) / ‖qStar a w φ px py vz‖ := by
   have hu6 : u ≤ 1 / 16000000 := by linarith
   set N0 : ℝ := px * px + py * py + vz * vz with hN0d
-  have hN0 : 0 < N0 := by nlinarith [mul_self_nonneg px, mul_self_nonneg py, mul_pos hvz hvz]
+  have hN0 : 0 < N0 := hvz
   have hS0 : 0 < Real.sqrt N0 := Real.sqrt_pos.2 hN0
   have hl0 := NormalizeRel.length_rel hu0 hu len0
   have ex1 := NormalizeRel.div_component_rel hu0 hu hN0 hl0 dsx
@@ -385,8 +385,8 @@ theorem lb_half_error {u a w vz φ sp cp : ℝ}
     intro t ht
     rw [abs_div, abs_of_pos hS0, div_le_one hS0]
     exact Real.abs_le_sqrt (by nlinarith)
-  have c1 := comp px (by nlinarith [mul_self_nonneg py, mul_pos hvz hvz])
-  have c2 := comp py (by nlinarith [mul_self_nonneg px, mul_pos hvz hvz])
+  have c1 := comp px (by nlinarith [mul_self_nonneg py, mul_self_nonneg vz])
+  have c2 := comp py (by nlinarith [mul_self_nonneg px, mul_self_nonneg vz])
   have c3 := comp vz (by nlinarith [mul_self_nonneg px, mul_self_nonneg py])
   have hsx : |sxh - sx0 px py vz| ≤ 51 / 10 * u := by
     unfold sx0; nlinarith [mul_le_mul_of_nonneg_left c1 (by positivity : (0 : ℝ) ≤ 51 / 10 * u)]
@@ -397,10 +397,11 @@ theorem lb_half_error {u a w vz φ sp cp : ℝ}
   have hsx1 : |sx0 px py vz| ≤ 1 := c1
   have hsy1 : |sy0 px py vz| ≤ 1 := c2
   have hsz1 : |sz0 px py vz| ≤ 1 := c3
-  have hsz0 : 0 ≤ sz0 px py vz := div_nonneg hvz.le hS0.le
   have hzb : |z0 w (sz0 px py vz)| ≤ 1 := by
     unfold z0; rw [abs_le]; have := abs_le.1 hsz1
-    constructor <;> nlinarith [mul_nonneg hw0 hsz0, mul_nonneg (sub_nonneg.2 hw1) hsz0]
+    constructor <;> nlinarith [mul_nonneg hw0 (by linarith : (0 : ℝ) ≤ 1 + sz0 px py vz),
+      mul_nonneg (sub_nonneg.2 hw1) (by linarith : (0 : ℝ) ≤ 1 - sz0 px py vz),
+      mul_nonneg (sub_nonneg.2 hw1) (by linarith : (0 : ℝ) ≤ 1 + sz0 px py vz)]
   have hz := stage_z hu0 hu hw0 hw1 hsz1 hsz fz1 fz2 fz3 fz4
   have hr := stage_r hu0 hu hzb hz fr1 fr2 fr3
   have hρ : 11 / 10 * u + Real.sqrt (421 / 10 * u) ≤ 1 / 600 := by
@@ -426,7 +427,7 @@ theorem lb_half_error {u a w vz φ sp cp : ℝ}
     refine hz1.trans ?_; nlinarith
   have hzpos : 0 ≤ z0 w (sz0 px py vz) + sz0 px py vz := by
     have : z0 w (sz0 px py vz) + sz0 px py vz = (1 - w) * (1 + sz0 px py vz) := by unfold z0; ring
-    rw [this]; exact mul_nonneg (by linarith) (by linarith)
+    rw [this]; exact mul_nonneg (by linarith) (by linarith [(abs_le.1 hsz1).1])
   have hxb : |r0 (z0 w (sz0 px py vz)) * Real.cos φ + sx0 px py vz| ≤ 2 := by
     have := abs_add_le (r0 (z0 w (sz0 px py vz)) * Real.cos φ) (sx0 px py vz)
     rw [abs_mul, abs_of_nonneg hr0] at this

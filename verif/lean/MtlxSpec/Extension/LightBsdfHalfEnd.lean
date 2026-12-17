@@ -45,18 +45,16 @@ theorem unit3 (px py vz : ℝ) :
   congr 1
   simp [div_eq_inv_mul]
 
-/-- The third component of the unit vector of a view with `v_z > 0` is in `[0, 1]`. -/
-theorem sz0_mem {px py vz : ℝ} (hvz : 0 < vz) : 0 ≤ sz0 px py vz ∧ sz0 px py vz ≤ 1 := by
-  have hN : 0 < px * px + py * py + vz * vz := by nlinarith [mul_self_nonneg px, mul_self_nonneg py, mul_pos hvz hvz]
+/-- The third component of the unit vector of a nonzero view is in `[-1, 1]`. -/
+theorem sz0_mem {px py vz : ℝ} (hN : 0 < px * px + py * py + vz * vz) : |sz0 px py vz| ≤ 1 := by
   have hS : 0 < Real.sqrt (px * px + py * py + vz * vz) := Real.sqrt_pos.2 hN
-  refine ⟨div_nonneg hvz.le hS.le, ?_⟩
   unfold sz0
-  rw [div_le_one hS]
-  have := Real.abs_le_sqrt (x := vz) (y := px * px + py * py + vz * vz) (by nlinarith [mul_self_nonneg px, mul_self_nonneg py])
-  exact (le_abs_self vz).trans this
+  rw [abs_div, abs_of_pos hS, div_le_one hS]
+  exact Real.abs_le_sqrt (by nlinarith [mul_self_nonneg px, mul_self_nonneg py])
 
 /-- **Rounding the stretched view moves its unit vector by at most `2 u`** in each component. -/
-theorem view_round {u a vx vy vz px py : ℝ} (hu0 : 0 ≤ u) (hvz : 0 < vz)
+theorem view_round {u a vx vy vz px py : ℝ} (hu0 : 0 ≤ u)
+    (hvz : 0 < (a * vx) * (a * vx) + (a * vy) * (a * vy) + vz * vz)
     (fx : Fl u (a * vx) px) (fy : Fl u (a * vy) py) :
     |sx0 px py vz - sx0 (a * vx) (a * vy) vz| ≤ 2 * u ∧
     |sy0 px py vz - sy0 (a * vx) (a * vy) vz| ≤ 2 * u ∧
@@ -64,7 +62,8 @@ theorem view_round {u a vx vy vz px py : ℝ} (hu0 : 0 ≤ u) (hvz : 0 < vz)
   set ax := a * vx with hax
   set ay := a * vy with hay
   have hv : (!₂[ax, ay, vz] : V3) ≠ 0 := by
-    refine norm_pos_iff.1 (lt_of_lt_of_le (abs_pos.2 hvz.ne') (comp_le ax ay vz).2.2)
+    refine norm_pos_iff.1 ?_
+    rw [norm3]; exact Real.sqrt_pos.2 (by nlinarith)
   have hvn : 0 < ‖(!₂[ax, ay, vz] : V3)‖ := norm_pos_iff.2 hv
   have sqd : ∀ p t : ℝ, |p - t| ≤ u * |t| → (p - t) ^ 2 ≤ u ^ 2 * t ^ 2 := by
     intro p t h
@@ -94,17 +93,21 @@ theorem view_round {u a vx vy vz px py : ℝ} (hu0 : 0 ≤ u) (hvz : 0 < vz)
 /-- **The ideal sampler on two views whose unit vectors differ by at most `2 u` per component:**
 the half-vectors `q*` differ by at most `√3 (√(4u) + 4u)`. -/
 theorem qstar_round {u a w φ px py qx qy vz : ℝ} (hu0 : 0 ≤ u) (ha0 : 0 ≤ a) (ha1 : a ≤ 1)
-    (hw0 : 0 ≤ w) (hw1 : w ≤ 1) (hvz : 0 < vz)
+    (hw0 : 0 ≤ w) (hw1 : w ≤ 1) (hvz : 0 < px * px + py * py + vz * vz)
+    (hvq : 0 < qx * qx + qy * qy + vz * vz)
     (hx : |sx0 px py vz - sx0 qx qy vz| ≤ 2 * u) (hy : |sy0 px py vz - sy0 qx qy vz| ≤ 2 * u)
     (hz : |sz0 px py vz - sz0 qx qy vz| ≤ 2 * u) :
     ‖qStar a w φ px py vz - qStar a w φ qx qy vz‖ ≤ Real.sqrt 3 * (Real.sqrt (4 * u) + 4 * u) := by
-  have m1 := sz0_mem (px := px) (py := py) hvz
-  have m2 := sz0_mem (px := qx) (py := qy) hvz
-  have zb : ∀ sz : ℝ, 0 ≤ sz → sz ≤ 1 → |z0 w sz| ≤ 1 := fun sz h0 h1 => by
+  have m1 := sz0_mem hvz
+  have m2 := sz0_mem hvq
+  have zb : ∀ sz : ℝ, |sz| ≤ 1 → |z0 w sz| ≤ 1 := fun sz h => by
+    have h' := abs_le.1 h
     unfold z0; rw [abs_le]
-    constructor <;> nlinarith [mul_nonneg hw0 h0, mul_nonneg (sub_nonneg.2 hw1) h0]
-  have hz1 := zb _ m1.1 m1.2
-  have hz2 := zb _ m2.1 m2.2
+    constructor <;> nlinarith [mul_nonneg hw0 (by linarith : (0 : ℝ) ≤ 1 + sz),
+      mul_nonneg (sub_nonneg.2 hw1) (by linarith : (0 : ℝ) ≤ 1 - sz),
+      mul_nonneg (sub_nonneg.2 hw1) (by linarith : (0 : ℝ) ≤ 1 + sz)]
+  have hz1 := zb _ m1
+  have hz2 := zb _ m2
   have hdz : |z0 w (sz0 px py vz) - z0 w (sz0 qx qy vz)| ≤ 2 * u := by
     have e : z0 w (sz0 px py vz) - z0 w (sz0 qx qy vz) = -(w * (sz0 px py vz - sz0 qx qy vz)) := by
       unfold z0; ring
@@ -188,7 +191,8 @@ theorem lb_half_error_end {u a w vx vy vz φ sp cp : ℝ} {q : ℕ} {x : ℚ}
     {t1 t2 pz zh qz bz rh m1 m2 hxh hyh hzh : ℝ}
     {X Y p1' p2' p3' q1' q2' l' ox oy oz : ℝ}
     (hu0 : 0 ≤ u) (hu : u ≤ 1 / 16777216) (ha0 : 0 ≤ a) (ha1 : a ≤ 1)
-    (hw0 : 0 ≤ w) (hw1 : w ≤ 1) (hvz : 0 < vz)
+    (hw0 : 0 ≤ w) (hw1 : w ≤ 1) (hvz : 0 < px * px + py * py + vz * vz)
+    (hvq : 0 < (a * vx) * (a * vx) + (a * vy) * (a * vy) + vz * vz)
     (hx : |x| ≤ 1 / 2) (hs : Real.sin φ = Real.sin (Real.pi / 2 * ((x : ℝ) + (q : ℝ))))
     (hc : Real.cos φ = Real.cos (Real.pi / 2 * ((x : ℝ) + (q : ℝ))))
     (hsp : sp = ((MtlxSpec.Binary32.value (LightBsdf.Turn.turnSincos q x).sinBits : ℚ) : ℝ))
@@ -218,8 +222,8 @@ theorem lb_half_error_end {u a w vx vy vz φ sp cp : ℝ} {q : ℕ} {x : ℚ}
     rw [hcp, hc]; exact e2.trans h20
   have h1 := lb_half_error hu0 hu ha0 ha1 hw0 hw1 hvz hsp' hcp' len0 dsx dsy dsz fz1 fz2 fz3 fz4
     fr1 fr2 fr3 fh1 fh2 fh3 fh4 fh5 fX fY len1 dX dY dZ hN hq
-  obtain ⟨vx1, vy1, vz1⟩ := view_round (vx := vx) (vy := vy) hu0 hvz fpx fpy
-  have hQ := qstar_round (φ := φ) hu0 ha0 ha1 hw0 hw1 hvz vx1 vy1 vz1
+  obtain ⟨vx1, vy1, vz1⟩ := view_round (vx := vx) (vy := vy) hu0 hvq fpx fpy
+  have hQ := qstar_round (φ := φ) hu0 ha0 ha1 hw0 hw1 hvz hvq vx1 vy1 vz1
   have hv2 : qStar a w φ (a * vx) (a * vy) vz ≠ 0 := norm_pos_iff.1 hq2
   have hp := NormalizeRel.normalize_perturb (qStar a w φ (a * vx) (a * vy) vz)
     (qStar a w φ px py vz) hv2

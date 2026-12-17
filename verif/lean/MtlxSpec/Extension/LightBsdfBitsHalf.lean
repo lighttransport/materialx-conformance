@@ -5,7 +5,7 @@ import MtlxSpec.Extension.LightBsdfTurnReduce
 /-! EXT-SUPPORT: EXT-003 — the bit-level `lb_half` against its end-to-end error bound.
 
 `kernel_half_error`: the replayed model `KernelBits.half` satisfies the bound of `lb_half_error_end`, for a draw
-`u = n / 2²⁴`, `a ∈ [0, 1]`, `w ∈ [0, 1]`, `|v_i| ≤ 1`, `v_z > 0`, **provided no product or quotient underflows**:
+`u = n / 2²⁴`, `a ∈ [0, 1]`, `w ∈ [0, 1]`, `|v_i| ≤ 1` with `(a v_x, a v_y, v_z) ≠ 0` (either sign of `v_z`), **provided no product or quotient underflows**:
 `HalfNormal`, a condition on the computable list `halfProducts` of exact products and quotients. Sums need no
 condition. The condition is not derived from bounds on the inputs. -/
 
@@ -408,7 +408,8 @@ that of `HalfEnd.lb_half_error_end`. -/
 theorem kernel_half_error {ab ub wb : B} {v : V} {a w vx vy vz : ℚ} {n : ℕ} (ha : R ab a)
     (hvx : R v.x vx) (hvy : R v.y vy) (hvz : R v.z vz) (hn : n < 16777216) (hu : R ub ((n : ℚ) / 16777216))
     (hw : R wb w) (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hw0 : 0 ≤ w) (hw1 : w ≤ 1) (bx : |vx| ≤ 1) (by' : |vy| ≤ 1)
-    (vz0 : 0 < vz) (vz1 : vz ≤ 1) (hnorm : HalfNormal ab v ub wb) (hnz : HalfNonzero ab v ub wb) :
+    (bz' : |vz| ≤ 1)
+    (vnz : 0 < (a * vx) * (a * vx) + (a * vy) * (a * vy) + vz * vz) (hnorm : HalfNormal ab v ub wb) (hnz : HalfNonzero ab v ub wb) :
     ∃ ox oy oz : ℚ, R (half ab v ub wb).x ox ∧ R (half ab v ub wb).y oy ∧ R (half ab v ub wb).z oz ∧
       ∀ φ : ℝ, φ = 2 * Real.pi * (((n : ℚ) / 16777216 : ℚ) : ℝ) →
       0 < ‖qStar (a : ℝ) w φ (rnd (a * vx) : ℚ) (rnd (a * vy) : ℚ) vz‖ →
@@ -455,18 +456,28 @@ theorem kernel_half_error {ab ub wb : B} {v : V} {a w vx vy vz : ℚ} {n : ℕ} 
   have pyb : |py| ≤ 32 := by
     have := rb 0 (by norm_num) (by norm_num) (may1.trans (by norm_num : (1 : ℚ) ≤ 2 ^ (0 : ℤ)))
     rw [← hpy] at this; exact this.trans (by norm_num)
-  have vzb : |vz| ≤ 32 := by rw [abs_of_pos vz0]; linarith
+  have vzb : |vz| ≤ 32 := bz'.trans (by norm_num)
+  have keep : ∀ {t : ℚ}, Normal t → |t| ≤ 1 → t ≠ 0 → rnd t ≠ 0 := by
+    intro t ht hb h0 h
+    have := le_rnd (fin (hb.trans (by norm_num))) (a := -126) (by norm_num) (by norm_num) (ht.resolve_left h0)
+    rw [h, abs_zero] at this
+    exact absurd this (not_le.2 (zpow_pos two_pos _))
   have nz0 : 0 < px * px + py * py + vz * vz := by
-    nlinarith [mul_self_nonneg px, mul_self_nonneg py, mul_pos vz0 vz0]
+    have sq : ∀ {t : ℚ}, t ≠ 0 → 0 < t * t := fun h => mul_self_pos.2 h
+    by_cases h1 : a * vx = 0
+    · by_cases h2 : a * vy = 0
+      · rw [h1, h2] at vnz
+        nlinarith [mul_self_nonneg px, mul_self_nonneg py]
+      · nlinarith [sq (keep nay may1 h2), mul_self_nonneg px, mul_self_nonneg vz]
+    · nlinarith [sq (keep nax max1 h1), mul_self_nonneg py, mul_self_nonneg vz]
   obtain ⟨p1, p2, p3, q1, q2, l, sx, sy, sz, len0, dsx, dsy, dsz, SX, SY, SZ, sxb, syb, szb, szn⟩ :=
     norm_bits (a := halfView ab v) (x := px) (y := py) (z := vz) PX PY hvz pxb pyb vzb mem2 nz0
-  have sz0' : 0 ≤ sz := szn vz0.le
-  have sz2 : sz ≤ 2 := (le_abs_self _).trans szb
+  have sz2 := abs_le.1 szb
   -- z
   have w1 : |1 - w| ≤ 1 := by rw [abs_le]; constructor <;> linarith
   have T1 := R_sub R_one hw (sm (w1.trans (by norm_num)))
   have fz1 := flSub R_one hw (w1.trans (by norm_num))
-  have s1 : |1 + sz| ≤ 4 := by rw [abs_le]; constructor <;> linarith
+  have s1 : |1 + sz| ≤ 4 := by rw [abs_le]; constructor <;> linarith [sz2.1, sz2.2]
   have T2 := R_add R_one SZ (sm (s1.trans (by norm_num)))
   have fz2 := flAdd R_one SZ (s1.trans (by norm_num))
   set t1 := rnd (1 - w) with ht1
@@ -696,7 +707,7 @@ theorem kernel_half_error {ab ub wb : B} {v : V} {a w vx vy vz : ℚ} {n : ℕ} 
     (X := (X : ℝ)) (Y := (Y : ℝ)) (p1' := (p1' : ℝ)) (p2' := (p2' : ℝ)) (p3' := (p3' : ℝ)) (q1' := (q1' : ℝ))
     (q2' := (q2' : ℝ)) (l' := (l' : ℝ)) (ox := (ox : ℝ)) (oy := (oy : ℝ)) (oz := (oz : ℝ))
     (by norm_num) le_rfl (by exact_mod_cast ha0) (by exact_mod_cast ha1) (by exact_mod_cast hw0)
-    (by exact_mod_cast hw1) (by exact_mod_cast vz0) hx hs hc (by rw [hsp]) (by rw [hcp])
+    (by exact_mod_cast hw1) (by exact_mod_cast nz0) (by exact_mod_cast vnz) hx hs hc (by rw [hsp]) (by rw [hcp])
     (by exact_mod_cast fpx) (by exact_mod_cast fpy) len0 dsx dsy dsz
     (by exact_mod_cast fz1) (by exact_mod_cast fz2) (by exact_mod_cast fz3) (by exact_mod_cast fz4)
     (by exact_mod_cast fr1) (by exact_mod_cast fr2) fr3 (by exact_mod_cast fh1) (by exact_mod_cast fh2)

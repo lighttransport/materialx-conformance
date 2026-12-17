@@ -735,7 +735,12 @@ the float error of `lb_fresnel`.
    underflow. `kernel_reflect_error` (`LightBsdfBitsReflect.lean`) puts the replayed `lb_reflect` within `64 u` of the exact
    reflection for components of magnitude at most one. `kernel_refract_error` (`LightBsdfBitsRefract.lean`) gives the
    `√(250u) + 50u` of `lb_refract_error` for the replayed `lb_refract`, underflow included, when `η` and every
-   component are `0` or at least `2⁻³⁰` and the computed cosine is `0` or at least `2⁻⁶⁰`. `lb_half` is not linked.
+   component are `0` or at least `2⁻³⁰` and the computed cosine is `0` or at least `2⁻⁶⁰`. `LightBsdfBitsHalf.lean` links `lb_half` for every nonzero view, when no product or quotient underflows.
+   `LightBsdfBitsBounce.lean` bounds one reflecting bounce, `normalize(reflect(from, lb_half(..)))`, and `path_error`
+   adds these over consecutive reflections. The reference path reflects about the ideal normals of the computed
+   states. Refracting bounces, heights and branch decisions are not covered, so this is not a bound on the whole walk
+   against an exact walk. The underflow and nonzero conditions were evaluated on the 1500 reference rows and their
+   reversed views; they are not derived from bounds on the inputs.
 
    **Walk direction test rerun (`lightbsdf_walk_dir.c`, LightRT `866d261`, CPU, 4000000 samples per histogram).**
    The renderer's walk passes: 0 of 36 cases differ from the separately written Smith tracer (largest χ²/dof 1.149)

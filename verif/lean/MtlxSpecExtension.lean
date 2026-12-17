@@ -160,6 +160,7 @@ import MtlxSpec.Extension.LightBsdfBitsReflect
 import MtlxSpec.Extension.LightBsdfBitsRefract
 import MtlxSpec.Extension.LightBsdfBitsHalf
 import MtlxSpec.Extension.LightBsdfBitsBounce
+import MtlxSpec.Extension.LightBsdfBitsWalkBound
 import MtlxSpec.Extension.LightBsdfBinary32
 import MtlxSpec.Extension.LightBsdfBinary32Bound
 import MtlxSpec.Extension.LightBsdfBinary32Albedo

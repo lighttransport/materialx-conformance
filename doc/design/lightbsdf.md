@@ -739,8 +739,11 @@ the float error of `lb_fresnel`.
    `LightBsdfBitsBounce.lean` bounds one reflecting bounce, `normalize(reflect(from, lb_half(..)))`, and `path_error`
    adds these over consecutive reflections. `refract_bounce_error` bounds a refracting bounce (a `sqrt` modulus in the
    normal error at the critical angle), and `path_error_modulus` composes both kinds of step. The reference path uses the
-   ideal normals of the computed states. Heights and branch decisions are not covered: they compare rounded values with
-   thresholds, so no uniform bound against a walk exact from the start is expected. The underflow, nonzero and domain
+   ideal normals of the computed states. `LightBsdfBitsWalkBound.lean` adds `walk_chain` (a successful replayed walk is a chain of
+   at most 32 bounces) and `walk_bound` (error against a walk exact from the start that takes the same bounces and
+   draws). The bound is numerically weak: with every `|q*|` at 1 the first bounce is bounded by about 0.09 and the
+   smallness condition already fails at the second, because the local bound of `lb_half` (1/500) passes through a
+   `sqrt` modulus. Choosing the bounces is not covered. The underflow, nonzero and domain
    conditions were evaluated on the 1500 reference rows and their reversed views, and hold on all 3000. A float estimate
    of the smallness conditions holds on 2832 (reflection) and 2790 (refraction). None of these are derived from bounds on
    the inputs.

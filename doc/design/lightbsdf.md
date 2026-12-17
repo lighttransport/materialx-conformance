@@ -726,7 +726,10 @@ the float error of `lb_fresnel`.
    AMD RX 9070 XT (RADV) the GLSL results differ, as Vulkan does not require correctly rounded division or square
    root. `lb_walk` itself is not replayed. For `lb_fresnel` the model is linked to the error bound by proof
    (`LightBsdfBitsFresnel.lean`): `fresnel_bits` shows that the bit model returns `fresnel32` with no
-   overflow, so `kernel_fresnel_error` bounds the replayed function itself. The other kernels are not linked yet.
+   overflow, so `kernel_fresnel_error` bounds the replayed function itself. `LightBsdfBitsMask.lean` does the same
+   for `lb_mask` with underflow included: `kernel_mask_error` gives `16 u` relative for `|α| ≤ 1`, components of
+   `v` and `l` at most 2 in size, `2⁻¹⁴ ≤ v_z ≤ 2` and `LB_CL_MIN ≤ c_l ≤ 2`; the squares inside `lb_root` may
+   underflow. `lb_half`, `lb_reflect` and `lb_refract` are not linked yet.
 
    **Walk direction test rerun (`lightbsdf_walk_dir.c`, LightRT `866d261`, CPU, 4000000 samples per histogram).**
    The renderer's walk passes: 0 of 36 cases differ from the separately written Smith tracer (largest χ²/dof 1.149)

@@ -155,6 +155,7 @@ import MtlxSpec.Extension.LightBsdfUnderflow
 import MtlxSpec.Extension.LightBsdfBits
 import MtlxSpec.Extension.LightBsdfBitsFresnel
 import MtlxSpec.Extension.LightBsdfBitsMask
+import MtlxSpec.Extension.LightBsdfBitsWalk
 import MtlxSpec.Extension.LightBsdfBinary32
 import MtlxSpec.Extension.LightBsdfBinary32Bound
 import MtlxSpec.Extension.LightBsdfBinary32Albedo

@@ -724,7 +724,9 @@ the float error of `lb_fresnel`.
    With nvcc's default fused multiply-add 7607 of 16500 words differ: the error bounds still hold there, since an
    exact product is admissible in the rounding model, but `lb_fresnel_binary32` does not describe that build. On an
    AMD RX 9070 XT (RADV) the GLSL results differ, as Vulkan does not require correctly rounded division or square
-   root. `lb_walk` itself is not replayed. For `lb_fresnel` the model is linked to the error bound by proof
+   root. `lb_walk` has its own model (`LightBsdfBitsWalk.lean`, `Check/LightBsdfWalkVectors.lean`): 1500 walks with up
+   to 8 bounces and 6 refractions match on every row on the CPU and on every word on the RTX 3070
+   (`--fmad=false`); it is not replayed in GLSL. No walk in the set reaches the 32-bounce cut-off. For `lb_fresnel` the model is linked to the error bound by proof
    (`LightBsdfBitsFresnel.lean`): `fresnel_bits` shows that the bit model returns `fresnel32` with no
    overflow, so `kernel_fresnel_error` bounds the replayed function itself. `LightBsdfBitsMask.lean` does the same
    for `lb_mask` with underflow included: `kernel_mask_error` gives `16 u` relative for `|α| ≤ 1`, components of

@@ -6,7 +6,8 @@ import MtlxSpec.Extension.LightBsdfFresnelRel
 The error bounds use the rounding model `Fl`, which fails when a result is subnormal. Here `lb_fresnel` is
 evaluated in bit-level binary32 and shown never to underflow on the domain of its bound: every intermediate is
 `0` or at least `2⁻¹²⁵`, because it is a difference of multiples of a coarse enough power of two. Sums of binary32
-values never lose accuracy (`fl_add`). `lb_mask` has no such guard: `mask_underflow_witness`. -/
+values never lose accuracy (`fl_add`). Products can underflow: `mask_underflow_witness` is the product
+`lb_mask` would form at `v_z = c_l = 2⁻⁸⁰`. -/
 
 namespace MtlxSpec.LightBsdf.Underflow
 
@@ -640,8 +641,8 @@ theorem lb_fresnel_binary32 {e c m : ℚ} (he : IsF e) (hc : IsF c) (hm : 100 / 
   exact lb_fresnel_error R0 Ru Rm Rmu Re0 Re4 Rc Rc1 Rec s1 s2 s3 s4 s5 ft s6 s7 s8 s9 s10 s11 s12 s13
     s14 s15 s16 s17
 
-/-- **`lb_mask` can underflow:** at `v_z = c_l = 2⁻⁸⁰` the product `c_l (v_z + r_v)` rounds to `0` (and so do the
-squares in `lb_root`), so the computed weight is `0/0` where the exact one is `1`. -/
+/-- **A product can underflow:** `2⁻⁸⁰ · 2⁻⁸⁰` rounds to `0`. As arguments of `lb_mask` this takes `v_z = 2⁻⁸⁰`
+with `v_x = v_y = 0`, which the renderer never passes: its view vector is a unit vector with `v_z ≥ 10⁻⁴`. -/
 theorem mask_underflow_witness : rnd ((2 : ℚ) ^ (-80 : ℤ) * (2 : ℚ) ^ (-80 : ℤ)) = 0 := by
   have e : (2 : ℚ) ^ (-80 : ℤ) * (2 : ℚ) ^ (-80 : ℤ) = 2 ^ (-160 : ℤ) := by
     rw [← zpow_add₀ two_ne_zero]; norm_num

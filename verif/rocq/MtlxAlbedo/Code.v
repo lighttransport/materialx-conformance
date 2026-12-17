@@ -17,9 +17,14 @@ Local Open Scope Z_scope.
 
 (** * The code literal *)
 
+Definition bitZ (v m : PrimInt63.int) (z : Z) : Z :=
+  if PrimInt63.eqb (PrimInt63.land v m) 0%uint63 then 0 else z.
+
 Definition hexDigit (c : PrimString.char63) : Z :=
-  let v := Uint63.to_Z c in
-  if v <=? 57 then v - 48 else if v <=? 70 then v - 55 else v - 87.
+  let v := if PrimInt63.leb c 57%uint63 then PrimInt63.sub c 48%uint63
+           else if PrimInt63.leb c 70%uint63 then PrimInt63.sub c 55%uint63
+           else PrimInt63.sub c 87%uint63 in
+  bitZ v 1%uint63 1 + bitZ v 2%uint63 2 + bitZ v 4%uint63 4 + bitZ v 8%uint63 8.
 
 Fixpoint hexAux (s : PrimString.string) (k : nat) (i : PrimInt63.int) (acc : Z) : Z :=
   match k with

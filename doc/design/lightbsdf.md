@@ -719,6 +719,15 @@ the float error of `lb_fresnel`.
    and `4u − k` are computed without rounding in the bit-level binary32, and `turn_of_draw` gives `sin 2πu` and
    `cos 2πu` within `2⁻²⁰` from those values.
 
+   **Underflow (`LightBsdfUnderflow.lean`).** `lb_fresnel_binary32` evaluates `lb_fresnel` operation by operation in
+   the bit-level binary32, without fused multiply-add, and proves the error bound with no rounding-model hypotheses
+   for binary32 inputs with `100u ≤ m ≤ c ≤ 1`, `η ≤ 4`, `m ≤ ηc`: every intermediate is zero or normal, being a
+   difference of multiples of a coarse power of two. `fl_add`: sums of binary32 values satisfy the model even when
+   subnormal. `lb_mask` is not protected: `mask_underflow_witness` shows the product of `2⁻⁸⁰` with itself rounds to
+   zero, which at `v_z = c_l = 2⁻⁸⁰` makes numerator and denominator vanish. The `lb_refract` and `lb_mask` bounds
+   still assume the model, so they apply only where no product underflows. `lb_fresnel_error_far` is not restated
+   in bit-level form.
+
    That `lb_half` samples the visible normal density (proved for the certified sampler of EXT-001,
    not for this code), unbiasedness and reciprocity of the walk, and the transmitted tint factor
    are also open; the direction test checks them statistically.

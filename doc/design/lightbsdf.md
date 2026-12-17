@@ -726,6 +726,12 @@ the float error of `lb_fresnel`.
    AMD RX 9070 XT (RADV) the GLSL results differ, as Vulkan does not require correctly rounded division or square
    root. `lb_walk` itself is not replayed. The model is not linked to the error-bound theorems by a proof.
 
+   **Walk direction test rerun (`lightbsdf_walk_dir.c`, LightRT `866d261`, CPU, 4000000 samples per histogram).**
+   The renderer's walk passes: 0 of 36 cases differ from the separately written Smith tracer (largest χ²/dof 1.149)
+   and 0 of 6 reciprocity cases fail. The `WALK_BROKEN` control fails 19 of 36 reference cases but still passes all 6
+   reciprocity cases, so that statistical check does not detect this fault; reciprocity rests on the proofs
+   (`lobe_reciprocal`, `lobeT_reciprocal`), which cover the first bounce only.
+
    **The azimuth reduction (`LightBsdfTurnReduce.lean`).** For `u = n/2²⁴`, `turn_reduction_exact` shows that `4u`
    and `4u − k` are computed without rounding in the bit-level binary32, and `turn_of_draw` gives `sin 2πu` and
    `cos 2πu` within `2⁻²⁰` from those values.

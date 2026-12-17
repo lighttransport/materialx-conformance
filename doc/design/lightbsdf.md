@@ -714,6 +714,9 @@ the float error of `lb_fresnel`.
    `lb_fresnel_tir_exact`: for `k < −120u` the returned `1` is exact. No uniform bound exists:
    `lb_fresnel_grazing_witness` gives admissible roundings at `η = 1`, `c = 2⁻¹³` where the result is `1` and the
    exact reflectance `0`. `η > 4` and underflow remain outside these statements.
+   `lb_ior` clamps the IOR to `[1.05, 3]`, so the renderer only has `η ∈ [1/3, 20/21]` (entering) or `[1.05, 3]`
+   (leaving): `lb_fresnel_entering` bounds the error by `14000u` at every incidence, and `lb_fresnel_leaving_grazing`
+   makes the result exact for `c ≤ 0.3`. `η > 4` and `η = 1` do not occur.
 
    **The azimuth reduction (`LightBsdfTurnReduce.lean`).** For `u = n/2²⁴`, `turn_reduction_exact` shows that `4u`
    and `4u − k` are computed without rounding in the bit-level binary32, and `turn_of_draw` gives `sin 2πu` and

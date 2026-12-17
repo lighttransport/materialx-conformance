@@ -554,6 +554,50 @@ theorem lb_fresnel_tir_exact {u e c e2 c2 o p kh : ℝ}
   unfold fresnelExact
   rw [max_eq_left (by linarith), Real.sqrt_zero, phi_zero he hc]
 
+/-- **The renderer, entering the surface.** `lb_ior` keeps the IOR in `[1.05, 3]`, so entering gives
+`1/3 ≤ η ≤ 20/21`: one bound holds at every incidence `0 < c ≤ 1`, grazing included. -/
+theorem lb_fresnel_entering {u e c e2 c2 o p kh th q n1 d1 ah w n2 d2 bh aa bb ss Fh : ℝ}
+    (hu0 : 0 ≤ u) (hu : u ≤ 1 / 16777216) (hel : 1 / 3 ≤ e) (heu : e ≤ 20 / 21) (hc : 0 < c) (hc1 : c ≤ 1)
+    (s1 : Fl u (e * e) e2) (s2 : Fl u (c * c) c2) (s3 : Fl u (1 - c2) o) (s4 : Fl u (e2 * o) p)
+    (s5 : Fl u (1 - p) kh) (ft : Fl u (Real.sqrt (max 0 kh)) th)
+    (fq : Fl u (e * c) q) (fn1 : Fl u (q - th) n1) (fd1 : Fl u (q + th) d1)
+    (fa : Fl u (n1 / d1) ah) (fw : Fl u (e * th) w) (fn2 : Fl u (c - w) n2)
+    (fd2 : Fl u (c + w) d2) (fb : Fl u (n2 / d2) bh) (faa : Fl u (ah * ah) aa)
+    (fbb : Fl u (bh * bh) bb) (fss : Fl u (aa + bb) ss) (fF : Fl u (ss / 2) Fh) :
+    |Fh - fresnelExact e c| ≤ 14000 * u := by
+  have hu1 : u ≤ 1 / 1000000 := le_trans hu (by norm_num)
+  have he : 0 < e := by linarith
+  have he1 : e ≤ 1 := by linarith
+  have hk : (3 / 10 : ℝ) ^ 2 ≤ 1 - e ^ 2 * (1 - c ^ 2) := by
+    have h1 : e ^ 2 ≤ (20 / 21) ^ 2 := pow_le_pow_left₀ he.le heu 2
+    have h2 : e ^ 2 * (1 - c ^ 2) ≤ e ^ 2 :=
+      mul_le_of_le_one_right (sq_nonneg e) (by nlinarith [sq_nonneg c])
+    norm_num at h1 ⊢; linarith
+  have hmin : min 1 e = e := min_eq_right he1
+  have h := lb_fresnel_error_far (τ := 3 / 10) hu0 hu he (by linarith) hc hc1 (by norm_num) hk
+    (by norm_num; linarith) (by rw [hmin]; nlinarith) s1 s2 s3 s4 s5 ft fq fn1 fd1 fa fw fn2 fd2 fb faa fbb fss fF
+  refine h.2.trans ?_
+  rw [hmin]
+  have h1 : u / (e * (3 / 10) / 2) ≤ 20 * u := by
+    rw [div_le_iff₀ (by positivity)]; nlinarith [mul_le_mul_of_nonneg_left hel hu0]
+  have h2 : 8 * (120 * u / (3 / 10) + 11 / 10 * u) / (3 / 10) ≤ 11000 * u := by
+    norm_num; linarith
+  linarith
+
+/-- **The renderer, leaving near grazing:** `η ≥ 1.05` and `c ≤ 0.3` is total reflection with margin, so the
+returned `1` is exact. -/
+theorem lb_fresnel_leaving_grazing {u e c e2 c2 o p kh : ℝ}
+    (hu0 : 0 ≤ u) (hu : u ≤ 1 / 16777216) (hel : 21 / 20 ≤ e) (heu : e ≤ 3) (hc : 0 < c) (hc3 : c ≤ 3 / 10)
+    (s1 : Fl u (e * e) e2) (s2 : Fl u (c * c) c2) (s3 : Fl u (1 - c2) o) (s4 : Fl u (e2 * o) p)
+    (s5 : Fl u (1 - p) kh) : kh < 0 ∧ fresnelExact e c = 1 := by
+  have hu1 : u ≤ 1 / 1000000 := le_trans hu (by norm_num)
+  refine lb_fresnel_tir_exact hu0 hu (by linarith) (by linarith) hc (by linarith) ?_ s1 s2 s3 s4 s5
+  have h1 : (21 / 20 : ℝ) ^ 2 ≤ e ^ 2 := pow_le_pow_left₀ (by norm_num) hel 2
+  have h2 : c ^ 2 ≤ (3 / 10) ^ 2 := pow_le_pow_left₀ hc.le hc3 2
+  have h3 : (21 / 20 : ℝ) ^ 2 * (1 - (3 / 10) ^ 2) ≤ e ^ 2 * (1 - c ^ 2) :=
+    mul_le_mul h1 (by linarith) (by norm_num) (sq_nonneg e)
+  norm_num at h3 ⊢; linarith
+
 /-- **No uniform bound at grazing:** at `η = 1`, `c = 2⁻¹³` there are admissible roundings with `k̂ = 0`, so
 `lb_fresnel` returns `1` while the exact reflectance is `0`. -/
 theorem lb_fresnel_grazing_witness :

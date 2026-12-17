@@ -743,7 +743,21 @@ the float error of `lb_fresnel`.
    at most 32 bounces) and `walk_bound` (error against a walk exact from the start that takes the same bounces and
    draws). The bound is numerically weak: with every `|q*|` at 1 the first bounce is bounded by about 0.09 and the
    smallness condition already fails at the second, because the local bound of `lb_half` (1/500) passes through a
-   `sqrt` modulus. Choosing the bounces is not covered. The underflow, nonzero and domain
+   `sqrt` modulus. Choosing the bounces is not covered.
+   Measured error (LightRT `tests/lightbsdf_walk_precision.cpp`, CPU): `lb_walk` against the same algorithm in
+   `double` with exact sine, cosine and power, same inputs and draws, 10 million walks per row. The binary32 run
+   matches `lb_walk` bit for bit; `double` agrees with quad precision within 1e-12 on 200000 walks per row. Error is
+   the distance between the exit directions of walks taking the same path.
+
+   | roughness | different path | median | p99.9 | p99.999 | max |
+   |---|---|---|---|---|---|
+   | uniform in [0, 1] | 3 | 5.8e-8 | 2.8e-6 | 9.2e-5 | 2.5e-3 |
+   | 0.1 | 3 | 4.5e-8 | 4.3e-6 | 2.9e-4 | 8.8e-3 |
+   | 0.5 | 0 | 5.7e-8 | 2.5e-6 | 2.8e-5 | 3.6e-4 |
+   | 1.0 | 4 | 8.5e-8 | 2.4e-6 | 2.5e-5 | 4.1e-4 |
+
+   Walks that take a different path leave in clearly different directions (median distance 0.16 to 0.87). This
+   measures arithmetic error only, not whether the walk models the material. The underflow, nonzero and domain
    conditions were evaluated on the 1500 reference rows and their reversed views, and hold on all 3000. A float estimate
    of the smallness conditions holds on 2832 (reflection) and 2790 (refraction). None of these are derived from bounds on
    the inputs.

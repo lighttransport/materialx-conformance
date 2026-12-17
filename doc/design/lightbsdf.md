@@ -718,6 +718,14 @@ the float error of `lb_fresnel`.
    (leaving): `lb_fresnel_entering` bounds the error by `14000u` at every incidence, and `lb_fresnel_leaving_grazing`
    makes the result exact for `c ≤ 0.3`. `η > 4` and `η = 1` do not occur.
 
+   **Bit-exact replay of the walk kernels (`LightBsdfBits.lean`, `Check/LightBsdfKernelVectors.lean`).** A binary32
+   model of `lb_half`, `lb_reflect`, `lb_refract`, `lb_fresnel` and `lb_mask` produces 1500 rows that LightRT replays.
+   CPU (`-ffp-contract=off`), CUDA on an RTX 3070 (`--fmad=false`) and the GLSL port on lavapipe match on every word.
+   With nvcc's default fused multiply-add 7607 of 16500 words differ: the error bounds still hold there, since an
+   exact product is admissible in the rounding model, but `lb_fresnel_binary32` does not describe that build. On an
+   AMD RX 9070 XT (RADV) the GLSL results differ, as Vulkan does not require correctly rounded division or square
+   root. `lb_walk` itself is not replayed. The model is not linked to the error-bound theorems by a proof.
+
    **The azimuth reduction (`LightBsdfTurnReduce.lean`).** For `u = n/2²⁴`, `turn_reduction_exact` shows that `4u`
    and `4u − k` are computed without rounding in the bit-level binary32, and `turn_of_draw` gives `sin 2πu` and
    `cos 2πu` within `2⁻²⁰` from those values.

@@ -732,7 +732,9 @@ the float error of `lb_fresnel`.
    for `lb_mask` with underflow included: `kernel_mask_error` gives `16 u` relative for `|α| ≤ 1`, components of
    `v` and `l` at most 2 in size, `2⁻¹⁴ ≤ v_z ≤ 2` and `LB_CL_MIN ≤ c_l ≤ 2`; the squares inside `lb_root` may
    underflow. `kernel_reflect_error` (`LightBsdfBitsReflect.lean`) puts the replayed `lb_reflect` within `64 u` of the exact
-   reflection for components of magnitude at most one. `lb_half` and `lb_refract` are not linked yet.
+   reflection for components of magnitude at most one. `kernel_refract_error` (`LightBsdfBitsRefract.lean`) gives the
+   `√(250u) + 50u` of `lb_refract_error` for the replayed `lb_refract`, underflow included, when `η` and every
+   component are `0` or at least `2⁻³⁰` and the computed cosine is `0` or at least `2⁻⁶⁰`. `lb_half` is not linked.
 
    **Walk direction test rerun (`lightbsdf_walk_dir.c`, LightRT `866d261`, CPU, 4000000 samples per histogram).**
    The renderer's walk passes: 0 of 36 cases differ from the separately written Smith tracer (largest χ²/dof 1.149)

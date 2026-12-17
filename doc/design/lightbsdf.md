@@ -690,7 +690,17 @@ the float error of `lb_fresnel`.
    `T_z < 0` the map is injective for `η > 0`, `η ≠ 1` (`injOn_Sr`; `m (η t + √k) = η² − 1` fixes the sign of `m`, and
    `m n = T + η v`; at `η = 1` the map is constant), its image is the set of downward `T` whose generalized
    half-vector `σ (T + η v)`, `σ = sign(η − 1)`, has `n_z > 0`, `v·n > 0` and `T·n < 0` (`image_Sr`), and
-   `lchange_refract` is the change of variables with weight `m² (−T_z)/(N √k)`. The transmission lobe is open.
+   `lchange_refract` is the change of variables with weight `m² (−T_z)/(N √k)`.
+
+   **Transmission side of the first bounce (`LightBsdfTransmit.lean`).** After a refraction the walk sets the height
+   to `1 − x` and the ray escapes with probability `(1 − x)^{Λₒ}`; `trans_exit` shows the average over the collision
+   height is `(1 + Λᵢ) B(1 + Λᵢ, 1 + Λₒ)`, Smith's height-correlated transmission term over `G₁`.
+   `transmission_law` puts the five draws together and `transmission_btdf` gives the lobe in the disk coordinates of
+   the outgoing direction, `lobeT = D(n) (1 − F) B (v·n) √k / (v_z m² |ω_z|)` with `n` the generalized half-vector,
+   for `η > 0`, `η ≠ 1`, and any measurable `F` with values in `[0, 1]`. `lobeT_reciprocal`: from the other side
+   (view `(T_x, T_y, −T_z)`, index `1/η`, outgoing `v`) the lobe is `η²` times the forward one, given that `F` has the
+   same value on both sides, which the exact Fresnel reflectance has (`lbFresnel_reciprocal`). Exact arithmetic, first
+   bounce only; the walk's shortcuts near the normal (`|w.z| > 0.99999`) and grazing are not modelled.
 
    That `lb_half` samples the visible normal density (proved for the certified sampler of EXT-001,
    not for this code), unbiasedness and reciprocity of the walk, and the transmitted tint factor

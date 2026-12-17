@@ -2,6 +2,7 @@ import MtlxSpec.Extension.LightBsdfSmithFirst
 import MtlxSpec.Extension.LightBsdfHalfSupport
 import MtlxSpec.Extension.LightBsdfWalkStep
 import MtlxSpec.Extension.LightBsdfHalfDensity
+import MtlxSpec.Extension.LightBsdfHalfPush
 
 /-! EXT-SUPPORT: EXT-003 — the first bounce of the walk, as an expectation over its uniform draws.
 
@@ -19,7 +20,7 @@ open MeasureTheory Set Real
 open scoped ENNReal
 open MtlxSpec.LightBsdf.HalfJacobian MtlxSpec.LightBsdf.Walk MtlxSpec.LightBsdf.SmithFirst MtlxSpec.LobeError
 open MtlxSpec.LightBsdf.HalfStretch MtlxSpec.LightBsdf.HalfVndf MtlxSpec.LightBsdf.HalfDensity MtlxSpec.LightBsdf.HalfCap
-open MtlxSpec.LightBsdf.HalfSupport
+open MtlxSpec.LightBsdf.HalfSupport MtlxSpec.LightBsdf.HalfChange MtlxSpec.LightBsdf.HalfPush
 
 /-- `v · n` for `n = (q, N(q))`. -/
 noncomputable def vdotn (vx vy vz : ℝ) (q : ℝ × ℝ) : ℝ := vx * q.1 + vy * q.2 + vz * Nz q.1 q.2
@@ -286,5 +287,239 @@ theorem first_bounce_law {Fr : ℝ → ℝ} (hFr : Measurable Fr) (hF0 : ∀ t, 
     split_ifs <;> rfl
   rw [setLIntegral_congr_fun (measurableSet_Ioo.prod measurableSet_Ioo) hcongr,
     vndf_law_support ha hz _ hf]
+
+/-- The half-vector `n` of the outgoing direction `c = (c_x, c_y, c_z)` and the view `v`, in disk coordinates. -/
+noncomputable def hvOut (vx vy vz : ℝ) (c : ℝ × ℝ) : ℝ × ℝ := hvAt vx vy vz c (Nz c.1 c.2)
+
+/-- **The single-bounce lobe in disk coordinates of `ωₒ`:** `D(n) F(v·n) G₂(v, ωₒ) / (4 v_z c_z)`, with `n` the
+half-vector of `v` and `ωₒ`. Multiplied by `c_z` it is the density per solid angle `D F G₂ / (4 v_z)`, which is
+the Smith BSDF `D F G₂ / (4 v_z c_z)` times the cosine `c_z`. -/
+noncomputable def lobe (Fr : ℝ → ℝ) (a vx vy vz : ℝ) (c : ℝ × ℝ) : ℝ :=
+  ggxD a a (hvOut vx vy vz c).1 (hvOut vx vy vz c).2 (Nz (hvOut vx vy vz c).1 (hvOut vx vy vz c).2) *
+    Fr (vdotn vx vy vz (hvOut vx vy vz c)) * smithG2 a vz (Nz c.1 c.2) / (4 * vz * Nz c.1 c.2)
+
+theorem measurable_Nz_comp {f : ℝ × ℝ → ℝ × ℝ} (hf : Measurable f) :
+    Measurable fun c : ℝ × ℝ => Nz (f c).1 (f c).2 := by
+  have h1 : Measurable fun c : ℝ × ℝ => (f c).1 := hf.fst
+  have h2 : Measurable fun c : ℝ × ℝ => (f c).2 := hf.snd
+  unfold Nz
+  exact Real.continuous_sqrt.measurable.comp ((measurable_const.sub (h1.mul h1)).sub (h2.mul h2))
+
+theorem measurable_lobe {Fr : ℝ → ℝ} (hFr : Measurable Fr) (a vx vy vz : ℝ) :
+    Measurable (lobe Fr a vx vy vz) := by
+  have h1 : Measurable (hvOut vx vy vz) := by
+    have hN := measurable_Nz_comp (f := id) measurable_id
+    unfold hvOut hvAt
+    have hs : Measurable fun c : ℝ × ℝ => Real.sqrt ((c.1 + vx) ^ 2 + (c.2 + vy) ^ 2 + (Nz c.1 c.2 + vz) ^ 2) := by
+      exact Real.continuous_sqrt.measurable.comp (by fun_prop)
+    exact ((measurable_fst.add_const vx).div hs).prodMk ((measurable_snd.add_const vy).div hs)
+  have h2 := measurable_vdotn vx vy vz
+  have h3 := measurable_Nz_comp h1
+  have h4 := measurable_Nz_comp (f := id) measurable_id
+  have h5 := hFr.comp (h2.comp h1)
+  have h6 : Measurable fun c : ℝ × ℝ => (hvOut vx vy vz c).1 := h1.fst
+  have h7 : Measurable fun c : ℝ × ℝ => (hvOut vx vy vz c).2 := h1.snd
+  unfold lobe ggxD smithG2 smithL
+  simp only [id] at h4
+  fun_prop
+
+theorem Sp_eq (vx vy vz : ℝ) :
+    Sp vx vy vz = Sv vx vy vz ∩ {q | 0 < lo vx vy vz q} := by
+  ext q
+  simp only [Sp, Sv, mem_setOf_eq, mem_inter_iff, tdot, cZ, lo, vdotn]
+  tauto
+
+theorem refl_eq (vx vy vz : ℝ) (q : ℝ × ℝ) : refl vx vy vz q = reflectMap vx vy vz q := rfl
+
+theorem nz_reflect {vx vy vz : ℝ} (hv : vx * vx + vy * vy + vz * vz = 1) {x y : ℝ}
+    (hd : 0 < 1 - x * x - y * y) (hc : 0 < cZ vx vy vz x y) :
+    Nz (reflectMap vx vy vz (x, y)).1 (reflectMap vx vy vz (x, y)).2 = cZ vx vy vz x y := by
+  have hu := reflect_unit hv hd
+  unfold Nz reflectMap
+  simp only []
+  have : 1 - cX vx vy vz x y * cX vx vy vz x y - cY vx vy vz x y * cY vx vy vz x y =
+      cZ vx vy vz x y * cZ vx vy vz x y := by nlinarith
+  rw [this, Real.sqrt_mul_self hc.le]
+
+theorem smithG2_nonneg {a v l : ℝ} (ha : 0 < a) (hv : 0 < v) (hv1 : v ≤ 1) (hl : 0 < l) (hl1 : l ≤ 1) :
+    0 ≤ smithG2 a v l := by
+  have h1 := LobeError.smithL_pos ha hv.le hv1
+  have h2 := LobeError.smithL_pos ha hl.le hl1
+  unfold smithG2; positivity
+
+/-- **Pointwise:** the weight of the normal `n` equals the lobe at `ωₒ = R(n)` times the Jacobian `4 t c_z / N`. -/
+theorem pt_identity {Fr : ℝ → ℝ} (hF0 : ∀ t, 0 ≤ Fr t) {a vx vy vz : ℝ} (ha : 0 < a) (hz : 0 < vz)
+    (hv : vx * vx + vy * vy + vz * vz = 1) (h : ℝ × ℝ → ℝ≥0∞) {x y : ℝ} (hp : (x, y) ∈ Sp vx vy vz) :
+    ENNReal.ofReal (vndfXY a vx vy vz (x, y)) * (Ge Fr a vx vy vz (x, y) * h (refl vx vy vz (x, y))) =
+      ENNReal.ofReal (4 * tdot vx vy vz x y * cZ vx vy vz x y / Nz x y) *
+        (ENNReal.ofReal (lobe Fr a vx vy vz (reflectMap vx vy vz (x, y))) * h (reflectMap vx vy vz (x, y))) := by
+  obtain ⟨hd, ht, hc⟩ := hp
+  simp only [] at hd ht hc
+  have hlo : 0 < lo vx vy vz (x, y) := hc
+  have hN : 0 < Nz x y := Real.sqrt_pos.2 hd
+  have hz1 : vz ≤ 1 := by nlinarith [mul_self_nonneg vx, mul_self_nonneg vy]
+  have hc1 : cZ vx vy vz x y ≤ 1 := by
+    have := reflect_unit hv hd
+    nlinarith [sq_nonneg (cX vx vy vz x y), sq_nonneg (cY vx vy vz x y)]
+  have hG1 := smithG1_pos ha hz hz1
+  have hvn := vndfXY_eq ha hz hv (x, y) hd
+  have hout : hvOut vx vy vz (reflectMap vx vy vz (x, y)) = (x, y) := by
+    unfold hvOut
+    rw [nz_reflect hv hd hc]
+    exact hv_R hd ht
+  have hG2 := smithG2_nonneg ha hz hz1 hc hc1
+  have hD := ggxD_nonneg a a x y (Nz x y) ha ha
+  have hvdot : vdotn vx vy vz (x, y) = tdot vx vy vz x y := rfl
+  have hlob : lobe Fr a vx vy vz (reflectMap vx vy vz (x, y)) =
+      ggxD a a x y (Nz x y) * Fr (tdot vx vy vz x y) * smithG2 a vz (cZ vx vy vz x y) /
+        (4 * vz * cZ vx vy vz x y) := by
+    unfold lobe
+    rw [hout, nz_reflect hv hd hc, hvdot]
+  have hge : Ge Fr a vx vy vz (x, y) =
+      ENNReal.ofReal (Fr (tdot vx vy vz x y)) * ENNReal.ofReal (smithG2 a vz (cZ vx vy vz x y) / smithG1 a vz) := by
+    unfold Ge; rw [if_pos hlo]; rfl
+  have hR : 0 ≤ smithG2 a vz (cZ vx vy vz x y) / smithG1 a vz := div_nonneg hG2 hG1.le
+  have hJ : 0 ≤ 4 * tdot vx vy vz x y * cZ vx vy vz x y / Nz x y := by positivity
+  have hreal : vndfXY a vx vy vz (x, y) * Fr (tdot vx vy vz x y) *
+        (smithG2 a vz (cZ vx vy vz x y) / smithG1 a vz) =
+      4 * tdot vx vy vz x y * cZ vx vy vz x y / Nz x y *
+        lobe Fr a vx vy vz (reflectMap vx vy vz (x, y)) := by
+    rw [hlob, hvn]
+    have : vdotn vx vy vz (x, y) = tdot vx vy vz x y := rfl
+    have hvx : vx * (x, y).1 + vy * (x, y).2 + vz * Nz (x, y).1 (x, y).2 = tdot vx vy vz x y := rfl
+    simp only [hvx]
+    have ht0 : 0 < tdot vx vy vz x y := ht
+    field_simp
+  rw [refl_eq, hge]
+  have e1 : ENNReal.ofReal (vndfXY a vx vy vz (x, y) * Fr (tdot vx vy vz x y) *
+        (smithG2 a vz (cZ vx vy vz x y) / smithG1 a vz)) =
+      ENNReal.ofReal (vndfXY a vx vy vz (x, y)) * (ENNReal.ofReal (Fr (tdot vx vy vz x y)) *
+        ENNReal.ofReal (smithG2 a vz (cZ vx vy vz x y) / smithG1 a vz)) := by
+    rw [ENNReal.ofReal_mul' hR, ENNReal.ofReal_mul' (hF0 _), mul_assoc]
+  calc ENNReal.ofReal (vndfXY a vx vy vz (x, y)) *
+        (ENNReal.ofReal (Fr (tdot vx vy vz x y)) *
+          ENNReal.ofReal (smithG2 a vz (cZ vx vy vz x y) / smithG1 a vz) * h (reflectMap vx vy vz (x, y)))
+      = ENNReal.ofReal (vndfXY a vx vy vz (x, y) * Fr (tdot vx vy vz x y) *
+          (smithG2 a vz (cZ vx vy vz x y) / smithG1 a vz)) * h (reflectMap vx vy vz (x, y)) := by
+        rw [e1]; ring
+    _ = ENNReal.ofReal (4 * tdot vx vy vz x y * cZ vx vy vz x y / Nz x y *
+          lobe Fr a vx vy vz (reflectMap vx vy vz (x, y))) * h (reflectMap vx vy vz (x, y)) := by
+        rw [hreal]
+    _ = _ := by rw [ENNReal.ofReal_mul hJ]; ring
+
+/-- The visible normals with an upward reflected direction are exactly `Sp`; elsewhere the weight vanishes. -/
+theorem lintegral_Sv_eq_Sp (vx vy vz : ℝ) (f : ℝ × ℝ → ℝ≥0∞)
+    (hf : ∀ q, 0 < lo vx vy vz q ∨ f q = 0) :
+    ∫⁻ q in Sv vx vy vz, f q = ∫⁻ q in Sp vx vy vz, f q := by
+  rw [Sp_eq]
+  have hmS : MeasurableSet (Sv vx vy vz) := by
+    unfold Sv
+    have hn : Measurable fun q : ℝ × ℝ => Nz q.1 q.2 := measurable_Nz_comp (f := id) measurable_id
+    exact (measurableSet_lt measurable_const (by fun_prop :
+        Measurable fun q : ℝ × ℝ => 1 - q.1 * q.1 - q.2 * q.2)).inter
+      (measurableSet_lt measurable_const (by fun_prop :
+        Measurable fun q : ℝ × ℝ => vx * q.1 + vy * q.2 + vz * Nz q.1 q.2))
+  have hmL : MeasurableSet {q : ℝ × ℝ | 0 < lo vx vy vz q} :=
+    measurableSet_lt measurable_const (measurable_lo vx vy vz)
+  rw [← lintegral_indicator hmS, ← lintegral_indicator (hmS.inter hmL)]
+  congr 1
+  ext q
+  by_cases hq : q ∈ Sv vx vy vz
+  · by_cases hl : 0 < lo vx vy vz q
+    · simp [indicator, hq, hl]
+    · rcases hf q with h | h
+      · exact absurd h hl
+      · simp [indicator, hq, hl, h]
+  · simp [indicator, hq]
+
+/-- **The first bounce is the Smith single-scattering lobe.** For a measurable `F : ℝ → [0, 1]` and every measurable
+test function `h` of the outgoing direction, the expectation over the five draws of the walk's first bounce
+(collision height, the two draws of `lb_half`, the Fresnel coin and the escape draw) of
+"reflect, point up, escape" times `h(ωₒ)` is
+`∫_{ωₒ} h(ωₒ) · D(n) F(v·n) G₂(v, ωₒ) / (4 v_z) dω`, with `n` the half-vector of `v` and `ωₒ`;
+in disk coordinates `c = (ωₒ)_{x,y}` the density is `lobe`, since `dω = dc / c_z`. -/
+theorem first_bounce_bsdf {Fr : ℝ → ℝ} (hFr : Measurable Fr) (hF0 : ∀ t, 0 ≤ Fr t) (hF1 : ∀ t, Fr t ≤ 1)
+    {a vx vy vz : ℝ} (ha : 0 < a) (hz : 0 < vz) (hv : vx * vx + vy * vy + vz * vz = 1)
+    (h : ℝ × ℝ → ℝ≥0∞) (hh : Measurable h) :
+    ∫⁻ p in Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1, ∫⁻ r in Ioo (0 : ℝ) 1, ∫⁻ c in Ioo (0 : ℝ) 1,
+        ∫⁻ r' in Ioo (0 : ℝ) 1,
+        ev Fr a vx vy vz (samp a vx vy vz (1 - (1 + vz / Wv a vx vy vz) * p.2) (2 * π * p.1)) r c r' *
+          h (refl vx vy vz (samp a vx vy vz (1 - (1 + vz / Wv a vx vy vz) * p.2) (2 * π * p.1))) =
+      ∫⁻ c in {c : ℝ × ℝ | c.1 * c.1 + c.2 * c.2 < 1}, ENNReal.ofReal (lobe Fr a vx vy vz c) * h c := by
+  rw [first_bounce_law hFr hF0 hF1 ha hz hv h hh]
+  have hge : ∀ q, 0 < lo vx vy vz q ∨
+      ENNReal.ofReal (vndfXY a vx vy vz q) * (Ge Fr a vx vy vz q * h (refl vx vy vz q)) = 0 := by
+    intro q
+    by_cases hl : 0 < lo vx vy vz q
+    · exact Or.inl hl
+    · right; simp [Ge, hl]
+  rw [lintegral_Sv_eq_Sp vx vy vz _ hge]
+  have hpt : ∀ q ∈ Sp vx vy vz,
+      ENNReal.ofReal (vndfXY a vx vy vz q) * (Ge Fr a vx vy vz q * h (refl vx vy vz q)) =
+        ENNReal.ofReal (4 * tdot vx vy vz q.1 q.2 * cZ vx vy vz q.1 q.2 / Nz q.1 q.2) *
+          (ENNReal.ofReal (lobe Fr a vx vy vz (reflectMap vx vy vz q)) * h (reflectMap vx vy vz q)) := by
+    intro q hq
+    obtain ⟨x, y⟩ := q
+    exact pt_identity hF0 ha hz hv h hq
+  rw [setLIntegral_congr_fun (measurableSet_Sp vx vy vz) hpt]
+  have := lchange_pos hv (fun c => ENNReal.ofReal (lobe Fr a vx vy vz c) * h c)
+  rw [image_pos hv hz] at this
+  rw [this]
+
+/-- `Nz` of a point whose square is the complement: `√(z·z) = z` for `z > 0` in disk coordinates. -/
+theorem Nz_of_unit {x y z : ℝ} (hz : 0 < z) (h : x * x + y * y + z * z = 1) : Nz x y = z := by
+  unfold Nz
+  rw [show 1 - x * x - y * y = z * z by linarith, Real.sqrt_mul_self hz.le]
+
+theorem smithG2_comm (a v l : ℝ) : smithG2 a v l = smithG2 a l v := by
+  unfold smithG2; ring
+
+/-- The half-vector of two unit vectors is symmetric: swapping `v` and `ωₒ` does not change `n`, and
+`v · n = ωₒ · n`. -/
+theorem hvOut_symm {vx vy vz cx cy cz : ℝ} (hv : vx * vx + vy * vy + vz * vz = 1) (hvz : 0 < vz)
+    (hc : cx * cx + cy * cy + cz * cz = 1) (hcz : 0 < cz) :
+    hvOut vx vy vz (cx, cy) = hvOut cx cy cz (vx, vy) ∧
+    vdotn vx vy vz (hvOut vx vy vz (cx, cy)) = vdotn cx cy cz (hvOut vx vy vz (cx, cy)) := by
+  have e1 : Nz cx cy = cz := Nz_of_unit hcz hc
+  have e2 : Nz vx vy = vz := Nz_of_unit hvz hv
+  have hS : 0 < (cx + vx) ^ 2 + (cy + vy) ^ 2 + (cz + vz) ^ 2 := by positivity
+  have hL := Real.sqrt_pos.2 hS
+  have hLs := Real.mul_self_sqrt hS.le
+  have hsym : hvOut vx vy vz (cx, cy) = hvOut cx cy cz (vx, vy) := by
+    unfold hvOut hvAt
+    simp only [e1, e2]
+    refine Prod.ext ?_ ?_
+    · simp only []
+      rw [show (vx + cx) = cx + vx by ring, show (vy + cy) = cy + vy by ring, show vz + cz = cz + vz by ring]
+    · simp only []
+      rw [show (vx + cx) = cx + vx by ring, show (vy + cy) = cy + vy by ring, show vz + cz = cz + vz by ring]
+  refine ⟨hsym, ?_⟩
+  unfold hvOut vdotn
+  simp only [e1]
+  unfold hvAt Nz
+  simp only []
+  generalize Real.sqrt ((cx + vx) ^ 2 + (cy + vy) ^ 2 + (cz + vz) ^ 2) = L at hL hLs ⊢
+  have hn : 1 - (cx + vx) / L * ((cx + vx) / L) - (cy + vy) / L * ((cy + vy) / L) = ((cz + vz) / L) ^ 2 := by
+    field_simp; nlinarith [hLs]
+  rw [hn, Real.sqrt_sq (by positivity)]
+  field_simp
+  nlinarith [hv, hc]
+
+/-- **Reciprocity of the first bounce.** The lobe `D F G₂ / (4 v_z c_z)` is unchanged when the view `v` and the
+outgoing direction `ωₒ = (c_x, c_y, √(1 - c_x² - c_y²))` are swapped, for a Fresnel value that depends only on
+`v · n`: the half-vector `n`, the value `v · n = ωₒ · n` and `G₂` are all symmetric. -/
+theorem lobe_reciprocal (Fr : ℝ → ℝ) (a : ℝ) {vx vy vz cx cy : ℝ} (hz : 0 < vz)
+    (hv : vx * vx + vy * vy + vz * vz = 1) (hc : 0 < 1 - cx * cx - cy * cy) :
+    lobe Fr a vx vy vz (cx, cy) = lobe Fr a cx cy (Nz cx cy) (vx, vy) := by
+  have hcz : 0 < Nz cx cy := Real.sqrt_pos.2 hc
+  have hcu : cx * cx + cy * cy + Nz cx cy * Nz cx cy = 1 := by
+    have : Nz cx cy * Nz cx cy = 1 - cx * cx - cy * cy := Real.mul_self_sqrt hc.le
+    linarith
+  have hvz : Nz vx vy = vz := Nz_of_unit hz hv
+  obtain ⟨hn, hd⟩ := hvOut_symm hv hz hcu hcz
+  unfold lobe
+  simp only [hvz]
+  rw [← hn, ← hd, smithG2_comm a vz]
+  ring
 
 end MtlxSpec.LightBsdf.FirstBounce

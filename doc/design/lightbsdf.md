@@ -676,7 +676,11 @@ the float error of `lb_fresnel`.
    and measurable test function `h` of the outgoing direction, `E[1{c < F(v·n), ωₒ_z > 0, r' ≤ x^{Λₒ}} h(ωₒ)] =
    ∫_{v·n > 0} vndfXY · F(v·n) · G₂/G₁ · h(ωₒ) dn`, with `vndfXY = G₁ D (v·n)/(v_z N)` (`vndfXY_eq`). The
    Fresnel value is an arbitrary function of `v·n`; this is the first-order term of the walk, and the higher orders
-   remain covered by the energy bound and the statistical test.
+   remain covered by the energy bound and the statistical test. `first_bounce_bsdf` changes variables to the
+   outgoing direction (`pt_identity`, `lchange_pos`, `image_pos`): the same expectation is
+   `∫ h(ωₒ) D(n) F(v·n) G₂ / (4 v_z) dω` with `n` the half-vector, the Smith single-scattering lobe; in disk
+   coordinates of `ωₒ` the density is `lobe = D F G₂ / (4 v_z c_z)`. `lobe_reciprocal` shows the lobe is unchanged
+   when `v` and `ωₒ` are swapped (`hvOut_symm`). This is reflection only; refraction is open.
 
    That `lb_half` samples the visible normal density (proved for the certified sampler of EXT-001,
    not for this code), unbiasedness and reciprocity of the walk, and the transmitted tint factor

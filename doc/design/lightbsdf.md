@@ -778,9 +778,12 @@ the float error of `lb_fresnel`.
    | 1.0 | 8.5e-8 | 1.1e-7 | 2.4e-6 | 2.9e-6 | 1.4e-4 | 6.9e-5 |
 
    The 8.8e-3 worst case at roughness 0.1 is the same on the CPU and on RADV, which points to the input and not to the
-   arithmetic of either (the walk itself was not inspected). Two million walks per row are too few to see the
-   different-path rate (3 to 4 in 10 million on the CPU), so this run shows no path differences on any device and says
-   nothing about their rate on the GPUs. The RADV run used the system Mesa with the system `libdrm_amdgpu`. CUDA ran at
+   arithmetic of either (the walk itself was not inspected). A rerun with the full 10 million walks per row gives paths different from `double` on 3, 3, 0 and 4 walks on
+   CUDA (the same walks as the CPU, as it matches the CPU bit for bit) and on 2, 2, 1 and 3 on RADV, against 3, 3, 0 and
+   4 on the CPU. RADV's few walks differ from the CPU's (it takes another path than the CPU `lb_walk` on 1 to 3 walks per
+   row, 6 in all), so the rate is the same, about 3 in 10 million, but not the same walks. Error quantiles at 10 million
+   are within 5% of the 2 million table on CUDA, and on RADV the p99.999 and max grow only at roughness 0.1 and 0.5
+   (4.5e-4 and 6.9e-4). The RADV run used the system Mesa with the system `libdrm_amdgpu`. CUDA ran at
    12 blocks while another process used the GPU, and no timing was taken. HIP was not run.
 
    **Walk direction test rerun (`lightbsdf_walk_dir.c`, LightRT `866d261`, CPU, 4000000 samples per histogram).**

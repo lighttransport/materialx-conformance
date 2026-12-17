@@ -708,6 +708,17 @@ the float error of `lb_fresnel`.
    `|v·h| ≤ 1` and a computed cosine in `[0, 1]`; the square root is the loss at the critical angle.
    `lb_mask_rel` puts the Smith weight within a relative `16u` for `v_z > 0` and `cl > 0`, grazing included.
 
+   **`lb_fresnel` without a lower bound on the cosine.** `lb_fresnel_error_far`: where the discriminant satisfies
+   `k ≥ τ²`, with `240u ≤ τ²` and `100u ≤ min(1,η)τ/2`, the error is at most
+   `135u/(min(1,η)τ/2) + 8(120u/τ + 1.1u)/τ` for every `0 < c ≤ 1`; for `η < 1` this covers grazing incidence.
+   `lb_fresnel_tir_exact`: for `k < −120u` the returned `1` is exact. No uniform bound exists:
+   `lb_fresnel_grazing_witness` gives admissible roundings at `η = 1`, `c = 2⁻¹³` where the result is `1` and the
+   exact reflectance `0`. `η > 4` and underflow remain outside these statements.
+
+   **The azimuth reduction (`LightBsdfTurnReduce.lean`).** For `u = n/2²⁴`, `turn_reduction_exact` shows that `4u`
+   and `4u − k` are computed without rounding in the bit-level binary32, and `turn_of_draw` gives `sin 2πu` and
+   `cos 2πu` within `2⁻²⁰` from those values.
+
    That `lb_half` samples the visible normal density (proved for the certified sampler of EXT-001,
    not for this code), unbiasedness and reciprocity of the walk, and the transmitted tint factor
    are also open; the direction test checks them statistically.

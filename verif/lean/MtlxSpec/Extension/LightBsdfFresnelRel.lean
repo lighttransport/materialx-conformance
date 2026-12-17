@@ -231,20 +231,21 @@ theorem sq_float {u x xh d r : ℝ} (hu0 : 0 ≤ u) (hx : |x| ≤ 1) (hd : |xh -
 set_option maxHeartbeats 4000000 in
 /-- The float arithmetic of `lb_fresnel` after the root: from `t̂` to `F̂`, within `135 u / m` of `Φ(t̂)`. -/
 theorem chain_error {u e c m th q n1 d1 ah w n2 d2 bh aa bb ss Fh : ℝ}
-    (hu0 : 0 ≤ u) (hm : 0 < m) (hmu : 100 * u ≤ m) (he0 : 0 ≤ e) (he4 : e ≤ 4) (hc : m ≤ c)
-    (hc1 : c ≤ 1) (hec : m ≤ e * c) (ht0 : 0 ≤ th) (ht1 : th ≤ 11 / 10)
+    (hu0 : 0 ≤ u) (hm : 0 < m) (hmu : 100 * u ≤ m) (he : 0 < e) (he4 : e ≤ 4) (hm1 : m ≤ 1)
+    (hc : 0 < c) (hc1 : c ≤ 1) (hD1 : m ≤ e * c + th) (hD2 : m ≤ c + e * th) (ht0 : 0 ≤ th) (ht1 : th ≤ 11 / 10)
     (fq : Fl u (e * c) q) (fn1 : Fl u (q - th) n1) (fd1 : Fl u (q + th) d1)
     (fa : Fl u (n1 / d1) ah) (fw : Fl u (e * th) w) (fn2 : Fl u (c - w) n2)
     (fd2 : Fl u (c + w) d2) (fb : Fl u (n2 / d2) bh) (faa : Fl u (ah * ah) aa)
     (fbb : Fl u (bh * bh) bb) (fss : Fl u (aa + bb) ss) (fF : Fl u (ss / 2) Fh) :
     |Fh - phi e c th| ≤ 135 * (u / m) := by
-  have hm1 : m ≤ 1 := hc.trans hc1
+  have he0 : 0 ≤ e := he.le
+  have hecp : 0 < e * c := mul_pos he hc
   have hr0 : 0 ≤ u / m := by positivity
   have hr : u / m ≤ 1 / 100 := by rw [div_le_iff₀ hm]; linarith
   have hum : u ≤ u / m := by
     rw [le_div_iff₀ hm]; nlinarith
   have hu1 : u ≤ 1 / 100 := by nlinarith
-  have hec0 : 0 ≤ e * c := by linarith
+  have hec0 : 0 ≤ e * c := hecp.le
   have hec4 : e * c ≤ 4 := by nlinarith
   have hq : |q - e * c| ≤ 4 * u := by
     have := fq.abs_sub; rw [abs_of_nonneg hec0] at this; nlinarith
@@ -267,7 +268,7 @@ theorem chain_error {u e c m th q n1 d1 ah w n2 d2 bh aa bb ss Fh : ℝ}
     have e1 : d1 - (e * c + th) = (d1 - (q + th)) + (q - e * c) := by ring
     rw [e1]; refine (abs_add_le _ _).trans ?_
     nlinarith [mul_le_mul_of_nonneg_left hqt' hu0]
-  have ha := ratio_float (m := m) (N := e * c - th) (D := e * c + th) hu0 hm (by linarith)
+  have ha := ratio_float (m := m) (N := e * c - th) (D := e * c + th) hu0 hm hD1
     (by rw [abs_le]; constructor <;> linarith) hn1 hd1 (by linarith) (by positivity) (by positivity) fa
     (by linarith)
   have ha' : |ah - (e * c - th) / (e * c + th)| ≤ 42 * (u / m) := by
@@ -293,14 +294,14 @@ theorem chain_error {u e c m th q n1 d1 ah w n2 d2 bh aa bb ss Fh : ℝ}
     have e1 : d2 - (c + e * th) = (d2 - (c + w)) + (w - e * th) := by ring
     rw [e1]; refine (abs_add_le _ _).trans ?_
     nlinarith [mul_le_mul_of_nonneg_left hcw' hu0]
-  have hb := ratio_float (m := m) (N := c - e * th) (D := c + e * th) hu0 hm (by linarith)
+  have hb := ratio_float (m := m) (N := c - e * th) (D := c + e * th) hu0 hm hD2
     (by rw [abs_le]; constructor <;> linarith) hn2 hd2 (by linarith) (by positivity) (by positivity) fb
     (by linarith)
   have hb' : |bh - (c - e * th) / (c + e * th)| ≤ 42 * (u / m) := by
     have e1 : 2 * (10 * u + 10 * u) / m + 2 * u = 40 * (u / m) + 2 * u := by field_simp; ring
     rw [e1] at hb; nlinarith
-  have hax := abs_ratio_le (p := e * c) (s := th) (by linarith) ht0
-  have hbx := abs_ratio_le (p := c) (s := e * th) (by linarith) het
+  have hax := abs_ratio_le (p := e * c) (s := th) hecp ht0
+  have hbx := abs_ratio_le (p := c) (s := e * th) hc het
   have sa := sq_float hu0 hax ha' (by linarith) faa
   have sb := sq_float hu0 hbx hb' (by linarith) fbb
   have haa : |aa| ≤ 24 / 10 := by
@@ -369,7 +370,12 @@ theorem lb_fresnel_error {u e c m e2 c2 o p kh th q n1 d1 ah w n2 d2 bh aa bb ss
     have : 0 ≤ e ^ 2 * (1 - c ^ 2) := mul_nonneg (sq_nonneg e) (by nlinarith)
     linarith
   obtain ⟨ht, ht0, ht1⟩ := root_error hu0 hu hk1 hk ft
-  have hch := chain_error hu0 hm hmu he0 he4 hc hc1 hec ht0 ht1 fq fn1 fd1 fa fw fn2 fd2 fb faa fbb fss fF
+  have he : 0 < e := by
+    rcases he0.lt_or_eq with h | h
+    · exact h
+    · rw [← h] at hec; linarith
+  have hch := chain_error hu0 hm hmu he he4 (hc.trans hc1) (by linarith : 0 < c) hc1 (by linarith)
+    (by nlinarith [mul_nonneg he0 ht0]) ht0 ht1 fq fn1 fd1 fa fw fn2 fd2 fb faa fbb fss fF
   have hl := phi_lip (m := m) (t := Real.sqrt (max 0 (1 - e ^ 2 * (1 - c ^ 2)))) (t' := th) hm he0 he4 hc hec
     (Real.sqrt_nonneg _) ht0
   unfold fresnelExact
@@ -407,5 +413,163 @@ theorem lb_fresnel_error_tir {u e c m e2 c2 o p kh : ℝ}
   refine hl.trans ?_
   rw [sub_zero, abs_of_nonneg (Real.sqrt_nonneg _)]
   exact div_le_div_of_nonneg_right (by linarith) hm.le
+
+/-! ### Away from the critical angle: any incidence, grazing included -/
+
+/-- One ratio of `lb_fresnel` moves by at most `2 |Δ| / d` when its second term moves by `Δ`, `d` the new
+denominator. -/
+theorem ratio_lip' {p s s' d : ℝ} (hp : 0 < p) (hs : 0 ≤ s) (hd : 0 < d) (hds : d ≤ p + s') :
+    |(p - s') / (p + s') - (p - s) / (p + s)| ≤ 2 * |s' - s| / d := by
+  have h1 : 0 < p + s := by linarith
+  have h2 : 0 < p + s' := lt_of_lt_of_le hd hds
+  have e : (p - s') / (p + s') - (p - s) / (p + s) = 2 * (s - s') * (p / (p + s)) / (p + s') := by
+    field_simp; ring
+  have hr : |p / (p + s)| ≤ 1 := by
+    rw [abs_of_nonneg (div_nonneg hp.le h1.le), div_le_one h1]; linarith
+  rw [e, abs_div, abs_mul, abs_mul, abs_two, abs_of_pos h2, abs_sub_comm s s']
+  have h3 : 2 * |s' - s| * |p / (p + s)| ≤ 2 * |s' - s| :=
+    mul_le_of_le_one_right (by positivity) hr
+  exact div_le_div₀ (by positivity) h3 hd hds
+
+/-- **Float error of `lb_fresnel` when the discriminant is away from zero** (`k ≥ τ²`), for any `0 < c ≤ 1`:
+no lower bound on the cosine, only `100 u ≤ min(1, η) τ/2`. This covers grazing incidence for `η < 1`. -/
+theorem lb_fresnel_error_far {u e c τ e2 c2 o p kh th q n1 d1 ah w n2 d2 bh aa bb ss Fh : ℝ}
+    (hu0 : 0 ≤ u) (hu : u ≤ 1 / 16777216) (he : 0 < e) (he4 : e ≤ 4) (hc : 0 < c) (hc1 : c ≤ 1)
+    (hτ : 0 < τ) (hk : τ ^ 2 ≤ 1 - e ^ 2 * (1 - c ^ 2)) (hτu : 240 * u ≤ τ ^ 2)
+    (hmu : 100 * u ≤ min 1 e * τ / 2)
+    (s1 : Fl u (e * e) e2) (s2 : Fl u (c * c) c2) (s3 : Fl u (1 - c2) o) (s4 : Fl u (e2 * o) p)
+    (s5 : Fl u (1 - p) kh) (ft : Fl u (Real.sqrt (max 0 kh)) th)
+    (fq : Fl u (e * c) q) (fn1 : Fl u (q - th) n1) (fd1 : Fl u (q + th) d1)
+    (fa : Fl u (n1 / d1) ah) (fw : Fl u (e * th) w) (fn2 : Fl u (c - w) n2)
+    (fd2 : Fl u (c + w) d2) (fb : Fl u (n2 / d2) bh) (faa : Fl u (ah * ah) aa)
+    (fbb : Fl u (bh * bh) bb) (fss : Fl u (aa + bb) ss) (fF : Fl u (ss / 2) Fh) :
+    0 < kh ∧ |Fh - fresnelExact e c| ≤
+      135 * (u / (min 1 e * τ / 2)) + 8 * (120 * u / τ + 11 / 10 * u) / τ := by
+  have hu1 : u ≤ 1 / 1000000 := le_trans hu (by norm_num)
+  set k := 1 - e ^ 2 * (1 - c ^ 2) with hkdef
+  have hk1 : k ≤ 1 := by
+    have : 0 ≤ e ^ 2 * (1 - c ^ 2) := mul_nonneg (sq_nonneg e) (by nlinarith)
+    linarith
+  have hτ1 : τ ≤ 1 := by
+    have : τ ^ 2 ≤ 1 ^ 2 := by rw [one_pow]; exact hk.trans hk1
+    exact (sq_le_sq₀ hτ.le zero_le_one).1 this
+  have hkh := snell_k_error hu0 hu he.le he4 hc.le hc1 s1 s2 s3 s4 s5
+  rw [← hkdef] at hkh
+  have hkhl : τ ^ 2 / 2 ≤ kh := by
+    have := (abs_le.1 hkh).1; linarith
+  have hkh0 : 0 < kh := lt_of_lt_of_le (by positivity) hkhl
+  refine ⟨hkh0, ?_⟩
+  obtain ⟨_, ht0, ht1⟩ := root_error hu0 hu hk1 hkh ft
+  have hk0 : 0 ≤ k := le_trans (sq_nonneg τ) hk
+  set t := Real.sqrt k with htdef
+  have htτ : τ ≤ t := Real.le_sqrt_of_sq_le hk
+  rw [max_eq_right hkh0.le] at ft
+  set r := Real.sqrt kh with hr
+  have hr0 : 0 ≤ r := Real.sqrt_nonneg _
+  have hrl : 7 / 10 * τ ≤ r := by
+    apply Real.le_sqrt_of_sq_le
+    nlinarith [sq_nonneg τ]
+  have hrt : |r - t| ≤ 120 * u / τ := by
+    have e1 : (r - t) * (r + t) = kh - k := by
+      have a := Real.sq_sqrt hkh0.le
+      have b := Real.sq_sqrt hk0
+      rw [← hr] at a; rw [← htdef] at b
+      nlinarith
+    have hsum : τ ≤ r + t := by linarith
+    have h2 : |r - t| * τ ≤ 120 * u := by
+      have : |r - t| * (r + t) ≤ 120 * u := by
+        rw [← abs_of_nonneg (by linarith : 0 ≤ r + t), ← abs_mul, e1]; exact hkh
+      exact le_trans (mul_le_mul_of_nonneg_left hsum (abs_nonneg _)) this
+    exact (le_div_iff₀ hτ).2 h2
+  have hrb : r ≤ 11 / 10 := by
+    have hkh2 : kh ≤ 1 + 120 * u := by have := (abs_le.1 hkh).2; linarith
+    rw [hr, Real.sqrt_le_left (by norm_num)]; norm_num; linarith
+  have hfr := ft.abs_sub
+  rw [abs_of_nonneg hr0] at hfr
+  have hthr : |th - r| ≤ 11 / 10 * u :=
+    hfr.trans (by nlinarith [mul_le_mul_of_nonneg_left hrb hu0])
+  have hth : |th - t| ≤ 120 * u / τ + 11 / 10 * u := by
+    have := abs_sub_le th r t; linarith
+  have hthτ : τ / 2 ≤ th := by
+    have := (abs_le.1 hthr).1
+    have hut : u ≤ τ ^ 2 / 240 := by linarith
+    have : τ ^ 2 ≤ τ := by nlinarith
+    linarith
+  set m := min 1 e * τ / 2 with hm
+  have hmin0 : 0 < min 1 e := lt_min one_pos he
+  have hm0 : 0 < m := by rw [hm]; positivity
+  have hmτ : m ≤ τ / 2 := by
+    rw [hm]; nlinarith [mul_le_mul_of_nonneg_right (min_le_left 1 e) hτ.le]
+  have hD1 : m ≤ e * c + th := by linarith [(mul_pos he hc).le]
+  have hD2 : m ≤ c + e * th := by
+    have h1 : m ≤ e * (τ / 2) := by
+      rw [hm]; nlinarith [mul_le_mul_of_nonneg_right (min_le_right 1 e) hτ.le]
+    have h2 : e * (τ / 2) ≤ e * th := mul_le_mul_of_nonneg_left hthτ he.le
+    linarith
+  have hch := chain_error hu0 hm0 hmu he he4 (by linarith : m ≤ 1) hc hc1 hD1 hD2 ht0 ht1
+    fq fn1 fd1 fa fw fn2 fd2 fb faa fbb fss fF
+  -- the exact term, from `t` to `t̂`
+  have ht0' : 0 ≤ t := Real.sqrt_nonneg _
+  have hτ2 : 0 < τ / 2 := by positivity
+  set Δ := |th - t| with hΔ
+  have ra := ratio_lip' (p := e * c) (s := t) (s' := th) (d := τ / 2) (mul_pos he hc) ht0' hτ2
+    (by linarith [(mul_pos he hc).le])
+  have rb := ratio_lip' (p := c) (s := e * t) (s' := e * th) (d := e * (τ / 2)) hc (mul_nonneg he.le ht0')
+    (mul_pos he hτ2) (by linarith [mul_le_mul_of_nonneg_left hthτ he.le])
+  have rb' : |(c - e * th) / (c + e * th) - (c - e * t) / (c + e * t)| ≤ 2 * Δ / (τ / 2) := by
+    refine rb.trans (le_of_eq ?_)
+    rw [← mul_sub, abs_mul, abs_of_pos he, ← hΔ]; field_simp
+  have sq : ∀ {x y : ℝ}, |x| ≤ 1 → |y| ≤ 1 → |x ^ 2 - y ^ 2| ≤ 2 * |x - y| := by
+    intro x y hx hy
+    rw [show x ^ 2 - y ^ 2 = (x - y) * (x + y) by ring, abs_mul, mul_comm 2]
+    exact mul_le_mul_of_nonneg_left ((abs_add_le x y).trans (by linarith)) (abs_nonneg _)
+  have A := sq (abs_ratio_le (p := e * c) (s := th) (mul_pos he hc) ht0)
+    (abs_ratio_le (p := e * c) (s := t) (mul_pos he hc) ht0')
+  have B := sq (abs_ratio_le (p := c) (s := e * th) hc (mul_nonneg he.le ht0))
+    (abs_ratio_le (p := c) (s := e * t) hc (mul_nonneg he.le ht0'))
+  have hl : |phi e c th - phi e c t| ≤ 8 * Δ / τ := by
+    unfold phi
+    have e1 : ∀ a b a' b' : ℝ, (a + b) / 2 - (a' + b') / 2 = ((a - a') + (b - b')) / 2 := fun _ _ _ _ => by ring
+    rw [e1, abs_div, abs_two]
+    have h := abs_add_le (((e * c - th) / (e * c + th)) ^ 2 - ((e * c - t) / (e * c + t)) ^ 2)
+      (((c - e * th) / (c + e * th)) ^ 2 - ((c - e * t) / (c + e * t)) ^ 2)
+    have ev : 2 * (2 * Δ / (τ / 2)) = 8 * Δ / τ := by field_simp; ring
+    linarith
+  have hl' : 8 * Δ / τ ≤ 8 * (120 * u / τ + 11 / 10 * u) / τ :=
+    div_le_div_of_nonneg_right (by linarith) hτ.le
+  unfold fresnelExact
+  rw [← hkdef, max_eq_right hk0, ← htdef]
+  have := abs_sub_le Fh (phi e c th) (phi e c t)
+  linarith
+
+/-- **Total reflection with margin** (`k < -120 u`): the computed discriminant is negative, `lb_fresnel` returns
+`1`, and that is the exact value, at every incidence. -/
+theorem lb_fresnel_tir_exact {u e c e2 c2 o p kh : ℝ}
+    (hu0 : 0 ≤ u) (hu : u ≤ 1 / 16777216) (he : 0 < e) (he4 : e ≤ 4) (hc : 0 < c) (hc1 : c ≤ 1)
+    (hk : 1 - e ^ 2 * (1 - c ^ 2) < -(120 * u))
+    (s1 : Fl u (e * e) e2) (s2 : Fl u (c * c) c2) (s3 : Fl u (1 - c2) o) (s4 : Fl u (e2 * o) p)
+    (s5 : Fl u (1 - p) kh) : kh < 0 ∧ fresnelExact e c = 1 := by
+  have h := snell_k_error hu0 hu he.le he4 hc.le hc1 s1 s2 s3 s4 s5
+  refine ⟨by have := (abs_le.1 h).2; linarith, ?_⟩
+  unfold fresnelExact
+  rw [max_eq_left (by linarith), Real.sqrt_zero, phi_zero he hc]
+
+/-- **No uniform bound at grazing:** at `η = 1`, `c = 2⁻¹³` there are admissible roundings with `k̂ = 0`, so
+`lb_fresnel` returns `1` while the exact reflectance is `0`. -/
+theorem lb_fresnel_grazing_witness :
+    ∃ e2 c2 o p kh : ℝ, Fl (1 / 16777216) (1 * 1) e2 ∧ Fl (1 / 16777216) ((1 / 8192) * (1 / 8192)) c2 ∧
+      Fl (1 / 16777216) (1 - c2) o ∧ Fl (1 / 16777216) (e2 * o) p ∧ Fl (1 / 16777216) (1 - p) kh ∧
+      kh = 0 ∧ fresnelExact 1 (1 / 8192) = 0 := by
+  have ex : ∀ r : ℝ, Fl (1 / 16777216) r r := fun r => ⟨0, by norm_num, by ring⟩
+  refine ⟨1, (1 / 8192) * (1 / 8192), 1, 1, 0, by simpa using ex 1, ex _, ?_, by simpa using ex 1,
+    by simpa using ex 0, rfl, ?_⟩
+  · refine ⟨(1 / 8192) * (1 / 8192) / (1 - (1 / 8192) * (1 / 8192)), ?_, by norm_num⟩
+    rw [abs_of_nonneg (by norm_num)]; norm_num
+  · have e : Real.sqrt (max 0 (1 - (1 : ℝ) ^ 2 * (1 - (1 / 8192) ^ 2))) = 1 / 8192 := by
+      rw [show (1 - (1 : ℝ) ^ 2 * (1 - (1 / 8192) ^ 2)) = (1 / 8192) ^ 2 by ring,
+        max_eq_right (sq_nonneg _), Real.sqrt_sq (by norm_num)]
+    unfold fresnelExact
+    rw [e]
+    norm_num [phi]
 
 end MtlxSpec.LightBsdf.FresnelRel

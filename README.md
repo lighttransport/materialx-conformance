@@ -117,8 +117,8 @@ memory cap the kernel kills the build rather than swapping.
 **One-hour gate.** `scripts/verify-all.sh` builds the core umbrella `MtlxSpec`, runs
 `Audit/Axioms.lean`, builds the Rocq library and certifies every useful albedo table cell
 through Rocq (`scripts/certify-albedo-table.py`), overlapping the table run with the Lean build.
-From a clean core build on 4 cores it takes about 58 min, with peak memory of 4.1 GB (Lean) plus
-7.2 GB (Rocq). It needs the opam switch `mtlx-rocq` (`verif/rocq/README.md`) and a filled tree
+From a clean build on 4 cores it takes about 29 min, or 51 min with `WITH_EXTENSION=1`, with peak
+anonymous memory of 2.9 GB (Lean core), 9.8 GB (extension, built after the table) and 4.2 GB (Rocq). It needs the opam switch `mtlx-rocq` (`verif/rocq/README.md`) and a filled tree
 cache: run `certify-albedo-table.py --search-only` once (about 23 min).
 
 Two parts are outside the gate:

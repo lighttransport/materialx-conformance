@@ -8,7 +8,8 @@
 # Prints the wall time of each stage. Target: under one hour on 4 cores with a filled tree cache
 # (fill it once with `certify-albedo-table.py --search-only`, about 23 min). Measured on a Ryzen with
 # 4 cores / 8 threads: 41.7 min with WITH_EXTENSION=1 LEAN_CPUS=8 LEAN_MEM_GB=26 ROCQ_JOBS=6
-# ROCQ_MEM_GB=8 (about 54 min with the 4-core defaults).
+# ROCQ_MEM_GB=8 (51 min with the 4-core defaults; building the extension
+# alongside the table instead of after it took 64 min).
 # WITH_EXTENSION=1 also builds and audits the extension umbrella (outside the one-hour budget below a 24 GB cap).
 # Needs the opam switch `mtlx-rocq` (verif/rocq/README.md).
 set -euo pipefail

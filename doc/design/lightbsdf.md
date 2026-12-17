@@ -702,6 +702,12 @@ the float error of `lb_fresnel`.
    same value on both sides, which the exact Fresnel reflectance has (`lbFresnel_reciprocal`). Exact arithmetic, first
    bounce only; the walk's shortcuts near the normal (`|w.z| > 0.99999`) and grazing are not modelled.
 
+   **Float error of `lb_refract` and `lb_mask` (`LightBsdfRefractRel.lean`, `LightBsdfMaskRel.lean`).** In the
+   standard rounding model without underflow, with `u = 2⁻²⁴`: `lb_refract_error` puts every component of the
+   refracted direction within `√(250u) + 50u` of the exact one, for `η ≤ 4`, component magnitudes at most one,
+   `|v·h| ≤ 1` and a computed cosine in `[0, 1]`; the square root is the loss at the critical angle.
+   `lb_mask_rel` puts the Smith weight within a relative `16u` for `v_z > 0` and `cl > 0`, grazing included.
+
    That `lb_half` samples the visible normal density (proved for the certified sampler of EXT-001,
    not for this code), unbiasedness and reciprocity of the walk, and the transmitted tint factor
    are also open; the direction test checks them statistically.

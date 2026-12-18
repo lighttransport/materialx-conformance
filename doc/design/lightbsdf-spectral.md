@@ -233,6 +233,24 @@ fallback) it is 77 ns (68 ns in an isolated loop). With two evaluations per shad
 about 1.28 times the RGB cost for three wavelengths instead of three channels (1.65 times without
 SSE2). A dispersive material needs three evaluations per hero set (about 400 ns, 3 times).
 
+Texture render: `examples/mtlxrender/spectral_checker.c` builds the coefficient texture of the 24
+measured ColorChecker patch EXRs (the layout of `wavelength:reflectance:texture`), samples it
+bilinearly per pixel, shades with `lbs_eval` under hero wavelengths and compares the patch colours
+(CIEDE2000, mean/max over 24 patches) with the colour integrated from the measured bands. After
+calibrating with a white card the rendered error equals the deterministic fit error:
+
+| light | spectrum8 render | RGB per-channel render |
+|-------|------------------|------------------------|
+| D65   | 0.40 / 1.39      | 0.01 / 0.02            |
+| D50   | 0.40 / 1.44      | 0.76 / 2.66            |
+| A     | 0.36 / 1.21      | 3.94 / 11.61           |
+| F2    | 0.64 / 1.76      | 4.57 / 11.12           |
+| F11   | 1.12 / 2.86      | 3.08 / 10.42           |
+
+The calibration is needed because the BSDF returns 0.983 of a flat white base at normal incidence
+even with `specular_weight = 0` (the RGB `lb_eval` does the same: the code is shared). The tool
+reads the EXRs itself; it does not consume Tydra's `spd_reflectance_texture`.
+
 GPU: `spectral.h` and `lightbsdf_spectral.h` compile for CUDA with `SP_NO_TABLES`; a replay of
 2048 random spectral materials (dispersive and fluorescent included) on an RTX 3070 agrees with
 the host within 2e-4 relative, with no sampling-branch flips. The GLSL port

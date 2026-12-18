@@ -251,8 +251,16 @@ same patches (`spectrum_var_test`).
   material has its RGB parameters lifted to cosine-8; a `lightbsdf_spectral_surface` node
   supplies cosine-8 or curve colours directly (`spectrum8_constant` and `spectrum_curve` nodes,
   Sellmeier indices, luminance-normalised emission). Interior media use per-lane absorption
-  `-ln(T(l)) / depth` (scattering is treated as grey). Fluorescence is not rendered yet (ignored,
-  with a notice); textured spectra arrive through the LightUSD bridge.
+  `-ln(T(l)) / depth` (scattering is treated as grey).
+- **Fluorescence.** The base lobe loses the absorbed fraction `a(l)`; the wavelength-changing
+  term is added from the environment and sun light samples: `Phi = sum_l yield a(l) diffuse cos L(l)`
+  on a 5 nm grid, emitted by lane `i` with the emission density `E(l_i)`. It is a separate estimator
+  (light sampling only, no MIS); wavelength-changing indirect bounces are not rendered.
+- **Spectral textures.** `image` nodes of type `spectrum8` (spectral OpenEXR, least-squares to
+  cosine-8 per texel, or `.spdtex`), bilinear at the hit uv.
+- **Per-spectrum budget.** `fit tol=<dE00> abs=<max error> enc=auto|cosine8|knots` before the
+  samples; LightUSD reads the attribute metadata `spectralTolerance` and `spectralEncoding` into
+  those options.
 - **Dispersion.** A dispersive surface collapses the set to its first wavelength: throughput lane
   0 x 3, the other lanes 0. The average over lanes is then the single-wavelength estimator, which
   is unbiased.
@@ -271,6 +279,10 @@ Measured (`spectral_render_test`, sphere in a white dome, 48 x 48):
 | relative variance of a 4 spp mean, F11 | uniform 6.47e-3, importance 8.03e-4 (8.1 x lower) |
 | BK7 Sellmeier glass sphere | 53595 collapsed paths; luminance within 0.2% of the constant-index glass; constant-index glass collapses none |
 | 24 ColorChecker patches, auto-encoded and path traced | D65: mean dE00 0.26, worst 0.49; F11: mean 0.32, worst 0.50 (the encoder budget is 0.5, so rendering adds no measurable error; the RGB renderer has mean 3.08 under F11) |
+| fluorescence under flat light, flat excitation 0.5, flat emission | yield 1 equals the plain reflectance (0.9466 vs 0.9442), yield 0.5 gives 0.75 of it |
+| blue-absorbing, red-emitting dye in D65 | blue falls to 0.007 of 0.78, red rises to 1.57 |
+| spectral texture (patch 3.BS, image node) | within 1.4% of the 1 nm spectrum |
+| CUDA (RTX 3070) and HIP (Radeon 9070 XT, gfx1201) replay | 512 random curves and 4096 hero sets bit-identical to the host; 384 spectral surfaces (curves, Sellmeier, fluorescence) within 2.1e-7 |
 | determinism | same seed, identical image; RGB path pixel-identical to before the change |
 
 Five-nanometre samples cannot represent an exact edge: the `fit` row above samples the notch every

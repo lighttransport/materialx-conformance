@@ -29,6 +29,7 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | A `spectrum_curve` with knots in [lo, hi] stays in [lo, hi]; with [0,1] the reflectance clamp does nothing | `evalSegs_mem`, `curveRefl_eq_eval` | proved |
 | Curve colours keep the per-wavelength energy bound | `curve_base_energy` | proved |
 | The wavelength density `0.8 q + 0.2 / n` is positive and sums to 1; `f / p` is unbiased for every integrand; a collapsed hero set keeps the estimate | `mix_pos`, `mix_sum`, `mix_unbiased`, `collapse_estimate` | proved (finite cells) |
+| Fluorescence, spectral textures and curve colours render within their budgets; CUDA and HIP replay the host | design doc, `spectral_render_test`, `spectrum_var_kernel_test.cu` | measured, not proved |
 | The knot encoder meets its error budget; importance sampling lowers variance | design doc, `spectrum_var_test`, `spectral_render_test` | measured, not proved |
 
 ## Not claimed

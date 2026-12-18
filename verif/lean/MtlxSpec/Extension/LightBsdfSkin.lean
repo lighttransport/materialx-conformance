@@ -9,14 +9,18 @@ the optical coefficients, so it is a computable `def` over `ℚ`:
 
 ```
 Te  = 1 / (1 + τ + τ²/2 + τ³/6)         τ = P d μ_ae   (epidermis optical depth)
-Rd  = R0 (1 - u) / (1 + K1 u + K2 u²)    u = μ_ad / (μ_ad + μ_sd)   (dermis absorption fraction)
-ρ   = Te² Rd + B (1 - Te²) (1 - u)²
+Rd  = R0 (1 - v) / (1 + K1 v + K2 v²)    v = √(μ_ad / (μ_ad + μ_sd))   (diffusion variable of the dermis)
+ρ   = Te² Rd + B (1 - Te²) (1 - v)²
 ```
+
+The renderer takes one square root to form `v`; every statement below is about the rational form in
+`v ∈ [0,1]` (named `u` in the theorems), and `albedo_antitone_blood` relates it to the absorption through
+`v² = uOf μ_ad μ_sd`.
 
 Proved, for the constants `R0, B ∈ [0,1]`, `K1, K2, ≥ 0` (the fitted ones):
 * `albedo_mem01`: ρ ∈ [0,1] for every `τ ≥ 0`, `u ∈ [0,1]`;
-* `albedo_antitone_u`: ρ is non-increasing in the dermal absorption fraction `u`, hence in blood
-  volume (`albedo_antitone_blood`: blood absorbs more than bloodless tissue);
+* `albedo_antitone_u`: ρ is non-increasing in the dermal variable, hence in blood volume
+  (`albedo_antitone_blood`: blood absorbs more than bloodless tissue);
 * `albedo_antitone_tau`: ρ is non-increasing in τ when `B (1+K1+K2) ≤ R0` (the fit satisfies it),
   hence in melanin (`albedo_antitone_melanin`: melanin absorbs more than bloodless tissue);
 * limits: `albedo_tau_zero` (no epidermal absorption: the dermal albedo), `albedo_u_zero`,
@@ -278,18 +282,24 @@ theorem muD_nonneg {fb μblood μbase : ℚ} (h0 : 0 ≤ fb) (h1 : fb ≤ 1) (hb
   unfold muD
   exact add_nonneg (mul_nonneg h0 hb) (mul_nonneg (by linarith) hbase)
 
-/-- More blood never brightens the skin (blood absorbs at least as much as bloodless tissue). -/
-theorem albedo_antitone_blood {c : SkinCoef} (hc : c.Valid) {τ fb₁ fb₂ μblood μbase μs : ℚ}
+/-- More blood never brightens the skin (blood absorbs at least as much as bloodless tissue). The
+dermal variable is `v = √(uOf μ_ad μ_sd)`, given here by `v² = uOf …` with `v ≥ 0`. -/
+theorem albedo_antitone_blood {c : SkinCoef} (hc : c.Valid) {τ fb₁ fb₂ μblood μbase μs v₁ v₂ : ℚ}
     (ht : 0 ≤ τ) (hs : 0 < μs) (hbase : 0 ≤ μbase) (hbl : μbase ≤ μblood)
-    (hf1 : 0 ≤ fb₁) (h12 : fb₁ ≤ fb₂) (hf2 : fb₂ ≤ 1) :
-    albedo c τ (uOf (muD fb₂ μblood μbase) μs) ≤ albedo c τ (uOf (muD fb₁ μblood μbase) μs) :=
-  albedo_antitone_u hc ht (uOf_mem (muD_nonneg hf1 (le_trans h12 hf2) (le_trans hbase hbl) hbase) hs).1
-    (uOf_mono (muD_nonneg hf1 (le_trans h12 hf2) (le_trans hbase hbl) hbase) (muD_mono hbl h12) hs)
-    (uOf_mem (muD_nonneg (le_trans hf1 h12) hf2 (le_trans hbase hbl) hbase) hs).2
+    (hf1 : 0 ≤ fb₁) (h12 : fb₁ ≤ fb₂) (hf2 : fb₂ ≤ 1) (hv1 : 0 ≤ v₁) (hv2 : 0 ≤ v₂)
+    (e1 : v₁ ^ 2 = uOf (muD fb₁ μblood μbase) μs) (e2 : v₂ ^ 2 = uOf (muD fb₂ μblood μbase) μs) :
+    albedo c τ v₂ ≤ albedo c τ v₁ := by
+  have m1 := muD_nonneg hf1 (le_trans h12 hf2) (le_trans hbase hbl) hbase
+  have m2 := muD_nonneg (le_trans hf1 h12) hf2 (le_trans hbase hbl) hbase
+  have hu : v₁ ^ 2 ≤ v₂ ^ 2 := by rw [e1, e2]; exact uOf_mono m1 (muD_mono hbl h12) hs
+  have hv : v₁ ≤ v₂ := by nlinarith
+  have hu2 : v₂ ^ 2 ≤ 1 := by rw [e2]; exact (uOf_mem m2 hs).2
+  have hv2le : v₂ ≤ 1 := by nlinarith
+  exact albedo_antitone_u hc ht hv1 hv hv2le
 
 /-! ### Limits -/
 
-/-- No epidermal absorption: the albedo is the dermal reflectance. -/
+/-- No epidermal absorption: the albedo is the dermal reflectance. (`u` below is the dermal variable.) -/
 theorem albedo_tau_zero (c : SkinCoef) (u : ℚ) : albedo c 0 u = rd c u := by
   simp [albedo, te, den]
 

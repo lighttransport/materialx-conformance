@@ -104,11 +104,11 @@
            doc="Mean free path at the red, green and blue primaries; other wavelengths interpolate." />
     <input name="skin_weight" type="float" value="0.0" uimin="0.0" uimax="1.0" uifolder="Skin"
            doc="Mix of the biophysical skin albedo into subsurface_color, per wavelength. 0 disables the model. Set subsurface_weight to 1 to use it as the base of the dielectric." />
-    <input name="skin_melanin" type="float" value="0.05" uimin="0.01" uimax="0.40" uifolder="Skin"
+    <input name="skin_melanin" type="float" value="0.05" uimin="0.002" uimax="0.40" uifolder="Skin"
            doc="Epidermal melanin volume fraction (about 0.02 type I to 0.38 type VI)." />
     <input name="skin_eumelanin_share" type="float" value="0.9" uimin="0.0" uimax="1.0" uifolder="Skin"
            doc="Eumelanin share of the melanin; the rest is pheomelanin." />
-    <input name="skin_epidermis_thickness" type="float" value="60.0" uimin="20.0" uimax="150.0" uifolder="Skin"
+    <input name="skin_epidermis_thickness" type="float" value="60.0" uimin="10.0" uimax="150.0" uifolder="Skin"
            doc="Epidermis thickness in micrometres." />
     <input name="skin_blood_fraction" type="float" value="0.02" uimin="0.002" uimax="0.08" uifolder="Skin"
            doc="Dermal blood volume fraction." />

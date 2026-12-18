@@ -35,7 +35,13 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | The skin albedo is non-increasing in blood and melanin (stated hypotheses) | `albedo_antitone_blood`, `albedo_antitone_melanin` | proved |
 | Skin albedo limits (no epidermal absorption, non-absorbing and fully absorbing dermis, dark epidermis) | `albedo_tau_zero`, `albedo_u_zero`, `albedo_u_one`, `albedo_opaque` | proved |
 | The closed-form skin model reproduces a two-layer Monte Carlo (held-out RMS 0.022, max 0.14) | design doc, `lightusd-assets/skin`, `lightbsdf_skin_test` | measured, not proved |
-| The calibrated skin model matches measured skin (NIST forearm set, 50 held-out subjects) | design doc, `calibrate_nist.py` | measured: median RMS 0.025, max 0.032; structured error at 420 nm (version 1 failed: 0.055) |
+| The calibrated skin model matches measured skin (NIST forearm set, 50 held-out subjects) | design doc, `calibrate_nist.py` | measured: v3 (blood packaging) median RMS 0.012, max 0.023; v2 0.025 / 0.032; version 1 failed (0.055) |
+| With the other parameters fixed, one wavelength's albedo determines melanin and blood | `albedo_injective_melanin`, `albedo_injective_blood`, `fittedCoef_backscatter_strict` | proved |
+| Blood packaging never increases blood absorption and keeps it increasing | `packed_le`, `packed_nonneg`, `packed_strictMono` | proved (over ℝ) |
+| `skin.h` computes the Lean closed form; the shipped tables satisfy the monotonicity hypotheses | `check_lean_skin.py`, `check_hypotheses.py` | measured: max 6.5e-7 (closed form), 2.4e-7 (pipeline vs double); ratios 143 and 8.7 |
+| GLSL and CUDA copies of the skin albedo agree with the C code | `lightbsdf_spectral_vk_test`, `lightbsdf_spectral_kernel_test.cu` | measured: 1.1e-4 and 1.5e-6 relative |
+| `mtlxrender --spectral` renders the skin albedo | `render_presets.py` | measured: within 0.0036 linear sRGB of the CIE integral |
+| An RGB skin albedo can be turned into skin parameters and a spectrum | `skin_from_rgb.py`, `validate_rgb.md` | measured on NIST: mean dE00 0.19-1.25 under D50/A/F2/F11 (generic uplift 1.26-3.54); only melanin x thickness, blood identified |
 | The optics of arXiv:2201.10695 as formalized; our skin layers are its compositions without bilirubin and beta-carotene; its Eq. 1 and Table 2 disagree on 2.303; its g(780) is 0.8462, not 0.84 | `MtlxSpec.SkinAliaga2022` (`tauOf_eq_paper`, `muD_eq_paper`, `eq1_table2_disagree`, `gAniso_780_ne_text`) | proved |
 
 ## Not claimed
@@ -44,3 +50,16 @@ Accuracy of the RGB lift for saturated colours, the product of two spectra (re-e
 to 2.5 dE00 on the ColorChecker pairs), fluorescent metals, and any bound for the Vulkan and HIP
 shaders. Fluorescence is formalized on a finite set of wavelength cells, the discretisation the
 renderer uses, not on the continuum.
+
+## Open points of the skin reference (Aliaga, Hery, Xia, arXiv:2201.10695)
+
+The skin model is compared with this paper and its optics are formalized in `MtlxSpec.SkinAliaga2022`.
+Points the paper leaves open or states inconsistently, and the reading used here:
+
+| Point | Evidence | Reading used |
+|---|---|---|
+| Eq. 1 omits the factor 2.303 (ln 10) that Table 2 applies to haemoglobin; Table 2 prints it as "ln(0)" | `eq1_table2_disagree` | haemoglobin with 2.303 (Table 2); bilirubin and beta-carotene by Eq. 1 as printed |
+| g(lambda) as stated gives 0.8462 at 780 nm, the text says 0.84 | `gAniso_780_ne_text` | the formula |
+| Table 1 lists a 2100 um dermis, the text models it semi-infinite | text vs table | semi-infinite |
+| The exit rule at the surface (Fresnel or not) is not stated | not stated | Fresnel 1.4 to 1 (both variants simulated, `lightusd-assets/skin/reports/validate_paper.md`) |
+| No reflectance tables are published | not published | the model is re-simulated, not compared to the paper's numbers |

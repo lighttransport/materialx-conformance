@@ -307,8 +307,10 @@ rho = Te^2 Rd + B (1 - Te^2) (1 - v)^2
 `v` is the diffusion variable: in diffusion theory a semi-infinite medium reflects about `exp(-A v)`, and
 `Rd` is a rational form of that decay. `mu_ae = f_m mu_mel + (1 - f_m) mu_base` (eumelanin
 `6.6e11 l^-3.33` cm^-1, a flatter pheomelanin law, baseline `7.84e8 l^-3.255`);
-`mu_ad = f_b (S mu_HbO2 + (1 - S) mu_Hb) + (1 - f_b) KB mu_base` (Prahl haemoglobin, 150 g/l);
-`mu_sd = AD (l/500)^-1.3`. Constants: P 2.505, R0 0.807, K1 2.669, K2 0, B 0.0558; KB 0.570, AD 86.0 cm^-1.
+`mu_ad = f_b pack(mu_bl) + (1 - f_b) KB mu_base` with `mu_bl = S mu_HbO2 + (1 - S) mu_Hb` (Prahl
+haemoglobin, 150 g/l) and `pack(mu) = (1 - exp(-mu VD)) / VD`, blood confined in vessels of diameter VD
+(pigment packaging, Verkruysse et al. 1997); `mu_sd = AD (l/500)^-1.3`. Constants: P 2.505, R0 0.807,
+K1 2.669, K2 0, B 0.0558; KB 0.360, AD 64.0 cm^-1, VD 15 um (calibration v3).
 
 **How the constants were obtained** (`lightusd-assets/skin`):
 
@@ -317,8 +319,10 @@ rho = Te^2 Rd + B (1 - Te^2) (1 - v)^2
    knobs, KB (scale of the dermal bloodless absorption, 0.15-1.2) and AD (dermal reduced scattering at
    500 nm, 30-100 cm^-1), at 21 wavelengths. The closed form, fitted to it, has held-out RMS 0.022
    (max 0.14) over that whole space; `lightbsdf_skin_test` rechecks 504 MC points at the calibrated
-   optics from the C code: RMS 0.016, max 0.10.
-2. KB and AD were fitted on 50 randomly chosen subjects of the NIST reference skin reflectance set
+   optics from the C code: RMS 0.015, max 0.08. The MC agrees with adding-doubling (iadpython) within
+   0.0007 on one layer and 0.0002 on two (`mc_reference.md`). Packaging changes only the absorption fed
+   to the closed form, so the fit carries over.
+2. KB, AD and VD were fitted on 50 randomly chosen subjects of the NIST reference skin reflectance set
    (Barnes, Allen, Tsai, J. Res. NIST 122, 26 (2017); inner forearm, 8/h, mean of three scans), with each
    subject's melanin, epidermis thickness, blood and oxygenation free. They were tested on the other 50:
 
@@ -326,61 +330,123 @@ rho = Te^2 Rd + B (1 - Te^2) (1 - v)^2
 |---|---|---|
 | version 1 (u form, KB 1, AD 46) | 0.055 / - / 0.094 (all 100 subjects) | median RMS 0.093, mean -0.093 |
 | v form, uncalibrated (KB 1, AD 46) | 0.037 / 0.050 / 0.060 | median RMS 0.060, mean -0.058 |
-| **v form, calibrated** | **0.025 / 0.030 / 0.032** | **median RMS 0.024, mean -0.015** |
+| v form, calibrated, homogeneous blood (v2: KB 0.57, AD 86) | 0.025 / 0.030 / 0.032 | median RMS 0.024, mean -0.015 |
+| **v form, calibrated, packaged blood (v3)** | **0.012 / 0.019 / 0.023** | **median RMS 0.016, mean -0.006** |
 
 The measurement is compared as `F0 + c rho` (F0 0.0278 for n = 1.4, which the integrating sphere also
 collects; c 1.035, normal over Lambertian incidence from the MC).
+
+Why packaging: v2's error was structured, 0.065 too dark at 420 nm (the Soret band). A finer structure
+did not remove it: direct MC fits of 6 training subjects (`structure_probe.md`) with a 150 um upper dermis
+of its own blood fraction, and with subcutaneous fat below 1.5 mm, lowered the median RMS only from
+0.0207 to 0.0197 and 0.0192 and left the 420 nm error at -0.03. Blood in vessels did
+(`packaging_probe.md`: 0.0207 to 0.0161, 420 nm error -0.030 to -0.007, fitted diameters 5-10 um). The
+vessel diameter was then searched with KB and AD recalibrated for each value (training loss x 1e-4 /
+held-out median RMS): 0 um 5.8 / 0.025, 4 um 3.9 / 0.020, 7 um 3.0 / 0.017, 10 um 2.3 / 0.015,
+15 um 1.7 / 0.012, 20 um 1.4 / 0.011, 30 um 1.4 / 0.011, 50 um 1.8 / 0.013. 15 um is shipped: 20 um puts
+KB and AD on the lower edge of the MC sweep (0.15, 30) and 30 um puts AD at 139, outside it, for a gain
+of 0.001.
 
 Albedo of presets with the calibrated optics (blood 0.02, saturation 0.75, eumelanin 0.9; "types" are a
 melanin ladder, not a calibrated Fitzpatrick scale):
 
 | type | f_m | d um | 450 nm | 550 nm | 600 nm | 650 nm |
 |---|---|---|---|---|---|---|
-| I | 0.02 | 40 | 0.229 | 0.295 | 0.463 | 0.542 |
-| II | 0.05 | 50 | 0.122 | 0.208 | 0.355 | 0.440 |
-| III | 0.10 | 60 | 0.050 | 0.110 | 0.213 | 0.293 |
-| IV | 0.17 | 70 | 0.031 | 0.053 | 0.106 | 0.161 |
-| V | 0.27 | 90 | 0.029 | 0.033 | 0.053 | 0.072 |
-| VI | 0.38 | 110 | 0.028 | 0.031 | 0.044 | 0.051 |
+| I | 0.02 | 40 | 0.229 | 0.285 | 0.452 | 0.542 |
+| II | 0.05 | 50 | 0.122 | 0.202 | 0.346 | 0.441 |
+| III | 0.10 | 60 | 0.050 | 0.107 | 0.208 | 0.294 |
+| IV | 0.17 | 70 | 0.031 | 0.051 | 0.104 | 0.161 |
+| V | 0.27 | 90 | 0.029 | 0.032 | 0.052 | 0.072 |
+| VI | 0.38 | 110 | 0.028 | 0.030 | 0.043 | 0.051 |
+
+**Colour.** CIEDE2000 of the fitted model against the measured spectra, NIST test half, mean / p90 / max
+(`colour_nist.md`): D65 1.15 / 2.38 / 3.73, D50 1.04 / 2.26 / 3.47, A 0.94 / 2.17 / 3.09,
+F2 1.31 / 2.75 / 3.84, F11 1.64 / 3.16 / 4.00. For comparison, an RGB renderer that has the exact D65
+colour and relights per channel (the "RGB product" of the relighting benchmark) is off by mean 0.44 (D50),
+1.74 (A), 5.98 (F2), 2.31 (F11).
+
+**Uncertainty** (`calibration_uncertainty.md`, `bootstrap_fit.md`): over six random 50/50 splits the
+held-out median RMS varies little (see the report) while KB and AD trade against each other along a ridge,
+so they are not separately identified; refitting the closed form on bootstrap resamples of the MC sweep
+moves preset albedos by at most 0.0015.
+
+**From an RGB image** (`skin_invert.py`, `skin_from_rgb.py`), after arXiv:2201.10695: a diffuse,
+white-balanced albedo image is inverted per pixel to melanin, epidermis thickness, blood and oxygenation
+(Levenberg-Marquardt in logit coordinates, Gaussian prior from the NIST training half), through the
+spectral sensitivities of the CIE observer (linear Rec.709) or a camera (PhysLight). The returned spectrum
+is the model spectrum plus the smoothest correction (cosine-8) that removes the remaining RGB residual, so
+it reproduces the input exactly. `skin_from_rgb` writes parameter maps and a reflective spectral EXR
+(81 bands). Closed loop on the 50 NIST test subjects (`validate_rgb.md`), CIEDE2000 mean of the recovered
+spectrum against the measured one:
+
+| light | skin inversion (observer RGB) | same, camera RGB (Canon 5D Mark II) | generic uplift | RGB product |
+|---|---|---|---|---|
+| D65 | 0.00 | 0.34 | 0.00 | 0.00 |
+| D50 | 0.19 | 0.35 | 1.26 | 0.44 |
+| A | 0.47 | 0.44 | 3.54 | 1.74 |
+| F2 | 0.52 | 0.72 | 1.37 | 5.98 |
+| F11 | 1.15 | 1.25 | 2.62 | 2.31 |
+
+(Baselines start from the exact observer RGB, which a camera pipeline does not have.) The recovered
+spectrum has median RMS 0.014 against the measurement. Three channels do not determine four parameters:
+melanin times epidermis thickness is recovered (r 0.97-0.98 against full-spectrum fits; 0.997 on a
+synthetic image with known maps, median error 5%) and blood (r 0.78-0.85; 0.96 synthetic), while
+thickness alone and oxygenation are set by the prior (r 0.15 on the synthetic image). With the other
+parameters fixed, one wavelength determines melanin and blood exactly (`albedo_injective_melanin`,
+`albedo_injective_blood`). Cost 4-5 ms per pixel in numpy.
+
+**Verification of the implementation.** `check_lean_skin.py`: `skin.h`'s float closed form against the
+exact Lean `albedo fittedCoef` at its own (tau, v), max 6.5e-7 over 2000 samples; the whole float pipeline
+(powf, sqrtf, expf, table interpolation, clamps) against double, max 2.4e-7. `check_hypotheses.py`: on the
+shipped tables over 380-780 nm (0.05 nm grid), melanin absorbs at least 143 times the baseline and packaged
+blood at least 8.7 times KB times the baseline, so the monotonicity and injectivity hypotheses hold for
+every parameter value. The GLSL copy (`vk/shaders/skin.glsl`) agrees with the C code within 1.1e-4
+relative on 16384 replay rows of `lbs_eval`/`lbs_sample` (every fifth with skin on), the CUDA build
+within 1.5e-6 on 2048. Rendered by `mtlxrender --spectral` (sphere, uniform dome, 1024 spp), the presets
+I, III, V under D65, A and F11 match the CIE integral of light times model albedo within 0.0036 in linear
+sRGB (`render_presets.md`); an RGB renderer with the same D65 colour is off by up to 3.9 dE00 under A.
 
 Proved (`LightBsdfSkin`, standard axioms only): albedo in [0,1]; non-increasing in the dermal variable
 and so in blood (`v^2 = mu_ad / (mu_ad + mu_sd)`), and in epidermal depth and so in melanin, under the
 stated hypotheses (`B (1 + K1 + K2) <= R0`: 0.205 <= 0.807; melanin and blood absorb at least as much
-as bloodless tissue); the limits `tau = 0`, `v = 0`, `v = 1` and a dark epidermis
-(`rho <= B + 36 / tau^6`); and `skin_energy`.
+as bloodless tissue); strictly decreasing under the strict hypotheses, hence injective in melanin and in
+blood; the limits `tau = 0`, `v = 0`, `v = 1` and a dark epidermis (`rho <= B + 36 / tau^6`);
+`skin_energy`; and for packaging (over the reals) `packed_le`, `packed_nonneg`, `packed_strictMono`:
+it never increases the blood absorption and keeps it increasing, which is what the blood statements need.
 
-Limits of the calibration:
+Limits:
 
-- The remaining error is structured, not noise: the test half is 0.065 too dark at 420 nm (the Soret
-  band of haemoglobin) and 0.02 too bright near 500 nm. 49 of 50 test fits put the epidermis thickness
-  or the oxygenation at a bound (thickness trades against melanin). Running the MC itself at the fitted
-  parameters of 9 test subjects gives the same 0.024-0.042 RMS against the measurement, so the
-  limit is the two-layer structure (blood depth, no papillary/reticular split, no subcutis), not the
-  closed form.
+- The remaining error is small but still structured (test half, mean: +0.015 at 500 nm, -0.014 to
+  -0.015 at 540-580 nm). All 50 test fits put the epidermis thickness at a bound (10 um in most): only
+  melanin times thickness is determined by reflectance, and thickness is free to slide.
 - The data are one body site (inner forearm) from 100 volunteers, with no skin-type labels; the
   calibration says nothing about faces, lips or very dark skin outside that sample.
 - Comparison with Aliaga, Hery, Xia (arXiv:2201.10695), whose model is simulated as the paper describes it
   (`validate_paper.md`: flatland walk started inside, its optics with bilirubin and beta-carotene, its
-  ranges). The equations are formalized in `MtlxSpec.SkinAliaga2022`; the Python optics agree with those
-  definitions to 3e-16 relative (`check_lean_paper.py`). Findings: Eq. 1 as printed omits the 2.303
-  that Table 2 applies to haemoglobin (`eq1_table2_disagree`); the stated g(lambda) gives 0.8462, not
-  0.84, at 780 nm (`gAniso_780_ne_text`); Table 1 lists a 2100 um dermis while the text models it
-  semi-infinite (we follow the text); the exit rule at the surface is not stated (we use Fresnel).
-  Our epidermis and dermis are the paper's compositions without beta-carotene and bilirubin
-  (`tauOf_eq_paper`, `muD_eq_paper`), and the calibrated dermis differs from it by `kb`
-  (`muD_calibrated_ne_paper`). Numbers (albedo units, RMS):
+  ranges); done for calibration v2. The equations are formalized in `MtlxSpec.SkinAliaga2022`; the Python
+  optics agree with those definitions to 3e-16 relative (`check_lean_paper.py`). Findings: Eq. 1 as
+  printed omits the 2.303 that Table 2 applies to haemoglobin (`eq1_table2_disagree`); the stated
+  g(lambda) gives 0.8462, not 0.84, at 780 nm (`gAniso_780_ne_text`); Table 1 lists a 2100 um dermis while
+  the text models it semi-infinite (we follow the text); the exit rule at the surface is not stated (we
+  use Fresnel). These are listed in EXT-004. Our epidermis and dermis are the paper's compositions
+  without beta-carotene and bilirubin (`tauOf_eq_paper`, `muD_eq_paper`), and the calibrated dermis
+  differs from it by `kb` (`muD_calibrated_ne_paper`) and, since v3, by packaging. Numbers (v2, albedo
+  units, RMS):
 
   | | all 256 points | 18 inside our ranges |
   |---|---|---|
-  | shipped model vs the paper's model, same skin parameters | 0.057 | 0.043 (ours darker; mean 0.29 vs 0.34 at 780 nm) |
+  | shipped v2 model vs the paper's model, same skin parameters | 0.057 | 0.043 (ours darker; mean 0.29 vs 0.34 at 780 nm) |
   | our closed form refitted to the paper's model | 0.042 | 0.032 |
-  | NIST test half, per-subject RMS median: paper's model / shipped model | 0.031 / 0.025 | |
+  | NIST test half, per-subject RMS median: paper's model / v2 | 0.031 / 0.025 | |
 
   The paper's model is reached through our closed form refitted to it, whose own error (0.042) is
   larger than the gap, so the NIST row does not rank the two models.
-- Not modelled: bilirubin, carotene, dermal melanin, hair, lateral heterogeneity, the diffusion radius
-  (the lobe is Lambert), the oblique-incidence dependence of the albedo. Colour rendering through
-  `mtlxrender --spectral` has not been run for this model.
+- Angle: the lobe is the LightBSDF subsurface lobe, not a measured one. Against the MC's dependence on
+  the incidence angle (`angular_probe.md`, relative to normal incidence) it is within 1% to 30 degrees,
+  4% darker at 50, 8% darker at 70 and 37% brighter at 85 degrees. No correction is applied.
+- No diffusion radius: a closed form for the MC's mean exit radius has median error 17% (p90 67%), and
+  the spectral path tracer has no random-walk subsurface; `subsurface_radius` stays an authored input.
+- Not modelled: bilirubin, carotene, dermal melanin, hair, lateral heterogeneity.
 
 ## Not in this extension
 

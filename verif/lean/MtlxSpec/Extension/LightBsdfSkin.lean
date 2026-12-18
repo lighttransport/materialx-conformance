@@ -531,3 +531,38 @@ theorem fittedCoef_backscatter_strict :
   norm_num [fittedCoef]
 
 end MtlxSpec.LightBsdfSkin
+
+namespace MtlxSpec.LightBsdfSkin
+
+/-! ### Blood packaging
+
+Blood confined in vessels of diameter `D` absorbs as `μ (1 - exp (-μ D)) / (μ D) = (1 - exp (-μ D)) / D`
+(Verkruysse et al. 1997, slab form) instead of `μ`. The skin model takes the dermal blood absorption as
+an input (`muD`), so every statement above holds with the packaged value; these two say that packaging
+never increases the absorption and keeps it increasing in the homogeneous absorption, which is what the
+blood monotonicity and identifiability statements need of their input. Over `ℝ` (the factor is not
+rational); the C code evaluates it with `expf`. -/
+
+/-- The packaged absorption of blood with homogeneous absorption `μ` in vessels of diameter `D`. -/
+noncomputable def packed (D μ : ℝ) : ℝ := (1 - Real.exp (-(μ * D))) / D
+
+theorem packed_le {D μ : ℝ} (hD : 0 < D) (hμ : 0 ≤ μ) : packed D μ ≤ μ := by
+  unfold packed
+  rw [div_le_iff₀ hD]
+  have := Real.add_one_le_exp (-(μ * D))
+  linarith
+
+theorem packed_nonneg {D μ : ℝ} (hD : 0 < D) (hμ : 0 ≤ μ) : 0 ≤ packed D μ := by
+  unfold packed
+  apply div_nonneg _ hD.le
+  have : Real.exp (-(μ * D)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith)
+  linarith
+
+theorem packed_strictMono {D : ℝ} (hD : 0 < D) : StrictMono (packed D) := by
+  intro a b hab
+  unfold packed
+  apply div_lt_div_of_pos_right _ hD
+  have : Real.exp (-(b * D)) < Real.exp (-(a * D)) := Real.exp_lt_exp.2 (by nlinarith)
+  linarith
+
+end MtlxSpec.LightBsdfSkin

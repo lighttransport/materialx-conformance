@@ -11,13 +11,20 @@ The axiom audit shared by `Audit/Axioms.lean` (core umbrella `MtlxSpec`) and
 -/
 
 open Lean Elab Command
-syntax (name := auditMtlxspecAxioms) "audit_mtlxspec_axioms" ("extension")? : command
+syntax (name := auditMtlxspecAxioms) "audit_mtlxspec_axioms" ("extension" <|> "scoped")? : command
 
 /-- `audit_mtlxspec_axioms` audits the core umbrella (`MtlxSpec`, everything outside
 `MtlxSpec/Extension/`); `audit_mtlxspec_axioms extension` audits the extension umbrella
-(`MtlxSpecExtension`, the sources under `MtlxSpec/Extension/`). -/
+(`MtlxSpecExtension`, the sources under `MtlxSpec/Extension/`). `audit_mtlxspec_axioms scoped` runs the
+same theorem and metadata checks on whatever MtlxSpec modules the audit file imports, without the
+umbrella import-coverage check: it audits a few modules (and everything they depend on) without
+building an umbrella, e.g. `Audit/SkinAxioms.lean`. -/
 @[command_elab auditMtlxspecAxioms] def elabAuditMtlxspecAxioms : CommandElab := fun stx => do
-  let extensionMode := !stx[1].isNone
+  -- the optional mode keyword, wherever the parser nests its atom
+  let mode := if stx[1].isNone then "" else
+    if ((toString stx[1]).splitOn "scoped").length > 1 then "scoped" else "extension"
+  let extensionMode := mode == "extension"
+  let scopedMode := mode == "scoped"
   let env := (← getEnv).setExporting false
   let moduleNames := env.header.moduleNames
   let allowed : Array Name := #[``propext, ``Classical.choice, ``Quot.sound]
@@ -51,6 +58,7 @@ syntax (name := auditMtlxspecAxioms) "audit_mtlxspec_axioms" ("extension")? : co
   let optInDirs := #["/MtlxSpec/AlbedoCertificates/", "/MtlxSpec/AlbedoCertificateData/",
     "/MtlxSpec/AlbedoRocqCertificates/"]
   for path in ← (sourceRoot / "MtlxSpec").walkDir do
+    if scopedMode then break
     if path.extension != some "lean" then continue
     if intentionallyUnimported.any (fun suffix => path.toString.endsWith suffix) then continue
     -- 796 generated chunks share one directory; `endsWith` cannot match them

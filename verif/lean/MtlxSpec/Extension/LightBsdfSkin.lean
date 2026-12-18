@@ -566,3 +566,33 @@ theorem packed_strictMono {D : ℝ} (hD : 0 < D) : StrictMono (packed D) := by
   linarith
 
 end MtlxSpec.LightBsdfSkin
+
+namespace MtlxSpec.LightBsdfSkin
+
+open MtlxSpec.LightBsdfSpectral Finset
+
+/-- **Fluorescent skin does not create energy.** On a finite set of wavelength cells `ι`, a subsurface
+colour that mixes an authored colour `col ∈ [0,1]` with the skin albedo at each cell (optical depth
+`τ j ≥ 0`, dermal variable `u j ∈ [0,1]`) by `w ∈ [0,1]` is a reflectance in [0,1], so
+`fluor_total_energy` applies: total outgoing radiance is at most the non-fluorescent reflection, which
+is at most the incident radiance. -/
+theorem skin_fluor_energy {ι : Type*} [Fintype ι] {c : SkinCoef} (hc : c.Valid) (τ u : ι → ℚ)
+    (ht : ∀ j, 0 ≤ τ j) (hu : ∀ j, 0 ≤ u j ∧ u j ≤ 1) (col : ι → ℝ) (hcol : ∀ j, 0 ≤ col j ∧ col j ≤ 1)
+    (w : ℝ) (hw : 0 ≤ w ∧ w ≤ 1) (a L E : ι → ℝ) (Φ : ℝ) (ha : ∀ i, 0 ≤ a i ∧ a i ≤ 1)
+    (hL : ∀ i, 0 ≤ L i) (hE1 : ∑ j, E j = 1) (hΦ : 0 ≤ Φ ∧ Φ ≤ 1) :
+    let ρ : ι → ℝ := fun j => (1 - w) * col j + w * (albedo c (τ j) (u j) : ℝ)
+    ∑ j, fluorOut a ρ L E Φ j ≤ ∑ j, ρ j * L j ∧ ∑ j, ρ j * L j ≤ ∑ j, L j := by
+  intro ρ
+  apply fluor_total_energy a ρ L E Φ _ ha hL hE1 hΦ
+  intro j
+  obtain ⟨h0, h1⟩ := albedo_mem01 hc (ht j) (hu j).1 (hu j).2
+  have s0 : (0 : ℝ) ≤ (albedo c (τ j) (u j) : ℝ) := by exact_mod_cast h0
+  have s1 : (albedo c (τ j) (u j) : ℝ) ≤ 1 := by exact_mod_cast h1
+  obtain ⟨c0, c1⟩ := hcol j
+  constructor
+  · show 0 ≤ (1 - w) * col j + w * _
+    nlinarith [mul_nonneg (sub_nonneg.2 hw.2) c0, mul_nonneg hw.1 s0]
+  · show (1 - w) * col j + w * _ ≤ 1
+    nlinarith [mul_le_mul_of_nonneg_left c1 (sub_nonneg.2 hw.2), mul_le_mul_of_nonneg_left s1 hw.1]
+
+end MtlxSpec.LightBsdfSkin

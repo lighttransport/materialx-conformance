@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Reconstruction error of compact spectrum bases on the 24 ColorChecker Classic 2018 patches.
 
-Pure Python (no numpy). Colour pipeline: Wyman-Sloan-Shirley 2013 analytic CIE 1931 fit,
-6504 K blackbody illuminant (approximation of D65), perfect reflector = white, CIEDE2000.
-Absolute dE00 values are approximate; the comparison between bases is the point.
-usage: spectral-basis-sweep.py path/to/EstimatedReflectanceColorcheckerClassic2018_20201027.csv
+Pure Python (no numpy). Colour pipeline: CIE 1931 2 degree observer and CIE D65, perfect reflector = white, CIEDE2000.
+usage: spectral-basis-sweep.py reflectance.csv [cmf.cmf illuminant.sp]
+reflectance.csv: EstimatedReflectanceColorcheckerClassic2018_20201027.csv (380-780 nm, 1 nm).
+cmf/illuminant: ArgyllCMS .cmf/.sp files at 5 nm (e.g. colord's CIE1931-2deg-XYZ.cmf and
+CIE-D65.sp), interpolated linearly to 1 nm. Without them the script falls back to the
+Wyman-Sloan-Shirley 2013 analytic CIE fit and a 6504 K blackbody, which is only approximate.
 """
 import csv, math, sys
 
@@ -24,8 +26,39 @@ def planck(l_nm, T=6504.0):
 WL = [380.0 + i for i in range(401)]
 CM = [cmf(l) for l in WL]
 IL = [planck(l) for l in WL]
-K = 1.0 / sum(IL[i] * CM[i][1] for i in range(401))
-WHITE = tuple(K * sum(IL[i] * CM[i][c] for i in range(401)) for c in range(3))
+
+def read_sp(path):
+    """ArgyllCMS spectral file -> list of (start_nm, step_nm, [row...])."""
+    t = open(path).read().split("\n")
+    start = float(next(l for l in t if l.startswith("SPECTRAL_START_NM")).split()[1])
+    end = float(next(l for l in t if l.startswith("SPECTRAL_END_NM")).split()[1])
+    bands = int(next(l for l in t if l.startswith("SPECTRAL_BANDS")).split()[1])
+    d = t.index("BEGIN_DATA") + 1
+    rows = [[float(v) for v in l.split()] for l in t[d:t.index("END_DATA")] if l.strip()]
+    return start, (end - start) / (bands - 1), rows
+
+def resample(start, step, row):
+    out = []
+    for l in WL:
+        u = (l - start) / step; j = int(math.floor(u)); f = u - j
+        out.append(row[j] + f * (row[j + 1] - row[j]) if 0 <= j < len(row) - 1 else row[min(max(j, 0), len(row) - 1)])
+    return out
+
+def use_tables(cmf_path, ill_path):
+    global CM, IL
+    s0, st, rows = read_sp(cmf_path)
+    ch = [resample(s0, st, r) for r in rows]
+    CM = [tuple(ch[c][i] for c in range(3)) for i in range(401)]
+    s0, st, rows = read_sp(ill_path)
+    IL = resample(s0, st, rows[0])
+    finish()
+
+def finish():
+    global K, WHITE
+    K = 1.0 / sum(IL[i] * CM[i][1] for i in range(401))
+    WHITE = tuple(K * sum(IL[i] * CM[i][c] for i in range(401)) for c in range(3))
+
+finish()
 
 def xyz(refl):
     return tuple(K * sum(IL[i] * CM[i][c] * refl[i] for i in range(401)) for c in range(3))
@@ -102,9 +135,11 @@ def product_error(cols, n=8):
     return sum(e) / len(e), e[int(0.99 * len(e))], e[-1]
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 4):
         sys.exit(__doc__)
     path = sys.argv[1]
+    if len(sys.argv) == 4:
+        use_tables(sys.argv[2], sys.argv[3])
     rows = list(csv.reader(open(path)))
     names = rows[0][2:]
     cols = [[float(r[c]) for r in rows[1:]] for c in range(2, 26)]

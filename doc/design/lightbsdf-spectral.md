@@ -35,30 +35,49 @@ Operations:
 ### Measured accuracy
 
 `scripts/spectral-basis-sweep.py` fits each basis to the 24 ColorChecker Classic 2018 patches
-(401 bands, `lightusd/main/tests/data/spectral/`) and reports CIEDE2000 between the XYZ of the
-measured and the reconstructed spectrum. Colour pipeline: Wyman-Sloan-Shirley analytic CIE 1931
-fit and a 6504 K blackbody as D65, so absolute values are approximate; the comparison between
-bases is the result.
+(401 bands) and reports CIEDE2000 between the XYZ of the measured and the reconstructed
+spectrum, for the CIE 1931 2 degree observer, with a perfect reflector as white. D65, 5 nm CIE
+tables interpolated to 1 nm.
 
-| Basis | mean dE00 | max dE00 | worst patch |
+| Basis (D65) | mean dE00 | max dE00 | worst patch |
 |---|---:|---:|---|
-| cosine, 4 terms | 6.44 | 12.70 | 8.PB |
-| cosine, 6 terms | 1.43 | 4.50 | 15.RD |
-| **cosine, 8 terms** | **0.32** | **0.93** | 20.N8 |
-| cosine, 10 terms | 0.28 | 1.05 | 20.N8 |
-| cosine, 12 terms | 0.17 | 0.55 | 20.N8 |
-| 8 uniform bands, linear | 2.67 | 7.04 | 9.MR |
-| 12 uniform bands, linear | 0.80 | 2.18 | 9.MR |
+| cosine, 4 terms | 6.51 | 12.75 | 8.PB |
+| cosine, 6 terms | 1.40 | 4.56 | 15.RD |
+| **cosine, 8 terms** | **0.40** | **1.39** | 19.WH |
+| cosine, 10 terms | 0.30 | 1.10 | 19.WH |
+| cosine, 12 terms | 0.14 | 0.40 | 20.N8 |
+| 8 uniform bands, linear | 2.62 | 6.84 | 9.MR |
+| 12 uniform bands, linear | 0.79 | 2.10 | 9.MR |
 
-Six terms miss the target (mean < 1, max < 2); eight meet it with a margin, and the
-float4 x 2 packing fits. Eight uniform bands are about eight times worse than eight cosine
-terms, so band interpolation is not used. The product of two patches (all 576 pairs, decode,
-multiply, re-encode to 8 terms) has mean 0.46, 99th percentile 1.68 and maximum 1.83 dE00
-against the exact product of the measured spectra.
+Eight terms, the float4 x 2 packing, meet the target (mean < 1, max < 2); six do not. Eight
+uniform bands are about seven times worse than eight cosine terms, so band interpolation is not
+used.
 
-These are smooth measured reflectances. Saturated or fluorescent spectra, and illuminant
-spectra with spikes (F-series), need their own checks; emission spectra are not claimed to
-meet this accuracy.
+The same eight terms under other illuminants (reflectance fit unchanged):
+
+| Illuminant | mean dE00 | max dE00 | product of two patches: mean / p99 / max |
+|---|---:|---:|---|
+| D65 | 0.40 | 1.39 | 0.51 / 1.89 / 2.49 |
+| D50 | 0.40 | 1.44 | 0.50 / 1.78 / 2.49 |
+| A | 0.36 | 1.21 | 0.47 / 1.68 / 2.02 |
+| F2 | 0.64 | 1.76 | 0.78 / 2.46 / 3.48 |
+| F11 | 1.12 | 2.86 | 1.22 / 3.00 / 3.38 |
+
+The product column is (decode a) x (decode b), re-encoded to 8 terms, against the exact
+product of the measured spectra over all 576 pairs.
+
+Limits that follow from these numbers:
+
+- Under smooth illuminants (D65, D50, A) eight terms are within target. Under the narrow-band
+  F11 they are not (max 2.86), and ten terms barely help (mean 1.03, max 3.17): the error comes
+  from spectral features narrower than the basis, not from the term count. An application that
+  needs F-series accuracy must evaluate reflectance at sampled wavelengths from the full-band
+  data (the spectral EXR) rather than from `spectrum8`.
+- A product of two reflectances can reach 2.5 dE00 (3.5 under F2), above the single-spectrum
+  figure. Layer tints that multiply many spectra accumulate this; the product is therefore
+  taken once per material evaluation, not per bounce.
+- The test spectra are smooth measured reflectances. Saturated or fluorescent spectra need
+  their own checks, and emission spectra are not claimed to meet this accuracy.
 
 ### Differences from the plan
 

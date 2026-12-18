@@ -226,12 +226,20 @@ the lobes and the Lean correspondence of EXT-003 carry over. Fluorescence adds t
   (0.7000, 0.3000, 0.1999).
 
 Cost, one core, one RGB evaluation of `lb_eval` = 135 ns: a non-dispersive hero set evaluates in
-the same 135 ns for three wavelengths (the same code), and decoding the four colours at the
-three wavelengths costs 75-135 ns per shading point (the two measurements in the harness
-disagree; the larger is reported). With two evaluations per shading point that is about 1.5
-times the RGB cost for three wavelengths instead of three channels. A dispersive material needs
-three evaluations per hero set (about 400 ns, 3 times). The decode is a candidate for SIMD
-packing (two float4 per spectrum).
+the same 135 ns for three wavelengths (the same code). Decoding the four colours at the three
+wavelengths cost 148 ns per shading point with the scalar Chebyshev recurrence; with the three
+lane recurrences interleaved and the four colours as two float4 dot products each (SSE2, scalar
+fallback) it is 77 ns (68 ns in an isolated loop). With two evaluations per shading point that is
+about 1.28 times the RGB cost for three wavelengths instead of three channels (1.65 times without
+SSE2). A dispersive material needs three evaluations per hero set (about 400 ns, 3 times).
 
-Not covered: the Vulkan and HIP shaders, thick-glass compensation with dispersion, fluorescent
-metals (fluorescence acts on the diffuse and subsurface lobes only).
+GPU: `spectral.h` and `lightbsdf_spectral.h` compile for CUDA with `SP_NO_TABLES`; a replay of
+2048 random spectral materials (dispersive and fluorescent included) on an RTX 3070 agrees with
+the host within 2e-4 relative, with no sampling-branch flips. The GLSL port
+(`vk/shaders/lightbsdf_spectral.glsl`) agrees with the C header on 16384 materials within 1e-3
+on the RTX 3070 (worst 4.8e-4) and on llvmpipe (worst 1.4e-5). Both are unit replays of the
+BSDF; neither the Vulkan path tracer nor the HIP megakernel has a spectral mode (no `hipcc` was
+available to check a HIP build).
+
+Not covered: a spectral mode in the path tracers, thick-glass compensation with dispersion,
+fluorescent metals (fluorescence acts on the diffuse and subsurface lobes only).

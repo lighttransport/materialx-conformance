@@ -270,6 +270,7 @@ Measured (`spectral_render_test`, sphere in a white dome, 48 x 48):
 | relative variance of a 4 spp mean, D65 | uniform 1.29e-3, importance 1.89e-4 (6.8 x lower) |
 | relative variance of a 4 spp mean, F11 | uniform 6.47e-3, importance 8.03e-4 (8.1 x lower) |
 | BK7 Sellmeier glass sphere | 53595 collapsed paths; luminance within 0.2% of the constant-index glass; constant-index glass collapses none |
+| 24 ColorChecker patches, auto-encoded and path traced | D65: mean dE00 0.26, worst 0.49; F11: mean 0.32, worst 0.50 (the encoder budget is 0.5, so rendering adds no measurable error; the RGB renderer has mean 3.08 under F11) |
 | determinism | same seed, identical image; RGB path pixel-identical to before the change |
 
 Five-nanometre samples cannot represent an exact edge: the `fit` row above samples the notch every

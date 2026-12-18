@@ -405,13 +405,16 @@ relative on 16384 replay rows of `lbs_eval`/`lbs_sample` (every fifth with skin 
 within 1.5e-6 on 2048. Rendered by `mtlxrender --spectral` (sphere, uniform dome, 1024 spp), the presets
 I, III, V under D65, A and F11 match the CIE integral of light times model albedo within 0.0036 in linear
 sRGB (`render_presets.md`); an RGB renderer with the same D65 colour is off by up to 3.9 dE00 under A.
+`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6369 theorems, standard
+axioms only) without building the extension umbrella, at 3.8 GB.
 
 Proved (`LightBsdfSkin`, standard axioms only): albedo in [0,1]; non-increasing in the dermal variable
 and so in blood (`v^2 = mu_ad / (mu_ad + mu_sd)`), and in epidermal depth and so in melanin, under the
 stated hypotheses (`B (1 + K1 + K2) <= R0`: 0.205 <= 0.807; melanin and blood absorb at least as much
 as bloodless tissue); strictly decreasing under the strict hypotheses, hence injective in melanin and in
 blood; the limits `tau = 0`, `v = 0`, `v = 1` and a dark epidermis (`rho <= B + 36 / tau^6`);
-`skin_energy`; and for packaging (over the reals) `packed_le`, `packed_nonneg`, `packed_strictMono`:
+`skin_energy` and `skin_fluor_energy` (a fluorescent skin does not create energy over a finite set of
+wavelength cells); and for packaging (over the reals) `packed_le`, `packed_nonneg`, `packed_strictMono`:
 it never increases the blood absorption and keeps it increasing, which is what the blood statements need.
 
 Limits:
@@ -439,8 +442,12 @@ Limits:
   | our closed form refitted to the paper's model | 0.042 | 0.032 |
   | NIST test half, per-subject RMS median: paper's model / v2 | 0.031 / 0.025 | |
 
-  The paper's model is reached through our closed form refitted to it, whose own error (0.042) is
-  larger than the gap, so the NIST row does not rank the two models.
+  Rerun for v3 (`validate_paper.md`): against the paper's model at the same parameters 0.058 / 0.042,
+  as for v2. To rank the two on measured skin without any closed form, each model's own Monte Carlo was
+  fitted directly to 8 NIST test subjects (`rank_models_mc.md`): per-subject RMS median / max 0.033 / 0.060
+  for the paper's model and 0.016 / 0.027 for ours (better on 7 of 8; the paper's model is about 0.04 too
+  dark at 620-700 nm). Our optics were calibrated on the disjoint NIST training half and the paper's were
+  not, so this ranks the models as shipped, not the two structures.
 - Angle: the lobe is the LightBSDF subsurface lobe, not a measured one. Against the MC's dependence on
   the incidence angle (`angular_probe.md`, relative to normal incidence) it is within 1% to 30 degrees,
   4% darker at 50, 8% darker at 70 and 37% brighter at 85 degrees. No correction is applied.

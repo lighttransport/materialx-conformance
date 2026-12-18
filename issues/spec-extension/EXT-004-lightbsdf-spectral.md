@@ -37,6 +37,8 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | The closed-form skin model reproduces a two-layer Monte Carlo (held-out RMS 0.022, max 0.14) | design doc, `lightusd-assets/skin`, `lightbsdf_skin_test` | measured, not proved |
 | The calibrated skin model matches measured skin (NIST forearm set, 50 held-out subjects) | design doc, `calibrate_nist.py` | measured: v3 (blood packaging) median RMS 0.012, max 0.023; v2 0.025 / 0.032; version 1 failed (0.055) |
 | With the other parameters fixed, one wavelength's albedo determines melanin and blood | `albedo_injective_melanin`, `albedo_injective_blood`, `fittedCoef_backscatter_strict` | proved |
+| A fluorescent skin does not create energy (finite wavelength cells) | `skin_fluor_energy` | proved |
+| The shipped skin model fits measured skin better than the model of arXiv:2201.10695 as published | `rank_models_mc.md` (direct MC fits, 8 NIST test subjects) | measured: median RMS 0.016 vs 0.033 |
 | Blood packaging never increases blood absorption and keeps it increasing | `packed_le`, `packed_nonneg`, `packed_strictMono` | proved (over ℝ) |
 | `skin.h` computes the Lean closed form; the shipped tables satisfy the monotonicity hypotheses | `check_lean_skin.py`, `check_hypotheses.py` | measured: max 6.5e-7 (closed form), 2.4e-7 (pipeline vs double); ratios 143 and 8.7 |
 | GLSL and CUDA copies of the skin albedo agree with the C code | `lightbsdf_spectral_vk_test`, `lightbsdf_spectral_kernel_test.cu` | measured: 1.1e-4 and 1.5e-6 relative |

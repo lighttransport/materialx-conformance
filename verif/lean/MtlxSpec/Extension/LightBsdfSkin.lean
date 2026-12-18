@@ -357,3 +357,35 @@ theorem skin_energy (U : SplitSumUpper) (W : ThinWall) (p : SpecParams) (nm : Fi
   lightBsdf_energy U W _ inside θo ho0 ho1 i
 
 end MtlxSpec.LightBsdfSkin
+
+namespace MtlxSpec.LightBsdfSkin
+
+/-! ### The shipped constants -/
+
+/-- SPEC: EXT-004 skin. The constants of LightRT `skin_tables.inc` (version 2), as printed there:
+R0 8.074573e-01, K1 2.668522e+00, K2 0, B 5.578033e-02. -/
+def fittedCoef : SkinCoef where
+  R0 := 8074573 / 10000000
+  K1 := 2668522 / 1000000
+  K2 := 0
+  B := 5578033 / 100000000
+
+theorem fittedCoef_valid : fittedCoef.Valid where
+  R0_nn := by norm_num [fittedCoef]
+  R0_le := by norm_num [fittedCoef]
+  K1_nn := by norm_num [fittedCoef]
+  K2_nn := by norm_num [fittedCoef]
+  B_nn := by norm_num [fittedCoef]
+  B_le := by norm_num [fittedCoef]
+
+/-- The hypothesis of `albedo_antitone_tau` holds for the shipped constants. -/
+theorem fittedCoef_backscatter : fittedCoef.B * (1 + fittedCoef.K1 + fittedCoef.K2) ≤ fittedCoef.R0 := by
+  norm_num [fittedCoef]
+
+/-- With the shipped constants, more melanin never brightens the skin. -/
+theorem fitted_antitone_melanin {P d μmel μbase f₁ f₂ u : ℚ} (hP : 0 ≤ P) (hd : 0 ≤ d) (hbase : 0 ≤ μbase)
+    (hm : μbase ≤ μmel) (hf1 : 0 ≤ f₁) (h12 : f₁ ≤ f₂) (hf2 : f₂ ≤ 1) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
+    albedo fittedCoef (tauOf P d f₂ μmel μbase) u ≤ albedo fittedCoef (tauOf P d f₁ μmel μbase) u :=
+  albedo_antitone_melanin fittedCoef_valid fittedCoef_backscatter hP hd hbase hm hf1 h12 hf2 hu0 hu1
+
+end MtlxSpec.LightBsdfSkin

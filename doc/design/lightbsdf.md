@@ -786,6 +786,17 @@ the float error of `lb_fresnel`.
    (4.5e-4 and 6.9e-4). The RADV run used the system Mesa with the system `libdrm_amdgpu`. CUDA ran at
    12 blocks while another process used the GPU, and no timing was taken. HIP was not run.
 
+   **The 8.8e-3 worst case.** Roughness 0.1, row 1982664 of the sequence, α = 1/64, index ratio 0.668, view cosine 0.74.
+   The first bounce (a refraction) leaves both precisions within 2e-8. The second sees the ray from below (`v_z =
+   -0.8965`) with a stretched view `s` almost at the pole: `s_z = -0.99997`, so `1 + s_z = 3.0e-5` and the cap point
+   `-s` nearly cancels `s`. The unnormalised half-vector `q*` has norm 9.3e-5 while its terms are about 8e-3, and
+   `lb_half` normalises it, so a relative error near 2⁻²⁴ in the terms becomes about 6e-3 in the direction. Given the
+   same float input the binary32 `lb_half` and the double one differ by 5.7e-3. Making any one of `s`, `z`, `r` or the
+   final sum binary32 while the others are in double gives 4e-3 to 1e-2, so no single operation is to blame and no local
+   rewrite fixes it. The `kernel_half_error` bound divides by `‖q*‖`, so at this draw it is 92 and says nothing; the
+   measured p99.999 (about 3e-4 at roughness 0.1) is the practical statement. The walk itself still leaves in a valid
+   direction from a valid half-vector; only the choice among nearby directions is noisy.
+
    **Walk direction test rerun (`lightbsdf_walk_dir.c`, LightRT `866d261`, CPU, 4000000 samples per histogram).**
    The renderer's walk passes: 0 of 36 cases differ from the separately written Smith tracer (largest χ²/dof 1.149)
    and 0 of 6 reciprocity cases fail. The `WALK_BROKEN` control fails 19 of 36 reference cases but still passes all 6

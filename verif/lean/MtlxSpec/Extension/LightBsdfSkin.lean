@@ -389,3 +389,145 @@ theorem fitted_antitone_melanin {P d μmel μbase f₁ f₂ u : ℚ} (hP : 0 ≤
   albedo_antitone_melanin fittedCoef_valid fittedCoef_backscatter hP hd hbase hm hf1 h12 hf2 hu0 hu1
 
 end MtlxSpec.LightBsdfSkin
+
+namespace MtlxSpec.LightBsdfSkin
+
+/-! ### Strict monotonicity and identifiability (the RGB inversion)
+
+The inversion `lightusd-assets/skin/scripts/skin_invert.py` recovers skin parameters from colour. These
+statements say when that is well posed in one parameter: with the others fixed, the albedo at a single
+wavelength determines the melanin fraction (`albedo_injective_melanin`) and the blood fraction
+(`albedo_injective_blood`). Three colour channels against four parameters is not covered: that is why the
+inversion uses a prior. -/
+
+theorem te_strictAnti {a b : ℚ} (ha : 0 ≤ a) (hab : a < b) : te b < te a := by
+  unfold te
+  have hb : 0 ≤ b := le_trans ha hab.le
+  have key : den b - den a = (b - a) * (1 + (a + b) / 2 + (a ^ 2 + a * b + b ^ 2) / 6) := by unfold den; ring
+  have h2 : 0 < 1 + (a + b) / 2 + (a ^ 2 + a * b + b ^ 2) / 6 := by positivity
+  have hlt : den a < den b := by nlinarith [mul_pos (sub_pos.2 hab) h2]
+  exact one_div_lt_one_div_of_lt (lt_of_lt_of_le one_pos (den_ge_one ha)) hlt
+
+/-- With `B (1 + K1 + K2) < R0` the dermal term strictly exceeds the back-scatter term below `u = 1`. -/
+theorem rd_gt_backscatter {c : SkinCoef} (hc : c.Valid) (hB : c.B * (1 + c.K1 + c.K2) < c.R0) {u : ℚ}
+    (hu0 : 0 ≤ u) (hu1 : u < 1) : c.B * (1 - u) ^ 2 < rd c u := by
+  unfold rd
+  have hD := rd_den_pos hc hu0
+  rw [lt_div_iff₀ hD]
+  have hDle : (1 - u) * (1 + c.K1 * u + c.K2 * u ^ 2) ≤ 1 + c.K1 + c.K2 := by
+    have : c.K1 * u ≤ c.K1 := by nlinarith [hc.K1_nn]
+    have hu2 : u ^ 2 ≤ 1 := by nlinarith
+    have : c.K2 * u ^ 2 ≤ c.K2 := mul_le_of_le_one_right hc.K2_nn hu2
+    have hDle' : 1 + c.K1 * u + c.K2 * u ^ 2 ≤ 1 + c.K1 + c.K2 := by linarith
+    have := mul_le_mul (show 1 - u ≤ 1 by linarith) hDle' hD.le (by norm_num)
+    linarith
+  have hpos : 0 < 1 - u := by linarith
+  have h1 : c.B * ((1 - u) * (1 + c.K1 * u + c.K2 * u ^ 2)) ≤ c.B * (1 + c.K1 + c.K2) :=
+    mul_le_mul_of_nonneg_left hDle hc.B_nn
+  have e : c.B * (1 - u) ^ 2 * (1 + c.K1 * u + c.K2 * u ^ 2) =
+      (1 - u) * (c.B * ((1 - u) * (1 + c.K1 * u + c.K2 * u ^ 2))) := by ring
+  rw [e]
+  have : c.B * ((1 - u) * (1 + c.K1 * u + c.K2 * u ^ 2)) < c.R0 := lt_of_le_of_lt h1 hB
+  nlinarith
+
+theorem albedo_strictAnti_tau {c : SkinCoef} (hc : c.Valid) (hB : c.B * (1 + c.K1 + c.K2) < c.R0)
+    {a b u : ℚ} (ha : 0 ≤ a) (hab : a < b) (hu0 : 0 ≤ u) (hu1 : u < 1) :
+    albedo c b u < albedo c a u := by
+  have hb : 0 ≤ b := le_trans ha hab.le
+  have hT : te b ^ 2 < te a ^ 2 := by
+    have h1 := te_strictAnti ha hab; have h2 := te_pos hb
+    nlinarith
+  have hr := rd_gt_backscatter hc hB hu0 hu1
+  have key : ∀ t : ℚ, albedo c t u = c.B * (1 - u) ^ 2 + te t ^ 2 * (rd c u - c.B * (1 - u) ^ 2) :=
+    fun t => by unfold albedo; ring
+  rw [key a, key b]
+  nlinarith [mul_lt_mul_of_pos_right hT (sub_pos.2 hr)]
+
+theorem albedo_injective_tau {c : SkinCoef} (hc : c.Valid) (hB : c.B * (1 + c.K1 + c.K2) < c.R0)
+    {a b u : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hu0 : 0 ≤ u) (hu1 : u < 1)
+    (h : albedo c a u = albedo c b u) : a = b := by
+  rcases lt_trichotomy a b with hlt | heq | hgt
+  · exact absurd h (ne_of_gt (albedo_strictAnti_tau hc hB ha hlt hu0 hu1))
+  · exact heq
+  · exact absurd h (ne_of_lt (albedo_strictAnti_tau hc hB hb hgt hu0 hu1))
+
+/-- With the other parameters fixed (path factor and thickness positive, melanin absorbing more than
+bloodless tissue at this wavelength, dermis not fully absorbing), the albedo at one wavelength
+determines the melanin fraction. -/
+theorem albedo_injective_melanin {c : SkinCoef} (hc : c.Valid) (hB : c.B * (1 + c.K1 + c.K2) < c.R0)
+    {P d μmel μbase f₁ f₂ u : ℚ} (hP : 0 < P) (hd : 0 < d) (hbase : 0 ≤ μbase) (hm : μbase < μmel)
+    (h1 : 0 ≤ f₁) (h1' : f₁ ≤ 1) (h2 : 0 ≤ f₂) (h2' : f₂ ≤ 1) (hu0 : 0 ≤ u) (hu1 : u < 1)
+    (h : albedo c (tauOf P d f₁ μmel μbase) u = albedo c (tauOf P d f₂ μmel μbase) u) : f₁ = f₂ := by
+  have ht := albedo_injective_tau hc hB (tauOf_nonneg hP.le hd.le h1 h1' (by linarith) hbase)
+    (tauOf_nonneg hP.le hd.le h2 h2' (by linarith) hbase) hu0 hu1 h
+  unfold tauOf at ht
+  have hPd : 0 < P * d := mul_pos hP hd
+  have : (f₁ - f₂) * (μmel - μbase) = 0 := by
+    have := mul_left_cancel₀ hPd.ne' ht; linarith
+  rcases mul_eq_zero.1 this with h0 | h0
+  · linarith
+  · linarith
+
+theorem rd_strictAnti {c : SkinCoef} (hc : c.Valid) (hR : 0 < c.R0) {a b : ℚ} (ha : 0 ≤ a) (hab : a < b)
+    (hb : b ≤ 1) : rd c b < rd c a := by
+  unfold rd
+  have hb0 : 0 ≤ b := le_trans ha hab.le
+  have hDa := rd_den_pos hc ha; have hDb := rd_den_pos hc hb0
+  rw [div_lt_div_iff₀ hDb hDa]
+  have h1 : c.K1 * a ≤ c.K1 * b := mul_le_mul_of_nonneg_left hab.le hc.K1_nn
+  have h2 : c.K2 * a ^ 2 ≤ c.K2 * b ^ 2 := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ha hab.le 2) hc.K2_nn
+  have hDab : 1 + c.K1 * a + c.K2 * a ^ 2 ≤ 1 + c.K1 * b + c.K2 * b ^ 2 := by linarith
+  have s1 : (1 - b) * (1 + c.K1 * a + c.K2 * a ^ 2) ≤ (1 - b) * (1 + c.K1 * b + c.K2 * b ^ 2) :=
+    mul_le_mul_of_nonneg_left hDab (by linarith)
+  have s2 : (1 - b) * (1 + c.K1 * b + c.K2 * b ^ 2) < (1 - a) * (1 + c.K1 * b + c.K2 * b ^ 2) :=
+    mul_lt_mul_of_pos_right (by linarith) hDb
+  nlinarith [mul_lt_mul_of_pos_left (lt_of_le_of_lt s1 s2) hR]
+
+theorem albedo_strictAnti_u {c : SkinCoef} (hc : c.Valid) (hR : 0 < c.R0) {τ a b : ℚ} (ht : 0 ≤ τ)
+    (ha : 0 ≤ a) (hab : a < b) (hb : b ≤ 1) : albedo c τ b < albedo c τ a := by
+  have hT0 : 0 < te τ ^ 2 := by have := te_pos ht; positivity
+  have hT1 : te τ ^ 2 ≤ 1 := by have := te_le_one ht; have := te_pos ht; nlinarith
+  have hr := rd_strictAnti hc hR ha hab hb
+  have hw : (1 - b) ^ 2 ≤ (1 - a) ^ 2 := by nlinarith
+  unfold albedo
+  have h1 : te τ ^ 2 * rd c b < te τ ^ 2 * rd c a := mul_lt_mul_of_pos_left hr hT0
+  have h2 : c.B * (1 - te τ ^ 2) * (1 - b) ^ 2 ≤ c.B * (1 - te τ ^ 2) * (1 - a) ^ 2 :=
+    mul_le_mul_of_nonneg_left hw (mul_nonneg hc.B_nn (by linarith))
+  linarith
+
+/-- With the other parameters fixed, the albedo at one wavelength determines the blood fraction (blood
+absorbing more than bloodless tissue at this wavelength; `v` the dermal variable, `v² = uOf …`). -/
+theorem albedo_injective_blood {c : SkinCoef} (hc : c.Valid) (hR : 0 < c.R0) {τ fb₁ fb₂ μblood μbase μs v₁ v₂ : ℚ}
+    (ht : 0 ≤ τ) (hs : 0 < μs) (hbase : 0 ≤ μbase) (hbl : μbase < μblood)
+    (h1 : 0 ≤ fb₁) (h1' : fb₁ ≤ 1) (h2 : 0 ≤ fb₂) (h2' : fb₂ ≤ 1) (hv1 : 0 ≤ v₁) (hv2 : 0 ≤ v₂)
+    (e1 : v₁ ^ 2 = uOf (muD fb₁ μblood μbase) μs) (e2 : v₂ ^ 2 = uOf (muD fb₂ μblood μbase) μs)
+    (h : albedo c τ v₁ = albedo c τ v₂) : fb₁ = fb₂ := by
+  have hb0 : 0 ≤ μblood := le_trans hbase hbl.le
+  have m1 := muD_nonneg h1 h1' hb0 hbase; have m2 := muD_nonneg h2 h2' hb0 hbase
+  have v1le : v₁ ≤ 1 := by have := (uOf_mem m1 hs).2; nlinarith
+  have v2le : v₂ ≤ 1 := by have := (uOf_mem m2 hs).2; nlinarith
+  have hv : v₁ = v₂ := by
+    rcases lt_trichotomy v₁ v₂ with hlt | heq | hgt
+    · exact absurd h (ne_of_gt (albedo_strictAnti_u hc hR ht hv1 hlt v2le))
+    · exact heq
+    · exact absurd h (ne_of_lt (albedo_strictAnti_u hc hR ht hv2 hgt v1le))
+  have hu : uOf (muD fb₁ μblood μbase) μs = uOf (muD fb₂ μblood μbase) μs := by rw [← e1, ← e2, hv]
+  unfold uOf at hu
+  rw [div_eq_div_iff (ne_of_gt (by linarith)) (ne_of_gt (by linarith))] at hu
+  have hs0 : μs * (muD fb₁ μblood μbase - muD fb₂ μblood μbase) = 0 := by linear_combination hu
+  have hm : muD fb₁ μblood μbase = muD fb₂ μblood μbase := by
+    rcases mul_eq_zero.1 hs0 with h0 | h0
+    · linarith
+    · linarith
+  unfold muD at hm
+  have : (fb₁ - fb₂) * (μblood - μbase) = 0 := by linarith
+  rcases mul_eq_zero.1 this with h0 | h0
+  · linarith
+  · linarith
+
+/-- The shipped constants satisfy the strict hypothesis, so the injectivity statements apply. -/
+theorem fittedCoef_backscatter_strict :
+    fittedCoef.B * (1 + fittedCoef.K1 + fittedCoef.K2) < fittedCoef.R0 ∧ 0 < fittedCoef.R0 := by
+  norm_num [fittedCoef]
+
+end MtlxSpec.LightBsdfSkin

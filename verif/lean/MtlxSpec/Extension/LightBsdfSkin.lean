@@ -1,0 +1,349 @@
+import MtlxSpec.Extension.LightBsdfSpectral
+
+/-!
+EXT-SUPPORT: EXT-004 — biophysical skin albedo of the spectral LightBSDF.
+
+Design: `doc/design/lightbsdf-spectral.md`, section "Skin subsurface". Reference implementation:
+LightRT `skin.h` (`lbs_skin_albedo`); fit: `lightusd-assets/skin`. The closed form is rational in
+the optical coefficients, so it is a computable `def` over `ℚ`:
+
+```
+Te  = 1 / (1 + τ + τ²/2 + τ³/6)         τ = P d μ_ae   (epidermis optical depth)
+Rd  = R0 (1 - u) / (1 + K1 u + K2 u²)    u = μ_ad / (μ_ad + μ_sd)   (dermis absorption fraction)
+ρ   = Te² Rd + B (1 - Te²) (1 - u)²
+```
+
+Proved, for the constants `R0, B ∈ [0,1]`, `K1, K2, ≥ 0` (the fitted ones):
+* `albedo_mem01`: ρ ∈ [0,1] for every `τ ≥ 0`, `u ∈ [0,1]`;
+* `albedo_antitone_u`: ρ is non-increasing in the dermal absorption fraction `u`, hence in blood
+  volume (`albedo_antitone_blood`: blood absorbs more than bloodless tissue);
+* `albedo_antitone_tau`: ρ is non-increasing in τ when `B (1+K1+K2) ≤ R0` (the fit satisfies it),
+  hence in melanin (`albedo_antitone_melanin`: melanin absorbs more than bloodless tissue);
+* limits: `albedo_tau_zero` (no epidermal absorption: the dermal albedo), `albedo_u_zero`,
+  `albedo_u_one` (an opaque-absorbing dermis returns nothing), `albedo_opaque` (a dark epidermis
+  returns at most `B + 36/τ⁶`);
+* `skin_energy`: a skin colour mixed into the subsurface slot keeps the per-wavelength energy bound.
+
+No `sorry`, no project axiom, no `native_decide`.
+-/
+
+namespace MtlxSpec.LightBsdfSkin
+
+open MtlxSpec.LightBsdf MtlxSpec.LightBsdfSpectral
+
+/-- The fitted constants of the skin model. -/
+structure SkinCoef where
+  R0 : ℚ
+  K1 : ℚ
+  K2 : ℚ
+  B : ℚ
+
+/-- Admissible constants: `R0, B` in [0,1], `K1, K2` non-negative. -/
+structure SkinCoef.Valid (c : SkinCoef) : Prop where
+  R0_nn : 0 ≤ c.R0
+  R0_le : c.R0 ≤ 1
+  K1_nn : 0 ≤ c.K1
+  K2_nn : 0 ≤ c.K2
+  B_nn : 0 ≤ c.B
+  B_le : c.B ≤ 1
+
+/-- SPEC: EXT-004 skin. Denominator of the rational Beer-Lambert transmittance. -/
+def den (τ : ℚ) : ℚ := 1 + τ + τ ^ 2 / 2 + τ ^ 3 / 6
+
+/-- SPEC: EXT-004 skin. One-way epidermal transmittance at optical depth `τ`. -/
+def te (τ : ℚ) : ℚ := 1 / den τ
+
+/-- SPEC: EXT-004 skin. Dermal absorption fraction `μ_a / (μ_a + μ_s')`. -/
+def uOf (μa μs : ℚ) : ℚ := μa / (μa + μs)
+
+/-- SPEC: EXT-004 skin. Dermal diffuse reflectance. -/
+def rd (c : SkinCoef) (u : ℚ) : ℚ := c.R0 * (1 - u) / (1 + c.K1 * u + c.K2 * u ^ 2)
+
+/-- SPEC: EXT-004 skin. Skin albedo: two passes through the epidermis over the dermis, plus the
+epidermal back-scatter share `B` of what the epidermis does not transmit. -/
+def albedo (c : SkinCoef) (τ u : ℚ) : ℚ :=
+  te τ ^ 2 * rd c u + c.B * (1 - te τ ^ 2) * (1 - u) ^ 2
+
+/-- SPEC: EXT-004 skin. Epidermal optical depth from the path factor `P`, the thickness `d` and
+the absorption `μ_ae = f μ_mel + (1 - f) μ_base` of the epidermis. -/
+def tauOf (P d f μmel μbase : ℚ) : ℚ := P * d * (f * μmel + (1 - f) * μbase)
+
+/-- SPEC: EXT-004 skin. Dermal absorption `f_b μ_blood + (1 - f_b) μ_base`. -/
+def muD (fb μblood μbase : ℚ) : ℚ := fb * μblood + (1 - fb) * μbase
+
+/-! ### Transmittance -/
+
+theorem den_ge_one {τ : ℚ} (h : 0 ≤ τ) : 1 ≤ den τ := by
+  unfold den
+  have : 0 ≤ τ ^ 2 / 2 := by positivity
+  have : 0 ≤ τ ^ 3 / 6 := by positivity
+  linarith
+
+theorem te_pos {τ : ℚ} (h : 0 ≤ τ) : 0 < te τ := by
+  unfold te
+  exact div_pos one_pos (lt_of_lt_of_le one_pos (den_ge_one h))
+
+theorem te_le_one {τ : ℚ} (h : 0 ≤ τ) : te τ ≤ 1 := by
+  unfold te
+  rw [div_le_one (lt_of_lt_of_le one_pos (den_ge_one h))]
+  exact den_ge_one h
+
+theorem den_mono {a b : ℚ} (ha : 0 ≤ a) (hab : a ≤ b) : den a ≤ den b := by
+  have hb : 0 ≤ b := le_trans ha hab
+  have key : den b - den a =
+      (b - a) * (1 + (a + b) / 2 + (a ^ 2 + a * b + b ^ 2) / 6) := by unfold den; ring
+  have h1 : 0 ≤ (b - a) := sub_nonneg.2 hab
+  have h2 : 0 ≤ 1 + (a + b) / 2 + (a ^ 2 + a * b + b ^ 2) / 6 := by positivity
+  have := mul_nonneg h1 h2
+  linarith
+
+theorem te_antitone {a b : ℚ} (ha : 0 ≤ a) (hab : a ≤ b) : te b ≤ te a := by
+  unfold te
+  exact one_div_le_one_div_of_le (lt_of_lt_of_le one_pos (den_ge_one ha)) (den_mono ha hab)
+
+/-- A dark epidermis lets almost nothing through: `Te ≤ 6 / τ³`. -/
+theorem te_le_cube {τ : ℚ} (h : 0 < τ) : te τ ≤ 6 / τ ^ 3 := by
+  unfold te den
+  have hp : 0 < τ ^ 3 / 6 := by positivity
+  have h1 : τ ^ 3 / 6 ≤ 1 + τ + τ ^ 2 / 2 + τ ^ 3 / 6 := by
+    have : 0 ≤ τ ^ 2 / 2 := by positivity
+    linarith
+  have := one_div_le_one_div_of_le hp h1
+  calc 1 / (1 + τ + τ ^ 2 / 2 + τ ^ 3 / 6) ≤ 1 / (τ ^ 3 / 6) := this
+    _ = 6 / τ ^ 3 := by field_simp
+
+/-! ### Dermal reflectance -/
+
+theorem rd_den_pos {c : SkinCoef} (hc : c.Valid) {u : ℚ} (hu : 0 ≤ u) :
+    0 < 1 + c.K1 * u + c.K2 * u ^ 2 := by
+  have : 0 ≤ c.K1 * u := mul_nonneg hc.K1_nn hu
+  have : 0 ≤ c.K2 * u ^ 2 := mul_nonneg hc.K2_nn (by positivity)
+  linarith
+
+theorem rd_nonneg {c : SkinCoef} (hc : c.Valid) {u : ℚ} (h0 : 0 ≤ u) (h1 : u ≤ 1) : 0 ≤ rd c u := by
+  unfold rd
+  exact div_nonneg (mul_nonneg hc.R0_nn (by linarith)) (rd_den_pos hc h0).le
+
+theorem rd_le_R0 {c : SkinCoef} (hc : c.Valid) {u : ℚ} (h0 : 0 ≤ u) (h1 : u ≤ 1) : rd c u ≤ c.R0 := by
+  unfold rd
+  rw [div_le_iff₀ (rd_den_pos hc h0)]
+  have hd : 1 ≤ 1 + c.K1 * u + c.K2 * u ^ 2 := by
+    have : 0 ≤ c.K1 * u := mul_nonneg hc.K1_nn h0
+    have : 0 ≤ c.K2 * u ^ 2 := mul_nonneg hc.K2_nn (by positivity)
+    linarith
+  have h2 : c.R0 * (1 - u) ≤ c.R0 * 1 := mul_le_mul_of_nonneg_left (by linarith) hc.R0_nn
+  have h3 : c.R0 * 1 ≤ c.R0 * (1 + c.K1 * u + c.K2 * u ^ 2) := mul_le_mul_of_nonneg_left hd hc.R0_nn
+  linarith
+
+theorem rd_antitone {c : SkinCoef} (hc : c.Valid) {a b : ℚ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ 1) :
+    rd c b ≤ rd c a := by
+  unfold rd
+  have hb0 : 0 ≤ b := le_trans ha hab
+  rw [div_le_div_iff₀ (rd_den_pos hc hb0) (rd_den_pos hc ha)]
+  -- R0 (1-b) Da ≤ R0 (1-a) Db
+  have h1 : c.K1 * a ≤ c.K1 * b := mul_le_mul_of_nonneg_left hab hc.K1_nn
+  have h2 : c.K2 * a ^ 2 ≤ c.K2 * b ^ 2 :=
+    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ha hab 2) hc.K2_nn
+  have hDa : 0 < 1 + c.K1 * a + c.K2 * a ^ 2 := rd_den_pos hc ha
+  have hDab : 1 + c.K1 * a + c.K2 * a ^ 2 ≤ 1 + c.K1 * b + c.K2 * b ^ 2 := by linarith
+  have hnum : (1 - b) ≤ (1 - a) := by linarith
+  have hnb : 0 ≤ 1 - b := by linarith
+  have : (1 - b) * (1 + c.K1 * a + c.K2 * a ^ 2) ≤ (1 - a) * (1 + c.K1 * b + c.K2 * b ^ 2) :=
+    mul_le_mul hnum hDab hDa.le (by linarith)
+  nlinarith [hc.R0_nn, mul_le_mul_of_nonneg_left this hc.R0_nn]
+
+/-! ### Albedo -/
+
+theorem albedo_mem01 {c : SkinCoef} (hc : c.Valid) {τ u : ℚ} (ht : 0 ≤ τ) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
+    0 ≤ albedo c τ u ∧ albedo c τ u ≤ 1 := by
+  have hT0 : 0 ≤ te τ ^ 2 := by positivity
+  have hT1 : te τ ^ 2 ≤ 1 := by
+    have := te_le_one ht; have := te_pos ht
+    nlinarith
+  have hw0 : 0 ≤ (1 - u) ^ 2 := by positivity
+  have hw1 : (1 - u) ^ 2 ≤ 1 := by nlinarith
+  have hr0 := rd_nonneg hc hu0 hu1
+  have hr1 : rd c u ≤ 1 := le_trans (rd_le_R0 hc hu0 hu1) hc.R0_le
+  unfold albedo
+  constructor
+  · have : 0 ≤ c.B * (1 - te τ ^ 2) * (1 - u) ^ 2 :=
+      mul_nonneg (mul_nonneg hc.B_nn (by linarith)) hw0
+    have : 0 ≤ te τ ^ 2 * rd c u := mul_nonneg hT0 hr0
+    linarith
+  · have h1 : te τ ^ 2 * rd c u ≤ te τ ^ 2 := by nlinarith
+    have hBw : c.B * (1 - u) ^ 2 ≤ 1 := by nlinarith [hc.B_nn, hc.B_le]
+    have h2 : c.B * (1 - te τ ^ 2) * (1 - u) ^ 2 ≤ 1 - te τ ^ 2 := by
+      have : c.B * (1 - te τ ^ 2) * (1 - u) ^ 2 = (1 - te τ ^ 2) * (c.B * (1 - u) ^ 2) := by ring
+      rw [this]
+      nlinarith
+    linarith
+
+theorem albedo_antitone_u {c : SkinCoef} (hc : c.Valid) {τ a b : ℚ} (ht : 0 ≤ τ) (ha : 0 ≤ a)
+    (hab : a ≤ b) (hb : b ≤ 1) : albedo c τ b ≤ albedo c τ a := by
+  have hT0 : 0 ≤ te τ ^ 2 := by positivity
+  have hT1 : te τ ^ 2 ≤ 1 := by
+    have := te_le_one ht; have := te_pos ht
+    nlinarith
+  have hr := rd_antitone hc ha hab hb
+  have hw : (1 - b) ^ 2 ≤ (1 - a) ^ 2 := by nlinarith
+  unfold albedo
+  have h1 : te τ ^ 2 * rd c b ≤ te τ ^ 2 * rd c a := mul_le_mul_of_nonneg_left hr hT0
+  have h2 : c.B * (1 - te τ ^ 2) * (1 - b) ^ 2 ≤ c.B * (1 - te τ ^ 2) * (1 - a) ^ 2 :=
+    mul_le_mul_of_nonneg_left hw (mul_nonneg hc.B_nn (by linarith))
+  linarith
+
+/-- The epidermis term is monotone when the back-scatter share is below the dermal reflectance. -/
+theorem albedo_antitone_tau {c : SkinCoef} (hc : c.Valid) (hB : c.B * (1 + c.K1 + c.K2) ≤ c.R0)
+    {a b u : ℚ} (ha : 0 ≤ a) (hab : a ≤ b) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
+    albedo c b u ≤ albedo c a u := by
+  have hb : 0 ≤ b := le_trans ha hab
+  have hTab : te b ^ 2 ≤ te a ^ 2 := by
+    have := te_antitone ha hab; have := te_pos hb
+    nlinarith
+  -- rd ≥ B (1-u)^2
+  have hD := rd_den_pos hc hu0
+  have hrd : c.B * (1 - u) ^ 2 ≤ rd c u := by
+    unfold rd
+    rw [le_div_iff₀ hD]
+    have hDle : 1 + c.K1 * u + c.K2 * u ^ 2 ≤ 1 + c.K1 + c.K2 := by
+      have : c.K1 * u ≤ c.K1 := by nlinarith [hc.K1_nn]
+      have hu2 : u ^ 2 ≤ 1 := by nlinarith
+      have : c.K2 * u ^ 2 ≤ c.K2 := mul_le_of_le_one_right hc.K2_nn hu2
+      linarith
+    have h1 : c.B * (1 - u) ^ 2 * (1 + c.K1 * u + c.K2 * u ^ 2) ≤ c.B * (1 - u) * (1 + c.K1 + c.K2) := by
+      have e : c.B * (1 - u) ^ 2 * (1 + c.K1 * u + c.K2 * u ^ 2) =
+          (c.B * (1 - u)) * ((1 - u) * (1 + c.K1 * u + c.K2 * u ^ 2)) := by ring
+      rw [e]
+      have hBu : 0 ≤ c.B * (1 - u) := mul_nonneg hc.B_nn (by linarith)
+      have : (1 - u) * (1 + c.K1 * u + c.K2 * u ^ 2) ≤ 1 + c.K1 + c.K2 := by
+        have : (1 - u) * (1 + c.K1 * u + c.K2 * u ^ 2) ≤ 1 * (1 + c.K1 + c.K2) :=
+          mul_le_mul (by linarith) hDle hD.le (by norm_num)
+        linarith
+      exact mul_le_mul_of_nonneg_left this hBu
+    have h2 : c.B * (1 - u) * (1 + c.K1 + c.K2) ≤ c.B * (1 + c.K1 + c.K2) :=
+      mul_le_mul_of_nonneg_right (by nlinarith [hc.B_nn]) (by linarith [hc.K1_nn, hc.K2_nn])
+    have h3 : c.R0 * (1 - u) ≥ c.B * (1 - u) * (1 + c.K1 + c.K2) := by
+      have : c.B * (1 - u) * (1 + c.K1 + c.K2) = (1 - u) * (c.B * (1 + c.K1 + c.K2)) := by ring
+      rw [this]
+      nlinarith
+    nlinarith
+  have key : ∀ t : ℚ, albedo c t u =
+      c.B * (1 - u) ^ 2 + te t ^ 2 * (rd c u - c.B * (1 - u) ^ 2) := fun t => by
+    unfold albedo; ring
+  rw [key a, key b]
+  have : 0 ≤ rd c u - c.B * (1 - u) ^ 2 := by linarith
+  nlinarith
+
+/-! ### Biology: melanin and blood -/
+
+theorem tauOf_mono_melanin {P d μmel μbase f₁ f₂ : ℚ} (hP : 0 ≤ P) (hd : 0 ≤ d)
+    (hm : μbase ≤ μmel) (h12 : f₁ ≤ f₂) :
+    tauOf P d f₁ μmel μbase ≤ tauOf P d f₂ μmel μbase := by
+  unfold tauOf
+  apply mul_le_mul_of_nonneg_left _ (mul_nonneg hP hd)
+  nlinarith
+
+theorem tauOf_nonneg {P d μmel μbase f : ℚ} (hP : 0 ≤ P) (hd : 0 ≤ d) (hf0 : 0 ≤ f) (hf1 : f ≤ 1)
+    (hmel : 0 ≤ μmel) (hbase : 0 ≤ μbase) : 0 ≤ tauOf P d f μmel μbase := by
+  unfold tauOf
+  exact mul_nonneg (mul_nonneg hP hd)
+    (add_nonneg (mul_nonneg hf0 hmel) (mul_nonneg (by linarith) hbase))
+
+/-- More melanin never brightens the skin (melanin absorbs at least as much as bloodless tissue). -/
+theorem albedo_antitone_melanin {c : SkinCoef} (hc : c.Valid) (hB : c.B * (1 + c.K1 + c.K2) ≤ c.R0)
+    {P d μmel μbase f₁ f₂ u : ℚ} (hP : 0 ≤ P) (hd : 0 ≤ d) (hbase : 0 ≤ μbase) (hm : μbase ≤ μmel)
+    (hf1 : 0 ≤ f₁) (h12 : f₁ ≤ f₂) (hf2 : f₂ ≤ 1) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
+    albedo c (tauOf P d f₂ μmel μbase) u ≤ albedo c (tauOf P d f₁ μmel μbase) u :=
+  albedo_antitone_tau hc hB
+    (tauOf_nonneg hP hd hf1 (le_trans h12 hf2) (le_trans hbase hm) hbase)
+    (tauOf_mono_melanin hP hd hm h12) hu0 hu1
+
+theorem uOf_mem {μa μs : ℚ} (ha : 0 ≤ μa) (hs : 0 < μs) : 0 ≤ uOf μa μs ∧ uOf μa μs ≤ 1 := by
+  unfold uOf
+  have hpos : 0 < μa + μs := by linarith
+  exact ⟨div_nonneg ha hpos.le, (div_le_one hpos).2 (by linarith)⟩
+
+theorem uOf_mono {a b μs : ℚ} (ha : 0 ≤ a) (hab : a ≤ b) (hs : 0 < μs) : uOf a μs ≤ uOf b μs := by
+  unfold uOf
+  have hb : 0 ≤ b := le_trans ha hab
+  rw [div_le_div_iff₀ (by linarith) (by linarith)]
+  nlinarith
+
+theorem muD_mono {fb₁ fb₂ μblood μbase : ℚ} (hb : μbase ≤ μblood) (h : fb₁ ≤ fb₂) :
+    muD fb₁ μblood μbase ≤ muD fb₂ μblood μbase := by
+  unfold muD; nlinarith
+
+theorem muD_nonneg {fb μblood μbase : ℚ} (h0 : 0 ≤ fb) (h1 : fb ≤ 1) (hb : 0 ≤ μblood) (hbase : 0 ≤ μbase) :
+    0 ≤ muD fb μblood μbase := by
+  unfold muD
+  exact add_nonneg (mul_nonneg h0 hb) (mul_nonneg (by linarith) hbase)
+
+/-- More blood never brightens the skin (blood absorbs at least as much as bloodless tissue). -/
+theorem albedo_antitone_blood {c : SkinCoef} (hc : c.Valid) {τ fb₁ fb₂ μblood μbase μs : ℚ}
+    (ht : 0 ≤ τ) (hs : 0 < μs) (hbase : 0 ≤ μbase) (hbl : μbase ≤ μblood)
+    (hf1 : 0 ≤ fb₁) (h12 : fb₁ ≤ fb₂) (hf2 : fb₂ ≤ 1) :
+    albedo c τ (uOf (muD fb₂ μblood μbase) μs) ≤ albedo c τ (uOf (muD fb₁ μblood μbase) μs) :=
+  albedo_antitone_u hc ht (uOf_mem (muD_nonneg hf1 (le_trans h12 hf2) (le_trans hbase hbl) hbase) hs).1
+    (uOf_mono (muD_nonneg hf1 (le_trans h12 hf2) (le_trans hbase hbl) hbase) (muD_mono hbl h12) hs)
+    (uOf_mem (muD_nonneg (le_trans hf1 h12) hf2 (le_trans hbase hbl) hbase) hs).2
+
+/-! ### Limits -/
+
+/-- No epidermal absorption: the albedo is the dermal reflectance. -/
+theorem albedo_tau_zero (c : SkinCoef) (u : ℚ) : albedo c 0 u = rd c u := by
+  simp [albedo, te, den]
+
+/-- A non-absorbing dermis: only the epidermal filter and back-scatter remain. -/
+theorem albedo_u_zero (c : SkinCoef) (τ : ℚ) :
+    albedo c τ 0 = te τ ^ 2 * c.R0 + c.B * (1 - te τ ^ 2) := by
+  simp [albedo, rd]
+
+/-- A dermis that absorbs everything returns only the epidermal term... which vanishes. -/
+theorem albedo_u_one (c : SkinCoef) (τ : ℚ) : albedo c τ 1 = 0 := by
+  simp [albedo, rd]
+
+/-- A dark epidermis returns at most its back-scatter share plus a `36/τ⁶` leak. -/
+theorem albedo_opaque {c : SkinCoef} (hc : c.Valid) {τ u : ℚ} (ht : 0 < τ) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
+    albedo c τ u ≤ c.B + 36 / τ ^ 6 := by
+  have hT0 : 0 ≤ te τ ^ 2 := by positivity
+  have hT1 : te τ ≤ 6 / τ ^ 3 := te_le_cube ht
+  have hT2 : te τ ^ 2 ≤ 36 / τ ^ 6 := by
+    have := pow_le_pow_left₀ (te_pos ht.le).le hT1 2
+    calc te τ ^ 2 ≤ (6 / τ ^ 3) ^ 2 := this
+      _ = 36 / τ ^ 6 := by field_simp; ring
+  have hr1 : rd c u ≤ 1 := le_trans (rd_le_R0 hc hu0 hu1) hc.R0_le
+  have hr0 := rd_nonneg hc hu0 hu1
+  have hw1 : (1 - u) ^ 2 ≤ 1 := by nlinarith
+  have hw0 : 0 ≤ (1 - u) ^ 2 := by positivity
+  have hBw : c.B * (1 - u) ^ 2 ≤ c.B := by nlinarith [hc.B_nn]
+  unfold albedo
+  have h1 : te τ ^ 2 * rd c u ≤ te τ ^ 2 := by nlinarith
+  have hT1' : te τ ^ 2 ≤ 1 := by
+    have := te_le_one ht.le; have := te_pos ht.le
+    nlinarith
+  have h2 : c.B * (1 - te τ ^ 2) * (1 - u) ^ 2 ≤ c.B := by
+    have e : c.B * (1 - te τ ^ 2) * (1 - u) ^ 2 = (1 - te τ ^ 2) * (c.B * (1 - u) ^ 2) := by ring
+    rw [e]
+    nlinarith [hc.B_nn]
+  linarith
+
+/-! ### Energy -/
+
+/-- A convex mix of two reflectances in [0,1]. -/
+theorem skinMix_mem {w a b : ℝ} (hw0 : 0 ≤ w) (hw1 : w ≤ 1) (ha0 : 0 ≤ a) (ha1 : a ≤ 1)
+    (hb0 : 0 ≤ b) (hb1 : b ≤ 1) : 0 ≤ (1 - w) * a + w * b ∧ (1 - w) * a + w * b ≤ 1 := by
+  constructor <;> nlinarith
+
+/-- **A skin colour in the subsurface slot keeps the energy bound at every wavelength.** The lane
+parameters of a hero set with the subsurface colour replaced by any per-channel colour `ρ` (the
+skin albedo at the channel's wavelength, mixed with the authored colour) still have directional
+albedo in [0,1] in every channel: the model's own clamp handles the colour, so the lobe
+conservation of `lightBsdf_energy` does not depend on how the colour was produced. -/
+theorem skin_energy (U : SplitSumUpper) (W : ThinWall) (p : SpecParams) (nm : Fin 3 → ℝ)
+    (ρ : Fin 3 → ℝ) (w : ℝ) (inside : Bool) (θo : ℝ) (ho0 : 0 ≤ θo) (ho1 : θo < Real.pi / 2) (i : Fin 3) :
+    let q : Params := { p.lane nm with
+      subsurface_color := fun j => (1 - w) * (p.lane nm).subsurface_color j + w * ρ j }
+    0 ≤ (surface U W q inside θo ho0 ho1 i).energy ∧ (surface U W q inside θo ho0 ho1 i).energy ≤ 1 :=
+  lightBsdf_energy U W _ inside θo ho0 ho1 i
+
+end MtlxSpec.LightBsdfSkin

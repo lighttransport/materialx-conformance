@@ -102,6 +102,18 @@
     <input name="subsurface_color" type="spectrum8" uifolder="Subsurface" doc="Default: flat 0.8." />
     <input name="subsurface_radius" type="vector3" value="1, 1, 1" uifolder="Subsurface" unittype="distance"
            doc="Mean free path at the red, green and blue primaries; other wavelengths interpolate." />
+    <input name="skin_weight" type="float" value="0.0" uimin="0.0" uimax="1.0" uifolder="Skin"
+           doc="Mix of the biophysical skin albedo into subsurface_color, per wavelength. 0 disables the model. Set subsurface_weight to 1 to use it as the base of the dielectric." />
+    <input name="skin_melanin" type="float" value="0.05" uimin="0.01" uimax="0.40" uifolder="Skin"
+           doc="Epidermal melanin volume fraction (about 0.02 type I to 0.38 type VI)." />
+    <input name="skin_eumelanin_share" type="float" value="0.9" uimin="0.0" uimax="1.0" uifolder="Skin"
+           doc="Eumelanin share of the melanin; the rest is pheomelanin." />
+    <input name="skin_epidermis_thickness" type="float" value="60.0" uimin="20.0" uimax="150.0" uifolder="Skin"
+           doc="Epidermis thickness in micrometres." />
+    <input name="skin_blood_fraction" type="float" value="0.02" uimin="0.002" uimax="0.08" uifolder="Skin"
+           doc="Dermal blood volume fraction." />
+    <input name="skin_oxygenation" type="float" value="0.75" uimin="0.5" uimax="1.0" uifolder="Skin"
+           doc="Haemoglobin oxygen saturation of the dermal blood." />
     <input name="coat_weight" type="float" value="0.0" uimin="0.0" uimax="1.0" uifolder="Coat" />
     <input name="coat_color" type="spectrum8" uifolder="Coat" doc="Default: flat 1." />
     <input name="coat_roughness" type="float" value="0.0" uimin="0.0" uimax="1.0" uifolder="Coat" />

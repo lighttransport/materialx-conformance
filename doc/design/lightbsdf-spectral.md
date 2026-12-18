@@ -288,6 +288,61 @@ Measured (`spectral_render_test`, sphere in a white dome, 48 x 48):
 Five-nanometre samples cannot represent an exact edge: the `fit` row above samples the notch every
 5 nm, so its edges are 5 nm ramps. Author edges as held knots, or sample finer.
 
+## Skin subsurface
+
+`skin_weight > 0` replaces the subsurface colour, per wavelength, by the albedo of a two-layer skin
+described by biology: epidermal melanin fraction `skin_melanin`, its eumelanin share, epidermis
+thickness (um), dermal blood fraction and haemoglobin oxygen saturation. Use `subsurface_weight = 1`
+to make it the base of the dielectric; the specular lobe is unchanged. The model is evaluated per
+hero wavelength, so it stays inside the one-wavelength-per-channel structure (a lane depends only on its
+own wavelength) and `spectral_energy` applies.
+
+**Closed form** (rational in the optical coefficients, LightRT `skin.h`, Lean `LightBsdfSkin`):
+
+```
+tau = P d mu_ae,    Te = 1 / (1 + tau + tau^2/2 + tau^3/6)          epidermis, rational Beer-Lambert
+u = mu_ad / (mu_ad + mu_sd),    Rd = R0 (1 - u) / (1 + K1 u + K2 u^2)   dermis
+rho = Te^2 Rd + B (1 - Te^2) (1 - u)^2
+```
+
+`mu_ae = f_m mu_mel + (1 - f_m) mu_base` (melanin `6.6e11 l^-3.33` cm^-1, a flatter pheomelanin law,
+baseline `7.84e8 l^-3.255`); `mu_ad = f_b (S mu_HbO2 + (1 - S) mu_Hb) + (1 - f_b) mu_base` with
+Prahl's haemoglobin tables (150 g/l); `mu_sd = 46 (l/500)^-1.3` cm^-1.
+
+**Monte Carlo and fit** (`lightusd-assets/skin`). A two-layer photon-packet MC (Henyey-Greenstein
+g = 0.8, Fresnel at n 1.40/1.38, specular reflection excluded) was swept over 512 Sobol points of
+(f_m 0.01-0.40, eumelanin share, d 20-150 um, f_b 0.002-0.08, S 0.5-1) at 21 wavelengths, 20000 packets
+each, Lambertian incidence. Fitted constants: P 2.173, R0 0.543, K1 6.30, K2 0, B 0.0301. Held-out
+points: RMS 0.014, mean abs 0.009, max 0.097 (reflectance units; the largest errors are in the blue
+of light skin, where the MC reflectance is 0.03-0.15). `lightbsdf_skin_test` rechecks 504 held-out
+MC points from the C code: RMS 0.014, max 0.070.
+
+Albedo of five-parameter presets (blood 0.02, saturation 0.75, eumelanin 0.9; the type labels are
+only a convenient melanin ladder, not a calibrated Fitzpatrick scale):
+
+| type | f_m | d um | 450 nm | 550 nm | 600 nm | 650 nm |
+|---|---|---|---|---|---|---|
+| I | 0.02 | 40 | 0.172 | 0.226 | 0.378 | 0.430 |
+| II | 0.05 | 50 | 0.099 | 0.167 | 0.298 | 0.357 |
+| III | 0.10 | 60 | 0.042 | 0.095 | 0.187 | 0.248 |
+| IV | 0.17 | 70 | 0.025 | 0.046 | 0.095 | 0.140 |
+| V | 0.27 | 90 | 0.022 | 0.026 | 0.041 | 0.058 |
+| VI | 0.38 | 110 | 0.022 | 0.023 | 0.030 | 0.035 |
+
+Proved (`LightBsdfSkin`, standard axioms only): albedo in [0,1]; non-increasing in dermal
+absorption (so in blood) and in epidermal depth (so in melanin) under the stated hypotheses
+(`B (1 + K1 + K2) <= R0`, which the fit satisfies with 0.22 <= 0.54; melanin and blood absorb at least
+as much as bloodless tissue); the limits `tau = 0` (dermal reflectance), `u = 0`, `u = 1` (zero), a dark
+epidermis (`rho <= B + 36 / tau^6`); and `skin_energy`.
+
+Not claimed: any agreement with measured skin. The model is fitted to a Monte Carlo of the stated
+structure, whose scattering amplitudes are assumptions; the NIST skin reflectance set is not
+available to this repository, and no measured spectrum has been used to validate it. Not modelled:
+bilirubin, carotene, dermal melanin, hair, lateral heterogeneity, oblique-incidence dependence of
+the albedo (a Lambertian lobe is used), the diffusion radius (`lbs_skin_radius_mm` exists in the C
+header but the subsurface lobe is still Lambert; its MC log-ratio spread is 0.8, so it is not a fit).
+Colour rendering through `mtlxrender --spectral` has not been run for this model.
+
 ## Not in this extension
 
 Polarisation, thin film (still removed from EXT-003), wavelengths outside 380-780 nm, and

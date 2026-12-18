@@ -31,6 +31,10 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | The wavelength density `0.8 q + 0.2 / n` is positive and sums to 1; `f / p` is unbiased for every integrand; a collapsed hero set keeps the estimate | `mix_pos`, `mix_sum`, `mix_unbiased`, `collapse_estimate` | proved (finite cells) |
 | Fluorescence, spectral textures and curve colours render within their budgets; CUDA and HIP replay the host | design doc, `spectral_render_test`, `spectrum_var_kernel_test.cu` | measured, not proved |
 | The knot encoder meets its error budget; importance sampling lowers variance | design doc, `spectrum_var_test`, `spectral_render_test` | measured, not proved |
+| The skin albedo (melanin, blood, oxygenation, epidermis) is in [0,1] and keeps the energy bound | `albedo_mem01`, `skin_energy` | proved |
+| The skin albedo is non-increasing in blood and melanin (stated hypotheses) | `albedo_antitone_blood`, `albedo_antitone_melanin` | proved |
+| Skin albedo limits (no epidermal absorption, non-absorbing and fully absorbing dermis, dark epidermis) | `albedo_tau_zero`, `albedo_u_zero`, `albedo_u_one`, `albedo_opaque` | proved |
+| The closed-form skin model reproduces a two-layer Monte Carlo (RMS 0.014, max 0.097) | design doc, `lightusd-assets/skin`, `lightbsdf_skin_test` | measured, not proved |
 
 ## Not claimed
 

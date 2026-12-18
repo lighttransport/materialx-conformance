@@ -1,0 +1,114 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <!--
+    Authored extension library (NOT upstream MaterialX). See PROVENANCE.md.
+
+    LightBSDF spectral, version 1.0 (EXT-004). Normative semantics:
+    doc/design/lightbsdf-spectral.md. Spectral variant of lightbsdf_surface (EXT-003): same
+    parameter names, same lobes, same layering rule, evaluated per wavelength.
+
+    `spectrum8` stores a spectrum as eight coefficients of the cosine basis cos(k*pi*t),
+    k = 0..7, t = (lambda - 380 nm) / 400 nm, for lambda in [380, 780] nm. Decoding clamps the
+    series to [0,1] (reflectances) or to >= 0 (emission). `lo` holds k = 0..3, `hi` k = 4..7,
+    so a value packs into two float4.
+
+    There is no stock-node fallback graph: a renderer without a native implementation
+    uses `spectrum8_to_color3` on each input and `lightbsdf_surface`.
+  -->
+  <typedef name="spectrum8" doc="Eight cosine-basis coefficients of a spectrum on 380-780 nm.">
+    <member name="lo" type="vector4" value="0, 0, 0, 0" />
+    <member name="hi" type="vector4" value="0, 0, 0, 0" />
+  </typedef>
+
+  <!-- ======================================================================== -->
+  <!-- Conversions and algebra                                                   -->
+  <!-- ======================================================================== -->
+
+  <nodedef name="ND_spectrum8_from_color3" node="spectrum8_from_color3" nodegroup="colortransform"
+           doc="Reflectance spectrum of a linear Rec.709 colour (smooth uplift, white maps to 1).">
+    <input name="in" type="color3" value="0, 0, 0" />
+    <output name="out" type="spectrum8" />
+  </nodedef>
+  <nodedef name="ND_spectrum8_to_color3" node="spectrum8_to_color3" nodegroup="colortransform"
+           doc="Linear Rec.709 colour of the spectrum under the illuminant, perfect reflector = (1,1,1).">
+    <input name="in" type="spectrum8" />
+    <input name="illuminant" type="string" value="D65" uniform="true"
+           enum="D65,D50,A,E,F11" doc="Standard illuminant of the white point." />
+    <output name="out" type="color3" />
+  </nodedef>
+  <nodedef name="ND_spectrum8_mix" node="spectrum8_mix" nodegroup="math"
+           doc="Linear blend; exact in coefficient space.">
+    <input name="fg" type="spectrum8" />
+    <input name="bg" type="spectrum8" />
+    <input name="mix" type="float" value="0.0" uimin="0.0" uimax="1.0" />
+    <output name="out" type="spectrum8" />
+  </nodedef>
+  <nodedef name="ND_spectrum8_mul" node="spectrum8_mul" nodegroup="math"
+           doc="Product of two reflectances: decode, multiply per wavelength, re-encode.">
+    <input name="in1" type="spectrum8" />
+    <input name="in2" type="spectrum8" />
+    <output name="out" type="spectrum8" />
+  </nodedef>
+  <nodedef name="ND_spectrum8_constant" node="spectrum8_constant" nodegroup="math"
+           doc="Flat spectrum of the given value.">
+    <input name="value" type="float" value="0.0" />
+    <output name="out" type="spectrum8" />
+  </nodedef>
+  <nodedef name="ND_image_spectrum8" node="image" nodegroup="texture2d"
+           doc="Spectral texture. The file is a spectral OpenEXR (T.&lt;wavelength&gt;nm channels or the Fourier layout) resampled to eight coefficients at load.">
+    <input name="file" type="filename" value="" uniform="true" />
+    <input name="texcoord" type="vector2" defaultgeomprop="UV0" />
+    <input name="uaddressmode" type="string" value="periodic" uniform="true" enum="constant,clamp,periodic,mirror" />
+    <input name="vaddressmode" type="string" value="periodic" uniform="true" enum="constant,clamp,periodic,mirror" />
+    <input name="filtertype" type="string" value="linear" uniform="true" enum="closest,linear,cubic" />
+    <output name="out" type="spectrum8" />
+  </nodedef>
+
+  <!-- ======================================================================== -->
+  <!-- Surface                                                                   -->
+  <!-- ======================================================================== -->
+
+  <nodedef name="ND_lightbsdf_spectral_surface_surfaceshader" node="lightbsdf_spectral_surface" nodegroup="pbr"
+           version="1.0" isdefaultversion="true"
+           doc="Spectral LightBSDF. As lightbsdf_surface, with spectrum8 colours, dispersive indices and optional fluorescence.">
+    <input name="base_weight" type="float" value="1.0" uimin="0.0" uimax="1.0" uifolder="Base" />
+    <input name="base_color" type="spectrum8" uifolder="Base"
+           doc="Diffuse reflectance of a dielectric; normal-incidence reflectance of a metal. Default: flat 0.8." />
+    <input name="base_metalness" type="float" value="0.0" uimin="0.0" uimax="1.0" uifolder="Base" />
+    <input name="specular_weight" type="float" value="1.0" uimin="0.0" uimax="1.0" uifolder="Specular" />
+    <input name="specular_roughness" type="float" value="0.3" uimin="0.0" uimax="1.0" uifolder="Specular" />
+    <input name="specular_ior" type="float" value="1.5" uimin="1.05" uimax="3.0" uifolder="Specular"
+           doc="Index at 550 nm. Used at every wavelength when the Sellmeier coefficients are zero." />
+    <input name="specular_ior_sellmeier_b" type="vector3" value="0, 0, 0" uifolder="Specular"
+           doc="Sellmeier B1..B3. All zero: no dispersion." />
+    <input name="specular_ior_sellmeier_c" type="vector3" value="0, 0, 0" uifolder="Specular"
+           doc="Sellmeier C1..C3 in square micrometres." />
+    <input name="transmission_weight" type="float" value="0.0" uimin="0.0" uimax="1.0" uifolder="Transmission" />
+    <input name="transmission_color" type="spectrum8" uifolder="Transmission"
+           doc="Default: flat 1." />
+    <input name="transmission_depth" type="float" value="0.0" uimin="0.0" uifolder="Transmission" unittype="distance" />
+    <input name="subsurface_weight" type="float" value="0.0" uimin="0.0" uimax="1.0" uifolder="Subsurface" />
+    <input name="subsurface_color" type="spectrum8" uifolder="Subsurface" doc="Default: flat 0.8." />
+    <input name="subsurface_radius" type="vector3" value="1, 1, 1" uifolder="Subsurface" unittype="distance"
+           doc="Mean free path at the red, green and blue primaries; other wavelengths interpolate." />
+    <input name="coat_weight" type="float" value="0.0" uimin="0.0" uimax="1.0" uifolder="Coat" />
+    <input name="coat_color" type="spectrum8" uifolder="Coat" doc="Default: flat 1." />
+    <input name="coat_roughness" type="float" value="0.0" uimin="0.0" uimax="1.0" uifolder="Coat" />
+    <input name="coat_ior" type="float" value="1.6" uimin="1.05" uimax="3.0" uifolder="Coat" />
+    <input name="coat_ior_sellmeier_b" type="vector3" value="0, 0, 0" uifolder="Coat" />
+    <input name="coat_ior_sellmeier_c" type="vector3" value="0, 0, 0" uifolder="Coat" />
+    <input name="fluorescence_yield" type="float" value="0.0" uimin="0.0" uimax="1.0" uifolder="Fluorescence"
+           doc="Quantum yield (energy). 0 disables fluorescence." />
+    <input name="fluorescence_excitation" type="spectrum8" uifolder="Fluorescence"
+           doc="Fraction of the diffuse and subsurface reflectance energy absorbed at each wavelength, in [0,1]. Default: flat 0." />
+    <input name="fluorescence_emission" type="spectrum8" uifolder="Fluorescence"
+           doc="Emission shape; normalised to unit integral over 380-780 nm at evaluation. Default: flat 1." />
+    <input name="emission_luminance" type="float" value="0.0" uimin="0.0" uifolder="Emission" />
+    <input name="emission_color" type="spectrum8" uifolder="Emission" doc="Emission shape, normalised to unit luminance. Default: flat 1." />
+    <input name="geometry_opacity" type="float" value="1.0" uimin="0.0" uimax="1.0" uifolder="Geometry" />
+    <input name="geometry_thin_walled" type="boolean" value="false" uniform="true" uifolder="Geometry" />
+    <input name="geometry_normal" type="vector3" defaultgeomprop="Nworld" uifolder="Geometry" />
+    <input name="geometry_coat_normal" type="vector3" defaultgeomprop="Nworld" uifolder="Geometry" />
+    <output name="out" type="surfaceshader" />
+  </nodedef>
+</materialx>

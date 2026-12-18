@@ -36,6 +36,7 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | Skin albedo limits (no epidermal absorption, non-absorbing and fully absorbing dermis, dark epidermis) | `albedo_tau_zero`, `albedo_u_zero`, `albedo_u_one`, `albedo_opaque` | proved |
 | The closed-form skin model reproduces a two-layer Monte Carlo (held-out RMS 0.022, max 0.14) | design doc, `lightusd-assets/skin`, `lightbsdf_skin_test` | measured, not proved |
 | The calibrated skin model matches measured skin (NIST forearm set, 50 held-out subjects) | design doc, `calibrate_nist.py` | measured: median RMS 0.025, max 0.032; structured error at 420 nm (version 1 failed: 0.055) |
+| The optics of arXiv:2201.10695 as formalized; our skin layers are its compositions without bilirubin and beta-carotene; its Eq. 1 and Table 2 disagree on 2.303; its g(780) is 0.8462, not 0.84 | `MtlxSpec.SkinAliaga2022` (`tauOf_eq_paper`, `muD_eq_paper`, `eq1_table2_disagree`, `gAniso_780_ne_text`) | proved |
 
 ## Not claimed
 

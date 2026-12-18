@@ -359,9 +359,25 @@ Limits of the calibration:
   closed form.
 - The data are one body site (inner forearm) from 100 volunteers, with no skin-type labels; the
   calibration says nothing about faces, lips or very dark skin outside that sample.
-- The optics of Aliaga, Hery, Xia (arXiv:2201.10695: their scattering law, g(lambda), pheomelanin,
-  n 1.4) were checked against version 1 only (`validate_paper.md`: the closed form carries over, in-range
-  RMS 0.016); that paper publishes no reflectance tables.
+- Comparison with Aliaga, Hery, Xia (arXiv:2201.10695), whose model is simulated as the paper describes it
+  (`validate_paper.md`: flatland walk started inside, its optics with bilirubin and beta-carotene, its
+  ranges). The equations are formalized in `MtlxSpec.SkinAliaga2022`; the Python optics agree with those
+  definitions to 3e-16 relative (`check_lean_paper.py`). Findings: Eq. 1 as printed omits the 2.303
+  that Table 2 applies to haemoglobin (`eq1_table2_disagree`); the stated g(lambda) gives 0.8462, not
+  0.84, at 780 nm (`gAniso_780_ne_text`); Table 1 lists a 2100 um dermis while the text models it
+  semi-infinite (we follow the text); the exit rule at the surface is not stated (we use Fresnel).
+  Our epidermis and dermis are the paper's compositions without beta-carotene and bilirubin
+  (`tauOf_eq_paper`, `muD_eq_paper`), and the calibrated dermis differs from it by `kb`
+  (`muD_calibrated_ne_paper`). Numbers (albedo units, RMS):
+
+  | | all 256 points | 18 inside our ranges |
+  |---|---|---|
+  | shipped model vs the paper's model, same skin parameters | 0.057 | 0.043 (ours darker; mean 0.29 vs 0.34 at 780 nm) |
+  | our closed form refitted to the paper's model | 0.042 | 0.032 |
+  | NIST test half, per-subject RMS median: paper's model / shipped model | 0.031 / 0.025 | |
+
+  The paper's model is reached through our closed form refitted to it, whose own error (0.042) is
+  larger than the gap, so the NIST row does not rank the two models.
 - Not modelled: bilirubin, carotene, dermal melanin, hair, lateral heterogeneity, the diffusion radius
   (the lobe is Lambert), the oblique-incidence dependence of the albedo. Colour rendering through
   `mtlxrender --spectral` has not been run for this model.

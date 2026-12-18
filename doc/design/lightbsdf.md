@@ -826,6 +826,32 @@ the float error of `lb_fresnel`.
    `lb_half_stable`, checked by measurement and by the C header against GLSL (0 differ on lavapipe), not by a proof.
    Replacing the model and proof is open.
 
+   **What limits the rest, and a measured option that is not adopted.** The remaining worst case at roughness 0.1
+   (2.3e-4, row 9198036) is an ill-conditioned input passed on, not one inaccurate operation. Bounce 1 refracts out
+   near the critical angle (index ratio 2.66, `k = 1.3e-4`): the binary32 `k` has 1e-3 relative error, and the exit is
+   nearly tangent (`w_z = 0.0153`). Of the 1.3e-5 direction error there, about 5e-6 is the arithmetic of `lb_refract`;
+   refracting the exact half-vector instead of the binary32 one moves `w` by 1.8e-5. Bounce 2 then sees a tangent view,
+   and `lb_half` amplifies the error about 18× to 2.3e-4, with its own arithmetic at 4e-8.
+
+   Carrying the state in more precision would not help much: in a `double` walk that rounds only the carried direction
+   and height to binary32 after each bounce, p99.999 is 1e-7 to 2e-6 and the worst case at most 1e-5. With every
+   operation exact but each result rounded to binary32, p99.999 is 2e-6 to 4e-6 (worst 1e-5 to 3.4e-5, and still 2.3e-4
+   at roughness 0.1). Redoing flagged bounces in `double` from the same binary32 inputs, 10 million walks per row:
+
+   | redo when | bounces redone | p99.999 (uniform, 0.1, 0.5, 1.0) | worst (uniform, 0.1, 0.5, 1.0) |
+   |---|---|---|---|
+   | never (shipped) | 0 | 1.0e-5, 5.8e-6, 7.8e-6, 1.9e-5 | 1.4e-4, 2.3e-4, 4.6e-5, 0.83 |
+   | refracting with `0 < k < 0.05` | 0.6–0.9% | 7.3e-6, 2.1e-6, 5.2e-6, 1.8e-5 | 1.4e-4, 1.7e-5, 2.6e-5, 0.83 |
+   | or half-vector length `m < 0.02` | 0.8–1.6% | 4.6e-6, 2.1e-6, 2.7e-6, 9.1e-6 | 6.3e-5, 4.8e-6, 6.4e-6, 0.83 |
+   | or exit `\|w_z\| < 0.05` | 3–6% | 4.4e-6, 2.0e-6, 2.6e-6, 8.9e-6 | 6.3e-5, 4.8e-6, 6.4e-6, 5.5e-5 |
+
+   The worst case at roughness 0.1 drops about 48× and the tail quantiles about 2×. It is a scratch experiment and is
+   not in the renderer: on a GPU a redone bounce stalls the warp (at 1% a 32-lane warp has one in about 30–40% of its
+   bounces) and `double` runs at 1/64 rate on the RTX 3070, and the Lean replay would need another switch. The error
+   compared here is the distance to one particular `double` walk; a slightly different sampled normal is an equally
+   valid sample, so the bias of the distribution is much smaller than these figures. The decision was to keep the
+   shipped `lb_half_stable` and stop.
+
    **Walk direction test rerun (`lightbsdf_walk_dir.c`, LightRT `866d261`, CPU, 4000000 samples per histogram).**
    The renderer's walk passes: 0 of 36 cases differ from the separately written Smith tracer (largest χ²/dof 1.149)
    and 0 of 6 reciprocity cases fail. The `WALK_BROKEN` control fails 19 of 36 reference cases but still passes all 6

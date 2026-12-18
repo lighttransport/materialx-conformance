@@ -3,8 +3,8 @@
 Spectral variant of LightBSDF (`doc/design/lightbsdf.md`, EXT-003). Same parameter names, lobes
 and layering rule; every colour is a spectrum, the index of refraction may depend on
 wavelength, and the diffuse lobe may fluoresce. Definitions:
-`materialx/lighttransport/1.0/lightbsdf_spectral.mtlx`. Status: draft; the C reference and the
-Lean model are steps 4 and 5 of the plan and do not exist yet.
+`materialx/lighttransport/1.0/lightbsdf_spectral.mtlx`. Status: draft. C reference: LightRT `lightbsdf_spectral.h`. Lean:
+`verif/lean/MtlxSpec/Extension/LightBsdfSpectral.lean` (EXT-004).
 
 Goals: fewer metamerism errors than RGB for reflectance, illuminant and sensor changes;
 dispersion; fluorescence; and no extra cost in the shading hot path beyond one 8-term
@@ -172,13 +172,29 @@ Renderer rule: a fluorescent diffuse vertex changes wavelength, so it ends hero-
 coherence; the lane is continued by sampling the incident wavelength in proportion to
 `a(l) rho(l)`. Fluorescence through glass, or from the coat, is not modelled.
 
-## Energy statement (for the Lean track)
+## Energy statement
 
-For `fluorescence_yield = 0`: for every wavelength, every parameter value and either side of
-the surface, the directional albedo is in [0, 1], reusing `lightBsdf_energy` pointwise
-(the bounds `U(alpha, F0, mu)` depend on `F0(lambda)` only through values in [0, 1]).
-For a yield in [0, 1]: total energy over the visible interval does not increase. The mix and
-clamp laws of `spectrum8` are part of the model.
+Proved in `MtlxSpec.LightBsdfSpectral` (axioms: `propext`, `Classical.choice`, `Quot.sound`):
+
+- `spectral_energy`, `spectral_energy_certified`: for any parameters, any hero set, either side
+  of the surface and any view above the horizon, every channel (one wavelength) has directional
+  albedo in [0, 1], for any sound bound `U` and, with `ReflBoundCertificates`, for the closed
+  form. This is `lightBsdf_energy` applied to `SpecParams.lane`, which is the Lean counterpart of
+  `lbs_lane_params`.
+- `lane_independent`: without dispersion a channel depends only on its own wavelength, which is
+  what lets the RGB code carry three wavelengths.
+- `sellmeier_lane_index_valid`, `indexAt_nondispersive`: any Sellmeier coefficients give an
+  index in [1.05, 3] after the model's clamp, and zero `B` selects the scalar index. A zero
+  denominator gives a zero term, as in the C code.
+- `s8Eval_mix`, `s8Mix_valid`, `s8Eval_flat`: mixing is exact, a convex mix of valid series is
+  valid (the clamp does not act), and a flat spectrum decodes to its value.
+- `fluor_total_energy`: on a finite set of wavelength cells, with yield in [0, 1], total
+  outgoing radiance is at most the reflected radiance of the non-fluorescent material;
+  `fluorOut_noYield_le` gives the per-wavelength bound at yield 0 and
+  `fluor_pointwise_bound_fails` a witness that it fails otherwise.
+
+Not proved: the accuracy of eight terms and of the RGB lift (measured above), the product of two
+spectra, and the continuum version of the fluorescence bound.
 
 ## Not in this extension
 
@@ -218,5 +234,4 @@ three evaluations per hero set (about 400 ns, 3 times). The decode is a candidat
 packing (two float4 per spectrum).
 
 Not covered: the Vulkan and HIP shaders, thick-glass compensation with dispersion, fluorescent
-metals (fluorescence acts on the diffuse and subsurface lobes only), and any Lean statement
-(step 5).
+metals (fluorescence acts on the diffuse and subsurface lobes only).

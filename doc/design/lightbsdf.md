@@ -797,6 +797,35 @@ the float error of `lb_fresnel`.
    measured p99.999 (about 3e-4 at roughness 0.1) is the practical statement. The walk itself still leaves in a valid
    direction from a valid half-vector; only the choice among nearby directions is noisy.
 
+   **`lb_half` rewritten without the cancellations (LightRT `lb_half_stable`).** With `s` the stretched view,
+   `t = 1 + s_z` and `t' = 1 - s_z`, the smaller of the two is `a²(vx² + vy²) / (n² · the larger)`. The cap point has
+   `1 - z = w t`, `1 + z = 2(1 - w) + w t'` and `z + s_z = (1 - w) t`, so `r` and `h_z` are computed without a
+   subtraction, and the x and y sums use `fmaf`. It samples the same distribution (`lightbsdf_walk_dir`: 0 of 36
+   cases fail, largest χ²/dof 1.150, against 1.149 before). Measured as above, 10 million walks per row, against
+   `double`:
+
+   | roughness | p99.999 before → after | max before → after |
+   |---|---|---|
+   | uniform in [0, 1] | 9.2e-5 → 1.0e-5 | 2.5e-3 → 1.4e-4 |
+   | 0.1 | 2.9e-4 → 5.8e-6 | 8.8e-3 → 2.3e-4 |
+   | 0.5 | 2.8e-5 → 7.8e-6 | 3.6e-4 → 4.6e-5 |
+   | 1.0 | 2.5e-5 → 1.9e-5 | 4.1e-4 → see below |
+
+   The medians stay at 4e-8 to 8e-8. At roughness 1.0 one walk now leaves 0.83 away from the `double` walk with the same
+   event string: it reaches `|w_z| = 1.0e-5`, the walk's threshold for skipping the collision step, and the two
+   precisions fall on opposite sides, so one of them takes an extra collision step. It is one walk in 10 million, like
+   the other different-path walks. The remaining worst case at roughness 0.1 (2.3e-4) is a grazing free-path step.
+   Making each other step of the walk exact in turn changes the tail by at most 1.6× (exact `lb_half`: p99.999 6e-6,
+   5e-6, 5e-6, 9e-6 for the four rows; exact `lb_refract` 9e-6, 4e-6, 7e-6, 2e-5; exact collision, `lb_lambda`,
+   `lb_pow`, `lb_fresnel`, `lb_reflect` and `lb_normalize` nothing visible), so a further formula change cannot
+   go much below about 1e-5 at p99.999; wider state would be needed.
+
+   **Proof status.** The Lean replay (`KernelBits.half`, `kernel_half_error`, the bounce and walk chain) still describes
+   the old formula, now `lb_half_lean` in `lightbsdf.h` and the GLSL port (`LB_HALF_LEAN` selects it). The replay tests
+   (kernel and walk vectors on CPU, CUDA and GLSL) and `lightbsdf_half_err` use it and pass; the shipped `lb_half` is
+   `lb_half_stable`, checked by measurement and by the C header against GLSL (0 differ on lavapipe), not by a proof.
+   Replacing the model and proof is open.
+
    **Walk direction test rerun (`lightbsdf_walk_dir.c`, LightRT `866d261`, CPU, 4000000 samples per histogram).**
    The renderer's walk passes: 0 of 36 cases differ from the separately written Smith tracer (largest χ²/dof 1.149)
    and 0 of 6 reciprocity cases fail. The `WALK_BROKEN` control fails 19 of 36 reference cases but still passes all 6

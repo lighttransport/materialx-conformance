@@ -123,6 +123,7 @@ import MtlxSpec.Extension.LightBsdfDensity
 import MtlxSpec.Extension.LightBsdfGlass
 import MtlxSpec.Extension.LightBsdfSurface
 import MtlxSpec.Extension.LightBsdfSpectral
+import MtlxSpec.Extension.LightBsdfSpectralCurve
 import MtlxSpec.Extension.LightBsdfCompensation
 import MtlxSpec.Extension.LightBsdfWalk
 import MtlxSpec.Extension.LightBsdfWalkStep

@@ -7,7 +7,7 @@ part of the vendored specification under `materialx/1.39/`; never edit that tree
 |---|---|---|
 | `lighttransport_defs.mtlx` | `43e506a3cffa239063d3b98abc029ce3e24721b85d863c720ae6c444ff2b1a3f` | Authored in this repository, 2026-11-23 |
 | `lightbsdf_surface.mtlx` | `0e99091090af380104b583837d67082a0cccf5b2c077e0519d9334bb11506915` | Authored in this repository, 2026-12-11 (EXT-003) |
-| `lightbsdf_spectral.mtlx` | `6cf4fc211315ebe451bcaacc71028fc50b75e0ee84af0d9636e15238a778fb40` | Authored in this repository, 2026-12-18 (EXT-004, draft) |
+| `lightbsdf_spectral.mtlx` | `eb91538127eda1392e4d4d0901950894248ffe588bc95f16ec9204806e538416` | Authored in this repository, 2026-12-18 (EXT-004, draft) |
 
 Provenance class: `authored-extension`. Hash-checked like the spec provenance gate, but
 the check asserts *this exact authored definition* is present, not that it came from

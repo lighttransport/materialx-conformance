@@ -7,6 +7,11 @@
     doc/design/lightbsdf-spectral.md. Spectral variant of lightbsdf_surface (EXT-003): same
     parameter names, same lobes, same layering rule, evaluated per wavelength.
 
+    A spectrum input also accepts a `spectrum_curve` value (knots with a mode per segment) in
+    place of a `spectrum8`; both decode to the same clamped function of wavelength. A renderer
+    chooses the form: cosine-8 when it meets its error budget, else a curve (see
+    doc/design/lightbsdf-spectral.md, Adaptive spectra).
+
     `spectrum8` stores a spectrum as eight coefficients of the cosine basis cos(k*pi*t),
     k = 0..7, t = (lambda - 380 nm) / 400 nm, for lambda in [380, 780] nm. Decoding clamps the
     series to [0,1] (reflectances) or to >= 0 (emission). `lo` holds k = 0..3, `hi` k = 4..7,
@@ -35,6 +40,12 @@
     <input name="illuminant" type="string" value="D65" uniform="true"
            enum="D65,D50,A,E,F11" doc="Standard illuminant of the white point." />
     <output name="out" type="color3" />
+  </nodedef>
+  <nodedef name="ND_spectrum_curve" node="spectrum_curve" nodegroup="math"
+           doc="Adaptive spectrum: a knot curve with a mode per segment. Peaky spectra and band-cut or band-pass filters, where eight cosine terms ring.">
+    <input name="knots" type="string" value="380:1 780:1" uniform="true"
+           doc="Space or comma separated tokens. `nm:value[:mode]` is a knot; mode applies to the segment that starts at the knot: l linear (default), h held (step: exact filter edge), c cubic Hermite with monotone tangents (stays inside the neighbouring knot values). Wavelengths increase; at most 64 knots; values outside the first and last knot are held. A leading `fit` turns the tokens into dense samples (linear between, ends held) that the renderer encodes as cosine-8 or a knot curve under its error budget. A single number is a flat spectrum; eight numbers are spectrum8 coefficients." />
+    <output name="out" type="spectrum8" />
   </nodedef>
   <nodedef name="ND_spectrum8_mix" node="spectrum8_mix" nodegroup="math"
            doc="Linear blend; exact in coefficient space.">

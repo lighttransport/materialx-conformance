@@ -196,6 +196,85 @@ Proved in `MtlxSpec.LightBsdfSpectral` (axioms: `propext`, `Classical.choice`, `
 Not proved: the accuracy of eight terms and of the RGB lift (measured above), the product of two
 spectra, and the continuum version of the fluorescence bound.
 
+## Adaptive spectra
+
+Eight cosine coefficients are the right form for smooth spectra (2 x float4, one SSE dot per
+wavelength) and the wrong one for peaky spectra: a band-cut or band-pass filter, an LED or
+fluorescent line spectrum. A cosine series rings around an edge (Gibbs), and no choice of eight
+terms removes it. An offline renderer can afford a variable size, so each spectrum picks its form:
+
+- `spectrum8`: eight cosine coefficients, as above.
+- `spectrum_curve`: up to 64 knots `(wavelength, value)` with a mode for each segment: **linear**,
+  **held** (a step: the filter edge is exact) or **Hermite** with Fritsch-Butland tangents, which
+  keep a segment inside the range of its two knot values, so a curve with knots in [0, 1] is a valid
+  reflectance and no segment overshoots. Outside the first and last knot the end value is held.
+  Decoding is a 1 nm bucket lookup to the segment, then one segment formula.
+
+Text form (MaterialX input value, `.spdcurve`): `380:0.92:l 570:0.92:h 570.01:0.05:h 590:0.05:h
+590.01:0.92:l 780:0.92` (`nm:value[:mode]`, mode `l`, `h`, `c` for the segment starting at the knot);
+`fit nm:value ...` gives dense samples for the encoder.
+
+**Encoder** (`spv_fit_auto`). Keep cosine-8 when it meets the budget. Otherwise grow a curve from
+its two end knots: insert a knot at the largest 1 nm residual, then choose each segment's mode by
+the smallest local error, until the budget holds or the knot cap is reached. The budget is the
+largest absolute error on the 1 nm grid (default 0.02) and the largest CIEDE2000 under D65, A and
+F11 (default 0.5); `--spectral-budget <dE>` overrides the second. (At abs 0.01 / dE 0.25 the 24
+ColorChecker patches need a mean of 21.5 knots and the three-line spectrum 56; at 0.02 / 0.5, 12.7
+and 38.)
+
+| spectrum | cosine-8 abs / dE00 | cosine-32 abs / dE00 | curve |
+|---|---|---|---|
+| wide Gaussian bump | 0.009 / 0.02 | | stays cosine-8 |
+| notch 570-590 nm (0.92 / 0.05) | 0.583 / 4.11 | 0.396 / 1.26 | 4 knots, exact |
+| cut-on edge at 550 nm | 0.425 / 10.59 | 0.395 / 3.22 | 3 knots, exact |
+| three 2.5 nm lines | 0.811 / 26.0 | 0.474 / 4.41 | 38 knots, 0.018 / 0.43 |
+
+The 24 measured ColorChecker patches (budget 0.02 / 0.5): 3 keep cosine-8 (DS, N3, BK), 21 use a
+curve with 6 to 25 knots (mean 12.7), worst CIEDE2000 0.49. Cosine-8 alone has worst 2.85 on the
+same patches (`spectrum_var_test`).
+
+## Spectral path tracer
+
+`mtlxrender --spectral` (LightRT `pathtrace_spec.c`) integrates the spectral LightBSDF on the CPU.
+
+- **Hero sets.** A camera sample carries three wavelengths, one per lane of `lightbsdf.h`, and
+  per-lane throughput. The estimator of a radiance L is `(1/3) sum_i cmf(l_i) L(l_i) /
+  (p(l_i) integral ybar)`. The three CDF values are `u + i/3`, so every wavelength is marginally
+  distributed as `p`, and the three are stratified; `u` is stratified over the pixel's samples.
+- **Wavelength density.** `p = 0.8 q + 0.2 / 400` per nm with `q` proportional to the light spectrum
+  times `xbar + ybar + zbar`. The uniform part keeps `p > 0` everywhere, so the estimator is
+  unbiased for any integrand; `--wavelength-sampling uniform` selects `p = 1/400`.
+- **Lights.** Env and sun radiance is the RGB colour lifted to a reflectance (the uplift table)
+  times the light spectrum, `--light-spectrum D65|D50|A|E|F1|F2|F7|F11|blackbody:K`, normalised to
+  white Y = 1. D65 reproduces the RGB renderer; RGB (1,1,1) under another light is that light.
+- **Surface.** Every surface is evaluated by the spectral LightBSDF. An OpenPBR / standard_surface
+  material has its RGB parameters lifted to cosine-8; a `lightbsdf_spectral_surface` node
+  supplies cosine-8 or curve colours directly (`spectrum8_constant` and `spectrum_curve` nodes,
+  Sellmeier indices, luminance-normalised emission). Interior media use per-lane absorption
+  `-ln(T(l)) / depth` (scattering is treated as grey). Fluorescence is not rendered yet (ignored,
+  with a notice); textured spectra arrive through the LightUSD bridge.
+- **Dispersion.** A dispersive surface collapses the set to its first wavelength: throughput lane
+  0 x 3, the other lanes 0. The average over lanes is then the single-wavelength estimator, which
+  is unbiased.
+- **Output.** Per sample XYZ then linear sRGB into the existing framebuffer.
+
+Measured (`spectral_render_test`, sphere in a white dome, 48 x 48):
+
+| check | result |
+|---|---|
+| grey 0.5 furnace, D65 | RGB (0.4903) vs spectral importance 0.4906, uniform 0.4914 |
+| grey card under illuminant A | (0.9049, 0.4053, 0.1144) vs expected (0.9051, 0.4053, 0.1145) |
+| orange (0.8, 0.3, 0.1), D65 | relative difference to the RGB path 0.2% |
+| notch filter, D65 | curve 0.4%, cosine-8 1.1% from the 1 nm ground truth |
+| notch filter, F11 | curve 0.6% (document knots 0.08%, 5 nm fit samples 2.2%), cosine-8 7.5% |
+| relative variance of a 4 spp mean, D65 | uniform 1.29e-3, importance 1.89e-4 (6.8 x lower) |
+| relative variance of a 4 spp mean, F11 | uniform 6.47e-3, importance 8.03e-4 (8.1 x lower) |
+| BK7 Sellmeier glass sphere | 53595 collapsed paths; luminance within 0.2% of the constant-index glass; constant-index glass collapses none |
+| determinism | same seed, identical image; RGB path pixel-identical to before the change |
+
+Five-nanometre samples cannot represent an exact edge: the `fit` row above samples the notch every
+5 nm, so its edges are 5 nm ramps. Author edges as held knots, or sample finer.
+
 ## Not in this extension
 
 Polarisation, thin film (still removed from EXT-003), wavelengths outside 380-780 nm, and

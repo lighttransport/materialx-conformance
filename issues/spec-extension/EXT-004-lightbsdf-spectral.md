@@ -2,13 +2,15 @@
 
 Status: local draft, unsent. Definitions: `materialx/lighttransport/1.0/lightbsdf_spectral.mtlx`.
 Normative semantics: `doc/design/lightbsdf-spectral.md`. Lean: `MtlxSpec.LightBsdfSpectral`
-(`verif/lean/MtlxSpec/Extension/LightBsdfSpectral.lean`). Reference implementation: LightRT
+(`verif/lean/MtlxSpec/Extension/LightBsdfSpectral.lean`) and `MtlxSpec.LightBsdfSpectral` curve and
+sampling lemmas (`.../LightBsdfSpectralCurve.lean`). Reference implementation: LightRT
 `examples/mtlxrender/lightbsdf_spectral.h`.
 
 ## Request
 
 A spectral variant of EXT-003 for MaterialX renderers: a `spectrum8` type (eight cosine-basis
-coefficients over 380-780 nm), colour inputs of that type, a Sellmeier index for the specular
+coefficients over 380-780 nm) and a `spectrum_curve` type (knots with a linear, held or Hermite
+mode per segment, for peaky spectra and band-cut filters), colour inputs of either type, a Sellmeier index for the specular
 and coat interfaces, and optional fluorescence of the diffuse and subsurface lobes.
 
 ## Claims and their status
@@ -22,6 +24,12 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | Fluorescence never increases total energy | `fluor_total_energy` | proved (finite wavelength cells) |
 | The per-wavelength bound fails with fluorescence | `fluor_pointwise_bound_fails` | proved (witness) |
 | Eight terms reproduce measured reflectances | design doc, `scripts/spectral-basis-sweep.py` | measured, not proved |
+| A linear segment and a Hermite segment with monotone tangents stay between their knot values | `segLinear_mem`, `segHermite_mem` | proved |
+| The renderer's Fritsch-Butland tangents satisfy the monotone condition | `fbTangent_pos_le`, `fbTangent_neg_ge`, `tanOK_of_fb` | proved |
+| A `spectrum_curve` with knots in [lo, hi] stays in [lo, hi]; with [0,1] the reflectance clamp does nothing | `evalSegs_mem`, `curveRefl_eq_eval` | proved |
+| Curve colours keep the per-wavelength energy bound | `curve_base_energy` | proved |
+| The wavelength density `0.8 q + 0.2 / n` is positive and sums to 1; `f / p` is unbiased for every integrand; a collapsed hero set keeps the estimate | `mix_pos`, `mix_sum`, `mix_unbiased`, `collapse_estimate` | proved (finite cells) |
+| The knot encoder meets its error budget; importance sampling lowers variance | design doc, `spectrum_var_test`, `spectral_render_test` | measured, not proved |
 
 ## Not claimed
 

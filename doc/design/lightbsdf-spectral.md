@@ -335,9 +335,22 @@ absorption (so in blood) and in epidermal depth (so in melanin) under the stated
 as much as bloodless tissue); the limits `tau = 0` (dermal reflectance), `u = 0`, `u = 1` (zero), a dark
 epidermis (`rho <= B + 36 / tau^6`); and `skin_energy`.
 
-Not claimed: any agreement with measured skin. The model is fitted to a Monte Carlo of the stated
-structure, whose scattering amplitudes are assumptions; the NIST skin reflectance set is not
-available to this repository, and no measured spectrum has been used to validate it. Not modelled:
+**Validation** (`lightusd-assets/skin/reports/`):
+
+| check | result |
+|---|---|
+| closed form under the optics of Aliaga, Hery, Xia (arXiv:2201.10695: their scattering law, g(lambda), pheomelanin, n 1.4) | in the shipped ranges RMS 0.016 with the shipped constants, 0.015 refitted; the constants barely move (R0 0.543 to 0.540) |
+| NIST reference skin reflectance (Barnes, Allen, Tsai 2017; 100 subjects, forearm, 8/h), per-subject fit of 4 parameters | **fails**: median RMS 0.055, max 0.094; every fit at a parameter bound; 0.07-0.09 too dark at 680-780 nm |
+| NIST, fit 400-650 nm and predict 655-780 nm | median RMS 0.093, mean signed error -0.093 |
+
+The paper gives no reflectance tables, so it checks the optics, not the result. Against measured skin the
+model is not validated: the red ceiling of the Monte Carlo structure (about 0.54 for the palest preset)
+is below the measured median (0.60 at 650 nm, up to 0.66). The closed form tracks the MC, so the error
+comes from the MC structure and optics (semi-infinite dermis without subcutis, baseline absorption,
+dermal scattering), not from the fit. Recalibrating them against a training half of the NIST subjects is
+the next step.
+
+Not modelled:
 bilirubin, carotene, dermal melanin, hair, lateral heterogeneity, oblique-incidence dependence of
 the albedo (a Lambertian lobe is used), the diffusion radius (`lbs_skin_radius_mm` exists in the C
 header but the subsurface lobe is still Lambert; its MC log-ratio spread is 0.8, so it is not a fit).

@@ -35,6 +35,7 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | The skin albedo is non-increasing in blood and melanin (stated hypotheses) | `albedo_antitone_blood`, `albedo_antitone_melanin` | proved |
 | Skin albedo limits (no epidermal absorption, non-absorbing and fully absorbing dermis, dark epidermis) | `albedo_tau_zero`, `albedo_u_zero`, `albedo_u_one`, `albedo_opaque` | proved |
 | The closed-form skin model reproduces a two-layer Monte Carlo (RMS 0.014, max 0.097) | design doc, `lightusd-assets/skin`, `lightbsdf_skin_test` | measured, not proved |
+| The skin model matches measured human skin | design doc, NIST reference set (`validate_nist.py`) | **fails** (median RMS 0.055, too dark in the red) |
 
 ## Not claimed
 

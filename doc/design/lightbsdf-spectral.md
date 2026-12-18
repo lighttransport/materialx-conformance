@@ -366,8 +366,8 @@ colour and relights per channel (the "RGB product" of the relighting benchmark) 
 1.74 (A), 5.98 (F2), 2.31 (F11).
 
 **Uncertainty** (`calibration_uncertainty.md`, `bootstrap_fit.md`): over six random 50/50 splits the
-held-out median RMS varies little (see the report) while KB and AD trade against each other along a ridge,
-so they are not separately identified; refitting the closed form on bootstrap resamples of the MC sweep
+held-out median RMS stays within 0.0115-0.0123 while KB (0.33 +- 0.16) and AD (61 +- 26 cm^-1) trade
+against each other along a ridge (correlation 0.98), so they are not separately identified; refitting the closed form on bootstrap resamples of the MC sweep
 moves preset albedos by at most 0.0015.
 
 **From an RGB image** (`skin_invert.py`, `skin_from_rgb.py`), after arXiv:2201.10695: a diffuse,

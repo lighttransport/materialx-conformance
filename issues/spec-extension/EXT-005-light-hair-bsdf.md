@@ -34,5 +34,6 @@ with the medulla's extinction and a lobe for the light the medulla and voids sca
 | Any internal Fresnel in [0, 1] keeps the energy bound; f2 = f is Chiang | `light_hair_energy_ellipse`, `ellipseLobes_round` | proved |
 | The render-swatch gap came from the Kubelka-Munk constants | `hair/reports/validate_cave.md` (model 2), `render_tress_tubes.md` | measured: rendered-curve swatch model RMS 0.0095 with one constant; tubes and ribbons equal |
 | Multiple scattering conserves energy in a path tracer | `hair/reports/render_tress.md` (mtlxrender --spectral) | measured: furnace 0.997 |
+| Hair-to-hair multiple scattering in LightRT `common/` conserves energy | LightRT `hair_test --env-const 0.5 --hair-bounces 64` | measured: furnace 1.004 +- 0.004 (pigment-free), 0.991 (medulla 0.3) |
 | GLSL port equals the C reference | LightRT `light_hair_vk_test` | measured: 6.0e-4 relative (RTX 3070), bound 1e-3 |
 | CUDA port equals the host | LightRT `examples/mtlxrender/tests/light_hair_kernel_test.cu` | measured: pdf 7e-14, directions 2e-15 |

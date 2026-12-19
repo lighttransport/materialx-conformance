@@ -108,7 +108,10 @@ weight of the surface reflection).
 
 ## Renderers
 
-- LightRT `common/` (RGB, direct light): `light_hair::evalRGB`.
+- LightRT `common/` (RGB): `light_hair::evalRGB`. Direct light by default; with
+  `RenderSettings::hair_bounces` (hair_test `--hair-bounces N`) a hair BSDF sample blocked by another fiber
+  continues through it with the same BSDF, environment sampling and MIS. Furnace (`--env-const`, 4000
+  pigment-free strands, 64 bounces, 512 spp): 1.004 +- 0.004 of the environment; with medulla 0.3, 0.991.
 - mtlxrender `--spectral` (path tracing, multiple scattering): the C port
   `examples/mtlxrender/light_hair.h`, on ribbon geometry (fiber direction dP/du, offset h = 2v - 1) or,
   with `--hair-tubes r`, on tube meshes (h from the radial shading normal; shadow and bounce rays start
@@ -130,6 +133,7 @@ weight of the surface reflection).
   ellipse correction averages over orientation, and the tilt factors leave residuals up to 0.09 of the ratio.
 - **Scattered-lobe shape.** Only its energy is fitted per case. Its shape (uniform longitudinal, a single
   azimuthal `k`) is fitted globally, and it is not reciprocal.
-- **Renderer coverage.** LightRT's `common/` renderer shades every material in one pass with no bounce
-  loop, so its hair has no multiple scattering; adding one is a renderer change, not a hair one.
-  Multiple scattering is covered by mtlxrender, on ribbon or tube meshes (no analytic curve primitive).
+- **Renderer coverage.** LightRT's `common/` renderer has hair-to-hair multiple scattering only under the
+  environment map; point, sphere and rect lights still reach hair directly only, and paths stop at
+  non-hair surfaces. mtlxrender path-traces everything, on ribbon or tube meshes (no analytic curve
+  primitive).

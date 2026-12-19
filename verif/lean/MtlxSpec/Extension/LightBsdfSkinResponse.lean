@@ -308,6 +308,77 @@ theorem strip_budget (h : StripCertificates) (μ α f0 : ℝ)
   rw [he, reflAlbedo_split μ α f0 hm0 hm']
   nlinarith [mul_le_mul_of_nonneg_left hw hf, mul_le_mul_of_nonneg_left hb (sub_nonneg.2 hf1)]
 
+/-- SPEC: EXT-004 skin, lightbsdf_spectral.h lbs_skin_f0. Interface F0 of the skin
+surface: the air/skin Fresnel F0 without a coat, blended toward the coat/skin
+Fresnel F0 by the coat weight. `ns` and `nc` are the clamped specular and coat
+indices (positive), `sw` and `cw` the clamped specular and coat weights. -/
+def skinF0 (ns nc sw cw : ℚ) : ℚ :=
+  sw * ((1 - cw) * (((ns - 1) / (ns + 1)) ^ 2) +
+        cw * (((nc - ns) / (nc + ns)) ^ 2))
+
+/-- The same interface F0 over the reals, for the energy theorem. -/
+noncomputable def skinF0R (ns nc sw cw : ℝ) : ℝ :=
+  sw * ((1 - cw) * (((ns - 1) / (ns + 1)) ^ 2) +
+        cw * (((nc - ns) / (nc + ns)) ^ 2))
+
+theorem skinF0_cast (ns nc sw cw : ℚ) :
+    ((skinF0 ns nc sw cw : ℚ) : ℝ) = skinF0R ns nc sw cw := by
+  unfold skinF0 skinF0R
+  push_cast
+  rfl
+
+theorem skinF0R_mem {ns nc sw cw : ℝ} (hns : 0 < ns) (hnc : 0 < nc)
+    (hsw : sw ∈ Set.Icc (0 : ℝ) 1) (hcw : cw ∈ Set.Icc (0 : ℝ) 1) :
+    skinF0R ns nc sw cw ∈ Set.Icc (0 : ℝ) 1 := by
+  have hsp : 0 < ns + 1 := by linarith
+  have hnp : 0 < nc + ns := by linarith
+  have h1lo : -1 ≤ (ns - 1) / (ns + 1) := by
+    rw [le_div_iff₀ hsp]; linarith
+  have h1hi : (ns - 1) / (ns + 1) ≤ 1 := by
+    rw [div_le_one hsp]; linarith
+  have h2lo : -1 ≤ (nc - ns) / (nc + ns) := by
+    rw [le_div_iff₀ hnp]; linarith
+  have h2hi : (nc - ns) / (nc + ns) ≤ 1 := by
+    rw [div_le_one hnp]; linarith
+  have hsq1 : ((ns - 1) / (ns + 1)) ^ 2 ≤ 1 := by
+    nlinarith [mul_nonneg (sub_nonneg.mpr h1hi) (by linarith : 0 ≤ 1 + (ns - 1) / (ns + 1))]
+  have hsq2 : ((nc - ns) / (nc + ns)) ^ 2 ≤ 1 := by
+    nlinarith [mul_nonneg (sub_nonneg.mpr h2hi) (by linarith : 0 ≤ 1 + (nc - ns) / (nc + ns))]
+  have hs1 : 0 ≤ ((ns - 1) / (ns + 1)) ^ 2 := sq_nonneg _
+  have hs2 : 0 ≤ ((nc - ns) / (nc + ns)) ^ 2 := sq_nonneg _
+  have hmix0 : 0 ≤ (1 - cw) * ((ns - 1) / (ns + 1)) ^ 2 + cw * ((nc - ns) / (nc + ns)) ^ 2 :=
+    add_nonneg (mul_nonneg (sub_nonneg.mpr hcw.2) hs1) (mul_nonneg hcw.1 hs2)
+  have hmix : (1 - cw) * ((ns - 1) / (ns + 1)) ^ 2 + cw * ((nc - ns) / (nc + ns)) ^ 2 ≤ 1 := by
+    nlinarith [mul_le_mul_of_nonneg_left hsq1 (sub_nonneg.mpr hcw.2),
+               mul_le_mul_of_nonneg_left hsq2 hcw.1]
+  constructor
+  · unfold skinF0R
+    exact mul_nonneg hsw.1 hmix0
+  · unfold skinF0R
+    calc sw * ((1 - cw) * ((ns - 1) / (ns + 1)) ^ 2 + cw * ((nc - ns) / (nc + ns)) ^ 2)
+        ≤ 1 * 1 := mul_le_mul hsw.2 hmix hmix0 zero_le_one
+      _ = 1 := by norm_num
+
+theorem skinF0_mem {ns nc sw cw : ℚ} (hns : 0 < ns) (hnc : 0 < nc)
+    (hsw : sw ∈ Set.Icc (0 : ℚ) 1) (hcw : cw ∈ Set.Icc (0 : ℚ) 1) :
+    skinF0 ns nc sw cw ∈ Set.Icc (0 : ℚ) 1 := by
+  have h := skinF0R_mem (ns := (ns : ℝ)) (nc := (nc : ℝ)) (sw := (sw : ℝ)) (cw := (cw : ℝ))
+    (by exact_mod_cast hns) (by exact_mod_cast hnc)
+    ⟨by exact_mod_cast hsw.1, by exact_mod_cast hsw.2⟩
+    ⟨by exact_mod_cast hcw.1, by exact_mod_cast hcw.2⟩
+  rw [← skinF0_cast] at h
+  exact ⟨by exact_mod_cast h.1, by exact_mod_cast h.2⟩
+
+theorem skinF0_budget (h : StripCertificates) (μ α ns nc sw cw : ℝ)
+    (hns : 0 < ns) (hnc : 0 < nc) (hsw : sw ∈ Set.Icc (0 : ℝ) 1)
+    (hcw : cw ∈ Set.Icc (0 : ℝ) 1)
+    (hm : 1/16384 ≤ μ) (hm1 : μ ≤ 1/32) (ha : 1/64 ≤ α) (ha1 : α ≤ 1)
+    {old : ℝ} (ho : reflAlbedo μ α (skinF0R ns nc sw cw) + old ≤ 1) :
+    reflAlbedo μ α (skinF0R ns nc sw cw) +
+      max old (min (2 - 64 * μ) ((1 - skinF0R ns nc sw cw) * (4 * α / (1 + 4 * α)))) ≤ 1 := by
+  obtain ⟨hf0, hf1⟩ := skinF0R_mem hns hnc hsw hcw
+  exact strip_budget h μ α (skinF0R ns nc sw cw) hm hm1 ha ha1 hf0 hf1 ho
+
 /-- SPEC: EXT-004 skin, lightbsdf_spectral.h lbs_coat_skin_through.
 The coat passes `tint * ((1 - w) + w * P)` to the skin, with `P` the coat's own strip pass
 (its roughness `αc` and `F0`). With the coat reflection weighted by `w` and anything below the

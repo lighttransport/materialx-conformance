@@ -1,4 +1,5 @@
 import MtlxSpec.Extension.LightBsdfSkinAngular
+import MtlxSpec.Extension.LightBsdfBounds
 
 /-!
 EXT-SUPPORT: EXT-004. The roughness and optical-state dependent skin profile.
@@ -176,5 +177,38 @@ theorem integrated_budget {n : ℕ} (weights values : Fin n → ℚ) (T : ℚ)
     _ ≤ ∑ i, weights i * T :=
       Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hc i) (hw i)
     _ = T := by rw [← Finset.sum_mul, h1, one_mul]
+
+end MtlxSpec.LightBsdfSkinResponse
+
+namespace MtlxSpec.LightBsdfSkinResponse
+open MtlxSpec.LightBsdf MtlxSpec.Certified MtlxSpec.Transport
+
+/-- SPEC: EXT-004 skin, lightbsdf_spectral.h lbs_skin_pass.
+The transition starts at the certified cosine floor and spans 1/512. -/
+def grazingPass (μ raw : ℚ) : ℚ := max 0 (1 - max (9 - 512 * μ) raw)
+
+theorem grazingPass_floor {μ raw : ℚ} (h : μ ≤ 1/64) : grazingPass μ raw = 0 := by
+  unfold grazingPass
+  exact max_eq_left (by linarith [le_max_left (9 - 512 * μ) raw])
+
+/-- The new pass plus the actual GGX highlight fits one unit of energy.
+The same cell certificates as EXT-003 suffice, independently of the ramp slope. -/
+theorem grazingPass_budget (h : ReflBoundCertificates) (μ α f0 : ℝ)
+    (hm : 0 < μ) (hm1 : μ ≤ 1) (ha : 1/64 ≤ α) (ha1 : α ≤ 1)
+    (hf : 0 ≤ f0) (hf1 : f0 ≤ 1) :
+    reflAlbedo μ α f0 + max 0 (1 - max (9 - 512 * μ)
+      (f0 * aUpper μ α + (1 - f0) * bUpper μ α)) ≤ 1 := by
+  have hu := (reflAlbedo_unit μ α f0 hm hm1 hf hf1).2
+  rw [add_max]
+  refine max_le (by simpa using hu) ?_
+  rw [← le_sub_iff_add_le', sub_le_sub_iff_left]
+  by_cases hμ : 1/64 ≤ μ
+  · apply le_max_of_le_right
+    rw [reflAlbedo_split μ α f0 hm hm1]
+    have hA := reflAlbedo_white_le h μ α hμ hm1 ha ha1
+    have hB := reflAlbedo_black_le h μ α hμ hm1 ha ha1
+    nlinarith [mul_le_mul_of_nonneg_left hA hf, mul_le_mul_of_nonneg_left hB (sub_nonneg.2 hf1)]
+  · apply le_max_of_le_left
+    linarith
 
 end MtlxSpec.LightBsdfSkinResponse

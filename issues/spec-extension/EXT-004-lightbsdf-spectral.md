@@ -46,6 +46,8 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | The binary32 skin closed form (`lbs_skin_albedo_tv`, standard rounding model, with or without FMA contraction) is within 74 u (4.4e-6) of the exact albedo | `skin_float_error` | proved |
 | The skin albedo moves by at most `1/(1-e)^6 - 1/(1+e)^6 + (R0 (1+K1+2K2) + 2B) dv` for a relative error `e` of `tau` and an error `dv` of `v`; with the measured input errors the whole computed albedo is within 2e-5 | `skin_input_error`, `skin_total_error`, `skin_total_error_shipped` | proved |
 | The computed `tau` and `v` (`lbs_skin_tv`) are within 1.6e-6 and 8.1e-6 relative of the exact ones, and the whole computed skin albedo within 5e-5 of the exact model | `tau_rel`, `v_rel`, `pk_rel`, `sqrt_rel`, `skin_pipeline_error` | proved from the libm factor bounds, which `skin_exhaustive` checks at every float input (8.6e-7; packaging 1.0e-7) |
+| The compiled anchoring, strip pass, coat pass and interface F0 (binary32, no contraction) are within 2.9e-4, 2.7e-4, 2.8e-4 and 3.3e-6 of the exact models; the anchoring takes the float coefficients as given | `anchored32_error`, `stripPass32_error`, `coat32_error`, `skinF032_error`, `stripC_eq_apply`; lightusd-assets `skin/scripts/check_lean_compiled.py` | proved; replay 1,024/1,024 rows bit-identical with the Lean evaluators, measured 1.2e-6, 1.0e-7, 7.6e-8, 2.1e-8 |
+| The binary32 Schlick endpoints are within about 1.3e-4 of the exact ones on all of `α, μ ∈ [0, 1]` | `aRaw32_error_unit`, `bRaw32_error_unit` | proved |
 | The GLSL skin closed form is within 95 u of the exact albedo under Vulkan precision (division within 2.5 ULP) | `skin_float_error_vk` | proved |
 | The GLSL `tau` and `v` are within 4.7e-6 and 3.4e-5 relative, and the GLSL skin albedo within 2e-4 of the exact model | `tau_rel_vk`, `v_rel_vk`, `skin_pipeline_error_vk` | proved from the GLSL factor bounds, which `skin_glsl_exhaustive_vk` checks on the device at every float input (RTX 3070: 3.41e-6; packaging 2.8e-7) |
 | Exit radius and radial CDF on 640 held-out cases | `validate_response.py`, `render_diffusion.py` | median radius error 3.65%, CDF MAE 0.0183, flat level within 0.2%; `--sss-walk` relocates direct NEE and elastic BSDF-sampled light, fluorescence branch stays at hit |
@@ -93,7 +95,7 @@ leave this implicit. Historical archives duplicate the internal diffuse estimate
 both incidence columns and store zero radius. New flatland sweeps expose only
 `diffuse` and support the paper's 10 nm, million-packet resolution.
 
-The scoped Lean audit covers 6536 theorems in 261 modules; the full extension audit covers 13123 theorems (2003 private) in 592 modules, standard axioms only. `scaledAbs_volume`,
+The scoped Lean audit covers 6661 theorems in 265 modules; the full extension audit covers 13161 theorems (2003 private) in 593 modules, standard axioms only. `scaledAbs_volume`,
 `epi_minor_delta` and `derm_minor_delta` give the exact change for a supplied rational
 conversion factor. `derm_v3_delta` includes packaging as an input. The comparison
 checks 144 values across both conventions (maximum relative difference 4.4e-16).

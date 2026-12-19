@@ -635,11 +635,42 @@ within 2.5 ULP and `sqrt` within 10 u (Vulkan: inherited from `1 / inversesqrt`)
 `v_rel_vk` prove the GLSL `tau` and `v` within 4.7e-6 and 3.4e-5 relative, and `skin_pipeline_error_vk`
 the GLSL skin albedo within 2e-4 of the exact model; the replay of the whole BSDF finds 2.2e-4. What is
 assumed: the device and driver the ctest ran on (it prints the device and fails above the bounds).
-`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6536 theorems in
-261 modules, standard axioms only). The full extension audit after LightRT `de5bd84`
-(`MtlxSpecExtension`, `Audit/ExtensionAxioms.lean`) covers 13123 theorems (2003 private) in 592
-modules, with dependencies `[Classical.choice, Quot.sound, propext]` only; the previous full audit at
-`9a546f2d` covered 12691 theorems in 575 modules.
+**Compiled anchoring, strip, coat and interface F0** (`LightBsdfSkinCompiled`). `anchored32`, `stripPass32`,
+`coat32` and `skinF032` transcribe `lbs_skin_basis` with the anchoring product of `lbs_skin_profile`,
+`lbs_strip_pass`, `lbs_coat_skin_through` and `lbs_skin_f0` operation by operation with the
+nearest-even `round32` (one rounding per literal and operation, no contraction: an ISO-mode or
+`-ffp-contract=off` build). They are computable, and lightusd-assets `skin/scripts/check_lean_compiled.py`
+replays LightRT `tests/skin_compiled_dump.c` through them: 1,024 of 1,024 rows (seed 1, all branches,
+the strip edges 1/16384, 1/64, 1/32, 11/128 and `α = 5/64`) are bit-identical. Against the exact models
+the proved absolute bounds and the largest measured differences are:
+
+| Function | Exact model | Theorem | Proved | Measured |
+|---|---|---|---|---|
+| Anchoring `basis(mi) basis(mo) (n gain)`, `b, c, g ∈ [0, 7/2]`, cosines in [0, 1] | `anchored` | `anchored32_error` | 2.9e-4 (the product reaches about 27) | 1.2e-6 |
+| Strip pass, every branch, recomputed guard pass included | `stripC` with `prevQ` | `stripPass32_error` | 2.7e-4 | 1.0e-7 |
+| Coat factor, early branch `tint max(0, 1 - cw u)` and strip branch | `coatC` | `coat32_error` | 2.8e-4 | 7.6e-8 |
+| Interface F0, with and without a coat (`ns, nc ∈ [1, 3]`) | `skinF0` | `skinF032_error` | 3.3e-6 | 2.1e-8 |
+
+The bounds are numeric chains of `round32_{add,sub,mul,div}_error` with interval magnitudes, so they do
+not use the cancellation of errors and are two to four orders above what the replay measures; a
+relative-error calculus would tighten them but costs proof time (the module builds in about 50 s).
+Two by-products: `aRaw32_error_unit` and `bRaw32_error_unit` bound the binary32 Schlick endpoints on
+the whole square `α, μ ∈ [0, 1]` (about 1.3e-4 each), which the strip needs below `μ = 1/64`; on
+`[1/64, 1]²` the earlier bounds were 2⁻¹⁵ and 1.2e-2. `stripC_eq_apply` shows that the exact C pass
+with the recomputed guard equal to the layer's pass is the `stripApplyR` of `strip_apply_budget`, and
+on the early cosines `coat32_error` proves the coat's different rounding order agrees with the
+strip-branch formula (`1 - cw u = (1 - cw) + cw (1 - u)` for `u ≤ 1`). Scope: the anchoring bound
+takes the float coefficients `b, c, g` as inputs, so the regression that forms them (knots, `D`, `h`,
+the roughness interpolation) is not bounded here; `u = lb_albedo_upper(...)` is an input of the coat
+bound; the energy budgets hold for the exact models, and the floats may exceed them by at most the
+bounds above. FMA-contracted builds and the GLSL and CUDA copies stay covered only by the whole-kernel
+replays.
+
+`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6661 theorems in
+265 modules, standard axioms only; 6536 in 261 before `LightBsdfSkinCompiled`). The full extension audit with `LightBsdfSkinCompiled`
+(`MtlxSpecExtension`, `Audit/ExtensionAxioms.lean`) covers 13161 theorems (2003 private) in 593
+modules, with dependencies `[Classical.choice, Quot.sound, propext]` only; before it, after LightRT
+`de5bd84`, 13123 theorems in 592 modules, and at `9a546f2d` 12691 theorems in 575 modules.
 
 Proved (`LightBsdfSkin`, standard axioms only): albedo in [0,1]; non-increasing in the dermal variable
 and so in blood (`v^2 = mu_ad / (mu_ad + mu_sd)`), and in epidermal depth and so in melanin, under the
@@ -912,7 +943,9 @@ Limits:
   grazing strip pass including its extension. LightBsdfSkinAngular proves the
   layer budget assuming the component bounds and admissible mixes. Its sixth-power
   profile and 0.837 bound describe the historical baseline. These proofs do
-  not certify the fitted data or the compiled floating-point implementation.
+  not certify the fitted data. `LightBsdfSkinCompiled` bounds the binary32
+  rounding of the anchoring, strip pass, coat pass and interface F₀ (see the
+  verification section); the coefficient regression stays unbounded.
 - **Spatial response.** With ℓ the inverse dermal transport extinction in cm,
   d the epidermal thickness in cm and r the specular roughness in [0,1],
   the fitted mean exit distance s in mm is

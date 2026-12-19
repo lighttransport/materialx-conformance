@@ -611,7 +611,7 @@ within 2.5 ULP and `sqrt` within 10 u (Vulkan: inherited from `1 / inversesqrt`)
 `v_rel_vk` prove the GLSL `tau` and `v` within 4.7e-6 and 3.4e-5 relative, and `skin_pipeline_error_vk`
 the GLSL skin albedo within 2e-4 of the exact model; the replay of the whole BSDF finds 2.2e-4. What is
 assumed: the device and driver the ctest ran on (it prints the device and fails above the bounds).
-`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6501 theorems in
+`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6520 theorems in
 261 modules, standard axioms only). The earlier full extension audit at `9a546f2d`
 covered 12691 theorems in 575 modules. Only the scoped audit was rerun for the new proofs.
 
@@ -712,6 +712,18 @@ Limits:
   albedo + t ((1−w) + wP) B ≤ 1 for any below-coat budget B ≤ 1, under
   `StripCertificates`.
 
+  **Coat-relative skin interface F₀.** Under a coat the skin surface sees the
+  coat index, not air. `lbs_skin_f0` blends the air/skin Fresnel F₀ toward
+  ((n_c − n_s)/(n_c + n_s))² by the coat weight (zero coat weight is exactly
+  the uncoated value), and `lbs_skin_pass` computes the skin pass from that
+  F₀ with the same strip pass. The value lies in [0, 1] for any positive
+  indices and clamped weights, so the strip certificates apply unchanged.
+  Lean `skinF0` is the rational definition, `skinF0_cast` connects it to the
+  real one, `skinF0_mem` proves it in [0, 1], and `skinF0_budget` instantiates
+  `strip_budget` at that F₀. At normal incidence the LightBSDF factor now
+  follows the coat index (0.97 and 0.87 at coat IOR 1.5 and 2.0, against the
+  physical MC's 0.98 and 0.84).
+
   Checks:
   - Zero coat weight, zero skin weight, and both directions outside the
     strip are bit-identical to the previous kernel (200,000 random cases
@@ -737,24 +749,28 @@ Limits:
   - coat roughness 0.05/0.3/0.7 and coat IOR 1.5/2.0;
   - ten view cosines from 1 to 1/16384.
 
-  Against the physical coat (the coat–skin interface sees n_c/1.4):
+  The reference uses 100,000 photons per case. Against the physical coat (the
+  coat–skin interface sees n_c/1.4):
 
-  | region | coat factor, MC | LightBSDF before | LightBSDF now | RMS before → now |
-  |---|---|---|---|---|
-  | μ ≤ 1/64 | 0.92 | 0 | 0.52 | 1.09 → 0.65 |
-  | strip [1/16384, 1/32] | 0.92 | 0.16 | 0.53 | 0.97 → 0.64 |
-  | above the strip | 0.91 | 0.84 | 0.84 | 0.311 → 0.311 |
+  | region | coat factor, MC | LightBSDF before | LightBSDF now | RMS before → now | bare-weighted RMS |
+  |---|---|---|---|---|---|
+  | μ ≤ 1/64 | 0.919 | 0 | 0.510 | 1.09 → 0.65 | 0.56 |
+  | strip [1/16384, 1/32] | 0.917 | 0.16 | 0.519 | 0.97 → 0.64 | 0.56 |
+  | above the strip | 0.905 | 0.84 | 0.847 | 0.311 → 0.309 | 0.23 |
 
-  What remains is structural, not noise (MC standard error about 0.016):
-  - At normal incidence the physical factor depends on the coat IOR (about
-    0.97 at 1.5 and 0.80 at 2.0). LightBSDF's factor depends on it less
-    (0.94 and 0.87).
+  The bare-weighted column weights each case by its uncoated return so very
+  dark, noisy cases do not dominate; it lowers the strip RMS to 0.560 while
+  the mean sign stays −0.36. What remains is structural, not noise (median
+  MC standard error 0.006):
+  - At normal incidence the physical factor follows the coat IOR (0.982 at
+    1.5 and 0.837 at 2.0); with the coat-relative skin interface F₀
+    LightBSDF follows it as 0.966 and 0.870.
   - At grazing the physical factor depends on coat roughness: 0.2–0.5 for a
     smooth coat, and above 1 (up to 2.9) for a rough one, because the coat
     refracts grazing light toward the normal. An attenuating coat factor
     (≤ 1, required for the energy bound) cannot represent the rough case.
-  - LightBSDF also keeps 1/1.4 at the skin interface under a coat, not
-    n_c/1.4. The report shows the matched-IOR MC as a separate column.
+  - The matched-IOR MC column keeps 1/1.4 under a coat, so it is an upper
+    bracket on the skin-interface mismatch, not a target.
 
   Lean's `strip_black` and `strip_budget` consume `StripCertificates` as
   an explicit hypothesis. To reproduce the 63 Rocq checks and compare the
@@ -812,7 +828,12 @@ Limits:
   - The tradeoff is a slightly larger shape error (0.02155 → 0.02250), mostly at 85–89°.
   - A gain fitted to this MC would do a little better (0.03219 overall), but would put this MC
     above the NIST calibration. The remaining normal error, about 6–11% of ρ, is the disagreement
-    between this MC and the calibration MC, which v3 keeps.
+    between this MC and the calibration MC, which v3 keeps. A diagnostic (`normal_discrepancy.md`)
+    resolves it: the calibration MC's median Rn/Rl is 1.0350 (C) and the packaged smooth volume MC
+    is about 1.036, while most of its extra normal return over C ρ is the closed-form fit residual
+    (Rl/ρ ≈ 1.02–1.03 for packaged blood) plus a roughness-coupled rise (+0.2% / +1.3% / +3.1% at
+    roughness 0.2 / 0.4 / 0.7). Changing the dermis index to 1.40 lowers the return about 1%.
+    v3 and C = 1.035 stay fixed.
 
   Under a uniform dome the anchored lobe is 6–12% brighter than ρ: preset renders now match the
   anchored model within 0.0043 (`render_presets.md`). Lean `anchored_one` shows the normal return
@@ -829,7 +850,8 @@ Limits:
   **Proof scope.** LightBsdfSkinResponse proves profile normalization and
   positivity, symmetric capped reflection given reciprocal component lobes,
   the integrated cap for normalized positive quadrature, and a finite rounded
-  cap bound given transmission errors. LightBsdfSkinAngular proves the layer
+  cap bound given transmission errors. `skinF0_mem` and `skinF0_budget` cover
+  the coat-relative skin interface F₀. LightBsdfSkinAngular proves the layer
   budget assuming the component bounds and admissible mixes. Its sixth-power
   profile and 0.837 bound describe the historical baseline. These proofs do
   not certify the fitted data or the compiled floating-point implementation.

@@ -53,8 +53,10 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | Skin transmission covers the GGX highlight budget | `grazingPass_budget`, `grazingPass_floor` | exact under EXT-003 cell certificates. Extended by `strip_budget` with 63 Rocq certificates down to cosine 1/16384 |
 | The skin return at normal incidence is the NIST-calibrated C ρ (normal anchoring) and keeps the layer budget | `anchored_one`, `anchored_budget`; LightRT `lightbsdf_skin_test` | exact in Lean; measured normal RMS against the volume MC 0.04179 → 0.02543 (test), 0.04632 → 0.02881 (fresh sweep) |
 | A coat over skin keeps the layer budget on the grazing strip (coat's own α and F₀) | `coat_strip_budget` | exact under `StripCertificates` (the same 63 Rocq certificates) |
-| A full coat passes the skin at grazing; coat factor against a coated reference | LightRT `lightbsdf_skin_test`; lightusd-assets `skin/reports/coat_reference.md` | measured: skin return no longer zero for μ ≤ 1/64; coat-factor RMS against the physical coated MC 1.09 → 0.65 for μ ≤ 1/64, unchanged above the strip; rough coats raising grazing return above 1 are not representable |
-| Angular fit against held-out 3D volume transport | `reports/validate_response.md` | integrated RMS 0.11562 → 0.04741. Normal error rises to 0.04179. Fresh 89.99° RMS 0.25841 → 0.04609 |
+| A full coat passes the skin at grazing; coat factor against a coated reference | LightRT `lightbsdf_skin_test`; lightusd-assets `skin/reports/coat_reference.md` | measured (100,000 photons/case): skin return no longer zero for μ ≤ 1/64; coat-factor RMS against the physical coated MC 1.09 → 0.65 for μ ≤ 1/64 (bare-weighted 0.56), unchanged above the strip (0.309); rough coats raising grazing return above 1 are not representable |
+| The skin interface under a coat uses the coat-relative Fresnel F₀ and keeps the strip budget | `skinF0`, `skinF0_mem`, `skinF0_budget`; LightRT `lbs_skin_f0`, `lbs_skin_pass` | proved for any positive indices and clamped weights; measured normal coat factor follows the coat IOR (0.966 / 0.870 vs MC 0.982 / 0.837 at 1.5 / 2.0) |
+| The normal return above C ρ in the volume MC is not a second calibration | lightusd-assets `skin/reports/normal_discrepancy.md` | measured: packaged smooth Rn/Rl 1.036 matches C = 1.035; excess is the closed-form fit residual (Rl/ρ 1.02–1.03) plus a roughness rise (+0.2% / +1.3% / +3.1% at 0.2 / 0.4 / 0.7); dermis IOR 1.40 lowers about 1%; v3 and C stay fixed |
+| Angular fit against held-out 3D volume transport | `reports/validate_response.md` | integrated RMS 0.11562 → 0.04741; anchored 0.03457 (test) and 0.04074 (fresh), normal RMS 0.04179 → 0.02543 (test) and 0.04632 → 0.02881 (fresh); shape error 0.02155 → 0.02250. Fresh 89.99° RMS 0.25841 → 0.04609 |
 | Melanin and epidermis thickness enter only as the melanin column plus the baseline | `tauOf_same_column`, `albedo_same_column_no_base`; `identifiability.md` | proved; measured albedo change along the column at most 0.0086 |
 | `skin.h` computes the Lean closed form; the shipped tables satisfy the monotonicity hypotheses | `check_lean_skin.py`, `check_hypotheses.py` | measured: max 2.37e-7 (closed form), 2.44e-7 (pipeline vs double); ratios 143 and 8.7 |
 | GLSL and CUDA copies of the skin albedo agree with the C code | `lightbsdf_spectral_vk_test`, `lightbsdf_spectral_kernel_test.cu` | measured: 2.2e-4 and 1.4e-6 relative |
@@ -88,7 +90,7 @@ leave this implicit. Historical archives duplicate the internal diffuse estimate
 both incidence columns and store zero radius. New flatland sweeps expose only
 `diffuse` and support the paper's 10 nm, million-packet resolution.
 
-The scoped Lean audit covers 6501 theorems in 261 modules. `scaledAbs_volume`,
+The scoped Lean audit covers 6520 theorems in 261 modules. `scaledAbs_volume`,
 `epi_minor_delta` and `derm_minor_delta` give the exact change for a supplied rational
 conversion factor. `derm_v3_delta` includes packaging as an input. The comparison
 checks 144 values across both conventions (maximum relative difference 4.4e-16).

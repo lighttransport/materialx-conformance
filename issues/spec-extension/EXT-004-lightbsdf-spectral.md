@@ -71,14 +71,14 @@ Points the paper leaves open or states inconsistently, and the reading used here
 
 | Point | Evidence | Reading used |
 |---|---|---|
-| Eq. 1 omits the factor 2.303 (ln 10) that Table 2 applies to haemoglobin; Table 2 prints it as "ln(0)" | `eq1_table2_disagree` | haemoglobin with 2.303 (Table 2); bilirubin and beta-carotene by Eq. 1 as printed |
+| Eq. 1 omits the factor 2.303 (ln 10) that Table 2 applies to haemoglobin; Table 2 prints it as "ln(0)" | `eq1_table2_disagree` | haemoglobin with 2.303 (Table 2); bilirubin and beta-carotene with ln(10), or Eq. 1 as printed in legacy mode |
 | g(lambda) as stated gives 0.8462 at 780 nm, the text says 0.84 | `gAniso_780_ne_text` | the formula |
 | Table 1 lists a 2100 um dermis, the text models it semi-infinite | text vs table | semi-infinite |
 | The exit rule at the surface (Fresnel or not) is not stated | not stated | Fresnel 1.4 to 1 (both variants simulated, `lightusd-assets/skin/reports/validate_paper.md`) |
 | No reflectance tables are published | not published | the model is re-simulated, not compared to the paper's numbers |
 
 See the [equation and implementation audit](../../doc/design/lightbsdf-spectral.md#aliaga-skin-audit).
-The minor pigment extinction convention remains open. Check the source spectra before
-revising their conversion. The comparison uses coarser sampling than §3.2 and duplicates
-one diffuse estimate in both incidence columns. Exclude those columns from incidence
-ratio estimates and the placeholder radius from spatial fits.
+The corrected reference assumes decadic minor pigment extinction. The raw headers
+leave this implicit. Historical archives duplicate the internal diffuse estimate in
+both incidence columns and store zero radius. New flatland sweeps expose only
+`diffuse` and support the paper's 10 nm, million-packet resolution.

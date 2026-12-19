@@ -328,13 +328,16 @@ require the rounded 2.303. Never apply this conversion to fitted absorption coef
 | Absorber | p (g/L) | w (g/mol) | Comparison convention |
 |---|---:|---:|---|
 | Hb and HbO₂ combined | 150 | 64500 | Table 2, 2.303 before volume weighting |
-| bilirubin | 0.05 | 584.66 | Eq. 1, factor 1 |
-| β-carotene, epidermis / dermis | 0.00021 / 0.00007 | 536.8726 | Eq. 1, factor 1 |
+| bilirubin | 0.05 | 584.66 | ln(10), legacy factor 1 |
+| β-carotene, epidermis / dermis | 0.00021 / 0.00007 | 536.8726 | ln(10), legacy factor 1 |
 
 The two minor pigment tables use PhotochemCAD spectra in chloroform and hexane respectively.
-The loader interpolates linearly, zeros outside coverage and clips negative noise. Confirm
-their logarithm convention and the concentration basis before changing historical results.
-If the tabulated values are decadic, multiply both minor terms by ln(10) too. The dermal
+The loader interpolates linearly, zeros outside coverage and clips negative noise. The corrected sweep interprets
+[bilirubin](https://omlc.org/spectra/PhotochemCAD/html/119.html) and
+[β-carotene](https://omlc.org/spectra/PhotochemCAD/html/041.html) under the standard
+[decadic absorbance convention](https://goldbook.iupac.org/terms/view/B00626).
+The files do not label the log base explicitly. Use `--legacy` to reproduce the previous
+interpretation. The dermal
 concentrations here are conditional on blood volume as implied by the layer equation.
 Treating them as whole-tissue concentrations would change that equation.
 
@@ -365,9 +368,9 @@ packet weight. External exit Fresnel is an assumption, with a separate no-Fresne
 Azimuthal symmetry alone does not make this planar distribution equivalent to 3D HG.
 
 **Comparison gaps.** Section 3.2 uses 10 nm intervals and a million photons per
-wavelength. The default faithful sweep uses 20 nm and 20,000. In `skin_mc2d.c`
-the output is A A 0 for format compatibility. Rn and Rl are the same internal diffuse
-estimate and rbar is a placeholder. They cannot establish a normal-incidence correction
+wavelength. The default faithful sweep uses 20 nm and 20,000. The new `--paper-resolution` mode uses the paper's grid and count.
+The simulator now emits one internal diffuse estimate (`diffuse`). In historical
+`mc_paper2.npz`, Rn and Rl duplicate that estimate and rbar is a placeholder. They cannot establish a normal-incidence correction
 or a spatial radius. Keep these results separate from 3D calibration.
 
 **Sensitivity check.** Vm=0.05, φm=0.9, d=50 µm, Vb=0.02, S=0.75. Each run feeds
@@ -393,6 +396,22 @@ The Python–Lean check agreed within 2.9e-16 relative over 96 values. It suppli
 spectral terms from Python, so it checks composition and cannot validate their data,
 logarithm base, power laws or the walk.
 
+**Corrected sweep** (`validate_mc_flat.md`). With ln(10) for the minor pigments
+and 2.303 for Hb, the 256-point, 21-wavelength comparison gives RMS 0.0576 for
+the unclamped production formula, 0.0418 on the 18 points inside the shipped ranges.
+The reference surrogate refitted on three quarters gives 0.0420 on the remaining
+quarter. Fitting that surrogate to 50 NIST test subjects gives median RMS 0.0305
+versus the previously calibrated production result 0.0123. This comparison includes
+surrogate error. The older direct MC ranking below retains the historical convention.
+
+**Pheomelanin decision** (`compare_pheo.md`). With calibration v3 and eumelanin
+share 0.9 fixed, refit the same four local parameters for each law. Replacing only Ph
+with Table 2 improved 27/50 NIST cases and lowered p90 from 0.018600 to 0.017831,
+but median RMS moved from 0.012330 to 0.012343. On ISSA only 148/884 improved,
+with median RMS rising from 0.013463 to 0.014490 and p90 from 0.034821 to 0.036781.
+Keep the production law for this calibration. This test does not identify pigment
+concentrations or compare jointly recalibrated models.
+
 ### Production shading and fit
 
 The Lean layer identities hold for shared intrinsic spectra. LightRT additionally changes
@@ -401,7 +420,7 @@ the dermis. At fixed H and base the change in A_d from the paper is
 Vb [pack(H) − H − bilirubin − carotene_d] + (1−Vb)(KB−1)base.
 A slab of thickness VD absorbs 1−exp(−H VD) of incident light. Dividing by VD gives
 the effective coefficient, tending to H at zero diameter. Apply it after mixing Hb species.
-C uses expm1 and GLSL uses a series below H VD=0.5 (the 0.01 comment in skin.h is stale).
+C uses expm1 and GLSL uses a series below H VD=0.5 (the comment in skin.h now agrees).
 
 The reciprocal cubic below follows from truncating exp(tau) before inversion.
 It overestimates exp(−tau) for positive tau. Squaring approximates two epidermal crossings.

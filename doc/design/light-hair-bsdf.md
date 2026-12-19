@@ -65,14 +65,51 @@ presets: black, brown, auburn, blond, red, grey, dyed. `light_hair_spectral_test
 - sampling against uniform integration;
 - the pigment ordering.
 
+## Validation against measured hair (CAVE)
+
+The pigments are fitted to the six swatches of the CAVE multispectral hair image (lightusd-assets
+`hair/reports/validate_cave.md`; data fetched at run time, "available to the research community", no other
+licence). Each band is calibrated through the ColorChecker neutral row; the white patch is clipped and
+not used. Range 420-700 nm. A swatch is treated as a Kubelka-Munk medium of fibers whose albedo is the
+model's h-averaged lobe energy, with three global constants (coverage, absorption-to-backscatter ratio,
+weight of the surface reflection).
+
+- The light swatches (blond, auburn, red-brown) agree within CIEDE2000 1.3-3.5 under D65, A and F11.
+- Under A and F11 the spectral model is closer to the measurement than a D65-RGB pipeline for 5 of 6
+  swatches.
+- The dark swatches are limited by the swatch model's floor (0.033 against a measured 0.018 at 450 nm).
+- Eumelanin and pheomelanin cannot be separated from 420-700 nm reflectance; only the total absorption is
+  determined.
+
+## Fiber geometry checks (fiber Monte Carlo)
+
+- **Cuticle tilt** (`hair/reports/cuticle_tilt.md`). With tilted facets the lobe shifts have Chiang's
+  signs and order, but averaged over h their sizes are R 0.6x, TT 1.3-2.1x and TRT 1.1-1.3x of
+  2 alpha, alpha and 4 alpha. The node keeps Chiang's shifts.
+- **Elliptical fibers** (`hair/reports/ellipse.md`). At aspect 0.9 / 0.8 / 0.7, TT energy moves by up to
+  0.04 / 0.10 / 0.18 into TRT and TRRT+. The model is round, with no eccentricity input.
+
+## Renderers
+
+- LightRT `common/` (RGB, direct light): `light_hair::evalRGB`.
+- mtlxrender `--spectral` (path tracing, multiple scattering): the C port
+  `examples/mtlxrender/light_hair.h` on ribbon geometry (fiber direction dP/du, offset h = 2v - 1).
+  - It equals the C++ reference to 6e-8 relative in float.
+  - Furnace: a pigment-free tress returns 0.997 of the dome's radiance with 64 bounces.
+  - Ribbons have no width edge-on, so pigmented tresses render darker relative to blond than the
+    swatch model predicts (`hair/reports/render_tress.md`).
+- GLSL `vk/shaders/light_hair.glsl`: within 6.0e-4 of the C reference on an RTX 3070 (65,407 random cases;
+  test bound 1e-3).
+- CUDA (`light_hair.h` with `LH_FN`): equal to the host.
+
 ## Limits
 
-- **No measured hair spectra.** The candidate (CAVE multispectral skin and hair) has an unreadable page and
-  an unresolved licence, and no public measured hair BCSDF set was found. The pigment spectra rest on
-  d'Eon et al.'s three-channel values.
-- **Fiber geometry.** The fiber is circular and the MC has no cuticle tilt; the model takes the tilt from
-  Chiang's shifts. Eccentricity is not modelled.
+- **Measured data is sparse.** Six CAVE swatches in one camera image with non-uniform lighting. No public
+  measured hair BCSDF set was found. The pigment spectra rest on d'Eon et al.'s three-channel values,
+  checked against those swatches.
+- **Fiber geometry.** The model is round and keeps Chiang's tilt shifts. The Monte Carlo now has both
+  tilt and eccentricity and measures the resulting errors (above), but the model does not correct for them.
 - **Scattered-lobe shape.** Only its energy is fitted per case. Its shape (uniform longitudinal, a single
   azimuthal `k`) is fitted globally, and it is not reciprocal.
-- **Renderer coverage.** LightRT's renderer shades hair with direct light only, so a light tress
-  renders darker than with multiple scattering. mtlxrender has no curves yet.
+- **Renderer coverage.** LightRT's `common/` renderer is direct-light only, for every material.
+  mtlxrender path-traces hair as ribbons, not as curve or cylinder primitives.

@@ -697,8 +697,62 @@ Limits:
   extra pass to zero in the overlap. Below 1/16384 the pass stays zero.
   LightRT clamps the prepared view cosine to at least 0.0001. The incident
   direction can still fall below the certificate floor. Only the skin share
-  changes. Coat attenuation, ordinary diffuse weights and the weights used
-  to subtract the original skin share stay unchanged.
+  changes. Ordinary diffuse weights and the weights used to subtract the
+  original skin share stay unchanged.
+
+  **The coat on the strip.** The certificates hold for any α in [1/64, 1]
+  and any F₀, so the coat uses them with its own α and F₀ (`lbs_coat_skin_through`).
+  For coat weight w, tint t and unweighted strip pass P, the coat passes
+  t ((1−w) + wP) to the skin. Outside the strip it is bit-identical to
+  `lb_weights`' coat attenuation. Before this, the guard set a full coat's
+  pass to zero for every cosine up to 1/64, so it removed the skin entirely.
+  Lean `coat_strip_budget` composes `strip_budget` for the coat: w × coat
+  albedo + t ((1−w) + wP) B ≤ 1 for any below-coat budget B ≤ 1, under
+  `StripCertificates`.
+
+  Checks:
+  - Zero coat weight, zero skin weight, and both directions outside the
+    strip are bit-identical to the previous kernel (200,000 random cases
+    each).
+  - BSDF sampling keeps support with no sampler change, even where the
+    original below-coat probability is zero. The specular and coat lobes
+    cover the hemisphere. The sampled skin integral matches quadrature
+    within 0.7% for every grazing view tested, and within 1.6% (1.5 σ) at
+    μ = 1/48. Per-sample spread is no larger than in the uncoated grazing
+    case.
+  - GLSL and CUDA replays now include full-coat rows on the strip: Vulkan
+    within 1.1e-4 relative on 16,384 rows, CUDA within 1.4e-6 on 2,048 rows,
+    no sample-branch flips.
+
+  **Coated reference** (lightusd-assets `skin/reports/coat_reference.md`).
+  The MC `mc/skin_coat.c` puts a clear coat between air and skin, with GGX
+  Smith walks (`lb_walk`) at both rough interfaces. Its uncoated mode
+  reproduces `skin_study` exactly. The comparison uses the coat factor,
+  coated over uncoated skin return, so the skin model's own angular error
+  cancels. There are 960 coated cases:
+  - 4 skins × 450/650 nm;
+  - skin roughness 0.2/0.55;
+  - coat roughness 0.05/0.3/0.7 and coat IOR 1.5/2.0;
+  - ten view cosines from 1 to 1/16384.
+
+  Against the physical coat (the coat–skin interface sees n_c/1.4):
+
+  | region | coat factor, MC | LightBSDF before | LightBSDF now | RMS before → now |
+  |---|---|---|---|---|
+  | μ ≤ 1/64 | 0.92 | 0 | 0.52 | 1.09 → 0.65 |
+  | strip [1/16384, 1/32] | 0.92 | 0.16 | 0.53 | 0.97 → 0.64 |
+  | above the strip | 0.91 | 0.84 | 0.84 | 0.311 → 0.311 |
+
+  What remains is structural, not noise (MC standard error about 0.016):
+  - At normal incidence the physical factor depends on the coat IOR (about
+    0.97 at 1.5 and 0.80 at 2.0). LightBSDF's factor depends on it less
+    (0.94 and 0.87).
+  - At grazing the physical factor depends on coat roughness: 0.2–0.5 for a
+    smooth coat, and above 1 (up to 2.9) for a rough one, because the coat
+    refracts grazing light toward the normal. An attenuating coat factor
+    (≤ 1, required for the energy bound) cannot represent the rough case.
+  - LightBSDF also keeps 1/1.4 at the skin interface under a coat, not
+    n_c/1.4. The report shows the matched-IOR MC as a separate column.
 
   Lean's `strip_black` and `strip_budget` consume `StripCertificates` as
   an explicit hypothesis. To reproduce the 63 Rocq checks and compare the
@@ -735,7 +789,7 @@ Limits:
   guard and to 0.06328 with the extended bound. On 960 additional cases
   with new optical settings, 89.12° RMS falls from 0.26370 to 0.04916 and
   89.99° from 0.25841 to 0.04609. This last sweep uses IOR 1.4 without
-  coat. A fully weighted coat still blocks skin at extreme grazing angles.
+  coat. The coat at grazing is covered separately, above.
 
   **Proof scope.** LightBsdfSkinResponse proves profile normalization and
   positivity, symmetric capped reflection given reciprocal component lobes,

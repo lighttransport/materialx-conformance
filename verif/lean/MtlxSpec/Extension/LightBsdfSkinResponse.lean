@@ -269,4 +269,32 @@ theorem strip_budget (h : StripCertificates) (μ α f0 : ℝ)
   rw [he, reflAlbedo_split μ α f0 hm0 hm']
   nlinarith [mul_le_mul_of_nonneg_left hw hf, mul_le_mul_of_nonneg_left hb (sub_nonneg.2 hf1)]
 
+/-- SPEC: EXT-004 skin, lightbsdf_spectral.h lbs_coat_skin_through.
+The coat passes `tint * ((1 - w) + w * P)` to the skin, with `P` the coat's own strip pass
+(its roughness `αc` and `F0`). With the coat reflection weighted by `w` and anything below the
+coat at most one unit (`B ≤ 1`, the existing below-coat budget; `B` may be any real), the layer stays within one unit. -/
+theorem coat_strip_budget (h : StripCertificates) (μ αc f0c w tint B : ℝ)
+    (hm : 1/16384 ≤ μ) (hm1 : μ ≤ 1/32) (ha : 1/64 ≤ αc) (ha1 : αc ≤ 1)
+    (hf : 0 ≤ f0c) (hf1 : f0c ≤ 1) (hw0 : 0 ≤ w) (hw1 : w ≤ 1)
+    (ht0 : 0 ≤ tint) (ht1 : tint ≤ 1) (hB1 : B ≤ 1)
+    {old : ℝ} (ho0 : 0 ≤ old) (ho : reflAlbedo μ αc f0c + old ≤ 1) :
+    w * reflAlbedo μ αc f0c +
+      tint * ((1 - w) + w * max old (min (2 - 64 * μ) ((1 - f0c) * (4 * αc / (1 + 4 * αc))))) * B
+      ≤ 1 := by
+  set P := max old (min (2 - 64 * μ) ((1 - f0c) * (4 * αc / (1 + 4 * αc)))) with hPdef
+  have hP : reflAlbedo μ αc f0c + P ≤ 1 := strip_budget h μ αc f0c hm hm1 ha ha1 hf hf1 ho
+  have hP0 : 0 ≤ P := le_max_of_le_left ho0
+  have hm0 : 0 < μ := by linarith
+  have hA0 := (reflAlbedo_unit μ αc f0c hm0 (by linarith) hf hf1).1
+  have hX0 : 0 ≤ (1 - w) + w * P := by nlinarith
+  have hX : (1 - w) + w * P ≤ 1 - w * reflAlbedo μ αc f0c := by nlinarith
+  have hTB : tint * ((1 - w) + w * P) * B ≤ (1 - w) + w * P := by
+    have : tint * B ≤ 1 := by nlinarith
+    nlinarith
+  linarith
+
+/-- With no coat the coat factor is the tint alone; with full weight and no strip extension it is
+the old pass. Both ends of `coat_strip_budget` reduce to the existing statements. -/
+theorem coat_strip_weight_zero (tint P : ℝ) : tint * ((1 - 0) + 0 * P) = tint := by ring
+
 end MtlxSpec.LightBsdfSkinResponse

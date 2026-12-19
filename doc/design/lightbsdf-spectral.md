@@ -170,7 +170,16 @@ per-wavelength bound holds.
 
 Renderer rule: a fluorescent diffuse vertex changes wavelength, so it ends hero-lane
 coherence; the lane is continued by sampling the incident wavelength in proportion to
-`a(l) rho(l)`. Fluorescence through glass, or from the coat, is not modelled.
+`a(l) rho(l)`. In `mtlxrender --spectral`, direct excitation by the environment and sun is
+estimated by the 5 nm light-sampling quadrature; indirect excitation (after one or more
+bounces, including emissive meshes) uses a wavelength-changing BSDF branch. That branch
+chooses the incident direction from the cosine lobe and the incident wavelength from
+`a(l) rho(l)`, weights the path by `yield E(l_out) a(l_in) rho(l_in) / (p_wi p_l)` and
+continues at the sampled incident wavelength. The elastic branch is taken with probability
+`1 - p_f`, and its MIS weights against light sampling use `(1 - p_f) p_bsdf`; an immediate
+environment miss after the fluorescence branch is suppressed because direct environment
+excitation is already in the light-sampling estimator, while a geometry hit restores it.
+Fluorescence through glass, or from the coat, is not modelled.
 
 ## Energy statement
 
@@ -253,9 +262,13 @@ same patches (`spectrum_var_test`).
   Sellmeier indices, luminance-normalised emission). Interior media use per-lane absorption
   `-ln(T(l)) / depth` (scattering is treated as grey).
 - **Fluorescence.** The base lobe loses the absorbed fraction `a(l)`; the wavelength-changing
-  term is added from the environment and sun light samples: `Phi = sum_l yield a(l) diffuse cos L(l)`
-  on a 5 nm grid, emitted by lane `i` with the emission density `E(l_i)`. It is a separate estimator
-  (light sampling only, no MIS); wavelength-changing indirect bounces are not rendered.
+  term from the environment and sun light samples is `Phi = sum_l yield a(l) diffuse cos L(l)`
+  on a 5 nm grid, emitted by lane `i` with the emission density `E(l_i)`. That direct term is a
+  separate light-sampling estimator (no MIS). Indirect excitation uses the wavelength-changing
+  BSDF branch described above: it samples a diffuse outgoing direction and excitation wavelength,
+  suppresses an immediate environment miss (already counted by the direct term), and continues the
+  path at the excitation wavelength; a geometry hit (including an emissive mesh) is followed at
+  that wavelength.
 - **Spectral textures.** `image` nodes of type `spectrum8` (spectral OpenEXR, least-squares to
   cosine-8 per texel, or `.spdtex`), bilinear at the hit uv. They are loaded by the spectral
   texture path; the generic 8-bit RGBA texture cache skips them during preload. Absolute texture
@@ -283,6 +296,9 @@ Measured (`spectral_render_test`, sphere in a white dome, 48 x 48):
 | 24 ColorChecker patches, auto-encoded and path traced | D65: mean dE00 0.243, worst 0.490; F11: mean dE00 0.332, worst 0.491 (the encoder budget is 0.5, so rendering adds no measurable error; the RGB renderer has mean 3.08 under F11) |
 | fluorescence under flat light, flat excitation 0.5, flat emission | yield 1 equals the plain reflectance within 0.3% (0.9120 vs 0.9098); yield 0.5 gives 0.75 of it within 0.3% |
 | blue-absorbing, red-emitting dye in D65 | blue falls to 0.0069 of 0.7549, red rises to 1.512 |
+| indirect diffusion through an emissive wall (pure skin, 128 spp) | walk (0.5235, 0.2371, 0.1386) matches no walk (0.5266, 0.2362, 0.1384) within 0.5% |
+| indirect fluorescence through an emissive wall, flat excitation 0.5 | equals the plain reflectance within 0.5% (0.8422, 0.6628, 0.6350 vs 0.8385, 0.6595, 0.6315) |
+| indirect blue-to-red dye through a white wall under D65 | blue falls from 0.6956 to 0.6385, red rises from 0.6959 to 1.4000; blue mesh light: red rises from 0.2022 to 1.0310 |
 | spectral texture (patch 3.BS, image node) | within 1.4% of the 1 nm spectrum |
 | CUDA (RTX 3070) and HIP (Radeon 9070 XT, gfx1201) replay | 512 random curves and 4096 hero sets bit-identical to the host; 384 spectral surfaces (curves, Sellmeier, fluorescence) within 2.1e-7 |
 | determinism | same seed, identical image; RGB path pixel-identical to before the change |
@@ -892,10 +908,14 @@ Limits:
   exp(−u/s)/s and uniform azimuth, giving area density exp(−u/s)/(2πus).
   Across 640 held-out normal cases median relative mean-radius error falls
   from 10.19% to 3.65% and radial CDF mean absolute error from 0.0432 to
-  0.0183. At 256 spp the flat lit level stays within 0.22% and the RGB
-  10–90% edge widths are 1.515, 0.778 and 0.537 mm (render_diffusion.md).
-  Only direct light diffuses. Continuation and BSDF-sampled environment
-  rays stay at the hit. The RGB renderer ignores skin inputs.
+  0.0183. At 256 spp the flat lit level stays within 0.2% and the RGB
+  10–90% edge widths are 1.485, 0.771 and 0.529 mm (render_diffusion.md).
+  Both direct light (environment and sun) and the elastic BSDF-sampled share
+  relocate the subsurface part of a skin hit to the exit point: the elastic
+  path uses a one-sample split between the relocated skin lobe and the rest
+  of the BSDF, and falls back to the unrelocated BSDF at the horizon when the
+  ray does not leave the exit point's exterior side. The fluorescence branch
+  and the non-skin lobes stay at the hit. The RGB renderer ignores skin inputs.
 - Not modelled: bilirubin, carotene, dermal melanin, hair, lateral heterogeneity.
 
 ## Not in this extension

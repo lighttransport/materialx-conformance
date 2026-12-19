@@ -40,7 +40,7 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | A subcutaneous fat layer improves the fit | `skin/reports/structure_probe_packaged20.md` (20 subjects) | rejected: median RMS 0.0175 vs 0.0167 |
 | With the other parameters fixed, one wavelength's albedo determines melanin and blood | `albedo_injective_melanin`, `albedo_injective_blood`, `fittedCoef_backscatter_strict` | proved |
 | A fluorescent skin does not create energy (finite wavelength cells) | `skin_fluor_energy` | proved |
-| The shipped skin model fits measured skin better than the model of arXiv:2201.10695 as published | `rank_models_mc.md` (direct MC fits, 8 NIST test subjects) | measured: median RMS 0.016 vs 0.033 |
+| The shipped skin model fits measured skin better than our reconstruction of arXiv:2201.10695 | `rank_models_mc.md` (direct MC fits, 8 NIST test subjects) | measured: median RMS 0.016 vs 0.033 |
 | Blood packaging never increases blood absorption and keeps it increasing | `packed_le`, `packed_nonneg`, `packed_strictMono` | proved (over ℝ) |
 | The binary32 skin closed form (`lbs_skin_albedo_tv`, standard rounding model, with or without FMA contraction) is within 74 u (4.4e-6) of the exact albedo | `skin_float_error` | proved |
 | The skin albedo moves by at most `1/(1-e)^6 - 1/(1+e)^6 + (R0 (1+K1+2K2) + 2B) dv` for a relative error `e` of `tau` and an error `dv` of `v`; with the measured input errors the whole computed albedo is within 2e-5 | `skin_input_error`, `skin_total_error`, `skin_total_error_shipped` | proved |
@@ -55,7 +55,7 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | GLSL and CUDA copies of the skin albedo agree with the C code | `lightbsdf_spectral_vk_test`, `lightbsdf_spectral_kernel_test.cu` | measured: 1.1e-4 and 1.5e-6 relative |
 | `mtlxrender --spectral` renders the skin albedo | `render_presets.py` | measured: within 0.0035 linear sRGB of the CIE integral (times the angular factor over the disc) |
 | An RGB skin albedo can be turned into skin parameters and a spectrum | `skin_from_rgb.py`, `validate_rgb.md` | measured on NIST: mean dE00 0.19-1.25 under D50/A/F2/F11 (generic uplift 1.26-3.54); only melanin x thickness, blood identified |
-| The optics of arXiv:2201.10695 as formalized; our skin layers are its compositions without bilirubin and beta-carotene; its Eq. 1 and Table 2 disagree on 2.303; its g(780) is 0.8462, not 0.84 | `MtlxSpec.SkinAliaga2022` (`tauOf_eq_paper`, `muD_eq_paper`, `eq1_table2_disagree`, `gAniso_780_ne_text`) | proved |
+| The optics of arXiv:2201.10695 as formalized; the uncalibrated layer identities assume common spectra without bilirubin and beta-carotene; its Eq. 1 and Table 2 disagree on 2.303; its g(780) is 0.8462, not 0.84 | `MtlxSpec.SkinAliaga2022` (`tauOf_eq_paper`, `muD_eq_paper`, `eq1_table2_disagree`, `gAniso_780_ne_text`) | proved |
 
 ## Not claimed
 
@@ -76,3 +76,9 @@ Points the paper leaves open or states inconsistently, and the reading used here
 | Table 1 lists a 2100 um dermis, the text models it semi-infinite | text vs table | semi-infinite |
 | The exit rule at the surface (Fresnel or not) is not stated | not stated | Fresnel 1.4 to 1 (both variants simulated, `lightusd-assets/skin/reports/validate_paper.md`) |
 | No reflectance tables are published | not published | the model is re-simulated, not compared to the paper's numbers |
+
+See the [equation and implementation audit](../../doc/design/lightbsdf-spectral.md#aliaga-skin-audit).
+The minor pigment extinction convention remains open. Check the source spectra before
+revising their conversion. The comparison uses coarser sampling than §3.2 and duplicates
+one diffuse estimate in both incidence columns. Exclude those columns from incidence
+ratio estimates and the placeholder radius from spatial fits.

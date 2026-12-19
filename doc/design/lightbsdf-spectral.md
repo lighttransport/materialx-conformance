@@ -296,6 +296,128 @@ thickness (um), dermal blood fraction and haemoglobin oxygen saturation. Use `su
 to make it the base of the dielectric; the specular lobe is unchanged. The model is evaluated per
 hero wavelength, so each lane still depends only on its own wavelength, and `spectral_energy` applies.
 
+### Aliaga skin audit
+
+Source: [Aliaga, Hery and Xia, arXiv:2201.10695v1](https://arxiv.org/abs/2201.10695v1),
+§§3.1–3.3 and Appendix A, checked against the arXiv HTML transcription. The equations below
+distinguish the paper, the comparison in `skin_optics.layers_paper2` and the production fit.
+The comparison flag `--faithful` selects a reconstruction with the choices below.
+
+| Parameter | Paper and comparison sweep | LightRT input after clamping |
+|---|---|---|
+| Vm, epidermal melanosome volume fraction | 0.001–1, cubic sampling | skin_melanin 0.002–0.40 |
+| φm, eumelanin share of melanin | 0.001–1 | skin_eumelanin_share 0–1 |
+| d, epidermal thickness | 10–250 µm | skin_epidermis_thickness 10–150 µm |
+| Vb, dermal blood volume fraction | 0.001–1, quartic sampling | skin_blood_fraction 0.002–0.08 |
+| φh, deoxy share of haemoglobin | 0.001–1 | skin_oxygenation S = 1 − φh, 0.5–1 |
+
+The coefficients of Hb and HbO₂ in §3.1.2 fix the direction of the ratio. At S=1 only
+HbO₂ remains in the haemoglobin term. The comparison samples S in [0,0.999], so matching
+the same numerical input to a clamped shader can change its meaning. For a Sobol coordinate
+u the local volume sweep uses 0.001 + 0.999 u^k with k=3 or 4. These are sampling choices,
+not exponents on volume in the absorption equations. Convert µm to cm with 10^-4.
+
+**Absorption correction (Eq. 1, Table 2).** For mass concentration p in g/L and molar
+mass w in g/mol, c=p/w is mol/L. With decadic ε in L/(mol cm) and path length L in cm,
+T=10^(-εcL)=exp(-ln(10) εcL). Thus the intrinsic coefficient is M=ln(10) εp/w in
+cm^-1. For Napierian ε omit ln(10). Add V M for each volume fraction V exactly once.
+The units alone cannot distinguish the two conventions. The appendix's ln(0) is undefined.
+[Prahl's haemoglobin data](https://omlc.org/spectra/hemoglobin/summary.html) explicitly
+require the rounded 2.303. Never apply this conversion to fitted absorption coefficients.
+
+| Absorber | p (g/L) | w (g/mol) | Comparison convention |
+|---|---:|---:|---|
+| Hb and HbO₂ combined | 150 | 64500 | Table 2, 2.303 before volume weighting |
+| bilirubin | 0.05 | 584.66 | Eq. 1, factor 1 |
+| β-carotene, epidermis / dermis | 0.00021 / 0.00007 | 536.8726 | Eq. 1, factor 1 |
+
+The two minor pigment tables use PhotochemCAD spectra in chloroform and hexane respectively.
+The loader interpolates linearly, zeros outside coverage and clips negative noise. Confirm
+their logarithm convention and the concentration basis before changing historical results.
+If the tabulated values are decadic, multiply both minor terms by ln(10) too. The dermal
+concentrations here are conditional on blood volume as implied by the layer equation.
+Treating them as whole-tissue concentrations would change that equation.
+
+For wavelength l in nm the reconstructed layers use cm^-1 throughout.
+
+```
+base = 7.84e8 l^-3.255     Eu = 6.6e11 l^-3.33     Ph = 2.9e15 l^-4.75
+A_e = Vm [φm Eu + (1−φm) Ph] + (1−Vm) [base + carotene_e]
+H   = (1−S) Hb + S HbO2
+A_d = Vb [H + bilirubin + carotene_d] + (1−Vb) base
+x = l/500
+s' = 36.4 [0.48 x^-4 + 0.52 x^-0.22]     g = 0.62 + 0.00029 l
+s = s'/(1−g)                               extinction = A + s
+```
+
+**Scattering and transport (Eq. 2, §3.2).** Both layers have s'=36.4 at 500 nm.
+The first angular moment retained per collision is g, so the transport scattering
+rate is s(1−g). At 380 and 780 nm g is 0.7302 and 0.8462. The latter rounds to 0.85
+at two decimals, whereas the prose gives 0.84. Use s for exponential free paths
+and weight collisions by s/(A+s). Using s' here would count anisotropy twice.
+
+The semi-infinite dermis in §§3.1.3 and 3.2 supersedes Table 1's 2100 µm for this
+comparison. Both indices are 1.4. The walk starts inside, with sin θ uniform on
+[−1,1], hence density cos θ/2. The 2D HG density is
+(1−g²)/(2π(1+g²−2g cos θ)). Integrating by the half-angle substitution gives
+tan(θ/2)=(1−g)/(1+g) tan(π(u−1/2)) for uniform u. The estimator averages escaped
+packet weight. External exit Fresnel is an assumption, with a separate no-Fresnel build.
+Azimuthal symmetry alone does not make this planar distribution equivalent to 3D HG.
+
+**Comparison gaps.** Section 3.2 uses 10 nm intervals and a million photons per
+wavelength. The default faithful sweep uses 20 nm and 20,000. In `skin_mc2d.c`
+the output is A A 0 for format compatibility. Rn and Rl are the same internal diffuse
+estimate and rbar is a placeholder. They cannot establish a normal-incidence correction
+or a spatial radius. Keep these results separate from 3D calibration.
+
+**Sensitivity check.** Vm=0.05, φm=0.9, d=50 µm, Vb=0.02, S=0.75. Each run feeds
+the rows in order to `mc/skin_mc2d 200000 7 2` as A_e, s', A_d, s', 0.005, g, g.
+The first three optical columns use the historical mixed convention. The v3 pair uses
+`layers_cal` with KB=0.36, AD=64 and VD=0.0015 cm. The last three columns are planar
+albedos with all tabulated ε scaled by 1, the historical mixed factors, or all by ln(10).
+The fitted power laws stay fixed. The first case is a diagnostic contrary to the Hb data.
+
+| nm | A_e | A_d | s' | v3 A_e / A_d | factor 1 | mixed | ln(10) |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+|380|87.2965|15.7896|72.4767|81.4537 / 9.2946|0.1345|0.1163|0.1155|
+|420|61.8315|51.7949|54.7615|58.5230 / 13.8080|0.1111|0.0862|0.0862|
+|500|33.9901|3.5087|36.4000|32.9158 / 2.5159|0.2821|0.2477|0.2465|
+|550|24.5424|5.8102|30.4689|24.0386 / 4.4235|0.2778|0.2181|0.2180|
+|650|13.9084|0.6666|23.9838|13.8646 / 0.3225|0.4774|0.4655|0.4650|
+|780|7.5042|0.3822|20.1141|7.6112 / 0.1922|0.5810|0.5651|0.5662|
+
+At 550 nm omitting the Hb conversion raises estimated albedo by about 0.060.
+At 420 nm the all-decimal conversion gives A_e=61.8786 and A_d=51.8739.
+Small albedo differences between mixed and ln(10) need replicated seeds to resolve.
+The Python–Lean check agreed within 2.9e-16 relative over 96 values. It supplies the
+spectral terms from Python, so it checks composition and cannot validate their data,
+logarithm base, power laws or the walk.
+
+### Production shading and fit
+
+The Lean layer identities hold for shared intrinsic spectra. LightRT additionally changes
+Ph to Eu(500)/3 times x^-2.5, drops the minor pigments, changes scattering and calibrates
+the dermis. At fixed H and base the change in A_d from the paper is
+Vb [pack(H) − H − bilirubin − carotene_d] + (1−Vb)(KB−1)base.
+A slab of thickness VD absorbs 1−exp(−H VD) of incident light. Dividing by VD gives
+the effective coefficient, tending to H at zero diameter. Apply it after mixing Hb species.
+C uses expm1 and GLSL uses a series below H VD=0.5 (the 0.01 comment in skin.h is stale).
+
+The reciprocal cubic below follows from truncating exp(tau) before inversion.
+It overestimates exp(−tau) for positive tau. Squaring approximates two epidermal crossings.
+P is an effective path multiplier. Rd and the residual B term are fitted, with v² the
+absorption fraction of **reduced** extinction. At tau=0 the result is Rd, at large
+tau it tends to B(1−v)², and at v=1 it vanishes. With the shipped nonnegative coefficients
+the convex weights Te² and 1−Te² bound rho by max(R0,B).
+
+Keep the NIST sphere mapping out of the shader. Adding F0 there would duplicate surface
+reflection. Integrate the angularly weighted spectrum with illumination and observer
+functions before display conversion. RGB constrains only three channels for five skin
+parameters, so recovered values depend on priors. The spatial path uses the dermal
+contribution divided by rho to blend radii, converts cm to mm by multiplying by 10,
+then uses half the mean radius times scene units per mm as the sampling scale.
+Neither this radius nor the angular correction follows from the paper's planar albedo.
+
 **Closed form** (LightRT `skin.h`, Lean `LightBsdfSkin`), rational in `tau` and `v`:
 
 ```
@@ -483,7 +605,7 @@ Limits:
   melanin times thickness is determined by reflectance, and thickness is free to slide.
 - The data are one body site (inner forearm) from 100 volunteers, with no skin-type labels; the
   calibration says nothing about faces, lips or very dark skin outside that sample.
-- Comparison with Aliaga, Hery, Xia (arXiv:2201.10695), whose model is simulated as the paper describes it
+- Comparison with Aliaga, Hery, Xia (arXiv:2201.10695), using our reconstruction (see the audit below)
   (`validate_paper.md`: flatland walk started inside, its optics with bilirubin and beta-carotene, its
   ranges); done for calibration v2. The equations are formalized in `MtlxSpec.SkinAliaga2022`; the Python
   optics agree with those definitions to 3e-16 relative (`check_lean_paper.py`). Findings: Eq. 1 as
@@ -492,7 +614,7 @@ Limits:
   the text models it semi-infinite (we follow the text); the exit rule at the surface is not stated (we
   use Fresnel). These are listed in EXT-004. Our epidermis and dermis are the paper's compositions
   without beta-carotene and bilirubin (`tauOf_eq_paper`, `muD_eq_paper`), and the calibrated dermis
-  differs from it by `kb` (`muD_calibrated_ne_paper`) and, since v3, by packaging. Numbers (v2, albedo
+  also differs from that reduced composition by `kb` (`muD_calibrated_ne_paper`) and, since v3, by packaging. Numbers (v2, albedo
   units, RMS):
 
   | | all 256 points | 18 inside our ranges |

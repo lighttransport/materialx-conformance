@@ -1,0 +1,33 @@
+{
+  "candidates": "float",
+  "cell": "Cell1_40_13",
+  "chunk_leaves": 32,
+  "chunks": 13,
+  "files": {
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_13/Base.lean": "c9c9b3ea8e0714c61b3d3b9ff1c8490ca5d8671a6ae98b374b3f38178ccac4f4",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_13/Chunk000.lean": "908e366b903a36f218687ca2f46ec126cede2be52e06575f1dd4a65035ded14a",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_13/Chunk001.lean": "1b34f120031560ac926f20f2c3d22a13f63ed5b726ee2c8d664823dea91658e6",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_13/Chunk002.lean": "5a47257f896375747b356f38b56cedb24fce068b2599f83c2b8f6c914b4cdc86",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_13/Chunk003.lean": "40dcff93f4f5173278fb0072e804b1fab46f62aedf918d28dcebc706d6a1d0cf",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_13/Chunk004.lean": "33f8754145d059e39607d300e33e889fa1d2ac9adf3648431849008cbd0b3f51",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_13/Chunk005.lean": "bb4a2c915d481dc214c7097a384d50776298d89b6bc81c00bde914dd1829fefa",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_13/Chunk006.lean": "a8826949b9871075b0e3eb5872b9181364e7ac824e77b6cfede90fe40c1c5ffb",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_13/Chunk007.lean": "a1fe8c4d283cdc41e6d2d9004b39acc90cd5271604894b17459c45de597755f0",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_13/Chunk008.lean": "ecef0a6506d4a9a4d5ce9c1a37cb5773fc1d65e1eb0840ca615c286246d39069",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_13/Chunk009.lean": "ab327735c0c1c3afe228b788f61b29defdebf6dff457fc8e559df10f74f2e556",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_13/Chunk010.lean": "36523a2edfa4da055505b26be66c5cce0d76fcf97c2f9b98f8223cd765e4f455",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_13/Chunk011.lean": "3ddbb1b4b7e6ef254e7d537bc87fa99e6ab66668967b31be209d182977049f94",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_13/Chunk012.lean": "4e610ccbe2c726354c20b14947e61aacc8717fadf94087e5370f3f6bf4a846c2",
+    "MtlxSpec/AlbedoCertificates/Cell1_40_13.lean": "e0ca8d2847c0bee9f8b884550e9025d294ce1322bbdf78cd6c9a35d4390a7fa8"
+  },
+  "lanes": 13,
+  "leaf_checker": "indexed",
+  "leaves": 403,
+  "predecessors": [
+    "MtlxSpec.AlbedoCertifiedStripScale",
+    "MtlxSpec.AlbedoCertifiedHighRoughScale",
+    "MtlxSpec.AlbedoCertificates.Cell1_62_63"
+  ],
+  "schema": "cached-albedo-proof-chunks-v1",
+  "source_sha256": "c469a55a144cdfc4b5b2f04bc003da5da5b131c29bc83bee0619967630fb633d"
+}

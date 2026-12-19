@@ -1,0 +1,30 @@
+{
+  "candidates": "float",
+  "cell": "Cell1_40_14",
+  "chunk_leaves": 32,
+  "chunks": 10,
+  "files": {
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_14/Base.lean": "2dc0598f147e50af9d3597aa0d19cb084c00575d57779c4d51ae58d5207b7ca2",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_14/Chunk000.lean": "e4e7b2328f09fab2851a794582db01936e5b806d0c8885b0bd6948427165eb51",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_14/Chunk001.lean": "4f02a09ea7b80a76fc8646b0c67f32d6edec181aa06d42d15bbf4c24382122ff",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_14/Chunk002.lean": "b3e0e142fb20a6cd287eb62707c6ca106363aaa0c5159dace99eae5ffba88232",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_14/Chunk003.lean": "6d919c99ef69d0bd2061d11b92534c4929c399c0901338d363d64a0946d8522f",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_14/Chunk004.lean": "f5923f03cad177de908205a6d84133821ec887e04330835900e5e6946f2c19b1",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_14/Chunk005.lean": "bd7f59c01e497c4035d773d1021c2fb5f3f7add2457852ab44d2e2f2eef4e219",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_14/Chunk006.lean": "4531ec33be96f255273de905f904843d6f3ee7dfbe007dda77fd740ed62f10f6",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_14/Chunk007.lean": "22d04c308489c9b660e6d314c03172d51d979629300f8c63e22eaa3dfa7eab61",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_14/Chunk008.lean": "4b4484cf915fd9063e080f1abdd0037fedd5e7a311a73245634d6526d2af5bd1",
+    "MtlxSpec/AlbedoCertificateData/Cell1_40_14/Chunk009.lean": "6129911e2a120eb6f74392263ed41963f520a734d4dc6ce9c4a33e9510aa716b",
+    "MtlxSpec/AlbedoCertificates/Cell1_40_14.lean": "4e61b47de941d32cc39e29339029c6977d5f04e58a8ce4599c2cbba4dda78793"
+  },
+  "lanes": 10,
+  "leaf_checker": "indexed",
+  "leaves": 310,
+  "predecessors": [
+    "MtlxSpec.AlbedoCertifiedStripScale",
+    "MtlxSpec.AlbedoCertifiedHighRoughScale",
+    "MtlxSpec.AlbedoCertificates.Cell1_62_63"
+  ],
+  "schema": "cached-albedo-proof-chunks-v1",
+  "source_sha256": "5f7214bd28ca2c805a4848d7e4dc2034cfe097622509ac5d94f781417c1609d4"
+}

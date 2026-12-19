@@ -27,6 +27,11 @@ private def outerBits (lo hi : Rat) : Enclosure :=
 private def qParams (e j i : Nat) : RationalAlbedoParameters :=
   installedAlbedoCellParameters e j i
 
+/-- Prototype (`--point SLACK`): the cell centre as zero-width parameters. -/
+private def pointParams (e j i : Nat) : RationalAlbedoParameters :=
+  let p := installedAlbedoCellParameters e j i
+  fun k => let c := ((p k).lower+(p k).upper)/2; ⟨c,c⟩
+
 private def sourceParams (params : RationalAlbedoParameters) : AlbedoParameterBox :=
   let mu := outerBits (params 0).lower (params 0).upper
   let alpha := outerBits (params 1).lower (params 1).upper
@@ -260,7 +265,8 @@ private def leafRecords : RationalAlbedoCertificate → Rat → Rat → Rat → 
   | .splitV q l r,a,b,c,d => leafRecords l a b c q ++ leafRecords r a b q d
 
 private def writeModule (path : String) (e j i : Nat) (tree : RationalAlbedoCertificate)
-    (region : Option (Nat × Nat)) (isotropic cached : Bool) (predecessors : List String) : IO Unit := do
+    (region : Option (Nat × Nat)) (isotropic cached : Bool) (predecessors : List String)
+    (point : Option Rat := none) : IO Unit := do
   let targets := [albedoHalfExpr 0,albedoHalfExpr 1,albedoHalfExpr 2,
     anisotropicFresnelExpr.substitute albedoPreparedScalarExpr,
     (anisotropicMaskExpr 7).substitute albedoPreparedScalarExpr,
@@ -273,9 +279,10 @@ private def writeModule (path : String) (e j i : Nat) (tree : RationalAlbedoCert
   let bridgeArgs := if cached then s!"{kindCode} {e} {j} {i}" else s!"{e} {j} {i}"
   let checkName := if cached then "checkCachedAlbedoCertificate" else if isotropic then "checkIsotropicAlbedoCertificate" else "checkRationalAlbedoCertificate"
   let bridgeName := if cached then "installedVisibleAlbedoCell_of_cached_certificate" else if isotropic then "installedVisibleAlbedoCell_of_isotropic_certificate" else "installedVisibleAlbedoCell_of_certificate"
-  let params := match region with
-    | none => qParams e j i
-    | some (j1,i1) => installedAlbedoRegionParameters e j j1 i i1
+  let params := match region, point with
+    | none, some _ => pointParams e j i
+    | none, none => qParams e j i
+    | some (j1,i1), _ => installedAlbedoRegionParameters e j j1 i i1
   let nodes := (targets.foldl (fun seen expr => expr.jetMemoOrder seen) []).reverse
   let (_,lines) ← (do
     for predecessor in predecessors do line s!"import {predecessor}"
@@ -292,9 +299,11 @@ private def writeModule (path : String) (e j i : Nat) (tree : RationalAlbedoCert
     if cached then
       line "set_option autoImplicit false"
       line "set_option Elab.async false"
-    match region with
-    | none => line s!"def params : RationalAlbedoParameters := installedAlbedoCellParameters {e} {j} {i}"
-    | some (j1,i1) => line s!"def params : RationalAlbedoParameters := installedAlbedoRegionParameters {e} {j} {j1} {i} {i1}"
+    match region, point with
+    | none, some _ =>
+      line s!"def params : RationalAlbedoParameters := ![⟨{ratCode (params 0).lower},{ratCode (params 0).lower}⟩,⟨{ratCode (params 1).lower},{ratCode (params 1).lower}⟩,⟨{ratCode (params 2).lower},{ratCode (params 2).lower}⟩]"
+    | none, none => line s!"def params : RationalAlbedoParameters := installedAlbedoCellParameters {e} {j} {i}"
+    | some (j1,i1), _ => line s!"def params : RationalAlbedoParameters := installedAlbedoRegionParameters {e} {j} {j1} {i} {i1}"
     for (node,k) in nodes.zipIdx do line s!"private def node{k} : Expr := {← nodeCode nodes k node}"
     for (record,k) in (leafRecords tree 0 1 0 1).zipIdx do
       proofCode nodes k record.proof
@@ -309,12 +318,18 @@ private def writeModule (path : String) (e j i : Nat) (tree : RationalAlbedoCert
     let certificateType := if cached then s!"CachedAlbedoCertificate params {kindCode}" else "RationalAlbedoCertificate"
     line s!"def certificate : {certificateType} := {code}"
     match region with
-    | none => line s!"def tableUpper : Rat := installedEntryQ {e} {j} {i}"
+    | none => match point with
+      | some slack => line s!"def tableUpper : Rat := installedEntryQ {e} {j} {i} - {ratCode slack}"
+      | none => line s!"def tableUpper : Rat := installedEntryQ {e} {j} {i}"
     | some (j1,i1) => line s!"def tableUpper : Rat := installedRegionUpper {e} {j} {j1} {i} {i1}"
     line s!"theorem certificate_accepted : {checkName} {paramsCode} certificate tableUpper = true := by"
     line "  decide +kernel"
     match region with
-    | some (j1,i1) =>
+    | none => if point.isSome then line "-- point prototype: the cell theorem needs the Lipschitz step" else pure ()
+    | _ => pure ()
+    match (if point.isSome then none else some ()), region with
+    | none, _ => pure ()
+    | some _, some (j1,i1) =>
       line s!"theorem installed_region_bound : InstalledVisibleAlbedoRegionBound {e} {j} {j1} {i} {i1} := by"
       if isotropic || cached then
         line s!"  apply installedVisibleAlbedoRegion_of_uniform_bound {e} {j} {j1} {i} {i1} (by decide) (by decide) (by decide) (by decide) (by decide) tableUpper"
@@ -323,7 +338,7 @@ private def writeModule (path : String) (e j i : Nat) (tree : RationalAlbedoCert
         line "  · decide +kernel"
       else
         line s!"  exact installedVisibleAlbedoRegion_of_certificate {e} {j} {j1} {i} {i1} (by decide) (by decide) (by decide) (by decide) (by decide) tableUpper certificate certificate_accepted (by decide +kernel)"
-    | none =>
+    | some _, none =>
       line "theorem physical_bound (mu alpha eta : ℝ)"
       line "    (hm : (params 0).Contains mu) (ha : (params 1).Contains alpha) (he : (params 2).Contains eta) :"
       line "    visibleNormalAlbedo mu alpha eta ≤ (tableUpper : ℝ) := by"
@@ -342,16 +357,26 @@ private def writeModule (path : String) (e j i : Nat) (tree : RationalAlbedoCert
     else line
   IO.FS.writeFile path (String.intercalate "\n" lines.toList ++ "\n")
 
+private def parseRat? (s : String) : Option Rat :=
+  match s.splitOn "/" with
+  | [n] => n.toNat?.map (fun n => (n : Rat))
+  | [n,d] => do let n ← n.toNat?; let d ← d.toNat?; if d = 0 then none else some ((n : Rat)/d)
+  | _ => none
+
 def main (args : List String) : IO Unit := do
   let mut isotropic := false
   let mut cached := false
   let mut predecessors : List String := []
+  let mut point : Option Rat := none
   let mut remaining := args
-  while remaining.head? = some "--isotropic" || remaining.head? = some "--cached" || remaining.head? = some "--after" || remaining.head? = some "--float" do
+  while remaining.head? = some "--isotropic" || remaining.head? = some "--cached" || remaining.head? = some "--after" || remaining.head? = some "--float" || remaining.head? = some "--point" do
     match remaining with
     | "--isotropic"::rest => isotropic := true; remaining := rest
     | "--cached"::rest => cached := true; remaining := rest
     | "--float"::rest => floatCandidates.set true; remaining := rest
+    | "--point"::q::rest =>
+      let some slack := parseRat? q | throw (IO.userError "invalid --point slack (n/d)")
+      point := some slack; remaining := rest
     | "--after"::predecessor::rest =>
       unless predecessor.startsWith "MtlxSpec." && predecessor.toList.all (fun c => c.isAlphanum || c == '_' || c == '.') do
         throw (IO.userError "invalid predecessor module")
@@ -373,11 +398,11 @@ def main (args : List String) : IO Unit := do
   if let some (j1,i1) := region then
     unless j < j1 ∧ j1 ≤ 64 ∧ i < i1 ∧ i1 ≤ 64 do throw (IO.userError "empty/out-of-range region")
   let upper := match region with
-    | none => installedEntryQ e j i
+    | none => installedEntryQ e j i - point.getD 0
     | some (j1,i1) => installedRegionUpper e j j1 i i1
   unless upper < 1 do throw (IO.userError "selected entry is not useful")
   let params := match region with
-    | none => qParams e j i
+    | none => if point.isSome then pointParams e j i else qParams e j i
     | some (j1,i1) => installedAlbedoRegionParameters e j j1 i i1
   let needed := 1-upper+1/1000000
   let (proto,state) ← if input.startsWith "adaptive:" then do
@@ -405,7 +430,7 @@ def main (args : List String) : IO Unit := do
   let certificate := selectTree state.candidates selected proto
   unless (if isotropic then checkIsotropicAlbedoCertificate params certificate upper else checkRationalAlbedoCertificate params certificate upper) do
     throw (IO.userError s!"candidate insufficient: useful={state.candidates.size} gain={gain} needed={needed}")
-  writeModule output e j i certificate region isotropic cached predecessors
+  writeModule output e j i certificate region isotropic cached predecessors point
   IO.FS.writeFile (output++".uvs") ("UVS1\n"++String.intercalate " " (seedTokens certificate)++"\n")
   IO.println s!"accepted e={e} j={j} i={i} leaves_visited={state.visited} kept={selected.length} gain={gain}"
   IO.println "Lean data emitted; kernel acceptance remains required"

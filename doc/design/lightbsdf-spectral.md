@@ -647,14 +647,24 @@ the proved absolute bounds and the largest measured differences are:
 | Function | Exact model | Theorem | Proved | Measured |
 |---|---|---|---|---|
 | Anchoring `basis(mi) basis(mo) (n gain)`, `b, c, g ∈ [0, 7/2]`, cosines in [0, 1] | `anchored` | `anchored32_error` | 2.9e-4 (the product reaches about 27) | 1.2e-6 |
-| Strip pass, every branch, recomputed guard pass included | `stripC` with `prevQ` | `stripPass32_error` | 2.7e-4 | 1.0e-7 |
-| Coat factor, early branch `tint max(0, 1 - cw u)` and strip branch | `coatC` | `coat32_error` | 2.8e-4 | 7.6e-8 |
+| Strip pass, every branch, recomputed guard pass included | `stripC` with `prevQ` | `stripPass32_error_tight` (`stripPass32_error`: 2.7e-4) | 2.7e-6 | 1.0e-7 |
+| Coat factor, early branch `tint max(0, 1 - cw u)` and strip branch | `coatC` | `coat32_error_tight` (`coat32_error`: 2.8e-4) | 3.6e-6 | 7.6e-8 |
 | Interface F0, with and without a coat (`ns, nc ∈ [1, 3]`) | `skinF0` | `skinF032_error` | 3.3e-6 | 2.1e-8 |
 | Whole `lbs_skin_profile` (regression, coefficients, anchoring), `τ ∈ [0, 1000]`, `v ∈ [0, 1]`, `ρ ≥ 2⁻⁶⁰`, clamped roughness, cosines in [0, 1] | `profileQ` | `profile32_error` | 8.5e-4 | 6.7e-7 |
 
-The bounds are numeric chains of `round32_{add,sub,mul,div}_error` with interval magnitudes, so they do
-not use the cancellation of errors and are two to four orders above what the replay measures; a
-relative-error calculus would tighten them but costs proof time (the module builds in about 50 s).
+The first bounds are numeric chains of `round32_{add,sub,mul,div}_error` with interval magnitudes, so
+they do not use the cancellation of errors. `LightBsdfSkinCompiledTight` re-proves the strip and coat:
+the recomputed guard pass dominated both (4451 u) because its Schlick endpoints were bounded on the
+whole square, where the denominator `1 + scale / (μ + 0.087)` of `lb_b_raw` reaches about 98. On the
+guard's own cosines `μ ≤ 11/128`, a mixed relative/absolute chain bounds `lb_b_raw` within 21 u
+relative (`bRaw32_rm`) and `lb_a_raw` within 5.3 u (`aRaw32_tight`); the convex `f0` combination keeps
+the raw error at 38 u, and the guard `9 - 512 μ` is split at `μ = 1/50` (below, within 31 u; above,
+the raw endpoint always wins the `max`), so the guard pass is within 39 u (`prev32_error_tight`). The
+strip pass is then bounded by its direct term (46 u) and the coat factor by 60 u, about 100 and 80
+times tighter. The anchoring and the profile stay at the first bounds: their numerator errors
+(`b (x² - x⁴)`, `c (x⁴ - x¹⁰)`, `g x¹⁰`) are worst-case sums rather than magnitude bookkeeping, and
+true magnitudes would gain about 1.3× on the anchoring and, with per-interval knot spans
+(`|hi - lo| ≤ 2.2` instead of 21.8), about 1.8× on the profile.
 Two by-products: `aRaw32_error_unit` and `bRaw32_error_unit` bound the binary32 Schlick endpoints on
 the whole square `α, μ ∈ [0, 1]` (about 1.3e-4 each), which the strip needs below `μ = 1/64`; on
 `[1/64, 1]²` the earlier bounds were 2⁻¹⁵ and 1.2e-2. `stripC_eq_apply` shows that the exact C pass
@@ -675,11 +685,12 @@ bound; the energy budgets hold for the exact models, and the floats may exceed t
 bounds above. FMA-contracted builds and the GLSL and CUDA copies stay covered only by the whole-kernel
 replays.
 
-`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6713 theorems in
-266 modules, standard axioms only; 6661 in 265 before `LightBsdfSkinCompiledProfile`, 6536 in 261
-before `LightBsdfSkinCompiled`). The full extension audit with both compiled modules
-(`MtlxSpecExtension`, `Audit/ExtensionAxioms.lean`) covers 13213 theorems (2003 private) in 594
-modules, with dependencies `[Classical.choice, Quot.sound, propext]` only; with `LightBsdfSkinCompiled`
+`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6727 theorems in
+267 modules, standard axioms only; 6713 in 266 before `LightBsdfSkinCompiledTight`, 6661 in 265
+before `LightBsdfSkinCompiledProfile`, 6536 in 261 before `LightBsdfSkinCompiled`). The full
+extension audit with the three compiled modules (`MtlxSpecExtension`, `Audit/ExtensionAxioms.lean`)
+covers 13227 theorems in 595 modules, with dependencies `[Classical.choice, Quot.sound, propext]`
+only; before `LightBsdfSkinCompiledTight`, 13213 (2003 private) in 594; with `LightBsdfSkinCompiled`
 alone, 13161 in 593; before it, after LightRT
 `de5bd84`, 13123 theorems in 592 modules, and at `9a546f2d` 12691 theorems in 575 modules.
 

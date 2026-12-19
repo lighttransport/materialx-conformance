@@ -438,9 +438,17 @@ build of `mtlxrender` (gnu11, `-mfma`) fuses five operations of `lbs_skin_albedo
 assembly), each a single-use product fused into a sum, i.e. a product with error 0; the shared `te^2` has
 separate hypotheses for its two uses. For the GLSL copy, `skin_float_error_vk` proves 95 u (5.7e-6)
 under Vulkan's precision rules (SPIR-V: `+`, `-`, `*` correctly rounded, division within 2.5 ULP); the
-GLSL `pow`, `exp` and `sqrt` have no exactness requirement in Vulkan, so the GLSL inputs stay
-replay-checked (1.1e-4 relative against C on 16384 rows).
-`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6456 theorems, standard
+GLSL `pow` and `exp` have only loose bounds in Vulkan (`exp` within 3 + 2|x| ULP), so the GLSL factors
+were checked the way the C libm was: `tests/test_skin_glsl_exhaustive_vk.c` (ctest
+`skin_glsl_exhaustive_vk`) evaluates them on the device at every float wavelength in [380, 780] and every
+float packaging argument. On an RTX 3070 the largest relative errors are 3.41e-6 (eumelanin `pow`),
+2.17e-6 (baseline) and 1.5e-7 (haemoglobin); the packaging was 9.3e-6 through `1 - exp(-x)` below 0.5
+and is now a Taylor series to `x^8` there (2.8e-7). With those bounds (4e-6, packaging 2e-6), division
+within 2.5 ULP and `sqrt` within 10 u (Vulkan: inherited from `1 / inversesqrt`), `tau_rel_vk` and
+`v_rel_vk` prove the GLSL `tau` and `v` within 4.7e-6 and 3.4e-5 relative, and `skin_pipeline_error_vk`
+the GLSL skin albedo within 2e-4 of the exact model; the replay of the whole BSDF finds 1.1e-4. What is
+assumed: the device and driver the ctest ran on (it prints the device and fails above the bounds).
+`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6462 theorems, standard
 axioms only) without building the extension umbrella, at 3.8 GB. The full extension audit (`Audit/ExtensionAxioms.lean`,
 umbrella `MtlxSpecExtension` at the committed state, built with 2 cores and a 10 GB cap) passes: 12685
 theorems in 575 modules, standard axioms only, 7.1 GB peak.

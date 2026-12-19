@@ -650,6 +650,7 @@ the proved absolute bounds and the largest measured differences are:
 | Strip pass, every branch, recomputed guard pass included | `stripC` with `prevQ` | `stripPass32_error` | 2.7e-4 | 1.0e-7 |
 | Coat factor, early branch `tint max(0, 1 - cw u)` and strip branch | `coatC` | `coat32_error` | 2.8e-4 | 7.6e-8 |
 | Interface F0, with and without a coat (`ns, nc ∈ [1, 3]`) | `skinF0` | `skinF032_error` | 3.3e-6 | 2.1e-8 |
+| Whole `lbs_skin_profile` (regression, coefficients, anchoring), `τ ∈ [0, 1000]`, `v ∈ [0, 1]`, `ρ ≥ 2⁻⁶⁰`, clamped roughness, cosines in [0, 1] | `profileQ` | `profile32_error` | 8.5e-4 | 6.7e-7 |
 
 The bounds are numeric chains of `round32_{add,sub,mul,div}_error` with interval magnitudes, so they do
 not use the cancellation of errors and are two to four orders above what the replay measures; a
@@ -659,17 +660,27 @@ the whole square `α, μ ∈ [0, 1]` (about 1.3e-4 each), which the strip needs 
 `[1/64, 1]²` the earlier bounds were 2⁻¹⁵ and 1.2e-2. `stripC_eq_apply` shows that the exact C pass
 with the recomputed guard equal to the layer's pass is the `stripApplyR` of `strip_apply_budget`, and
 on the early cosines `coat32_error` proves the coat's different rounding order agrees with the
-strip-branch formula (`1 - cw u = (1 - cw) + cw (1 - u)` for `u ≤ 1`). Scope: the anchoring bound
-takes the float coefficients `b, c, g` as inputs, so the regression that forms them (knots, `D`, `h`,
-the roughness interpolation) is not bounded here; `u = lb_albedo_upper(...)` is an input of the coat
+strip-branch formula (`1 - cw u = (1 - cw) + cw (1 - u)` for `u ≤ 1`).
+`LightBsdfSkinCompiledProfile` bounds the regression that forms the coefficients: `D = clamp01(derm/ρ)`
+within 23 u relative plus a floor of 2⁻⁷⁹ (`dermD32_error`, a mixed relative/absolute chain because of
+the division by `ρ`), `h = τ/(1+τ)` within 3 u (`h32_error`), the interpolation weight within 15 u
+(`t32_error`), each knot within 103 u (`knot32_error`, all 12 knots of `skin_profile.inc`) and each
+clamped coefficient within 4.3e-5 (`coef32_error`). `anchored_lipschitz` shows the anchoring moves by at
+most `13 ε` when each coefficient in `[0, 7/2]` moves by `ε`, and `profile32_error` adds the two. The
+exact model picks the knot interval with the binary32 thresholds `0.2f`, `0.4f` (`jOf`); the
+interpolation is continuous across them, so this only fixes which formula is compared. The replay
+adds `P` rows (whole profile, the interval edges 0, 0.2f, 0.4f, 1 and `τ` up to 1000): 256 of 256
+bit-identical with `profile32` at seed 7. Scope: `u = lb_albedo_upper(...)` is an input of the coat
 bound; the energy budgets hold for the exact models, and the floats may exceed them by at most the
 bounds above. FMA-contracted builds and the GLSL and CUDA copies stay covered only by the whole-kernel
 replays.
 
-`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6661 theorems in
-265 modules, standard axioms only; 6536 in 261 before `LightBsdfSkinCompiled`). The full extension audit with `LightBsdfSkinCompiled`
-(`MtlxSpecExtension`, `Audit/ExtensionAxioms.lean`) covers 13161 theorems (2003 private) in 593
-modules, with dependencies `[Classical.choice, Quot.sound, propext]` only; before it, after LightRT
+`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6713 theorems in
+266 modules, standard axioms only; 6661 in 265 before `LightBsdfSkinCompiledProfile`, 6536 in 261
+before `LightBsdfSkinCompiled`). The full extension audit with both compiled modules
+(`MtlxSpecExtension`, `Audit/ExtensionAxioms.lean`) covers 13213 theorems (2003 private) in 594
+modules, with dependencies `[Classical.choice, Quot.sound, propext]` only; with `LightBsdfSkinCompiled`
+alone, 13161 in 593; before it, after LightRT
 `de5bd84`, 13123 theorems in 592 modules, and at `9a546f2d` 12691 theorems in 575 modules.
 
 Proved (`LightBsdfSkin`, standard axioms only): albedo in [0,1]; non-increasing in the dermal variable
@@ -944,8 +955,8 @@ Limits:
   layer budget assuming the component bounds and admissible mixes. Its sixth-power
   profile and 0.837 bound describe the historical baseline. These proofs do
   not certify the fitted data. `LightBsdfSkinCompiled` bounds the binary32
-  rounding of the anchoring, strip pass, coat pass and interface F₀ (see the
-  verification section); the coefficient regression stays unbounded.
+  rounding of the whole profile (regression, coefficients and anchoring), strip
+  pass, coat pass and interface F₀ (see the verification section).
 - **Spatial response.** With ℓ the inverse dermal transport extinction in cm,
   d the epidermal thickness in cm and r the specular roughness in [0,1],
   the fitted mean exit distance s in mm is

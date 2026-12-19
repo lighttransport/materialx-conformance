@@ -4,6 +4,7 @@ import MtlxSpec.Extension.LightBsdfSkinAngular
 import MtlxSpec.Extension.LightBsdfSkinResponse
 import MtlxSpec.Extension.LightBsdfSkinInputs
 import MtlxSpec.Extension.LightBsdfSkinCompiled
+import MtlxSpec.Extension.LightBsdfSkinCompiledProfile
 import MtlxSpec.Extension.SkinAliaga2022
 import Audit.AxiomAudit
 

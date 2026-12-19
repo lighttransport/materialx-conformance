@@ -1,0 +1,134 @@
+import MtlxSpec.Extension.LightBsdfSkin
+
+/-!
+EXT-SUPPORT: EXT-004 — the skin lobe's angular factor, and what reflectance says about melanin
+versus epidermis thickness.
+
+**Angular factor.** LightRT multiplies the skin share of the cosine lobe by `f(μ_i) f(μ_o)`,
+`f(μ) = (1 - a (1 - μ)¹⁰) / (1 - a/66)` (`skin.h` `lbs_skin_angular`, `a = 0.671`), so that the
+lobe's grazing value matches the layered Monte Carlo. Proved here: `f ≥ 0`, `f ≤ 1/(1 - a/66)`
+(`angF_mem`); its cosine-weighted mean `∫₀¹ 2 μ f(μ) dμ` is exactly 1 (`angF_mean`), so the lobe's
+albedo under diffuse light is the model albedo; and the directional albedo `ρ f(μ_o)` of the skin
+lobe is at most 1 for the shipped constants, because `ρ ≤ R0` (`albedo_le_R0`) and
+`R0 / (1 - a/66) ≤ 1` (`skin_angular_energy`).
+
+**Melanin column.** The epidermal depth `tauOf P d f μmel μbase` depends on thickness `d` and
+melanin `f` through the column `d f` and the bloodless baseline only: at equal column, two
+epidermides differ by `P (d₂ - d₁) μbase` (`tauOf_same_column`), and without baseline absorption
+they are indistinguishable at every wavelength (`albedo_same_column_no_base`). Measured
+(lightusd-assets `skin/reports/identifiability.md`): along the column the albedo moves by at most
+0.0086, below the model's 0.012 RMS error on measured skin.
+No `sorry`, no project axiom, no `native_decide`.
+-/
+
+namespace MtlxSpec.LightBsdfSkinAngular
+
+open MtlxSpec.LightBsdfSkin
+
+/-- SPEC: EXT-004 skin. LightRT `lbs_skin_angular`: the angular factor of the skin lobe. -/
+def angF (a μ : ℚ) : ℚ := (1 - a * (1 - μ) ^ 10) / (1 - a / 66)
+
+/-- The angular constant of LightRT `skin.h` (`LBS_SKIN_ANG_A`). -/
+def angA : ℚ := 671 / 1000
+
+theorem angF_mem {a μ : ℚ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (h0 : 0 ≤ μ) (h1 : μ ≤ 1) :
+    0 ≤ angF a μ ∧ angF a μ ≤ 1 / (1 - a / 66) := by
+  have hp0 : 0 ≤ (1 - μ) ^ 10 := pow_nonneg (by linarith) 10
+  have hp1 : (1 - μ) ^ 10 ≤ 1 := pow_le_one₀ (by linarith) (by linarith)
+  have hd : 0 < 1 - a / 66 := by linarith
+  unfold angF
+  constructor
+  · apply div_nonneg _ hd.le
+    nlinarith
+  · apply div_le_div_of_nonneg_right _ hd.le
+    nlinarith
+
+/-- `f(μ_i) f(μ_o)` is symmetric: the factor keeps the lobe reciprocal. -/
+theorem angF_symm (a μi μo : ℚ) : angF a μi * angF a μo = angF a μo * angF a μi := mul_comm _ _
+
+theorem integral_two_mul_one_sub_pow :
+    ∫ x in (0 : ℝ)..1, 2 * x * (1 - x) ^ 10 = 1 / 66 := by
+  have hderiv : ∀ x ∈ Set.uIcc (0 : ℝ) 1,
+      HasDerivAt (fun x : ℝ => -(2 / 11) * x * (1 - x) ^ 11 - 2 / 132 * (1 - x) ^ 12)
+        (2 * x * (1 - x) ^ 10) x := by
+    intro x _
+    have h1 := ((hasDerivAt_id x).const_sub (1 : ℝ)).pow 11
+    have h2 := ((hasDerivAt_id x).const_sub (1 : ℝ)).pow 12
+    have h3 := (((hasDerivAt_id x).const_mul (-(2 / 11) : ℝ)).mul h1).sub (h2.const_mul (2 / 132 : ℝ))
+    convert h3 using 1
+    · ext y; simp only [id, Pi.sub_apply, Pi.mul_apply, Pi.pow_apply]
+    · simp only [id]; norm_num; ring
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv (by
+    apply Continuous.intervalIntegrable; fun_prop)]
+  norm_num
+
+/-- **The angular factor has cosine-weighted mean 1.** -/
+theorem angF_mean (a : ℚ) (ha : a < 66) :
+    ∫ x in (0 : ℝ)..1, 2 * x * ((1 - (a : ℝ) * (1 - x) ^ 10) / (1 - (a : ℝ) / 66)) = 1 := by
+  have hd : (1 : ℝ) - a / 66 ≠ 0 := by
+    have : (a : ℝ) < 66 := by exact_mod_cast ha
+    intro h; linarith [show (a : ℝ) / 66 = 1 by linarith]
+  have e : (fun x : ℝ => 2 * x * ((1 - (a : ℝ) * (1 - x) ^ 10) / (1 - (a : ℝ) / 66))) =
+      fun x => (1 / (1 - (a : ℝ) / 66)) * (2 * x - (a : ℝ) * (2 * x * (1 - x) ^ 10)) := by
+    ext x; field_simp
+  rw [e, intervalIntegral.integral_const_mul, intervalIntegral.integral_sub (by
+      apply Continuous.intervalIntegrable; fun_prop) (by
+      apply Continuous.intervalIntegrable; fun_prop)]
+  have h2 : ∫ x in (0 : ℝ)..1, 2 * x = 1 := by
+    rw [intervalIntegral.integral_const_mul, integral_id]; norm_num
+  have h3 : ∫ x in (0 : ℝ)..1, (a : ℝ) * (2 * x * (1 - x) ^ 10) = (a : ℝ) / 66 := by
+    rw [intervalIntegral.integral_const_mul, integral_two_mul_one_sub_pow]; ring
+  rw [h2, h3]
+  have h66 : (66 : ℝ) - a ≠ 0 := by
+    have : (a : ℝ) < 66 := by exact_mod_cast ha
+    linarith
+  field_simp
+
+/-- With back-scatter at most `R0`, the skin albedo is at most `R0`. -/
+theorem albedo_le_R0 {c : SkinCoef} (hc : c.Valid) (hB : c.B ≤ c.R0) {τ u : ℚ} (ht : 0 ≤ τ)
+    (hu0 : 0 ≤ u) (hu1 : u ≤ 1) : albedo c τ u ≤ c.R0 := by
+  have hT0 : 0 ≤ te τ ^ 2 := by positivity
+  have hT1 : te τ ^ 2 ≤ 1 := by
+    have := te_le_one ht; have := te_pos ht
+    nlinarith
+  have hw0 : 0 ≤ (1 - u) ^ 2 := by positivity
+  have hw1 : (1 - u) ^ 2 ≤ 1 := by nlinarith
+  have hr := rd_le_R0 hc hu0 hu1
+  unfold albedo
+  have h1 : te τ ^ 2 * rd c u ≤ te τ ^ 2 * c.R0 := mul_le_mul_of_nonneg_left hr hT0
+  have h2 : c.B * (1 - te τ ^ 2) * (1 - u) ^ 2 ≤ c.R0 * (1 - te τ ^ 2) := by
+    have : c.B * (1 - u) ^ 2 ≤ c.R0 := by nlinarith [hc.B_nn]
+    nlinarith
+  nlinarith
+
+/-- **No energy from the angular factor.** For the shipped constants, the skin lobe's directional
+albedo `ρ f(μ_o)` (the incident integral of `f(μ_i)` is 1 by `angF_mean`) is in `[0, 1]`. -/
+theorem skin_angular_energy {τ u μ : ℚ} (ht : 0 ≤ τ) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (h0 : 0 ≤ μ)
+    (h1 : μ ≤ 1) :
+    0 ≤ albedo fittedCoef τ u * angF angA μ ∧ albedo fittedCoef τ u * angF angA μ ≤ 1 := by
+  obtain ⟨hf0, hf1⟩ := angF_mem (a := angA) (by norm_num [angA]) (by norm_num [angA]) h0 h1
+  have hA0 := (albedo_mem01 fittedCoef_valid ht hu0 hu1).1
+  have hA1 := albedo_le_R0 fittedCoef_valid (by norm_num [fittedCoef]) ht hu0 hu1
+  refine ⟨mul_nonneg hA0 hf0, ?_⟩
+  calc albedo fittedCoef τ u * angF angA μ ≤ fittedCoef.R0 * (1 / (1 - angA / 66)) :=
+        mul_le_mul hA1 hf1 hf0 (by norm_num [fittedCoef])
+    _ ≤ 1 := by norm_num [fittedCoef, angA]
+
+/-! ### Melanin column -/
+
+/-- At equal melanin column `d₁ f₁ = d₂ f₂`, the epidermal depths differ only through the baseline. -/
+theorem tauOf_same_column {P d₁ f₁ d₂ f₂ μmel μbase : ℚ} (h : d₁ * f₁ = d₂ * f₂) :
+    tauOf P d₂ f₂ μmel μbase - tauOf P d₁ f₁ μmel μbase = P * (d₂ - d₁) * μbase := by
+  unfold tauOf
+  linear_combination (P * μbase - P * μmel) * h
+
+/-- Without baseline absorption, an epidermis `k` times thicker with `1/k` the melanin gives the same
+depth, so the same albedo at every wavelength: reflectance fixes only the column. -/
+theorem albedo_same_column_no_base (c : SkinCoef) {P d f μmel k u : ℚ} (hk : k ≠ 0) :
+    albedo c (tauOf P (k * d) (f / k) μmel 0) u = albedo c (tauOf P d f μmel 0) u := by
+  congr 1
+  unfold tauOf
+  field_simp
+  ring
+
+end MtlxSpec.LightBsdfSkinAngular

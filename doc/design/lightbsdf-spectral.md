@@ -393,7 +393,12 @@ melanin times epidermis thickness is recovered (r 0.97-0.98 against full-spectru
 synthetic image with known maps, median error 5%) and blood (r 0.78-0.85; 0.96 synthetic), while
 thickness alone and oxygenation are set by the prior (r 0.15 on the synthetic image). With the other
 parameters fixed, one wavelength determines melanin and blood exactly (`albedo_injective_melanin`,
-`albedo_injective_blood`). Cost 4-5 ms per pixel in numpy.
+`albedo_injective_blood`). Melanin and thickness enter only through the depth `tau`: at equal melanin
+column (melanin x thickness) two epidermides differ by `P (d2 - d1) mu_base` only (`tauOf_same_column`),
+and without baseline absorption not at all (`albedo_same_column_no_base`); moving the presets along their
+column changes the albedo by at most 0.0086 (dE00 0.47, `identifiability.md`), below the model's 0.012
+error on measured skin. `skin_from_rgb.py` therefore writes the column as `melanin_column_um`, the
+quantity to use; its melanin and thickness maps individually follow the prior. Cost 4-5 ms per pixel in numpy.
 
 **Verification of the implementation.** `check_lean_skin.py`: `skin.h`'s float closed form against the
 exact Lean `albedo fittedCoef` at its own (tau, v), max 6.5e-7 over 2000 samples; the whole float pipeline
@@ -403,15 +408,20 @@ blood at least 8.7 times KB times the baseline, so the monotonicity and injectiv
 every parameter value. The GLSL copy (`vk/shaders/skin.glsl`) agrees with the C code within 1.1e-4
 relative on 16384 replay rows of `lbs_eval`/`lbs_sample` (every fifth with skin on), the CUDA build
 within 1.5e-6 on 2048. Rendered by `mtlxrender --spectral` (sphere, uniform dome, 1024 spp), the presets
-I, III, V under D65, A and F11 match the CIE integral of light times model albedo within 0.0036 in linear
-sRGB (`render_presets.md`); an RGB renderer with the same D65 colour is off by up to 3.9 dE00 under A.
+I, III, V under D65, A and F11 match the CIE integral of light times model albedo times the angular
+factor over the measured disc within 0.0035 in linear sRGB (`render_presets.md`); an RGB renderer with the same D65 colour is off by up to 3.9 dE00 under A.
 `skin_float_error` (`LightBsdfSkinFloat`) proves the closed form's rounding bound: evaluated in
 binary32 in `skin.h`'s operation order (each operation rounded to nearest, products with stored constants
 carrying one more rounding, no overflow or underflow), the result is within 74 u = 4.4e-6 of the exact
 `albedo` for every valid coefficient set, `tau >= 0` and `v` in [0, 1]; the measured 6.5e-7 is inside it.
-The bound covers the closed form at the float `(tau, v)`; the `powf`, `sqrtf`, `expf` and table steps
-that produce them are measured (2.4e-7), not proved.
-`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6369 theorems, standard
+The bound covers the closed form at the float `(tau, v)`. The steps that produce them (`powf`, `sqrtf`,
+`expf`, table interpolation; C does not specify the libm's accuracy) enter `skin_input_error` as
+hypotheses: if the computed `tau` has relative error `e` and `v` an absolute error `dv`, the albedo moves
+by at most `1/(1-e)^6 - 1/(1+e)^6 + (R0 (1 + K1 + 2 K2) + 2 B) dv`; `skin_total_error` adds the 74 u.
+`check_lean_skin.py` (c) measures `e` at most 7.95e-7 and `dv` at most 2.67e-7 over 20000 samples, and
+with `e <= 1e-6`, `dv <= 3e-7` the whole computed albedo is within 2e-5 of the exact one
+(`skin_total_error_shipped`; measured 2.6e-7). The libm accuracy is the one assumption left.
+`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6435 theorems, standard
 axioms only) without building the extension umbrella, at 3.8 GB.
 
 Proved (`LightBsdfSkin`, standard axioms only): albedo in [0,1]; non-increasing in the dermal variable
@@ -454,9 +464,18 @@ Limits:
   for the paper's model and 0.016 / 0.027 for ours (better on 7 of 8; the paper's model is about 0.04 too
   dark at 620-700 nm). Our optics were calibrated on the disjoint NIST training half and the paper's were
   not, so this ranks the models as shipped, not the two structures.
-- Angle: the lobe is the LightBSDF subsurface lobe, not a measured one. Against the MC's dependence on
-  the incidence angle (`angular_probe.md`, relative to normal incidence) it is within 1% to 30 degrees,
-  4% darker at 50, 8% darker at 70 and 37% brighter at 85 degrees. No correction is applied.
+- Angle: the LightBSDF subsurface lobe, against the MC's dependence on the incidence angle
+  (`angular_probe.md`, relative to normal incidence), was within 1% to 30 degrees, 4% darker at 50, 8%
+  darker at 70 and 37% brighter at 85 degrees. The skin share of the lobe is now multiplied by
+  `f(mu_i) f(mu_o)`, `f(mu) = (1 - a (1 - mu)^10) / (1 - a/66)`, `a = 0.671` (`skin.h`
+  `lbs_skin_angular`; GLSL and CUDA copies replay-checked): the 85 degree ratio matches the MC (0.431),
+  0-50 degrees change by less than 0.1%, and 70 degrees stays 9% darker. Lean `LightBsdfSkinAngular`:
+  `f` is symmetric, in `[0, 1/(1 - a/66)]`, its cosine-weighted mean is exactly 1 (`angF_mean`, so the
+  albedo under diffuse light is still the calibrated one), and with `rho <= R0` (`albedo_le_R0`) the skin
+  lobe's directional albedo `rho f(mu_o)` stays at most 0.816 (`skin_angular_energy`). In LightRT the
+  factor is a subtraction from the cosine lobe like the fluorescent absorption, applied to eval, sample
+  weights and the fluorescence kernels; `lightbsdf_skin_test` checks the lobe shape (1e-5), sampled
+  weights against eval/pdf, and directional albedo <= 1 at four view angles.
 - No diffusion radius: a closed form for the MC's mean exit radius has median error 17% (p90 67%), and
   the spectral path tracer has no random-walk subsurface; `subsurface_radius` stays an authored input.
 - Not modelled: bilirubin, carotene, dermal melanin, hair, lateral heterogeneity.

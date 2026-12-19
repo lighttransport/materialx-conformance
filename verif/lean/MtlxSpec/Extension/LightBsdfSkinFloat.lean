@@ -353,4 +353,254 @@ theorem skin_float_error (c : SkinCoef) (hc : c.Valid) (τ v : ℚ) (ht : 0 ≤ 
   refine h.trans ?_
   norm_num [u]
 
+/-! ### Errors of the inputs `τ` and `v`
+
+`skin_float_error` bounds the closed form at the `τ, v` the code holds. Those come from `powf`, `expf`,
+`sqrtf` and the table interpolation, whose accuracy C does not specify; here they enter as hypotheses: a
+relative error `e` of `τ` and an absolute error of `v`. `skin_input_error` turns them into an albedo bound,
+`skin_total_error` adds the rounding of the closed form. -/
+
+/-- The skin albedo over the reals (`albedo`, cast: `albedoR_cast`). -/
+noncomputable def albedoR (c : SkinCoef) (τ u : ℝ) : ℝ :=
+  (1 / denR τ) ^ 2 * (c.R0 * (1 - u) / (1 + c.K1 * u + c.K2 * u ^ 2)) +
+    c.B * (1 - (1 / denR τ) ^ 2) * (1 - u) ^ 2
+
+theorem albedoR_cast (c : SkinCoef) (τ u : ℚ) : (albedo c τ u : ℝ) = albedoR c τ u := by
+  unfold albedoR denR
+  push_cast [albedo, te, den, rd]
+  ring
+
+theorem denR_ge_one {T : ℝ} (hT : 0 ≤ T) : 1 ≤ denR T := by
+  unfold denR
+  have : 0 ≤ 1 / 2 * T * T + T * T * T * (1 / 6) := by positivity
+  linarith
+
+/-- Scaling `τ` by `1 + α`, `|α| ≤ e < 1`, scales the denominator by a factor in `[(1-e)³, (1+e)³]`. -/
+theorem denR_scale {T α e : ℝ} (hT : 0 ≤ T) (he1 : e < 1) (hα : |α| ≤ e) :
+    (1 - e) ^ 3 * denR T ≤ denR (T * (1 + α)) ∧ denR (T * (1 + α)) ≤ (1 + e) ^ 3 * denR T := by
+  obtain ⟨hl, hu⟩ := abs_le.1 hα
+  have he0 : 0 ≤ e := (abs_nonneg _).trans hα
+  set s := 1 + α with hs
+  have hs0 : 1 - e ≤ s := by linarith
+  have hs1 : s ≤ 1 + e := by linarith
+  have hk0 : 0 ≤ 1 - e := by linarith
+  have hk1 : 1 - e ≤ 1 := by linarith
+  have hsn : 0 ≤ s := by linarith
+  constructor
+  · set k := (1 - e) ^ 3
+    have h0 : k ≤ 1 := pow_le_one₀ hk0 hk1
+    have h1 : k ≤ s := (pow_le_of_le_one hk0 hk1 (by norm_num)).trans hs0
+    have h2 : k ≤ s ^ 2 :=
+      (pow_le_pow_of_le_one hk0 hk1 (by norm_num : 2 ≤ 3)).trans (pow_le_pow_left₀ hk0 hs0 2)
+    have h3 : k ≤ s ^ 3 := pow_le_pow_left₀ hk0 hs0 3
+    have key : denR (T * s) - k * denR T =
+        (1 - k) + T * (s - k) + T ^ 2 / 2 * (s ^ 2 - k) + T ^ 3 / 6 * (s ^ 3 - k) := by
+      unfold denR; ring
+    have : 0 ≤ (1 - k) + T * (s - k) + T ^ 2 / 2 * (s ^ 2 - k) + T ^ 3 / 6 * (s ^ 3 - k) := by
+      have := sub_nonneg.2 h1; have := sub_nonneg.2 h2; have := sub_nonneg.2 h3
+      have := sub_nonneg.2 h0
+      positivity
+    linarith
+  · set K := (1 + e) ^ 3
+    have hK1 : (1 : ℝ) ≤ 1 + e := by linarith
+    have h0 : 1 ≤ K := one_le_pow₀ hK1
+    have h1 : s ≤ K := hs1.trans (le_self_pow₀ hK1 (by norm_num))
+    have h2 : s ^ 2 ≤ K :=
+      (pow_le_pow_left₀ hsn hs1 2).trans (pow_le_pow_right₀ hK1 (by norm_num : 2 ≤ 3))
+    have h3 : s ^ 3 ≤ K := pow_le_pow_left₀ hsn hs1 3
+    have key : K * denR T - denR (T * s) =
+        (K - 1) + T * (K - s) + T ^ 2 / 2 * (K - s ^ 2) + T ^ 3 / 6 * (K - s ^ 3) := by
+      unfold denR; ring
+    have : 0 ≤ (K - 1) + T * (K - s) + T ^ 2 / 2 * (K - s ^ 2) + T ^ 3 / 6 * (K - s ^ 3) := by
+      have := sub_nonneg.2 h1; have := sub_nonneg.2 h2; have := sub_nonneg.2 h3
+      have := sub_nonneg.2 h0
+      positivity
+    linarith
+
+/-- The squared transmittance moves by at most `1/(1-e)⁶ - 1/(1+e)⁶` when `τ` has relative error `e`. -/
+theorem teSq_error {T α e : ℝ} (hT : 0 ≤ T) (he1 : e < 1) (hα : |α| ≤ e) :
+    |(1 / denR (T * (1 + α))) ^ 2 - (1 / denR T) ^ 2| ≤ 1 / (1 - e) ^ 6 - 1 / (1 + e) ^ 6 := by
+  obtain ⟨hlo, hhi⟩ := denR_scale hT he1 hα
+  have he0 : 0 ≤ e := (abs_nonneg _).trans hα
+  have hD := denR_ge_one hT
+  have hD0 : 0 < denR T := by linarith
+  have hk : 0 < 1 - e := by linarith
+  have hk3 : 0 < (1 - e) ^ 3 := by positivity
+  have hK3 : 0 < (1 + e) ^ 3 := by positivity
+  have hk1 : (1 - e) ^ 3 ≤ 1 := pow_le_one₀ hk.le (by linarith)
+  have hK1 : 1 ≤ (1 + e) ^ 3 := one_le_pow₀ (by linarith)
+  set D := denR T
+  set Dh := denR (T * (1 + α))
+  have hDh0 : 0 < Dh := lt_of_lt_of_le (by positivity) hlo
+  set Tq := (1 / D) ^ 2
+  have hTq0 : 0 ≤ Tq := by positivity
+  have hTq1 : Tq ≤ 1 := by
+    have : 1 / D ≤ 1 := by rw [div_le_one hD0]; exact hD
+    have : 0 ≤ 1 / D := by positivity
+    simp only [Tq]; nlinarith
+  -- Dh between (1-e)^3 D and (1+e)^3 D, so (1/Dh)^2 between Tq/(1+e)^6 and Tq/(1-e)^6
+  have lo : Tq / (1 + e) ^ 6 ≤ (1 / Dh) ^ 2 := by
+    have : (1 / Dh) ^ 2 = 1 / Dh ^ 2 := by rw [div_pow, one_pow]
+    rw [this]
+    have e1 : Tq / (1 + e) ^ 6 = 1 / ((1 + e) ^ 3 * D) ^ 2 := by
+      simp only [Tq]; field_simp
+    rw [e1]
+    apply one_div_le_one_div_of_le (by positivity)
+    exact pow_le_pow_left₀ hDh0.le hhi 2
+  have hi : (1 / Dh) ^ 2 ≤ Tq / (1 - e) ^ 6 := by
+    have : (1 / Dh) ^ 2 = 1 / Dh ^ 2 := by rw [div_pow, one_pow]
+    rw [this]
+    have e1 : Tq / (1 - e) ^ 6 = 1 / ((1 - e) ^ 3 * D) ^ 2 := by
+      simp only [Tq]; field_simp
+    rw [e1]
+    apply one_div_le_one_div_of_le (by positivity)
+    exact pow_le_pow_left₀ (by positivity) hlo 2
+  have a6 : 1 ≤ 1 / (1 - e) ^ 6 := by
+    rw [le_div_iff₀ (by positivity), one_mul]; exact pow_le_one₀ hk.le (by linarith)
+  have b6 : 1 / (1 + e) ^ 6 ≤ 1 := by
+    rw [div_le_one (by positivity)]; exact one_le_pow₀ (by linarith)
+  have w0 : 0 ≤ 1 / (1 - e) ^ 6 - 1 / (1 + e) ^ 6 := by linarith
+  have e2 : Tq / (1 - e) ^ 6 = Tq * (1 / (1 - e) ^ 6) := by ring
+  have e3 : Tq / (1 + e) ^ 6 = Tq * (1 / (1 + e) ^ 6) := by ring
+  rw [abs_le]
+  constructor
+  · -- (1/Dh)^2 - Tq ≥ Tq (1/(1+e)^6 - 1) ≥ -(width)
+    have : Tq * (1 / (1 + e) ^ 6 - 1) ≥ -(1 / (1 - e) ^ 6 - 1 / (1 + e) ^ 6) := by nlinarith
+    nlinarith
+  · have : Tq * (1 / (1 - e) ^ 6 - 1) ≤ 1 / (1 - e) ^ 6 - 1 / (1 + e) ^ 6 := by nlinarith
+    nlinarith
+
+/-- The dermal term is Lipschitz in `v` with constant `R0 (1 + K1 + 2 K2)`. -/
+theorem rdR_lipschitz {R0 K1 K2 a b : ℝ} (hR : 0 ≤ R0) (hK1 : 0 ≤ K1) (hK2 : 0 ≤ K2)
+    (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hb0 : 0 ≤ b) (hb1 : b ≤ 1) :
+    |R0 * (1 - b) / (1 + K1 * b + K2 * b ^ 2) - R0 * (1 - a) / (1 + K1 * a + K2 * a ^ 2)| ≤
+      R0 * (1 + K1 + 2 * K2) * |b - a| := by
+  have hDa : 1 ≤ 1 + K1 * a + K2 * a ^ 2 := by nlinarith [mul_nonneg hK1 ha0, mul_nonneg hK2 (sq_nonneg a)]
+  have hDb : 1 ≤ 1 + K1 * b + K2 * b ^ 2 := by nlinarith [mul_nonneg hK1 hb0, mul_nonneg hK2 (sq_nonneg b)]
+  set Da := 1 + K1 * a + K2 * a ^ 2
+  set Db := 1 + K1 * b + K2 * b ^ 2
+  set M := 1 + K1 + K2 * (a + b) - K2 * a * b
+  have hM0 : 0 ≤ M := by
+    have : 0 ≤ K2 * (a + b * (1 - a)) := mul_nonneg hK2 (by nlinarith)
+    simp only [M]; nlinarith
+  have hM1 : M ≤ 1 + K1 + 2 * K2 := by
+    have : 0 ≤ K2 * a * b := by positivity
+    simp only [M]; nlinarith
+  have e : R0 * (1 - b) / Db - R0 * (1 - a) / Da = R0 * (a - b) * M / (Db * Da) := by
+    field_simp
+    simp only [Da, Db, M]; ring
+  rw [e, abs_div, abs_of_pos (by positivity : 0 < Db * Da)]
+  have hDD : 1 ≤ Db * Da := by nlinarith
+  refine (div_le_self (abs_nonneg _) hDD).trans ?_
+  rw [abs_mul, abs_mul, abs_of_nonneg hR, abs_of_nonneg hM0, abs_sub_comm a b]
+  have := abs_nonneg (b - a)
+  calc R0 * |b - a| * M ≤ R0 * |b - a| * (1 + K1 + 2 * K2) := by gcongr
+    _ = R0 * (1 + K1 + 2 * K2) * |b - a| := by ring
+
+theorem wR_lipschitz {a b : ℝ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hb0 : 0 ≤ b) (hb1 : b ≤ 1) :
+    |(1 - b) ^ 2 - (1 - a) ^ 2| ≤ 2 * |b - a| := by
+  have e : (1 - b) ^ 2 - (1 - a) ^ 2 = (b - a) * (b + a - 2) := by ring
+  rw [e, abs_mul]
+  have : |b + a - 2| ≤ 2 := by rw [abs_le]; constructor <;> linarith
+  nlinarith [abs_nonneg (b - a)]
+
+/-- **Input errors.** If the computed `τ̂ = τ (1 + α)` with `|α| ≤ e < 1` and `v̂, v ∈ [0, 1]`, the albedo moves
+by at most `1/(1-e)⁶ - 1/(1+e)⁶ + (R0 (1 + K1 + 2 K2) + 2 B) |v̂ - v|`. -/
+theorem skin_input_error (c : SkinCoef) (hc : c.Valid) {τ α e v vh : ℝ} (hτ : 0 ≤ τ) (he1 : e < 1)
+    (hα : |α| ≤ e) (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (hvh0 : 0 ≤ vh) (hvh1 : vh ≤ 1) :
+    |albedoR c (τ * (1 + α)) vh - albedoR c τ v| ≤
+      (1 / (1 - e) ^ 6 - 1 / (1 + e) ^ 6) + (c.R0 * (1 + c.K1 + 2 * c.K2) + 2 * c.B) * |vh - v| := by
+  have hR0 : (0 : ℝ) ≤ c.R0 := by exact_mod_cast hc.R0_nn
+  have hR1 : (c.R0 : ℝ) ≤ 1 := by exact_mod_cast hc.R0_le
+  have hK1 : (0 : ℝ) ≤ c.K1 := by exact_mod_cast hc.K1_nn
+  have hK2 : (0 : ℝ) ≤ c.K2 := by exact_mod_cast hc.K2_nn
+  have hB0 : (0 : ℝ) ≤ c.B := by exact_mod_cast hc.B_nn
+  have hB1 : (c.B : ℝ) ≤ 1 := by exact_mod_cast hc.B_le
+  have hTe := teSq_error hτ he1 hα
+  have hr := rdR_lipschitz hR0 hK1 hK2 hv0 hv1 hvh0 hvh1
+  have hw := wR_lipschitz hv0 hv1 hvh0 hvh1
+  have hD := denR_ge_one hτ
+  set Th := (1 / denR (τ * (1 + α))) ^ 2
+  set T := (1 / denR τ) ^ 2
+  set rh := (c.R0 : ℝ) * (1 - vh) / (1 + c.K1 * vh + c.K2 * vh ^ 2)
+  set r := (c.R0 : ℝ) * (1 - v) / (1 + c.K1 * v + c.K2 * v ^ 2)
+  set wh := (1 - vh) ^ 2
+  set w := (1 - v) ^ 2
+  have hT0 : 0 ≤ T := by positivity
+  have hT1 : T ≤ 1 := by
+    have h1 : 1 / denR τ ≤ 1 := by rw [div_le_one (by linarith)]; exact hD
+    have h0 : 0 ≤ 1 / denR τ := by positivity
+    simp only [T]; nlinarith
+  have hrh0 : 0 ≤ rh := by
+    have : 0 ≤ 1 - vh := by linarith
+    have : 0 < 1 + (c.K1 : ℝ) * vh + c.K2 * vh ^ 2 := by positivity
+    positivity
+  have hrh1 : rh ≤ 1 := by
+    have hDn : 1 ≤ 1 + (c.K1 : ℝ) * vh + c.K2 * vh ^ 2 := by
+      nlinarith [mul_nonneg hK1 hvh0, mul_nonneg hK2 (sq_nonneg vh)]
+    simp only [rh]; rw [div_le_one (by linarith)]; nlinarith
+  have hwh0 : 0 ≤ wh := by positivity
+  have hwh1 : wh ≤ 1 := by simp only [wh]; nlinarith
+  have hA : albedoR c (τ * (1 + α)) vh - albedoR c τ v =
+      (Th - T) * (rh - c.B * wh) + T * (rh - r) + c.B * (1 - T) * (wh - w) := by
+    simp only [albedoR, Th, T, rh, r, wh, w]; ring
+  rw [hA]
+  have h1 : |(Th - T) * (rh - c.B * wh)| ≤ 1 / (1 - e) ^ 6 - 1 / (1 + e) ^ 6 := by
+    rw [abs_mul]
+    have : |rh - c.B * wh| ≤ 1 := by
+      rw [abs_le]; constructor <;> nlinarith [mul_nonneg hB0 hwh0, mul_le_mul hB1 hwh1 hwh0 zero_le_one]
+    calc |Th - T| * |rh - c.B * wh| ≤ |Th - T| * 1 := by gcongr
+      _ ≤ _ := by rw [mul_one]; exact hTe
+  have h2 : |T * (rh - r)| ≤ c.R0 * (1 + c.K1 + 2 * c.K2) * |vh - v| := by
+    rw [abs_mul, abs_of_nonneg hT0]
+    calc T * |rh - r| ≤ 1 * |rh - r| := by gcongr
+      _ ≤ _ := by rw [one_mul]; exact hr
+  have h3 : |c.B * (1 - T) * (wh - w)| ≤ 2 * c.B * |vh - v| := by
+    rw [abs_mul, abs_mul, abs_of_nonneg hB0, abs_of_nonneg (by linarith : 0 ≤ 1 - T)]
+    have : (c.B : ℝ) * (1 - T) ≤ c.B := by nlinarith
+    calc (c.B : ℝ) * (1 - T) * |wh - w| ≤ c.B * |wh - w| := by gcongr
+      _ ≤ c.B * (2 * |vh - v|) := by gcongr
+      _ = 2 * c.B * |vh - v| := by ring
+  calc |(Th - T) * (rh - c.B * wh) + T * (rh - r) + c.B * (1 - T) * (wh - w)|
+      ≤ |(Th - T) * (rh - c.B * wh)| + |T * (rh - r)| + |c.B * (1 - T) * (wh - w)| := by
+        have := abs_add_le ((Th - T) * (rh - c.B * wh) + T * (rh - r)) (c.B * (1 - T) * (wh - w))
+        have := abs_add_le ((Th - T) * (rh - c.B * wh)) (T * (rh - r))
+        linarith
+    _ ≤ _ := by nlinarith
+
+/-- **The whole albedo error.** If the closed form at the code's `τ̂ = τ (1 + α)`, `v̂` (rationals, the floats
+the code holds) is within `74 u` (`skin_float_error`), the result is within
+`74 u + 1/(1-e)⁶ - 1/(1+e)⁶ + (R0 (1 + K1 + 2 K2) + 2 B) |v̂ - v|` of the exact albedo at the exact `τ, v`. -/
+theorem skin_total_error (c : SkinCoef) (hc : c.Valid) {τh vh : ℚ} {τ α e v r : ℝ} (hτ : 0 ≤ τ)
+    (he1 : e < 1) (hα : |α| ≤ e) (hτh : (τh : ℝ) = τ * (1 + α)) (hv0 : 0 ≤ v) (hv1 : v ≤ 1)
+    (hvh0 : 0 ≤ vh) (hvh1 : vh ≤ 1) (hf : |clamp01 r - (albedo c τh vh : ℝ)| ≤ 74 * u) :
+    |clamp01 r - albedoR c τ v| ≤ 74 * u + ((1 / (1 - e) ^ 6 - 1 / (1 + e) ^ 6) +
+      (c.R0 * (1 + c.K1 + 2 * c.K2) + 2 * c.B) * |(vh : ℝ) - v|) := by
+  have hi := skin_input_error c hc hτ he1 hα hv0 hv1 (show (0 : ℝ) ≤ vh by exact_mod_cast hvh0)
+    (show (vh : ℝ) ≤ 1 by exact_mod_cast hvh1)
+  rw [albedoR_cast, hτh] at hf
+  calc |clamp01 r - albedoR c τ v|
+      ≤ |clamp01 r - albedoR c (τ * (1 + α)) vh| + |albedoR c (τ * (1 + α)) vh - albedoR c τ v| :=
+        abs_sub_le _ _ _
+    _ ≤ _ := add_le_add hf hi
+
+/-- With the shipped constants and the input errors measured for `skin.h` (`check_lean_skin.py` (c): relative
+error of `τ` at most 7.95e-7, error of `v` at most 2.67e-7, over 20000 random parameter sets; taken here as
+`e ≤ 1e-6`, `|v̂ - v| ≤ 3e-7`), the computed skin albedo is within `2e-5` of the exact one. The measured
+whole-pipeline difference is 2.6e-7. -/
+theorem skin_total_error_shipped {τh vh : ℚ} {τ α v r : ℝ} (hτ : 0 ≤ τ) (hα : |α| ≤ 1 / 1000000)
+    (hτh : (τh : ℝ) = τ * (1 + α)) (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (hvh0 : 0 ≤ vh) (hvh1 : vh ≤ 1)
+    (hdv : |(vh : ℝ) - v| ≤ 3 / 10000000)
+    (hf : |clamp01 r - (albedo fittedCoef τh vh : ℝ)| ≤ 74 * u) :
+    |clamp01 r - albedoR fittedCoef τ v| ≤ 2 / 100000 := by
+  have h := skin_total_error fittedCoef fittedCoef_valid hτ (by norm_num) hα hτh hv0 hv1 hvh0 hvh1 hf
+  refine h.trans ?_
+  have hL : (0 : ℝ) ≤ fittedCoef.R0 * (1 + fittedCoef.K1 + 2 * fittedCoef.K2) + 2 * fittedCoef.B := by
+    norm_num [fittedCoef]
+  have := mul_le_mul_of_nonneg_left hdv hL
+  have e1 : ((fittedCoef.R0 : ℚ) : ℝ) * (1 + (fittedCoef.K1 : ℝ) + 2 * fittedCoef.K2) + 2 * fittedCoef.B ≤ 31 / 10 := by
+    norm_num [fittedCoef]
+  nlinarith [show (74 : ℝ) * u + (1 / (1 - 1 / 1000000) ^ 6 - 1 / (1 + 1 / 1000000) ^ 6) + 31 / 10 * (3 / 10000000)
+      ≤ 2 / 100000 by norm_num [u], abs_nonneg ((vh : ℝ) - v)]
+
 end MtlxSpec.LightBsdfSkinFloat

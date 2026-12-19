@@ -41,9 +41,13 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | The shipped skin model fits measured skin better than the model of arXiv:2201.10695 as published | `rank_models_mc.md` (direct MC fits, 8 NIST test subjects) | measured: median RMS 0.016 vs 0.033 |
 | Blood packaging never increases blood absorption and keeps it increasing | `packed_le`, `packed_nonneg`, `packed_strictMono` | proved (over ℝ) |
 | The binary32 skin closed form (`lbs_skin_albedo_tv`, standard rounding model) is within 74 u (4.4e-6) of the exact albedo | `skin_float_error` | proved |
+| The skin albedo moves by at most `1/(1-e)^6 - 1/(1+e)^6 + (R0 (1+K1+2K2) + 2B) dv` for a relative error `e` of `tau` and an error `dv` of `v`; with the measured input errors the whole computed albedo is within 2e-5 | `skin_input_error`, `skin_total_error`, `skin_total_error_shipped` | proved; the input errors (7.95e-7, 2.67e-7) are measured, libm accuracy assumed |
+| The skin angular factor is symmetric, has cosine-weighted mean 1 and creates no energy with the shipped constants | `angF_mem`, `angF_symm`, `angF_mean`, `albedo_le_R0`, `skin_angular_energy` | proved |
+| The angular factor matches the MC's grazing reflectance (85 degrees) and leaves 0-50 degrees unchanged | `angular_probe.md`, `lightbsdf_skin_test` | measured: 0.431 vs MC 0.431; 70 degrees 0.824 vs 0.909 |
+| Melanin and epidermis thickness enter only as the melanin column plus the baseline | `tauOf_same_column`, `albedo_same_column_no_base`; `identifiability.md` | proved; measured albedo change along the column at most 0.0086 |
 | `skin.h` computes the Lean closed form; the shipped tables satisfy the monotonicity hypotheses | `check_lean_skin.py`, `check_hypotheses.py` | measured: max 6.5e-7 (closed form), 2.4e-7 (pipeline vs double); ratios 143 and 8.7 |
 | GLSL and CUDA copies of the skin albedo agree with the C code | `lightbsdf_spectral_vk_test`, `lightbsdf_spectral_kernel_test.cu` | measured: 1.1e-4 and 1.5e-6 relative |
-| `mtlxrender --spectral` renders the skin albedo | `render_presets.py` | measured: within 0.0036 linear sRGB of the CIE integral |
+| `mtlxrender --spectral` renders the skin albedo | `render_presets.py` | measured: within 0.0035 linear sRGB of the CIE integral (times the angular factor over the disc) |
 | An RGB skin albedo can be turned into skin parameters and a spectrum | `skin_from_rgb.py`, `validate_rgb.md` | measured on NIST: mean dE00 0.19-1.25 under D50/A/F2/F11 (generic uplift 1.26-3.54); only melanin x thickness, blood identified |
 | The optics of arXiv:2201.10695 as formalized; our skin layers are its compositions without bilirubin and beta-carotene; its Eq. 1 and Table 2 disagree on 2.303; its g(780) is 0.8462, not 0.84 | `MtlxSpec.SkinAliaga2022` (`tauOf_eq_paper`, `muD_eq_paper`, `eq1_table2_disagree`, `gAniso_780_ne_text`) | proved |
 

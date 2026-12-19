@@ -126,6 +126,7 @@ import MtlxSpec.Extension.LightBsdfSpectral
 import MtlxSpec.Extension.LightBsdfSpectralCurve
 import MtlxSpec.Extension.LightBsdfSkin
 import MtlxSpec.Extension.LightBsdfSkinFloat
+import MtlxSpec.Extension.LightBsdfSkinAngular
 import MtlxSpec.Extension.SkinAliaga2022
 import MtlxSpec.Extension.LightBsdfCompensation
 import MtlxSpec.Extension.LightBsdfWalk

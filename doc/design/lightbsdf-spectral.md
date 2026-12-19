@@ -418,9 +418,14 @@ The bound covers the closed form at the float `(tau, v)`. The steps that produce
 `expf`, table interpolation; C does not specify the libm's accuracy) enter `skin_input_error` as
 hypotheses: if the computed `tau` has relative error `e` and `v` an absolute error `dv`, the albedo moves
 by at most `1/(1-e)^6 - 1/(1+e)^6 + (R0 (1 + K1 + 2 K2) + 2 B) dv`; `skin_total_error` adds the 74 u.
-`check_lean_skin.py` (c) measures `e` at most 7.95e-7 and `dv` at most 2.67e-7 over 20000 samples, and
-with `e <= 1e-6`, `dv <= 3e-7` the whole computed albedo is within 2e-5 of the exact one
-(`skin_total_error_shipped`; measured 2.6e-7). The libm accuracy is the one assumption left.
+`check_lean_skin.py` (c) finds `e` at most 7.95e-7 and `dv` at most 2.67e-7 over 20000 random samples (a
+sampled maximum, not a guarantee), and with `e <= 1e-6`, `dv <= 3e-7` the whole computed albedo is within
+2e-5 of the exact one (`skin_total_error_shipped`; measured 2.6e-7). The libm accuracy, and so these two
+input bounds, are the assumption left. The rounding model also covers contracted builds: LightRT's CMake
+build of `mtlxrender` (gnu11, `-mfma`) fuses five operations of `lbs_skin_albedo_tv` (checked in the GCC 15
+assembly), each a single-use product fused into a sum, i.e. a product with error 0; the shared `te^2` has
+separate hypotheses for its two uses. The GLSL copy is not covered (GLSL does not require correctly
+rounded division); it is replay-checked instead.
 `Audit/SkinAxioms.lean` audits the skin modules and everything they import (6435 theorems, standard
 axioms only) without building the extension umbrella, at 3.8 GB.
 
@@ -472,7 +477,10 @@ Limits:
   0-50 degrees change by less than 0.1%, and 70 degrees stays 9% darker. Lean `LightBsdfSkinAngular`:
   `f` is symmetric, in `[0, 1/(1 - a/66)]`, its cosine-weighted mean is exactly 1 (`angF_mean`, so the
   albedo under diffuse light is still the calibrated one), and with `rho <= R0` (`albedo_le_R0`) the skin
-  lobe's directional albedo `rho f(mu_o)` stays at most 0.816 (`skin_angular_energy`). In LightRT the
+  lobe's directional albedo `rho f(mu_o)` (`skin_lobe_directional`: the incident integral of the lobe)
+  stays at most 0.816 (`skin_angular_energy`); the specular and coat pass-through weights of the shared
+  lobe are in [0, 1] and only lower it. Near normal view the rendered directional albedo is now
+  `1.0103 rho`, toward the MC's normal-to-diffuse ratio 1.035 that the NIST mapping `F0 + C rho` carries. In LightRT the
   factor is a subtraction from the cosine lobe like the fluorescent absorption, applied to eval, sample
   weights and the fluorescence kernels; `lightbsdf_skin_test` checks the lobe shape (1e-5), sampled
   weights against eval/pdf, and directional albedo <= 1 at four view angles.

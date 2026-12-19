@@ -84,6 +84,16 @@ theorem angF_mean (a : ℚ) (ha : a < 66) :
     linarith
   field_simp
 
+/-- **Directional albedo of the skin lobe.** The lobe `ρ/π f(μ_o) f(μ_i) μ_i`, integrated over the incident
+hemisphere (`∫ dω = 2π ∫₀¹ dμ_i`), returns `ρ f(μ_o)`. In LightRT the lobe also carries the specular and coat
+pass-through weights, each in `[0, 1]`, which only lower it. -/
+theorem skin_lobe_directional (a : ℚ) (ha : a < 66) (ρ fo : ℝ) :
+    ∫ x in (0 : ℝ)..1, 2 * x * (ρ * fo * ((1 - (a : ℝ) * (1 - x) ^ 10) / (1 - (a : ℝ) / 66))) = ρ * fo := by
+  have e : (fun x : ℝ => 2 * x * (ρ * fo * ((1 - (a : ℝ) * (1 - x) ^ 10) / (1 - (a : ℝ) / 66)))) =
+      fun x => (ρ * fo) * (2 * x * ((1 - (a : ℝ) * (1 - x) ^ 10) / (1 - (a : ℝ) / 66))) := by
+    ext x; ring
+  rw [e, intervalIntegral.integral_const_mul, angF_mean a ha, mul_one]
+
 /-- With back-scatter at most `R0`, the skin albedo is at most `R0`. -/
 theorem albedo_le_R0 {c : SkinCoef} (hc : c.Valid) (hB : c.B ≤ c.R0) {τ u : ℚ} (ht : 0 ≤ τ)
     (hu0 : 0 ≤ u) (hu1 : u ≤ 1) : albedo c τ u ≤ c.R0 := by

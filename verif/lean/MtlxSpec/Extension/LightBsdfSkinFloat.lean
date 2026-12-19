@@ -4,7 +4,8 @@ import MtlxSpec.Extension.LightBsdfSkin
 EXT-SUPPORT: EXT-004 — rounding error of the skin closed form in binary32.
 
 LightRT evaluates the skin albedo at its own `(τ, v)` as (`skin.h`, `lbs_skin_albedo_tv`, compiled with
-`-ffp-contract=off`, so every operation rounds once):
+GCC in ISO mode or `-ffp-contract=off`, every operation rounds once; a GNU-mode build with `-mfma`
+(LightRT's CMake build of `mtlxrender`) fuses six of them, which `skin_float_error` also covers):
 
 ```
 te = 1 / (((1 + τ) + (0.5 τ) τ) + ((τ τ) τ) c6)       c6 = 1.0f / 6.0f
@@ -130,16 +131,18 @@ theorem comb3 {α β δ a b e : ℝ} (hα : |α| ≤ a) (hβ : |β| ≤ b) (hδ 
 
 /-- The last four operations, for any errors of their inputs: `t2 ≈ T2x`, `rd ≈ RDx`, `w ≈ Wx`, all
 exact values in [0,1]; `uc` is the error of a product with a stored constant. -/
-theorem assemble {T2x RDx Wx B t2 rd ww s q1 q2 q3 r u uc eT eR eW : ℝ}
+theorem assemble {T2x RDx Wx B t2 t2s rd ww s q1 q2 q3 r u uc eT eR eW : ℝ}
     (hT0 : 0 ≤ T2x) (hT1 : T2x ≤ 1) (hR0 : 0 ≤ RDx) (hR1 : RDx ≤ 1) (hW0 : 0 ≤ Wx) (hW1 : Wx ≤ 1)
     (hB0 : 0 ≤ B) (hB1 : B ≤ 1) (hu : 0 ≤ u)
-    (ht2 : Rel t2 T2x eT) (hrd : Rel rd RDx eR) (hw : Rel ww Wx eW) (hs : Rel s (1 - t2) u)
+    (ht2 : Rel t2 T2x eT) (hrd : Rel rd RDx eR) (hw : Rel ww Wx eW) (ht2s : Rel t2s T2x eT)
+    (hs : Rel s (1 - t2s) u)
     (hq1 : Rel q1 (t2 * rd) u) (hq2 : Rel q2 (B * s) uc) (hq3 : Rel q3 (q2 * ww) u)
     (hr : Rel r (q1 + q3) u) :
     |clamp01 r - (T2x * RDx + B * (1 - T2x) * Wx)| ≤
       (((1 + eT) * (1 + eR) * (1 + u) - 1) + (eT + (1 + eT) * u) +
         (1 + (eT + (1 + eT) * u)) * ((1 + uc) * (1 + eW) * (1 + u) - 1)) * (1 + u) + u := by
   obtain ⟨γt, hγt, rfl⟩ := ht2
+  obtain ⟨γs, hγs, rfl⟩ := ht2s
   obtain ⟨γr, hγr, rfl⟩ := hrd
   obtain ⟨ω, hω, rfl⟩ := hw
   obtain ⟨δs, hδs, rfl⟩ := hs
@@ -171,29 +174,29 @@ theorem assemble {T2x RDx Wx B t2 rd ww s q1 q2 q3 r u uc eT eR eW : ℝ}
         ≤ 1 * |(1 + γt) * (1 + γr) * (1 + δ1) - 1| := by gcongr
       _ ≤ _ := by rw [one_mul]; exact h
   -- 1 - t2
-  have hm : |1 - T2x * (1 + γt)| ≤ 1 + eT := by
-    have e : 1 - T2x * (1 + γt) = (1 - T2x) + -(T2x * γt) := by ring
+  have hm : |1 - T2x * (1 + γs)| ≤ 1 + eT := by
+    have e : 1 - T2x * (1 + γs) = (1 - T2x) + -(T2x * γs) := by ring
     rw [e]
-    calc |(1 - T2x) + -(T2x * γt)| ≤ |1 - T2x| + |-(T2x * γt)| := abs_add_le _ _
-      _ = (1 - T2x) + T2x * |γt| := by
+    calc |(1 - T2x) + -(T2x * γs)| ≤ |1 - T2x| + |-(T2x * γs)| := abs_add_le _ _
+      _ = (1 - T2x) + T2x * |γs| := by
           rw [abs_neg, abs_mul, abs_of_nonneg (by linarith : 0 ≤ 1 - T2x), abs_of_nonneg hT0]
-      _ ≤ 1 + eT := by nlinarith [mul_le_mul hT1 hγt (abs_nonneg _) zero_le_one]
-  have hS : |(1 - T2x * (1 + γt)) * (1 + δs) - (1 - T2x)| ≤ eT + (1 + eT) * u := by
-    have e : (1 - T2x * (1 + γt)) * (1 + δs) - (1 - T2x) =
-        -(T2x * γt) + (1 - T2x * (1 + γt)) * δs := by ring
+      _ ≤ 1 + eT := by nlinarith [mul_le_mul hT1 hγs (abs_nonneg _) zero_le_one]
+  have hS : |(1 - T2x * (1 + γs)) * (1 + δs) - (1 - T2x)| ≤ eT + (1 + eT) * u := by
+    have e : (1 - T2x * (1 + γs)) * (1 + δs) - (1 - T2x) =
+        -(T2x * γs) + (1 - T2x * (1 + γs)) * δs := by ring
     rw [e]
-    calc |-(T2x * γt) + (1 - T2x * (1 + γt)) * δs|
-        ≤ |-(T2x * γt)| + |(1 - T2x * (1 + γt)) * δs| := abs_add_le _ _
-      _ = T2x * |γt| + |1 - T2x * (1 + γt)| * |δs| := by
+    calc |-(T2x * γs) + (1 - T2x * (1 + γs)) * δs|
+        ≤ |-(T2x * γs)| + |(1 - T2x * (1 + γs)) * δs| := abs_add_le _ _
+      _ = T2x * |γs| + |1 - T2x * (1 + γs)| * |δs| := by
           rw [abs_neg, abs_mul, abs_mul, abs_of_nonneg hT0]
       _ ≤ 1 * eT + (1 + eT) * u := by
           gcongr
       _ = eT + (1 + eT) * u := by ring
   -- second term
-  have hE3 : |B * ((1 - T2x * (1 + γt)) * (1 + δs)) * (1 + ε2) * (Wx * (1 + ω)) * (1 + δ3) -
+  have hE3 : |B * ((1 - T2x * (1 + γs)) * (1 + δs)) * (1 + ε2) * (Wx * (1 + ω)) * (1 + δ3) -
       B * (1 - T2x) * Wx| ≤ (eT + (1 + eT) * u) +
         (1 + (eT + (1 + eT) * u)) * ((1 + uc) * (1 + eW) * (1 + u) - 1) := by
-    set sv := (1 - T2x * (1 + γt)) * (1 + δs) with hsv
+    set sv := (1 - T2x * (1 + γs)) * (1 + δs) with hsv
     have e : B * sv * (1 + ε2) * (Wx * (1 + ω)) * (1 + δ3) - B * (1 - T2x) * Wx =
         B * Wx * ((sv - (1 - T2x)) + sv * ((1 + ε2) * (1 + ω) * (1 + δ3) - 1)) := by ring
     rw [e, abs_mul, abs_of_nonneg (by positivity : 0 ≤ B * Wx)]
@@ -213,7 +216,7 @@ theorem assemble {T2x RDx Wx B t2 rd ww s q1 q2 q3 r u uc eT eR eW : ℝ}
       _ ≤ _ := by rw [one_mul]; exact h1
   -- final sum
   set q1v := T2x * (1 + γt) * (RDx * (1 + γr)) * (1 + δ1)
-  set q3v := B * ((1 - T2x * (1 + γt)) * (1 + δs)) * (1 + ε2) * (Wx * (1 + ω)) * (1 + δ3)
+  set q3v := B * ((1 - T2x * (1 + γs)) * (1 + δs)) * (1 + ε2) * (Wx * (1 + ω)) * (1 + δ3)
   set X := T2x * RDx + B * (1 - T2x) * Wx
   have hsum : |q1v + q3v - X| ≤ |q1v - T2x * RDx| + |q3v - B * (1 - T2x) * Wx| := by
     have e : q1v + q3v - X = (q1v - T2x * RDx) + (q3v - B * (1 - T2x) * Wx) := by
@@ -297,10 +300,13 @@ theorem rd_part {V R0 K1 K2 om n1 k1 e1 k2 k3 e2 rd' : ℝ} (hV0 : 0 ≤ V) (hK1
 
 /-- **The binary32 skin closed form is within `74 u` (about `4.4e-6`) of the exact one.** The
 hypotheses are the standard model of each operation of `lbs_skin_albedo_tv`, in its evaluation
-order; a product with a stored constant carries `(1 + u)² - 1`. -/
+order; a product with a stored constant carries `(1 + u)² - 1`. Contracted builds are covered too: a
+fused multiply-add rounds once, which is the product with error 0 followed by the rounded sum; the one
+shared product, `te²`, may be rounded for `t2 · rd` and fused into `1 - te²` (`t2s`), so the two uses
+carry separate hypotheses. -/
 theorem skin_float_error (c : SkinCoef) (hc : c.Valid) (τ v : ℚ) (ht : 0 ≤ τ) (hv0 : 0 ≤ v)
     (hv1 : v ≤ 1)
-    (a1 m1 m2 a2 p1 p2 p3 d te' om n1 k1 e1 k2 k3 e2 rd' t2 ww s q1 q2 q3 r : ℝ)
+    (a1 m1 m2 a2 p1 p2 p3 d te' om n1 k1 e1 k2 k3 e2 rd' t2 t2s ww s q1 q2 q3 r : ℝ)
     (ha1 : Rel a1 (1 + (τ : ℝ)) u) (hm1 : Rel m1 (1 / 2 * (τ : ℝ)) u) (hm2 : Rel m2 (m1 * τ) u)
     (ha2 : Rel a2 (a1 + m2) u) (hp1 : Rel p1 ((τ : ℝ) * τ) u) (hp2 : Rel p2 (p1 * τ) u)
     (hp3 : Rel p3 (p2 * (1 / 6)) ((1 + u) ^ 2 - 1)) (hd : Rel d (a2 + p3) u)
@@ -309,7 +315,8 @@ theorem skin_float_error (c : SkinCoef) (hc : c.Valid) (τ v : ℚ) (ht : 0 ≤ 
     (hk1 : Rel k1 ((c.K1 : ℝ) * v) ((1 + u) ^ 2 - 1)) (he1 : Rel e1 (1 + k1) u)
     (hk2 : Rel k2 ((c.K2 : ℝ) * v) ((1 + u) ^ 2 - 1)) (hk3 : Rel k3 (k2 * v) u)
     (he2 : Rel e2 (e1 + k3) u) (hrd : Rel rd' (n1 / e2) u) (ht2 : Rel t2 (te' * te') u)
-    (hw : Rel ww (om * om) u) (hs : Rel s (1 - t2) u) (hq1 : Rel q1 (t2 * rd') u)
+    (ht2s : Rel t2s (te' * te') u) (hw : Rel ww (om * om) u) (hs : Rel s (1 - t2s) u)
+    (hq1 : Rel q1 (t2 * rd') u)
     (hq2 : Rel q2 ((c.B : ℝ) * s) ((1 + u) ^ 2 - 1)) (hq3 : Rel q3 (q2 * ww) u)
     (hr : Rel r (q1 + q3) u) :
     |clamp01 r - (albedo c τ v : ℝ)| ≤ 74 * u := by
@@ -324,6 +331,7 @@ theorem skin_float_error (c : SkinCoef) (hc : c.Valid) (τ v : ℚ) (ht : 0 ≤ 
   have hB0 : (0 : ℝ) ≤ c.B := by exact_mod_cast hc.B_nn
   have hB1 : (c.B : ℝ) ≤ 1 := by exact_mod_cast hc.B_le
   have hT2 := t2_part hT ha1 hm1 hm2 ha2 hp1 hp2 hp3 hd hte ht2
+  have hT2s := t2_part hT ha1 hm1 hm2 ha2 hp1 hp2 hp3 hd hte ht2s
   have hRD := rd_part hV0 hK1 hK2 hom hn1 hk1 he1 hk2 hk3 he2 hrd
   have hW : Rel ww ((1 - (v : ℝ)) * (1 - v)) (31 / 10 * u) :=
     rel_mono (rel_mul hom hom hw) (by norm_num [u])
@@ -342,7 +350,7 @@ theorem skin_float_error (c : SkinCoef) (hc : c.Valid) (τ v : ℚ) (ht : 0 ≤ 
     have : (0 : ℝ) ≤ 1 - v := by linarith
     positivity
   have h := assemble (by positivity) (by nlinarith) hRD0 hRD1 (by nlinarith) (by nlinarith)
-    hB0 hB1 hu hT2 hRD hW hs hq1 hq2 hq3 hr
+    hB0 hB1 hu hT2 hRD hW hT2s hs hq1 hq2 hq3 hr
   have hX : (albedo c τ v : ℝ) = 1 / denR τ * (1 / denR τ) *
       ((c.R0 : ℝ) * (1 - v) / (1 + c.K1 * v + c.K2 * v * v)) +
       c.B * (1 - 1 / denR τ * (1 / denR τ)) * ((1 - v) * (1 - v)) := by

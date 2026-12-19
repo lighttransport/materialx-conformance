@@ -5,12 +5,12 @@ EXT-SUPPORT: EXT-004 — the skin lobe's angular factor, and what reflectance sa
 versus epidermis thickness.
 
 **Angular factor.** LightRT multiplies the skin share of the cosine lobe by `f(μ_i) f(μ_o)`,
-`f(μ) = (1 - a (1 - μ)¹⁰) / (1 - a/66)` (`skin.h` `lbs_skin_angular`, `a = 0.671`), so that the
-lobe's grazing value matches the layered Monte Carlo. Proved here: `f ≥ 0`, `f ≤ 1/(1 - a/66)`
+`f(μ) = (1 - a (1 - μ)⁶) / (1 - a/28)` (`skin.h` `lbs_skin_angular`, `a = 0.970`), so that the
+uncapped lobe approximates the packaged MC angular ratios. Proved here: `f ≥ 0`, `f ≤ 1/(1 - a/28)`
 (`angF_mem`); its cosine-weighted mean `∫₀¹ 2 μ f(μ) dμ` is exactly 1 (`angF_mean`), so the isolated factor preserves
 the cosine average before view-dependent layer transmission; and the directional albedo `ρ f(μ_o)` of the skin
 lobe is at most 1 for the shipped constants, because `ρ ≤ R0` (`albedo_le_R0`) and
-`R0 / (1 - a/66) ≤ 1` (`skin_angular_energy`).
+`R0 / (1 - a/28) ≤ 1` (`skin_angular_energy`).
 
 **Melanin column.** The epidermal depth `tauOf P d f μmel μbase` depends on thickness `d` and
 melanin `f` through the column `d f` and the bloodless baseline only: at equal column, two
@@ -26,16 +26,16 @@ namespace MtlxSpec.LightBsdfSkinAngular
 open MtlxSpec.LightBsdfSkin
 
 /-- SPEC: EXT-004 skin. LightRT `lbs_skin_angular`: the angular factor of the skin lobe. -/
-def angF (a μ : ℚ) : ℚ := (1 - a * (1 - μ) ^ 10) / (1 - a / 66)
+def angF (a μ : ℚ) : ℚ := (1 - a * (1 - μ) ^ 6) / (1 - a / 28)
 
 /-- SPEC: EXT-004 skin. The angular constant of LightRT `skin.h` (`LBS_SKIN_ANG_A`). -/
-def angA : ℚ := 671 / 1000
+def angA : ℚ := 970 / 1000
 
 theorem angF_mem {a μ : ℚ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (h0 : 0 ≤ μ) (h1 : μ ≤ 1) :
-    0 ≤ angF a μ ∧ angF a μ ≤ 1 / (1 - a / 66) := by
-  have hp0 : 0 ≤ (1 - μ) ^ 10 := pow_nonneg (by linarith) 10
-  have hp1 : (1 - μ) ^ 10 ≤ 1 := pow_le_one₀ (by linarith) (by linarith)
-  have hd : 0 < 1 - a / 66 := by linarith
+    0 ≤ angF a μ ∧ angF a μ ≤ 1 / (1 - a / 28) := by
+  have hp0 : 0 ≤ (1 - μ) ^ 6 := pow_nonneg (by linarith) 6
+  have hp1 : (1 - μ) ^ 6 ≤ 1 := pow_le_one₀ (by linarith) (by linarith)
+  have hd : 0 < 1 - a / 28 := by linarith
   unfold angF
   constructor
   · apply div_nonneg _ hd.le
@@ -48,10 +48,10 @@ theorem angF_symm (a μi μo : ℚ) : angF a μi * angF a μo = angF a μo * ang
 
 /-- Normalizing at normal incidence cancels the cosine-mean correction. -/
 theorem angF_normal_ratio {a : ℚ} (ha : a ≤ 1) (μ : ℚ) :
-    angF a μ / angF a 1 = 1 - a * (1 - μ) ^ 10 := by
-  have hd : 1 - a / 66 ≠ 0 := by linarith
-  have hd66 : 66 - a ≠ 0 := by linarith
-  simp only [angF, sub_self, zero_pow (by decide : 10 ≠ 0), mul_zero, sub_zero]
+    angF a μ / angF a 1 = 1 - a * (1 - μ) ^ 6 := by
+  have hd : 1 - a / 28 ≠ 0 := by linarith
+  have hd28 : 28 - a ≠ 0 := by linarith
+  simp only [angF, sub_self, zero_pow (by decide : 6 ≠ 0), mul_zero, sub_zero]
   field_simp
 
 /-- A nonnegative angular coefficient cannot recover a deficit already present
@@ -61,7 +61,7 @@ theorem angular_ratio_le_through {a T : ℚ} (ha : 0 ≤ a) (ha1 : a ≤ 1) (ht 
   rw [angF_normal_ratio ha1]
   exact mul_le_of_le_one_right ht (sub_le_self _ (mul_nonneg ha (by positivity)))
 
-/-- Swapping the directions in the cosine-divided skin term exposes the difference
+/-- In the former view-only model, swapping the directions in the cosine-divided skin term exposes the difference
 in view-only transmission. The two angular factors cancel from the symmetry test
 when nonzero. T includes any coat transmission. -/
 theorem skin_swap_difference (ρ Ti To a μi μo : ℚ) :
@@ -69,14 +69,14 @@ theorem skin_swap_difference (ρ Ti To a μi μo : ℚ) :
       ρ * (To - Ti) * angF a μi * angF a μo := by ring
 
 theorem integral_two_mul_one_sub_pow :
-    ∫ x in (0 : ℝ)..1, 2 * x * (1 - x) ^ 10 = 1 / 66 := by
+    ∫ x in (0 : ℝ)..1, 2 * x * (1 - x) ^ 6 = 1 / 28 := by
   have hderiv : ∀ x ∈ Set.uIcc (0 : ℝ) 1,
-      HasDerivAt (fun x : ℝ => -(2 / 11) * x * (1 - x) ^ 11 - 2 / 132 * (1 - x) ^ 12)
-        (2 * x * (1 - x) ^ 10) x := by
+      HasDerivAt (fun x : ℝ => -(2 / 7) * x * (1 - x) ^ 7 - 2 / 56 * (1 - x) ^ 8)
+        (2 * x * (1 - x) ^ 6) x := by
     intro x _
-    have h1 := ((hasDerivAt_id x).const_sub (1 : ℝ)).pow 11
-    have h2 := ((hasDerivAt_id x).const_sub (1 : ℝ)).pow 12
-    have h3 := (((hasDerivAt_id x).const_mul (-(2 / 11) : ℝ)).mul h1).sub (h2.const_mul (2 / 132 : ℝ))
+    have h1 := ((hasDerivAt_id x).const_sub (1 : ℝ)).pow 7
+    have h2 := ((hasDerivAt_id x).const_sub (1 : ℝ)).pow 8
+    have h3 := (((hasDerivAt_id x).const_mul (-(2 / 7) : ℝ)).mul h1).sub (h2.const_mul (2 / 56 : ℝ))
     convert h3 using 1
     · ext y; simp only [id, Pi.sub_apply, Pi.mul_apply, Pi.pow_apply]
     · simp only [id]; norm_num; ring
@@ -85,34 +85,34 @@ theorem integral_two_mul_one_sub_pow :
   norm_num
 
 /-- **The angular factor has cosine-weighted mean 1.** -/
-theorem angF_mean (a : ℚ) (ha : a < 66) :
-    ∫ x in (0 : ℝ)..1, 2 * x * ((1 - (a : ℝ) * (1 - x) ^ 10) / (1 - (a : ℝ) / 66)) = 1 := by
-  have hd : (1 : ℝ) - a / 66 ≠ 0 := by
-    have : (a : ℝ) < 66 := by exact_mod_cast ha
-    intro h; linarith [show (a : ℝ) / 66 = 1 by linarith]
-  have e : (fun x : ℝ => 2 * x * ((1 - (a : ℝ) * (1 - x) ^ 10) / (1 - (a : ℝ) / 66))) =
-      fun x => (1 / (1 - (a : ℝ) / 66)) * (2 * x - (a : ℝ) * (2 * x * (1 - x) ^ 10)) := by
+theorem angF_mean (a : ℚ) (ha : a < 28) :
+    ∫ x in (0 : ℝ)..1, 2 * x * ((1 - (a : ℝ) * (1 - x) ^ 6) / (1 - (a : ℝ) / 28)) = 1 := by
+  have hd : (1 : ℝ) - a / 28 ≠ 0 := by
+    have : (a : ℝ) < 28 := by exact_mod_cast ha
+    intro h; linarith [show (a : ℝ) / 28 = 1 by linarith]
+  have e : (fun x : ℝ => 2 * x * ((1 - (a : ℝ) * (1 - x) ^ 6) / (1 - (a : ℝ) / 28))) =
+      fun x => (1 / (1 - (a : ℝ) / 28)) * (2 * x - (a : ℝ) * (2 * x * (1 - x) ^ 6)) := by
     ext x; field_simp
   rw [e, intervalIntegral.integral_const_mul, intervalIntegral.integral_sub (by
       apply Continuous.intervalIntegrable; fun_prop) (by
       apply Continuous.intervalIntegrable; fun_prop)]
   have h2 : ∫ x in (0 : ℝ)..1, 2 * x = 1 := by
     rw [intervalIntegral.integral_const_mul, integral_id]; norm_num
-  have h3 : ∫ x in (0 : ℝ)..1, (a : ℝ) * (2 * x * (1 - x) ^ 10) = (a : ℝ) / 66 := by
+  have h3 : ∫ x in (0 : ℝ)..1, (a : ℝ) * (2 * x * (1 - x) ^ 6) = (a : ℝ) / 28 := by
     rw [intervalIntegral.integral_const_mul, integral_two_mul_one_sub_pow]; ring
   rw [h2, h3]
-  have h66 : (66 : ℝ) - a ≠ 0 := by
-    have : (a : ℝ) < 66 := by exact_mod_cast ha
+  have h28 : (28 : ℝ) - a ≠ 0 := by
+    have : (a : ℝ) < 28 := by exact_mod_cast ha
     linarith
   field_simp
 
 /-- **Directional albedo of the skin lobe.** The lobe `ρ/π f(μ_o) f(μ_i) μ_i`, integrated over the incident
 hemisphere (`∫ dω = 2π ∫₀¹ dμ_i`), returns `ρ f(μ_o)`. In LightRT the lobe also carries the specular and coat
 pass-through weights, each in `[0, 1]`, which only lower it. -/
-theorem skin_lobe_directional (a : ℚ) (ha : a < 66) (ρ fo : ℝ) :
-    ∫ x in (0 : ℝ)..1, 2 * x * (ρ * fo * ((1 - (a : ℝ) * (1 - x) ^ 10) / (1 - (a : ℝ) / 66))) = ρ * fo := by
-  have e : (fun x : ℝ => 2 * x * (ρ * fo * ((1 - (a : ℝ) * (1 - x) ^ 10) / (1 - (a : ℝ) / 66)))) =
-      fun x => (ρ * fo) * (2 * x * ((1 - (a : ℝ) * (1 - x) ^ 10) / (1 - (a : ℝ) / 66))) := by
+theorem skin_lobe_directional (a : ℚ) (ha : a < 28) (ρ fo : ℝ) :
+    ∫ x in (0 : ℝ)..1, 2 * x * (ρ * fo * ((1 - (a : ℝ) * (1 - x) ^ 6) / (1 - (a : ℝ) / 28))) = ρ * fo := by
+  have e : (fun x : ℝ => 2 * x * (ρ * fo * ((1 - (a : ℝ) * (1 - x) ^ 6) / (1 - (a : ℝ) / 28)))) =
+      fun x => (ρ * fo) * (2 * x * ((1 - (a : ℝ) * (1 - x) ^ 6) / (1 - (a : ℝ) / 28))) := by
     ext x; ring
   rw [e, intervalIntegral.integral_const_mul, angF_mean a ha, mul_one]
 
@@ -136,12 +136,12 @@ theorem albedo_le_R0 {c : SkinCoef} (hc : c.Valid) (hB : c.B ≤ c.R0) {τ u : �
 /-- The tighter directional bound quoted in the design document. -/
 theorem skin_angular_bound {τ u μ : ℚ} (ht : 0 ≤ τ) (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
     (h0 : 0 ≤ μ) (h1 : μ ≤ 1) :
-    albedo fittedCoef τ u * angF angA μ ≤ 816 / 1000 := by
+    albedo fittedCoef τ u * angF angA μ ≤ 837 / 1000 := by
   obtain ⟨hf0, hf1⟩ := angF_mem (a := angA) (by norm_num [angA]) (by norm_num [angA]) h0 h1
   have hA1 := albedo_le_R0 fittedCoef_valid (by norm_num [fittedCoef]) ht hu0 hu1
-  calc albedo fittedCoef τ u * angF angA μ ≤ fittedCoef.R0 * (1 / (1 - angA / 66)) :=
+  calc albedo fittedCoef τ u * angF angA μ ≤ fittedCoef.R0 * (1 / (1 - angA / 28)) :=
         mul_le_mul hA1 hf1 hf0 (by norm_num [fittedCoef])
-    _ ≤ 816 / 1000 := by norm_num [fittedCoef, angA]
+    _ ≤ 837 / 1000 := by norm_num [fittedCoef, angA]
 
 /-- **No energy from the angular factor.** For the shipped constants, the skin lobe's directional
 albedo `ρ f(μ_o)` (the incident integral of `f(μ_i)` is 1 by `angF_mean`) is in `[0, 1]`. -/
@@ -151,6 +151,26 @@ theorem skin_angular_energy {τ u μ : ℚ} (ht : 0 ≤ τ) (hu0 : 0 ≤ u) (hu1
   obtain ⟨hf0, hf1⟩ := angF_mem (a := angA) (by norm_num [angA]) (by norm_num [angA]) h0 h1
   have hA0 := (albedo_mem01 fittedCoef_valid ht hu0 hu1).1
   exact ⟨mul_nonneg hA0 hf0, (skin_angular_bound ht hu0 hu1 h0 h1).trans (by norm_num)⟩
+
+/-- SPEC: EXT-004 skin. Cosine-divided skin contribution times π, before material
+mixing. Ti, To and Tn include coat and specular transmission in the incoming,
+outgoing and normal directions. -/
+def reciprocalSkin (ρ Ti To Tn μi μo : ℚ) : ℚ :=
+  min (min Ti To) (Tn * ρ * (angF angA μi * angF angA μo))
+
+theorem reciprocalSkin_swap (ρ Ti To Tn μi μo : ℚ) :
+    reciprocalSkin ρ Ti To Tn μi μo = reciprocalSkin ρ To Ti Tn μo μi := by
+  unfold reciprocalSkin
+  rw [min_comm Ti To, mul_comm (angF angA μi)]
+
+/-- The coefficient stays inside both layer budgets, even when either is zero. -/
+theorem reciprocalSkin_budget {ρ Ti To Tn μi μo : ℚ}
+    (hr : 0 ≤ ρ) (hi : 0 ≤ Ti) (ho : 0 ≤ To) (hn : 0 ≤ Tn)
+    (i0 : 0 ≤ μi) (i1 : μi ≤ 1) (o0 : 0 ≤ μo) (o1 : μo ≤ 1) :
+    0 ≤ reciprocalSkin ρ Ti To Tn μi μo ∧ reciprocalSkin ρ Ti To Tn μi μo ≤ min Ti To := by
+  have fi := (angF_mem (a := angA) (by norm_num [angA]) (by norm_num [angA]) i0 i1).1
+  have fo := (angF_mem (a := angA) (by norm_num [angA]) (by norm_num [angA]) o0 o1).1
+  exact ⟨le_min (le_min hi ho) (mul_nonneg (mul_nonneg hn hr) (mul_nonneg fi fo)), min_le_left _ _⟩
 
 /-! ### Melanin column -/
 

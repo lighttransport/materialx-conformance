@@ -423,15 +423,18 @@ proves the production difference below conditional on the supplied packaged coef
 and 2.303 for Hb, the 256-point, 21-wavelength comparison gives RMS 0.0576 for
 the unclamped production formula, 0.0418 on the 18 points inside the shipped ranges.
 The reference surrogate refitted on three quarters gives 0.0420 on the remaining
-quarter. Fitting that surrogate to 50 NIST test subjects gives median RMS 0.0305
-versus the previously calibrated production result 0.0123. This comparison includes
-surrogate error. The older direct MC ranking below retains the historical convention.
+quarter. Fitting that surrogate to 50 NIST test subjects gives per-subject RMS
+median / p90 / max 0.0305 / 0.0406 / 0.0442. The shipped model on the same subjects
+gives 0.0124 / 0.0187 / 0.0231 with the anchored kernel at roughness 0.3 (0.0123 /
+0.0186 / 0.0232 for the closed form; v2 0.0250 / 0.0296 / 0.0323). This comparison
+includes surrogate error.
 
 **Pheomelanin decision** (`compare_pheo.md`). With calibration v3 and eumelanin
-share 0.9 fixed, refit the same four local parameters for each law. Replacing only Ph
-with Table 2 improved 27/50 NIST cases and lowered p90 from 0.018600 to 0.017831,
-but median RMS moved from 0.012330 to 0.012343. On ISSA only 148/884 improved,
-with median RMS rising from 0.013463 to 0.014490 and p90 from 0.034821 to 0.036781.
+share 0.9 fixed, refit the same four local parameters for each law (anchored kernel
+at roughness 0.3). Replacing only Ph with Table 2 improved 27/50 NIST cases and
+lowered p90 from 0.018692 to 0.017934, but median RMS moved from 0.012356 to
+0.012386. On the 884-record ISSA sample only 148/884 improved, with median RMS
+rising from 0.013463 to 0.014490 and p90 from 0.034818 to 0.036776.
 Keep the production law for this calibration. This test does not identify pigment
 concentrations or compare jointly recalibrated models.
 
@@ -517,13 +520,18 @@ the shipped two layers, worse for 9 of 20 subjects. It is rejected; the 12% gain
 not hold.
 
 Second validation, without refitting: the International Skin Spectra Archive (ISSA; Lu et al., Sci. Data
-12, 487, 2025; `validate_issa.md`). Over 884 records (12 body sites, 8 groups, 380-740 nm) the median RMS is
-0.0135, close to NIST's held-out 0.0123. Light skin (Caucasian 0.024, Middle Eastern (Iraqi) 0.031), ear lobe
-and palm fit worst. Above 700 nm the model is too bright by +0.013 at 700 nm, rising to +0.065 at 740 nm. That
-bias follows the measurement campaign rather than the skin: the same group measured in two ISSA campaigns
-differs (Chinese +0.051 against +0.014 at 740 nm, Caucasian +0.067 against +0.014), and the low-bias
-campaigns agree with NIST (+0.003 at 740 nm, +0.007 at 780 nm). The model's own error there is about +0.01;
-it is not refitted to the rest.
+12, 487, 2025; `validate_issa.md`). The full archive (15,256 records from 12 body sites and 8 groups,
+380-740 nm, fitted per record with the shipped anchored kernel at specular roughness 0.3) gives median RMS
+0.0139, p90 0.0311, max 0.1014, close to NIST's held-out 0.0123. Nine of 12 sites have median RMS below the
+NIST test p90 0.0186; body-site support is uneven (smallest: Cheek bone 232 and Ring finger 243 records;
+largest: Cheek 2511). Light skin (Caucasian 0.022, Middle Eastern (Iraqi) 0.029), ear lobe (0.027) and palm
+(0.032) fit worst; 14,923 of 15,256 fits put a parameter at a range limit, most often epidermis thickness.
+The exit cap of the anchored kernel changes the fitted prediction by at most 0.001 absolute (closed-form RMS
+differs by at most 0.000307). Above 700 nm the model is too bright by +0.015 at 700 nm, rising to +0.054 at
+740 nm. That bias follows the measurement campaign rather than the skin: the same group measured in two ISSA
+campaigns differs (Chinese: China +0.050 against China2 +0.014 at 740 nm; Caucasian: UK +0.059 against
+Spain +0.030), and the low-bias campaigns agree with NIST (+0.003 at 740 nm, +0.007 at 780 nm).
+The model's own error there is about +0.01; it is not refitted to the rest.
 
 Albedo of presets with the calibrated optics (blood 0.02, saturation 0.75, eumelanin 0.9; "types" are a
 melanin ladder, not a calibrated Fitzpatrick scale):
@@ -628,8 +636,10 @@ within 2.5 ULP and `sqrt` within 10 u (Vulkan: inherited from `1 / inversesqrt`)
 the GLSL skin albedo within 2e-4 of the exact model; the replay of the whole BSDF finds 2.2e-4. What is
 assumed: the device and driver the ctest ran on (it prints the device and fails above the bounds).
 `Audit/SkinAxioms.lean` audits the skin modules and everything they import (6536 theorems in
-261 modules, standard axioms only). The earlier full extension audit at `9a546f2d`
-covered 12691 theorems in 575 modules. Only the scoped audit was rerun for the new proofs.
+261 modules, standard axioms only). The full extension audit after LightRT `de5bd84`
+(`MtlxSpecExtension`, `Audit/ExtensionAxioms.lean`) covers 13123 theorems (2003 private) in 592
+modules, with dependencies `[Classical.choice, Quot.sound, propext]` only; the previous full audit at
+`9a546f2d` covered 12691 theorems in 575 modules.
 
 Proved (`LightBsdfSkin`, standard axioms only): albedo in [0,1]; non-increasing in the dermal variable
 and so in blood (`v^2 = mu_ad / (mu_ad + mu_sd)`), and in epidermal depth and so in melanin, under the
@@ -667,9 +677,10 @@ Limits:
 
   Rerun for v3 (`validate_paper.md`): against the paper's model at the same parameters 0.058 / 0.042,
   as for v2. To rank the two on measured skin without any closed form, each model's own Monte Carlo was
-  fitted directly to 8 NIST test subjects (`rank_models_mc.md`): per-subject RMS median / max 0.033 / 0.060
-  for the paper's model and 0.016 / 0.027 for ours (better on 7 of 8; the paper's model is about 0.04 too
-  dark at 620-700 nm). Our optics were calibrated on the disjoint NIST training half and the paper's were
+  fitted directly to 8 NIST test subjects (`rank_models_mc_decadic.md`, decadic minor-pigment
+  extinction): per-subject RMS median / max 0.039 / 0.060 for the paper's model and 0.016 / 0.027
+  for ours (better on 7 of 8; the paper's model is about 0.04 too dark at 620-700 nm). The older
+  `rank_models_mc.md` retains the legacy convention. Our optics were calibrated on the disjoint NIST training half and the paper's were
   not, so this ranks the models as shipped, not the two structures.
 - **Elastic reflection.** EXT-004 evaluates layer weights at both directions.
   Each attenuated term takes the smaller of its two directional weights, including

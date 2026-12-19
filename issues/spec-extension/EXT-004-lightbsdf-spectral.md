@@ -37,11 +37,11 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | Skin albedo limits (no epidermal absorption, non-absorbing and fully absorbing dermis, dark epidermis) | `albedo_tau_zero`, `albedo_u_zero`, `albedo_u_one`, `albedo_opaque` | proved |
 | The closed-form skin model reproduces a two-layer Monte Carlo (held-out RMS 0.022, max 0.14) | design doc, `lightusd-assets/skin`, `lightbsdf_skin_test` | measured, not proved |
 | The calibrated skin model matches measured skin (NIST forearm set, 50 held-out subjects) | design doc, `calibrate_nist.py` | measured: v3 (blood packaging) median RMS 0.012, max 0.023; v2 0.025 / 0.032; version 1 failed (0.055) |
-| The NIST calibration transfers to other body sites and groups (ISSA, 884 records, no refit) | design doc, lightusd-assets `skin/reports/validate_issa.md` | measured: median RMS 0.0135; light skin, ear lobe and palm worst; +0.065 mean bias at 740 nm, which follows the campaign (same group: +0.051 vs +0.014); model's own about +0.01 |
+| The NIST calibration transfers to other body sites and groups (ISSA, full archive 15,256 records, no refit, anchored kernel at roughness 0.3) | design doc, lightusd-assets `skin/reports/validate_issa.md` | measured: median RMS 0.0139, p90 0.0311, max 0.1014; 9/12 sites below NIST test p90 0.0186; light skin, ear lobe and palm worst; +0.054 mean bias at 740 nm, which follows the campaign (Chinese +0.050 vs +0.014; Caucasian +0.059 vs +0.030); model's own about +0.01 |
 | A subcutaneous fat layer improves the fit | `skin/reports/structure_probe_packaged20.md` (20 subjects) | rejected: median RMS 0.0175 vs 0.0167 |
 | With the other parameters fixed, one wavelength's albedo determines melanin and blood | `albedo_injective_melanin`, `albedo_injective_blood`, `fittedCoef_backscatter_strict` | proved |
 | A fluorescent skin does not create energy (finite wavelength cells) | `skin_fluor_energy` | proved |
-| The shipped skin model fits measured skin better than our reconstruction of arXiv:2201.10695 | `rank_models_mc.md` (direct MC fits, 8 NIST test subjects) | measured: median RMS 0.016 vs 0.033 |
+| The shipped skin model fits measured skin better than our reconstruction of arXiv:2201.10695 | `rank_models_mc_decadic.md` (direct MC fits, 8 NIST test subjects, decadic minor-pigment extinction) | measured: median RMS 0.016 vs 0.039, max 0.027 vs 0.060, better on 7/8 |
 | Blood packaging never increases blood absorption and keeps it increasing | `packed_le`, `packed_nonneg`, `packed_strictMono` | proved (over ℝ) |
 | The binary32 skin closed form (`lbs_skin_albedo_tv`, standard rounding model, with or without FMA contraction) is within 74 u (4.4e-6) of the exact albedo | `skin_float_error` | proved |
 | The skin albedo moves by at most `1/(1-e)^6 - 1/(1+e)^6 + (R0 (1+K1+2K2) + 2B) dv` for a relative error `e` of `tau` and an error `dv` of `v`; with the measured input errors the whole computed albedo is within 2e-5 | `skin_input_error`, `skin_total_error`, `skin_total_error_shipped` | proved |
@@ -93,7 +93,7 @@ leave this implicit. Historical archives duplicate the internal diffuse estimate
 both incidence columns and store zero radius. New flatland sweeps expose only
 `diffuse` and support the paper's 10 nm, million-packet resolution.
 
-The scoped Lean audit covers 6536 theorems in 261 modules. `scaledAbs_volume`,
+The scoped Lean audit covers 6536 theorems in 261 modules; the full extension audit covers 13123 theorems (2003 private) in 592 modules, standard axioms only. `scaledAbs_volume`,
 `epi_minor_delta` and `derm_minor_delta` give the exact change for a supplied rational
 conversion factor. `derm_v3_delta` includes packaging as an input. The comparison
 checks 144 values across both conventions (maximum relative difference 4.4e-16).

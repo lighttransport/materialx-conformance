@@ -722,10 +722,18 @@ Limits:
   F₀ A + (1−F₀) B from one yields the extra transmission budget. Both passes
   fit the same residual, so taking their maximum is safe. The linear term
   fades the extra pass to zero in the original overlap. Below 1/16384 the
-  pass stays zero. LightRT clamps the prepared view cosine to at least
-  0.0001. The incident direction can still fall below the certificate floor.
-  Only the skin share changes. Ordinary diffuse weights and the weights used
-  to subtract the original skin share stay unchanged.
+  pass stays zero, which keeps the layer budget without another certificate.
+  LightRT clamps the prepared view cosine to at least 0.0001, so the incident
+  direction can still fall below the certificate floor. That band is 0.0035°
+  below the horizon and has cosine-weighted hemisphere measure
+  (1/16384)² = 3.73e-9. Continuing the strip hypothetically below the floor
+  changes the anchored directional reflectance on the 7,040 held-out cases
+  by at most 2.32e-9 (median 5e-10, maximum relative 4.36e-9), seven orders
+  below the 0.03354 MC RMS (`validate_response.md`). The conservative zero
+  is kept; the elastic swap gap from the clamped view is confined to the
+  same band and is equally negligible. Only the skin share changes.
+  Ordinary diffuse weights and the weights used to subtract the original
+  skin share stay unchanged.
 
   **The coat on the strip.** The certificates hold for any α in [1/64, 1]
   and any F₀, so the coat uses them with its own α and F₀ (`lbs_coat_skin_through`).

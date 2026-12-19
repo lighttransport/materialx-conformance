@@ -427,7 +427,9 @@ assembly), each a single-use product fused into a sum, i.e. a product with error
 separate hypotheses for its two uses. The GLSL copy is not covered (GLSL does not require correctly
 rounded division); it is replay-checked instead.
 `Audit/SkinAxioms.lean` audits the skin modules and everything they import (6435 theorems, standard
-axioms only) without building the extension umbrella, at 3.8 GB.
+axioms only) without building the extension umbrella, at 3.8 GB. The full extension audit (`Audit/ExtensionAxioms.lean`,
+umbrella `MtlxSpecExtension` at the committed state, built with 2 cores and a 10 GB cap) passes: 12665
+theorems in 574 modules, standard axioms only, 7.0 GB peak.
 
 Proved (`LightBsdfSkin`, standard axioms only): albedo in [0,1]; non-increasing in the dermal variable
 and so in blood (`v^2 = mu_ad / (mu_ad + mu_sd)`), and in epidermal depth and so in melanin, under the

@@ -115,6 +115,39 @@ theorem light_hair_energy {f t σm σc ρm ρc : ℝ} (hf0 : 0 ≤ f) (hf1 : f �
     nlinarith
   linarith
 
+/-- Lobe energies of an elliptical fiber: entry Fresnel `f`, internal Fresnel `f2` (raised by the
+eccentricity fit, lightusd-assets `hair/reports/fit_ellipse.md`). With `f2 = f` these are `hairAttenuation`. -/
+noncomputable def ellipseLobes (f f2 t : ℝ) : List ℝ :=
+  [f, (1 - f) * (1 - f2) * t, (1 - f) * f2 * (1 - f2) * t ^ 2,
+   (1 - f) * f2 ^ 2 * (1 - f2) * t ^ 3 / (1 - f2 * t)]
+
+theorem ellipseLobes_round (f t : ℝ) :
+    ellipseLobes f f t = lobes.map (fun p => hairAttenuation p f t) := by
+  simp only [ellipseLobes, lobes, hairAttenuation, List.map_cons, List.map_nil, List.cons.injEq, and_true,
+    true_and]
+  refine ⟨by ring, by ring, by ring⟩
+
+/-- **Energy of LightHairBSDF with eccentricity**: any internal Fresnel `f2` in `[0, 1]` keeps the five lobes
+within the incident energy (the scattered lobe intercepts `(1 - f) σ / (1 - f2 t)`). -/
+theorem light_hair_energy_ellipse {f f2 t σm σc ρm ρc : ℝ} (_hf0 : 0 ≤ f) (hf1 : f ≤ 1) (hg0 : 0 ≤ f2)
+    (hg1 : f2 ≤ 1) (ht0 : 0 ≤ t) (hσm : 0 ≤ σm) (hσc : 0 ≤ σc) (hbud : σm + σc + t ≤ 1)
+    (hden : 0 < 1 - f2 * t) (hm0 : 0 ≤ ρm) (hm1 : ρm ≤ 1) (hc0 : 0 ≤ ρc) (hc1 : ρc ≤ 1) :
+    (ellipseLobes f f2 t).sum + ρm * ((1 - f) * σm / (1 - f2 * t)) + ρc * ((1 - f) * σc / (1 - f2 * t)) ≤ 1 := by
+  have h1f : 0 ≤ 1 - f := by linarith
+  have im : 0 ≤ (1 - f) * σm / (1 - f2 * t) := div_nonneg (mul_nonneg h1f hσm) hden.le
+  have ic : 0 ≤ (1 - f) * σc / (1 - f2 * t) := div_nonneg (mul_nonneg h1f hσc) hden.le
+  have bm : ρm * ((1 - f) * σm / (1 - f2 * t)) ≤ (1 - f) * σm / (1 - f2 * t) := by nlinarith
+  have bc : ρc * ((1 - f) * σc / (1 - f2 * t)) ≤ (1 - f) * σc / (1 - f2 * t) := by nlinarith
+  have hs : (ellipseLobes f f2 t).sum + (1 - f) * σm / (1 - f2 * t) + (1 - f) * σc / (1 - f2 * t)
+      = f + (1 - f) * (((1 - f2) * t + σm + σc) / (1 - f2 * t)) := by
+    simp only [ellipseLobes, List.sum_cons, List.sum_nil]
+    field_simp
+    ring
+  have hq : ((1 - f2) * t + σm + σc) / (1 - f2 * t) ≤ 1 := by
+    rw [div_le_one hden]; nlinarith
+  have : f + (1 - f) * (((1 - f2) * t + σm + σc) / (1 - f2 * t)) ≤ 1 := by nlinarith
+  linarith
+
 /-- The rational Beer-Lambert stand-in of the escape fits. -/
 noncomputable def pade (x : ℝ) : ℝ := 1 / (1 + x + x ^ 2 / 2 + x ^ 3 / 6)
 

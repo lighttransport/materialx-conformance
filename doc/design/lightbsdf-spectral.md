@@ -355,7 +355,11 @@ not hold.
 Second validation, without refitting: the International Skin Spectra Archive (ISSA; Lu et al., Sci. Data
 12, 487, 2025; `validate_issa.md`). Over 884 records (12 body sites, 8 groups, 380-740 nm) the median RMS is
 0.0135, close to NIST's held-out 0.0123. Light skin (Caucasian 0.024, Middle Eastern (Iraqi) 0.031), ear lobe
-and palm fit worst. Above 700 nm the model is too bright by +0.013 at 700 nm, rising to +0.065 at 740 nm.
+and palm fit worst. Above 700 nm the model is too bright by +0.013 at 700 nm, rising to +0.065 at 740 nm. That
+bias follows the measurement campaign rather than the skin: the same group measured in two ISSA campaigns
+differs (Chinese +0.051 against +0.014 at 740 nm, Caucasian +0.067 against +0.014), and the low-bias
+campaigns agree with NIST (+0.003 at 740 nm, +0.007 at 780 nm). The model's own error there is about +0.01;
+it is not refitted to the rest.
 
 Albedo of presets with the calibrated optics (blood 0.02, saturation 0.75, eumelanin 0.9; "types" are a
 melanin ladder, not a calibrated Fitzpatrick scale):

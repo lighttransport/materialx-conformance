@@ -78,6 +78,11 @@ weight of the surface reflection).
 - Under A and F11 the spectral model is closer to the measurement than a D65-RGB pipeline for 5 of 6
   swatches.
 - The dark swatches are limited by the swatch model's floor (0.033 against a measured 0.018 at 450 nm).
+- A second swatch model replaces Kubelka-Munk with the rendered tress curve R(sigma) of mtlxrender
+  (`hair/model/tress_curve.json`) times one scale: median RMS 0.0095 against Kubelka-Munk's 0.0086, with
+  one free constant instead of three. The earlier gap between renders and the Kubelka-Munk model (red and
+  blond 0.16 rendered against 0.52 predicted) came from Kubelka-Munk's free constants, not from the
+  render geometry: ribbon and tube tresses give the same 0.159.
 - Eumelanin and pheomelanin cannot be separated from 420-700 nm reflectance; only the total absorption is
   determined.
 
@@ -85,19 +90,33 @@ weight of the surface reflection).
 
 - **Cuticle tilt** (`hair/reports/cuticle_tilt.md`). With tilted facets the lobe shifts have Chiang's
   signs and order, but averaged over h their sizes are R 0.6x, TT 1.3-2.1x and TRT 1.1-1.3x of
-  2 alpha, alpha and 4 alpha. The node keeps Chiang's shifts.
-- **Elliptical fibers** (`hair/reports/ellipse.md`). At aspect 0.9 / 0.8 / 0.7, TT energy moves by up to
-  0.04 / 0.10 / 0.18 into TRT and TRRT+. The model is round, with no eccentricity input.
+  2 alpha, alpha and 4 alpha.
+  - Input `facet_shifts` (default off, which keeps Chiang's shifts) scales them by fitted factors:
+    k_R = 0.585, k_TT = 1.283 + 1.600 (1/cos theta_o - 1), k_TRT = 1.050 + 0.613 (1/cos theta_o - 1).
+    Largest residual of the ratio: R 0.034, TT 0.094, TRT 0.066.
+  - The shifts only move lobes; energies, the bound and the sampler's weights are unchanged.
+- **Elliptical fibers** (`hair/reports/ellipse.md`, `fit_ellipse.md`). At aspect 0.9 / 0.8 / 0.7, TT energy
+  moves by up to 0.04 / 0.10 / 0.18 into TRT and TRRT+ (orientation uniform).
+  - Input `aspect` b (default 1, round, at equal cross-section area) raises the internal Fresnel:
+    f2 = min(1, f + 0.502 (1 - b)^1.133 (1 + 2.515 sin^2 theta_o) (1 - f)). The lobes become
+    R = f, TT = (1 - f)(1 - f2) t, TRT = (1 - f) f2 (1 - f2) t^2, TRRT+ = (1 - f) f2^2 (1 - f2) t^3 / (1 - f2 t).
+  - Against the fiber Monte Carlo at aspect 0.6-1 and inclination 0-60 degrees: TT error RMS 0.093 -> 0.014
+    (max 0.39 -> 0.064), TRT 0.055 -> 0.023, TRRT+ 0.029 -> 0.014. R is unchanged.
+  - Lean `HairSpec.LightHair.light_hair_energy_ellipse`: the five lobes stay within the incident energy
+    for any f2 in [0, 1]; `ellipseLobes_round`: f2 = f gives Chiang's attenuation.
+  - It is an average over orientation: a fiber seen along its long or short axis is not modelled.
 
 ## Renderers
 
 - LightRT `common/` (RGB, direct light): `light_hair::evalRGB`.
 - mtlxrender `--spectral` (path tracing, multiple scattering): the C port
-  `examples/mtlxrender/light_hair.h` on ribbon geometry (fiber direction dP/du, offset h = 2v - 1).
+  `examples/mtlxrender/light_hair.h`, on ribbon geometry (fiber direction dP/du, offset h = 2v - 1) or,
+  with `--hair-tubes r`, on tube meshes (h from the radial shading normal; shadow and bounce rays start
+  past the fiber's own chord).
   - It equals the C++ reference to 6e-8 relative in float.
   - Furnace: a pigment-free tress returns 0.997 of the dome's radiance with 64 bounces.
-  - Ribbons have no width edge-on, so pigmented tresses render darker relative to blond than the
-    swatch model predicts (`hair/reports/render_tress.md`).
+  - Tube tresses under D65, A and F11 (`hair/reports/render_tress_tubes.md`) keep the presets' order and
+    hue. Their furnace is 0.929 at 64 bounces, which is truncation: 512 bounces give 0.990.
 - GLSL `vk/shaders/light_hair.glsl`: within 6.0e-4 of the C reference on an RTX 3070 (65,407 random cases;
   test bound 1e-3).
 - CUDA (`light_hair.h` with `LH_FN`): equal to the host.
@@ -107,9 +126,10 @@ weight of the surface reflection).
 - **Measured data is sparse.** Six CAVE swatches in one camera image with non-uniform lighting. No public
   measured hair BCSDF set was found. The pigment spectra rest on d'Eon et al.'s three-channel values,
   checked against those swatches.
-- **Fiber geometry.** The model is round and keeps Chiang's tilt shifts. The Monte Carlo now has both
-  tilt and eccentricity and measures the resulting errors (above), but the model does not correct for them.
+- **Fiber geometry.** Eccentricity and cuticle tilt are fitted corrections (above), not exact optics; the
+  ellipse correction averages over orientation, and the tilt factors leave residuals up to 0.09 of the ratio.
 - **Scattered-lobe shape.** Only its energy is fitted per case. Its shape (uniform longitudinal, a single
   azimuthal `k`) is fitted globally, and it is not reciprocal.
-- **Renderer coverage.** LightRT's `common/` renderer is direct-light only, for every material.
-  mtlxrender path-traces hair as ribbons, not as curve or cylinder primitives.
+- **Renderer coverage.** LightRT's `common/` renderer shades every material in one pass with no bounce
+  loop, so its hair has no multiple scattering; adding one is a renderer change, not a hair one.
+  Multiple scattering is covered by mtlxrender, on ribbon or tube meshes (no analytic curve primitive).

@@ -31,6 +31,10 @@
            doc="Scattering coefficient of air voids in the cortex per fiber radius (grey hair)." />
     <input name="scatter_anisotropy" type="float" value="0.4" uimin="0.0" uimax="0.95" uifolder="Structure"
            doc="Henyey-Greenstein anisotropy of the medulla and void scattering." />
+    <input name="aspect" type="float" value="1.0" uimin="0.3" uimax="1.0" uifolder="Fiber"
+           doc="Cross-section aspect (minor / major axis) at equal area. Below 1, internal reflections use the eccentricity-fitted Fresnel f2 (lightusd-assets hair/reports/fit_ellipse.md); 1 is round (chiang_hair_bsdf)." />
+    <input name="facet_shifts" type="boolean" value="false" uifolder="Fiber"
+           doc="Cuticle shifts calibrated to tilted facets (R 0.59x, TT and TRT growing with inclination; hair/reports/cuticle_tilt.md) instead of chiang_hair_bsdf's 2a, -a, -4a." />
     <input name="ior" type="float" value="1.55" uifolder="Fiber" />
     <input name="cuticle_angle" type="float" value="0.5" uimin="0.0" uimax="1.0" uifolder="Fiber"
            doc="As chiang_hair_bsdf (0.5: no tilt)." />

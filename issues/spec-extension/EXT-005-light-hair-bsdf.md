@@ -28,7 +28,11 @@ with the medulla's extinction and a lobe for the light the medulla and voids sca
 | The pigment spectra reproduce d'Eon et al.'s RGB absorption | design doc | measured: within 3% at 650 / 450 nm |
 | Measured hair colours | lightusd-assets `hair/reports/validate_cave.md` | measured: light CAVE swatches within dE00 1.3-3.5 (D65/A/F11); dark swatches limited by the swatch model; pigment split not identifiable |
 | Chiang's cuticle shifts | `hair/reports/cuticle_tilt.md` | measured: signs and order hold; sizes R 0.6x, TT 1.3-2.1x, TRT 1.1-1.3x |
+| `facet_shifts` reproduces the tilted-facet shifts | `hair/reports/cuticle_tilt.md` | measured: largest ratio residual R 0.034, TT 0.094, TRT 0.066 |
 | Round-fiber energies hold for eccentric hair | `hair/reports/ellipse.md` | fails beyond small eccentricity: TT moves by 0.04 / 0.10 / 0.18 at aspect 0.9 / 0.8 / 0.7 |
+| `aspect` (raised internal Fresnel) matches eccentric fibers | `hair/reports/fit_ellipse.md` | measured: TT RMS 0.093 -> 0.014, TRT 0.055 -> 0.023, TRRT+ 0.029 -> 0.014 (aspect 0.6-1) |
+| Any internal Fresnel in [0, 1] keeps the energy bound; f2 = f is Chiang | `light_hair_energy_ellipse`, `ellipseLobes_round` | proved |
+| The render-swatch gap came from the Kubelka-Munk constants | `hair/reports/validate_cave.md` (model 2), `render_tress_tubes.md` | measured: rendered-curve swatch model RMS 0.0095 with one constant; tubes and ribbons equal |
 | Multiple scattering conserves energy in a path tracer | `hair/reports/render_tress.md` (mtlxrender --spectral) | measured: furnace 0.997 |
 | GLSL port equals the C reference | LightRT `light_hair_vk_test` | measured: 6.0e-4 relative (RTX 3070), bound 1e-3 |
 | CUDA port equals the host | LightRT `examples/mtlxrender/tests/light_hair_kernel_test.cu` | measured: pdf 7e-14, directions 2e-15 |

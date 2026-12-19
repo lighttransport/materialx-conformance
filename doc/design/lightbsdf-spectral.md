@@ -572,7 +572,7 @@ This grid check does not prove them between samples. The GLSL copy (`vk/shaders/
 relative on 16384 replay rows of `lbs_eval`/`lbs_sample` (every fifth with skin on), the CUDA build
 within 1.4e-6 on 2048. Rendered by `mtlxrender --spectral` (sphere, uniform dome, 1024 spp), the presets
 I, III, V under D65, A and F11 match the CIE integral of light times model albedo times the angular
-response including the transmission cap over the measured disc within 0.0041 in linear sRGB (`render_presets.md`); an RGB renderer with the same D65 colour is off by up to 3.9 dE00 under A.
+response including the transmission cap over the measured disc within 0.0043 in linear sRGB (`render_presets.md`); an RGB renderer with the same D65 colour is off by up to 3.9 dE00 under A.
 `skin_float_error` (`LightBsdfSkinFloat`) proves the closed form's rounding bound: evaluated in
 binary32 in `skin.h`'s operation order (each operation rounded to nearest, products with stored constants
 carrying one more rounding, no overflow or underflow), the result is within 74 u = 4.4e-6 of the exact
@@ -678,10 +678,15 @@ Limits:
   The denominator follows from integrating x^k against 2μ dμ on [0,1],
   giving 2/((k+1)(k+2)). Only f has unit mean. The cap can lower the integral.
   Set D to the dermal share Te² Rd / ρ clipped to [0,1] (zero for zero ρ)
-  and h = τ/(1+τ). At roughness 0, 0.2, 0.4 and 0.7, regress b,c,g on
-  (1,D,v,h) by weighted least squares against MC return relative to normal.
-  Interpolate linearly, hold above 0.7 and clamp coefficients to [0.01,3.5].
-  See lightusd-assets/skin scripts/fit_response.py and model/skin_response.json.
+  and h = τ/(1+τ). At roughness 0, 0.2, 0.4 and 0.7, fit b,c,g on
+  (1,D,v,h). An initial weighted least-squares regression against MC return
+  relative to normal is refined by nonlinear least squares on the
+  normal-anchored model shape, using the training archive only and including
+  the profile clip, caps and exit quadrature. Both stages weight by
+  1/sqrt(0.015 + normal MC return). The normal gain comes from the NIST
+  calibration, not from this fit. Interpolate linearly, hold above 0.7 and
+  clamp coefficients to [0.01,3.5]. See lightusd-assets/skin
+  scripts/fit_response.py and model/skin_response.json.
 
   **Grazing transmission.** The original EXT-003 certificates cover μ ≥ 1/64.
   The narrower skin guard gives pass P = max(0, 1 − max(9 − 512μ,
@@ -762,12 +767,12 @@ Limits:
 
   | region | coat factor, MC | LightBSDF before | LightBSDF now | RMS before → now | bare-weighted RMS |
   |---|---|---|---|---|---|
-  | μ ≤ 1/64 | 0.919 | 0 | 0.510 | 1.09 → 0.65 | 0.58 |
-  | strip [1/16384, 1/32] | 0.917 | 0.16 | 0.533 | 0.97 → 0.640 | 0.556 |
-  | above the strip | 0.905 | 0.84 | 0.847 | 0.311 → 0.309 | 0.231 |
+  | μ ≤ 1/64 | 0.919 | 0 | 0.508 | 1.09 → 0.652 | 0.577 |
+  | strip [1/16384, 1/32] | 0.917 | 0.16 | 0.531 | 0.97 → 0.642 | 0.558 |
+  | above the strip | 0.905 | 0.84 | 0.847 | 0.311 → 0.310 | 0.232 |
 
   The bare-weighted column weights each case by its uncoated return so very
-  dark, noisy cases do not dominate; it lowers the strip RMS to 0.556 while
+  dark, noisy cases do not dominate; it lowers the strip RMS to 0.558 while
   the mean sign stays −0.35. What remains is structural, not noise (median
   MC standard error 0.006):
   - At normal incidence the physical factor follows the coat IOR (0.982 at
@@ -803,15 +808,15 @@ Limits:
   walk shares the Smith GGX boundary sampler with LightRT. Train on 64 Sobol
   settings and hold out 32 others across 380–780 nm, five roughnesses including
   unseen 0.55 and eleven angles through 89°. On 7,040 cases the integrated
-  reflectance RMS falls from 0.11562 to 0.07516 with the optical profile,
-  to 0.04945 with the narrower guard and to 0.04664 with the extended
-  bound (0.01978 after matching normal return). At 70° it falls from
-  0.05052 to 0.04311 and at 85° from 0.15816 to 0.05258. Normal RMS
-  rises from 0.03606 to 0.04178 and smooth RMS falls from 0.04380 to
-  0.03774. The strip extension lowers 87° RMS from 0.06668 to 0.06050 and
-  anchored 87° RMS from 0.05938 to 0.05238. Projected bidirectional bins
-  test symmetry separately. Compiled host RMS is 0.03354. Host and Python
-  integrals agree within 3.73e-7 on identical Hb tables, versus 0.00470 using
+  reflectance RMS falls from 0.11562 to 0.07515 with the optical profile,
+  to 0.04944 with the narrower guard and to 0.04662 with the extended
+  bound (0.01977 after matching normal return). At 70° it falls from
+  0.05052 to 0.04310 and at 85° from 0.15816 to 0.05256. Normal RMS
+  rises from 0.03606 to 0.04175 and smooth RMS falls from 0.04380 to
+  0.03773. The strip extension lowers 87° RMS from 0.06668 to 0.06050 and
+  anchored 87° RMS from 0.05941 to 0.05239. Projected bidirectional bins
+  test symmetry separately. Compiled host RMS is 0.03356. Host and Python
+  integrals agree within 3.8e-7 on identical Hb tables, versus 0.00470 using
   the native Hb grid.
 
   **Normal anchoring.** The normal-RMS rise came from the profile's value at normal, not from
@@ -832,12 +837,17 @@ Limits:
 
   | sweep | normal RMS | all angles | 89° | normal-matched (shape) RMS |
   |---|---|---|---|---|
-  | test, 7,040 cases: strip → anchored | 0.04178 → 0.02543 | 0.04664 → 0.03352 | 0.04999 → 0.04069 | 0.01978 → 0.02083 |
-  | fresh, 1,792 cases (new settings, roughness 0.1/0.3/0.5/0.65, generated after the choice) | 0.04631 → 0.02880 | 0.05146 → 0.03708 | 88°: 0.06022 → 0.05060 | — |
+  | test, 7,040 cases: strip → anchored | 0.04178 → 0.02546 | 0.04662 → 0.03354 | 0.04997 → 0.04068 | 0.01977 → 0.02080 |
+  | fresh, 1,792 cases (new settings, roughness 0.1/0.3/0.5/0.65, generated after the choice) | 0.04631 → 0.02883 | 0.05138 → 0.03708 | 88°: 0.05999 → 0.05052 | — |
 
   - The fixed profile had 0.03606 normal RMS on the test sweep and 0.04040 on the fresh one;
     anchoring is now below both.
-  - The tradeoff is a slightly larger shape error (0.01978 → 0.02083), mostly at 85–89°.
+  - The tradeoff is a slightly larger shape error (0.01977 → 0.02080), mostly at 85–89°.
+  - Refitting b,c,g with anchoring in the loop barely changes held-out error: test absolute
+    0.03352 → 0.03354, shape 0.02083 → 0.02080, normal 0.02543 → 0.02546; fresh absolute
+    0.03708 → 0.03708, shape 0.02143 → 0.02137, normal 0.02880 → 0.02883. The coefficients
+    change visibly at roughness 0 and 0.2 because normal anchoring cancels the angular
+    denominator; the remaining shape gap is not coefficient error.
   - A gain fitted to this MC would do a little better (0.03219 overall before the strip
     extension), but would put this MC above the NIST calibration. The remaining normal error, about 6–11% of ρ, is the disagreement
     between this MC and the calibration MC, which v3 keeps. A diagnostic (`normal_discrepancy.md`)
@@ -853,10 +863,10 @@ Limits:
   The diffusion edge widths are unchanged.
 
   The original 89° comparison informed the guard choice. On the separate
-  896-case sweep, 89° RMS falls from 0.23856 to 0.08082 with the narrower
-  guard and to 0.06328 with the extended bound. On 960 additional cases
-  with new optical settings, 89.12° RMS falls from 0.26370 to 0.04916 and
-  89.99° from 0.25841 to 0.04609. This last sweep uses IOR 1.4 without
+  896-case sweep, 89° RMS falls from 0.23856 to 0.08083 with the narrower
+  guard and to 0.06326 with the extended bound. On 960 additional cases
+  with new optical settings, 89.12° RMS falls from 0.26370 to 0.04917 and
+  89.99° from 0.25841 to 0.04606. This last sweep uses IOR 1.4 without
   coat. The coat at grazing is covered separately, above.
 
   **Proof scope.** LightBsdfSkinResponse proves profile normalization and
@@ -883,7 +893,7 @@ Limits:
   Across 640 held-out normal cases median relative mean-radius error falls
   from 10.19% to 3.65% and radial CDF mean absolute error from 0.0432 to
   0.0183. At 256 spp the flat lit level stays within 0.22% and the RGB
-  10–90% edge widths are 1.517, 0.776 and 0.538 mm (render_diffusion.md).
+  10–90% edge widths are 1.515, 0.778 and 0.537 mm (render_diffusion.md).
   Only direct light diffuses. Continuation and BSDF-sampled environment
   rays stay at the hit. The RGB renderer ignores skin inputs.
 - Not modelled: bilirubin, carotene, dermal melanin, hair, lateral heterogeneity.

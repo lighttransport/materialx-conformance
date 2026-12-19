@@ -16,7 +16,9 @@ The cell targets are computed here in exact rationals; `--check-numbers` compare
 the numbers Lean evaluates from its own definitions (Gen/LightBsdfRocqNumbers.lean).
 
 For EXT-004 use --kinds G --check-numbers. This checks the black endpoint on
-[1/16384,1/32] against stripTarget in LightBsdfSkinResponse.lean.
+the original box [1/16384,1/32] and the low-roughness extension boxes
+mu in [i/128,(i+1)/128] (j=1..4, i=4..10) against stripTarget in
+LightBsdfSkinResponse.lean.
 
 Usage: scripts/certify-lightbsdf-bounds.py [--jobs 4] [--budget 6000]
 Needs the opam switch `mtlx-rocq` and a built verif/rocq (see verif/rocq/README.md).
@@ -67,7 +69,9 @@ def target(kind, j, i):
 
 def numbers(kind, j, i):
     if kind == 'G':
-        return [Fr(1, 16384), Fr(1, 32), Fr(j, 64), Fr(j + 1, 64), Fr(0), Fr(0), Fr(0)]
+        if i == 1:
+            return [Fr(1, 16384), Fr(1, 32), Fr(j, 64), Fr(j + 1, 64), Fr(0), Fr(0), Fr(0)]
+        return [Fr(i, NMU), Fr(i + 1, NMU), Fr(j, 64), Fr(j + 1, 64), Fr(0), Fr(0), Fr(0)]
     f0 = Fr(1 if kind == 'A' else 0)
     return [Fr(i, NMU), Fr(i + 1, NMU), Fr(j, 64), Fr(j + 1, 64), f0, f0, Fr(0)]
 
@@ -136,12 +140,17 @@ def check_strip_numbers(cells):
     # Check the actual Rocq box and endpoint against the Lean declarations.
     source = ['import MtlxSpec.Extension.LightBsdfSkinResponse',
               'open MtlxSpec.LightBsdfSkinResponse']
+    seen_targets = set()
     for (j, i), target_value in cells.items():
         fields = ['muLo', 'muHi', 'alLo', 'alHi', 'etaLo', 'etaHi', 'floor']
-        tests = [f'(stripCell {j}).{field} = {q}' for field, q in
+        decl = f'stripCell {j}' if i == 1 else f'stripCellExt {j} {i}'
+        names = 'stripCell, stripTarget' if i == 1 else 'stripCellExt, stripTarget'
+        tests = [f'({decl}).{field} = {q}' for field, q in
                  zip(fields, numbers('G', j, i), strict=True)]
-        tests.append(f'stripTarget {j} = {target_value}')
-        source.append('example : ' + ' ∧ '.join(tests) + ' := by norm_num [stripCell, stripTarget]')
+        if j not in seen_targets:
+            tests.append(f'stripTarget {j} = {target_value}')
+            seen_targets.add(j)
+        source.append('example : ' + ' ∧ '.join(tests) + f' := by norm_num [{names}]')
     subprocess.run(['lake', 'env', 'lean', '--stdin'], input='\n'.join(source),
                    text=True, cwd=LEAN, check=True)
     print(f'{len(cells)} grazing boxes and targets checked against Lean', flush=True)
@@ -194,8 +203,16 @@ def main():
     table.OUT = OUT
     table.batch_text = batch_text
     t0 = time.time()
-    cells = {k: {(j, i): target(k, j, i) for j in range(1, 64) for i in ([1] if grazing else range(2, NMU))
-                 if not args.rows or j in args.rows} for k in args.kinds}
+    if grazing:
+        gcells = {(j, 1): target('G', j, 1) for j in range(1, 64)
+                  if not args.rows or j in args.rows}
+        gcells.update({(j, i): target('G', j, i)
+                       for j in range(1, 5) if not args.rows or j in args.rows
+                       for i in range(4, 11)})
+        cells = {'G': gcells}
+    else:
+        cells = {k: {(j, i): target(k, j, i) for j in range(1, 64) for i in range(2, NMU)
+                     if not args.rows or j in args.rows} for k in args.kinds}
     if args.check_numbers and grazing:
         check_strip_numbers(cells['G'])
     elif args.check_numbers:

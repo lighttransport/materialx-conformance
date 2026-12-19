@@ -255,22 +255,77 @@ end MtlxSpec.LightBsdfSkinResponse
 namespace MtlxSpec.LightBsdfSkinResponse
 open MtlxSpec.LightBsdf MtlxSpec.Certified MtlxSpec.Transport
 
-/-- SPEC: EXT-004 skin, Schlick black endpoint on the grazing strip. -/
+/-- SPEC: EXT-004 skin, Schlick black endpoint on the original grazing strip box. -/
 def stripCell (j : ℕ) : RocqCellNumbers :=
   ⟨1/16384, 1/32, j/64, (j+1)/64, 0, 0, 0⟩
 
-/-- SPEC: EXT-004 skin, minimum of 1/(1+4α) on the cell. -/
+/-- SPEC: EXT-004 skin, extension boxes for the low-roughness grazing strip: the `α` columns
+`j = 1..4` and `μ` columns `i = 4..10` (`μ ∈ [i/128, (i+1)/128]`). -/
+def stripCellExt (j i : ℕ) : RocqCellNumbers :=
+  ⟨i/128, (i+1)/128, j/64, (j+1)/64, 0, 0, 0⟩
+
+/-- SPEC: EXT-004 skin, minimum of 1/(1+4α) on either cell of row `j`. -/
 def stripTarget (j : ℕ) : ℚ := 16 / (17 + j)
 
-/-- Checked by certify-lightbsdf-bounds.py --kinds G. -/
+/-- Checked by certify-lightbsdf-bounds.py --kinds G: the 63 original boxes and the 28
+low-roughness extension boxes. -/
 def StripCertificates : Prop :=
-  ∀ j : ℕ, 1 ≤ j → j < 64 →
-    ∃ t : RocqParamTree, RocqReflParamCertificate (stripCell j) (stripTarget j) t
+  (∀ j : ℕ, 1 ≤ j → j < 64 →
+    ∃ t : RocqParamTree, RocqReflParamCertificate (stripCell j) (stripTarget j) t) ∧
+  (∀ j i : ℕ, 1 ≤ j → j ≤ 4 → 4 ≤ i → i ≤ 10 →
+    ∃ t : RocqParamTree, RocqReflParamCertificate (stripCellExt j i) (stripTarget j) t)
 
-/-- SPEC: EXT-004 skin, additional pass fades out in the overlap. -/
+/-- SPEC: EXT-004 skin, additional grazing strip pass. On the low-roughness extension
+`α < 5/64`, `μ ∈ [1/16384, 11/128]` it is the direct certified pass; on the original
+overlap for larger `α` it fades out as `min(2 - 64 μ, ·)`. The runtime takes its
+maximum with the layer's own certified pass (`stripApplyR`). -/
 def stripPass (μ α f0 : ℚ) : ℚ :=
-  if 1/16384 ≤ μ ∧ μ ≤ 1/32 then
-    min (2 - 64 * μ) ((1 - f0) * (4 * α / (1 + 4 * α))) else 0
+  let s := (1 - f0) * (4 * α / (1 + 4 * α))
+  if 1/16384 ≤ μ ∧ μ ≤ 11/128 ∧ α < 5/64 then s
+  else if 1/16384 ≤ μ ∧ μ ≤ 1/32 then min (2 - 64 * μ) s
+  else 0
+
+/-- The grazing pass LightRT evaluates, including the old guard pass `old`:
+the extension takes the larger of `old` and the direct strip, the low-cosine
+region returns the direct strip, the overlap takes the larger of `old` and the
+faded strip, and elsewhere it is `old`. -/
+noncomputable def stripApplyR (μ α f0 old : ℝ) : ℝ :=
+  if 1/16384 ≤ μ ∧ μ ≤ 11/128 ∧ α < 5/64 then
+    max old ((1 - f0) * (4 * α / (1 + 4 * α)))
+  else if 1/16384 ≤ μ ∧ μ ≤ 1/64 then
+    (1 - f0) * (4 * α / (1 + 4 * α))
+  else if 1/16384 ≤ μ ∧ μ < 1/32 then
+    max old (min (2 - 64 * μ) ((1 - f0) * (4 * α / (1 + 4 * α))))
+  else old
+
+/-- Every point of `[lo/N, (hi+1)/N]` lies in a closed grid interval `[i/N, (i+1)/N]`
+with `lo ≤ i ≤ hi`. -/
+theorem grid_cell_bounded (N : ℕ) (hN : 0 < N) (x : ℝ) (lo hi : ℕ)
+    (h0 : (lo:ℝ) / N ≤ x) (h1 : x ≤ ((hi:ℝ) + 1) / N) (hlo : lo ≤ hi) :
+    ∃ i : ℕ, lo ≤ i ∧ i ≤ hi ∧ (i:ℝ) / N ≤ x ∧ x ≤ ((i:ℝ) + 1) / N := by
+  have hNr : (0:ℝ) < N := by exact_mod_cast hN
+  have hx0 : 0 ≤ x := le_trans (by positivity) h0
+  by_cases hle : ⌊x * (N:ℝ)⌋₊ ≤ hi
+  · refine ⟨⌊x * (N:ℝ)⌋₊, ?_, hle, ?_, ?_⟩
+    · apply Nat.le_floor
+      rw [div_le_iff₀ hNr] at h0
+      linarith
+    · rw [div_le_iff₀ hNr]
+      have := Nat.floor_le (show 0 ≤ x * (N:ℝ) by positivity)
+      linarith
+    · rw [le_div_iff₀ hNr]
+      have := Nat.lt_floor_add_one (x * (N:ℝ))
+      linarith
+  · have hfloor_gt : hi < ⌊x * (N:ℝ)⌋₊ := lt_of_not_ge hle
+    have hhi1 : ((hi:ℝ) + 1) ≤ x * (N:ℝ) := by
+      have hle' := Nat.floor_le (show 0 ≤ x * (N:ℝ) by positivity)
+      have hge' : ((hi:ℝ) + 1) ≤ (⌊x * (N:ℝ)⌋₊ : ℝ) := by
+        have hlt : hi + 1 ≤ ⌊x * (N:ℝ)⌋₊ := Nat.lt_iff_add_one_le.mp hfloor_gt
+        exact_mod_cast hlt
+      linarith
+    refine ⟨hi, hlo, le_rfl, ?_, h1⟩
+    · rw [div_le_iff₀ hNr]
+      linarith
 
 theorem strip_black (h : StripCertificates) (μ α : ℝ) (hm : 1/16384 ≤ μ)
     (hm1 : μ ≤ 1/32) (ha : 1/64 ≤ α) (ha1 : α ≤ 1) :
@@ -278,7 +333,7 @@ theorem strip_black (h : StripCertificates) (μ α : ℝ) (hm : 1/16384 ≤ μ)
   obtain ⟨j, hj1, hj, lo, hi⟩ := grid_cell 64 (by norm_num) α 1 (by norm_num; linarith)
     ha1 (by norm_num)
   simp only [Nat.cast_ofNat] at lo hi
-  obtain ⟨t, hc⟩ := h j hj1 hj
+  obtain ⟨t, hc⟩ := h.1 j hj1 hj
   have inv : ReflBoxInv (stripCell j) := by norm_num [ReflBoxInv, stripCell]
   refine (reflAlbedo_le_of_rocq _ t _ inv hc μ α 0 ?_ ?_ ?_ ?_ ?_ ?_).trans ?_
   rotate_left 6
@@ -290,13 +345,47 @@ theorem strip_black (h : StripCertificates) (μ α : ℝ) (hm : 1/16384 ≤ μ)
   all_goals norm_num [stripCell]
   all_goals assumption
 
-theorem strip_budget (h : StripCertificates) (μ α f0 : ℝ)
+/-- SPEC: EXT-004 skin, the black endpoint on the full extended strip domain for `α < 5/64`. -/
+theorem strip_black_ext (h : StripCertificates) (μ α : ℝ) (hm : 1/16384 ≤ μ)
+    (hm1 : μ ≤ 11/128) (ha : 1/64 ≤ α) (ha1 : α < 5/64) :
+    reflAlbedo μ α 0 ≤ 1 / (1 + 4 * α) := by
+  by_cases hμ : μ ≤ 1/32
+  · exact strip_black h μ α hm hμ (by linarith) (by linarith)
+  · have hμlo : (4:ℝ) / 128 ≤ μ := by norm_num; linarith [not_le.mp hμ]
+    have hμhi : μ ≤ ((10:ℕ) + 1 : ℝ) / 128 := by push_cast; linarith
+    obtain ⟨i, hi4, hi10, hmu0, hmu1⟩ :=
+      grid_cell_bounded 128 (by norm_num) μ 4 10 hμlo hμhi (by norm_num)
+    obtain ⟨j, hj1, hj, lo, hi⟩ := grid_cell 64 (by norm_num) α 1 (by norm_num; linarith)
+      (by linarith) (by norm_num)
+    simp only [Nat.cast_ofNat] at lo hi
+    have hj4 : j ≤ 4 := by
+      have : (j:ℝ) < 5 := by linarith [lo, ha1]
+      have : j < 5 := by exact_mod_cast this
+      omega
+    obtain ⟨t, hc⟩ := h.2 j i hj1 hj4 hi4 hi10
+    have inv : ReflBoxInv (stripCellExt j i) := by
+      refine ⟨by norm_num [stripCellExt], by norm_num [stripCellExt], ?_,
+        by norm_num [stripCellExt]⟩
+      change ((i:ℚ) + 1) / 128 ≤ 1
+      have hi128 : i + 1 ≤ 128 := by omega
+      have : (i:ℚ) + 1 ≤ 128 := by exact_mod_cast hi128
+      rw [div_le_one (by norm_num)]
+      exact this
+    refine (reflAlbedo_le_of_rocq _ t _ inv hc μ α 0 ?_ ?_ ?_ ?_ ?_ ?_).trans ?_
+    rotate_left 6
+    · unfold stripTarget
+      push_cast
+      have : 0 < α := by linarith
+      rw [div_le_div_iff₀ (by positivity) (by positivity)]
+      linarith
+    all_goals norm_num [stripCellExt]
+    all_goals assumption
+
+/-- SPEC: EXT-004 skin, direct certified strip pass on `[1/16384, 1/32]`. -/
+theorem strip_direct_budget (h : StripCertificates) (μ α f0 : ℝ)
     (hm : 1/16384 ≤ μ) (hm1 : μ ≤ 1/32) (ha : 1/64 ≤ α) (ha1 : α ≤ 1)
-    (hf : 0 ≤ f0) (hf1 : f0 ≤ 1) {old : ℝ} (ho : reflAlbedo μ α f0 + old ≤ 1) :
-    reflAlbedo μ α f0 + max old (min (2 - 64 * μ) ((1 - f0) * (4 * α / (1 + 4 * α)))) ≤ 1 := by
-  rw [add_max]
-  refine max_le ho ?_
-  apply le_trans (add_le_add_right (min_le_right _ _) _)
+    (hf : 0 ≤ f0) (hf1 : f0 ≤ 1) :
+    reflAlbedo μ α f0 + (1 - f0) * (4 * α / (1 + 4 * α)) ≤ 1 := by
   have hm0 : 0 < μ := by linarith
   have hm' : μ ≤ 1 := by linarith
   have hw := (reflAlbedo_unit μ α 1 hm0 hm' zero_le_one le_rfl).2
@@ -307,6 +396,57 @@ theorem strip_budget (h : StripCertificates) (μ α f0 : ℝ)
     ring
   rw [he, reflAlbedo_split μ α f0 hm0 hm']
   nlinarith [mul_le_mul_of_nonneg_left hw hf, mul_le_mul_of_nonneg_left hb (sub_nonneg.2 hf1)]
+
+/-- SPEC: EXT-004 skin, direct certified strip pass on the extended low-roughness domain
+`α < 5/64`. -/
+theorem strip_ext_budget (h : StripCertificates) (μ α f0 : ℝ)
+    (hm : 1/16384 ≤ μ) (hm1 : μ ≤ 11/128) (ha : 1/64 ≤ α) (ha1 : α < 5/64)
+    (hf : 0 ≤ f0) (hf1 : f0 ≤ 1) :
+    reflAlbedo μ α f0 + (1 - f0) * (4 * α / (1 + 4 * α)) ≤ 1 := by
+  have hm0 : 0 < μ := by linarith
+  have hm' : μ ≤ 1 := by linarith
+  have hw := (reflAlbedo_unit μ α 1 hm0 hm' zero_le_one le_rfl).2
+  have hb := strip_black_ext h μ α hm hm1 ha ha1
+  have he : 4 * α / (1 + 4 * α) = 1 - 1 / (1 + 4 * α) := by
+    have : 0 < α := by linarith
+    field_simp
+    ring
+  rw [he, reflAlbedo_split μ α f0 hm0 hm']
+  nlinarith [mul_le_mul_of_nonneg_left hw hf, mul_le_mul_of_nonneg_left hb (sub_nonneg.2 hf1)]
+
+/-- SPEC: EXT-004 skin, the original overlapping fade plus any below-layer pass respects the
+one-unit layer budget. -/
+theorem strip_budget (h : StripCertificates) (μ α f0 : ℝ)
+    (hm : 1/16384 ≤ μ) (hm1 : μ ≤ 1/32) (ha : 1/64 ≤ α) (ha1 : α ≤ 1)
+    (hf : 0 ≤ f0) (hf1 : f0 ≤ 1) {old : ℝ} (ho : reflAlbedo μ α f0 + old ≤ 1) :
+    reflAlbedo μ α f0 + max old (min (2 - 64 * μ) ((1 - f0) * (4 * α / (1 + 4 * α)))) ≤ 1 := by
+  rw [add_max]
+  refine max_le ho ?_
+  apply le_trans (add_le_add_right (min_le_right _ _) _)
+  exact strip_direct_budget h μ α f0 hm hm1 ha ha1 hf hf1
+
+/-- SPEC: EXT-004 skin, the full LightRT strip pass (`stripApplyR`) respects the one-unit
+layer budget for any below-layer (old) pass that does too. -/
+theorem strip_apply_budget (h : StripCertificates) (μ α f0 : ℝ)
+    (_hm : 1/16384 ≤ μ) (_hm1 : μ ≤ 1) (ha : 1/64 ≤ α) (ha1 : α ≤ 1)
+    (hf : 0 ≤ f0) (hf1 : f0 ≤ 1) {old : ℝ}
+    (ho : reflAlbedo μ α f0 + old ≤ 1) :
+    reflAlbedo μ α f0 + stripApplyR μ α f0 old ≤ 1 := by
+  unfold stripApplyR
+  by_cases h_ext : 1/16384 ≤ μ ∧ μ ≤ 11/128 ∧ α < 5/64
+  · rw [ite_eq_left h_ext]
+    rw [add_max]
+    exact max_le ho (strip_ext_budget h μ α f0 h_ext.1 h_ext.2.1 ha h_ext.2.2 hf hf1)
+  · rw [ite_eq_right h_ext]
+    by_cases h_low : 1/16384 ≤ μ ∧ μ ≤ 1/64
+    · rw [ite_eq_left h_low]
+      exact strip_direct_budget h μ α f0 h_low.1 (by linarith [h_low.2]) ha ha1 hf hf1
+    · rw [ite_eq_right h_low]
+      by_cases h_tap : 1/16384 ≤ μ ∧ μ < 1/32
+      · rw [ite_eq_left h_tap]
+        exact strip_budget h μ α f0 h_tap.1 (le_of_lt h_tap.2) ha ha1 hf hf1 ho
+      · rw [ite_eq_right h_tap]
+        exact ho
 
 /-- SPEC: EXT-004 skin, lightbsdf_spectral.h lbs_skin_f0. Interface F0 of the skin
 surface: the air/skin Fresnel F0 without a coat, blended toward the coat/skin
@@ -372,28 +512,35 @@ theorem skinF0_mem {ns nc sw cw : ℚ} (hns : 0 < ns) (hnc : 0 < nc)
 theorem skinF0_budget (h : StripCertificates) (μ α ns nc sw cw : ℝ)
     (hns : 0 < ns) (hnc : 0 < nc) (hsw : sw ∈ Set.Icc (0 : ℝ) 1)
     (hcw : cw ∈ Set.Icc (0 : ℝ) 1)
-    (hm : 1/16384 ≤ μ) (hm1 : μ ≤ 1/32) (ha : 1/64 ≤ α) (ha1 : α ≤ 1)
+    (hm : 1/16384 ≤ μ) (hm1 : μ ≤ 1) (ha : 1/64 ≤ α) (ha1 : α ≤ 1)
     {old : ℝ} (ho : reflAlbedo μ α (skinF0R ns nc sw cw) + old ≤ 1) :
     reflAlbedo μ α (skinF0R ns nc sw cw) +
-      max old (min (2 - 64 * μ) ((1 - skinF0R ns nc sw cw) * (4 * α / (1 + 4 * α)))) ≤ 1 := by
+      stripApplyR μ α (skinF0R ns nc sw cw) old ≤ 1 := by
   obtain ⟨hf0, hf1⟩ := skinF0R_mem hns hnc hsw hcw
-  exact strip_budget h μ α (skinF0R ns nc sw cw) hm hm1 ha ha1 hf0 hf1 ho
+  exact strip_apply_budget h μ α (skinF0R ns nc sw cw) hm hm1 ha ha1 hf0 hf1 ho
 
 /-- SPEC: EXT-004 skin, lightbsdf_spectral.h lbs_coat_skin_through.
 The coat passes `tint * ((1 - w) + w * P)` to the skin, with `P` the coat's own strip pass
 (its roughness `αc` and `F0`). With the coat reflection weighted by `w` and anything below the
 coat at most one unit (`B ≤ 1`, the existing below-coat budget; `B` may be any real), the layer stays within one unit. -/
 theorem coat_strip_budget (h : StripCertificates) (μ αc f0c w tint B : ℝ)
-    (hm : 1/16384 ≤ μ) (hm1 : μ ≤ 1/32) (ha : 1/64 ≤ αc) (ha1 : αc ≤ 1)
+    (hm : 1/16384 ≤ μ) (hm1 : μ ≤ 1) (ha : 1/64 ≤ αc) (ha1 : αc ≤ 1)
     (hf : 0 ≤ f0c) (hf1 : f0c ≤ 1) (hw0 : 0 ≤ w) (hw1 : w ≤ 1)
     (ht0 : 0 ≤ tint) (ht1 : tint ≤ 1) (hB1 : B ≤ 1)
     {old : ℝ} (ho0 : 0 ≤ old) (ho : reflAlbedo μ αc f0c + old ≤ 1) :
     w * reflAlbedo μ αc f0c +
-      tint * ((1 - w) + w * max old (min (2 - 64 * μ) ((1 - f0c) * (4 * αc / (1 + 4 * αc))))) * B
-      ≤ 1 := by
-  set P := max old (min (2 - 64 * μ) ((1 - f0c) * (4 * αc / (1 + 4 * αc)))) with hPdef
-  have hP : reflAlbedo μ αc f0c + P ≤ 1 := strip_budget h μ αc f0c hm hm1 ha ha1 hf hf1 ho
-  have hP0 : 0 ≤ P := le_max_of_le_left ho0
+      tint * ((1 - w) + w * stripApplyR μ αc f0c old) * B ≤ 1 := by
+  set P := stripApplyR μ αc f0c old with hPdef
+  have hP : reflAlbedo μ αc f0c + P ≤ 1 :=
+    strip_apply_budget h μ αc f0c hm hm1 ha ha1 hf hf1 ho
+  have hP0 : 0 ≤ P := by
+    rw [hPdef]
+    unfold stripApplyR
+    split_ifs with h1 h2 h3
+    · exact le_trans ho0 (le_max_left _ _)
+    · exact mul_nonneg (sub_nonneg.mpr hf1) (div_nonneg (by positivity) (by positivity))
+    · exact le_max_of_le_left ho0
+    · exact ho0
   have hm0 : 0 < μ := by linarith
   have hA0 := (reflAlbedo_unit μ αc f0c hm0 (by linarith) hf hf1).1
   have hX0 : 0 ≤ (1 - w) + w * P := by nlinarith

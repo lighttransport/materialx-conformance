@@ -611,7 +611,7 @@ within 2.5 ULP and `sqrt` within 10 u (Vulkan: inherited from `1 / inversesqrt`)
 `v_rel_vk` prove the GLSL `tau` and `v` within 4.7e-6 and 3.4e-5 relative, and `skin_pipeline_error_vk`
 the GLSL skin albedo within 2e-4 of the exact model; the replay of the whole BSDF finds 2.2e-4. What is
 assumed: the device and driver the ctest ran on (it prints the device and fails above the bounds).
-`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6520 theorems in
+`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6536 theorems in
 261 modules, standard axioms only). The earlier full extension audit at `9a546f2d`
 covered 12691 theorems in 575 modules. Only the scoped audit was rerun for the new proofs.
 
@@ -685,32 +685,40 @@ Limits:
 
   **Grazing transmission.** The original EXT-003 certificates cover μ ≥ 1/64.
   The narrower skin guard gives pass P = max(0, 1 − max(9 − 512μ,
-  F₀ A_up + (1 − F₀) B_up)). On [1/16384, 1/32] use the larger of P and
+  F₀ A_up + (1 − F₀) B_up)). Let α = max(1/64, r²) and
+  S = (1 − F₀) 4α/(1 + 4α). On the original strip [1/16384, 1/32] use the
+  larger of P and min(2 − 64μ, S).
 
-  ```
-  min(2 − 64μ, (1 − F₀) 4α/(1 + 4α)),    α = max(1/64, r²).
-  ```
-
-  For each α interval [j/64,(j+1)/64], j = 1…63, Rocq bounds black
-  Schlick reflectance B by 16/(17+j) ≤ 1/(1+4α) on the entire cosine
-  interval. White reflectance A ≤ 1. Subtracting F₀ A + (1−F₀) B from
-  one yields the extra transmission budget. Both passes fit the same
-  residual, so taking their maximum is safe. The linear term fades the
-  extra pass to zero in the overlap. Below 1/16384 the pass stays zero.
-  LightRT clamps the prepared view cosine to at least 0.0001. The incident
-  direction can still fall below the certificate floor. Only the skin share
-  changes. Ordinary diffuse weights and the weights used to subtract the
-  original skin share stay unchanged.
+  The certificate boxes partition both α and μ. For each α interval
+  [j/64,(j+1)/64], j = 1…63, Rocq bounds black Schlick reflectance B by
+  16/(17+j) ≤ 1/(1+4α) on the entire original cosine interval. For the
+  smooth-coat extension, 28 further boxes cover α columns j = 1…4
+  (α < 5/64) and cosine intervals [i/128,(i+1)/128], i = 4…10
+  (μ ∈ [1/32, 11/128]), with the same target. On that extension the runtime
+  takes max(P, S), removing the smooth-coat dip at μ = 1/32 without lowering
+  P where the analytic bound is already larger. For α ≥ 5/64 and μ ≥ 1/32,
+  P is already at least S. White reflectance A ≤ 1. Subtracting
+  F₀ A + (1−F₀) B from one yields the extra transmission budget. Both passes
+  fit the same residual, so taking their maximum is safe. The linear term
+  fades the extra pass to zero in the original overlap. Below 1/16384 the
+  pass stays zero. LightRT clamps the prepared view cosine to at least
+  0.0001. The incident direction can still fall below the certificate floor.
+  Only the skin share changes. Ordinary diffuse weights and the weights used
+  to subtract the original skin share stay unchanged.
 
   **The coat on the strip.** The certificates hold for any α in [1/64, 1]
   and any F₀, so the coat uses them with its own α and F₀ (`lbs_coat_skin_through`).
   For coat weight w, tint t and unweighted strip pass P, the coat passes
-  t ((1−w) + wP) to the skin. Outside the strip it is bit-identical to
+  t ((1−w) + wP) to the skin. The coat takes the smooth-coat extension too:
+  when its α < 5/64 and μ ≤ 11/128 it applies the pass instead of falling to
+  zero at 1/32. Outside the certified strip it is bit-identical to
   `lb_weights`' coat attenuation. Before this, the guard set a full coat's
   pass to zero for every cosine up to 1/64, so it removed the skin entirely.
-  Lean `coat_strip_budget` composes `strip_budget` for the coat: w × coat
-  albedo + t ((1−w) + wP) B ≤ 1 for any below-coat budget B ≤ 1, under
-  `StripCertificates`.
+  Lean `coat_strip_budget` composes `strip_apply_budget` for the coat:
+  w × coat albedo + t ((1−w) + wP) B ≤ 1 for any below-coat budget B ≤ 1,
+  under `StripCertificates`. `stripApplyR` mirrors the LightRT branch layout,
+  including the extension maximum and the original tapered overlap, and
+  `strip_apply_budget` proves its budget for every below-layer pass.
 
   **Coat-relative skin interface F₀.** Under a coat the skin surface sees the
   coat index, not air. `lbs_skin_f0` blends the air/skin Fresnel F₀ toward
@@ -720,7 +728,7 @@ Limits:
   indices and clamped weights, so the strip certificates apply unchanged.
   Lean `skinF0` is the rational definition, `skinF0_cast` connects it to the
   real one, `skinF0_mem` proves it in [0, 1], and `skinF0_budget` instantiates
-  `strip_budget` at that F₀. At normal incidence the LightBSDF factor now
+  `strip_apply_budget` at that F₀. At normal incidence the LightBSDF factor now
   follows the coat index (0.97 and 0.87 at coat IOR 1.5 and 2.0, against the
   physical MC's 0.98 and 0.84).
 
@@ -754,13 +762,13 @@ Limits:
 
   | region | coat factor, MC | LightBSDF before | LightBSDF now | RMS before → now | bare-weighted RMS |
   |---|---|---|---|---|---|
-  | μ ≤ 1/64 | 0.919 | 0 | 0.510 | 1.09 → 0.65 | 0.56 |
-  | strip [1/16384, 1/32] | 0.917 | 0.16 | 0.519 | 0.97 → 0.64 | 0.56 |
-  | above the strip | 0.905 | 0.84 | 0.847 | 0.311 → 0.309 | 0.23 |
+  | μ ≤ 1/64 | 0.919 | 0 | 0.510 | 1.09 → 0.65 | 0.58 |
+  | strip [1/16384, 1/32] | 0.917 | 0.16 | 0.533 | 0.97 → 0.640 | 0.556 |
+  | above the strip | 0.905 | 0.84 | 0.847 | 0.311 → 0.309 | 0.231 |
 
   The bare-weighted column weights each case by its uncoated return so very
-  dark, noisy cases do not dominate; it lowers the strip RMS to 0.560 while
-  the mean sign stays −0.36. What remains is structural, not noise (median
+  dark, noisy cases do not dominate; it lowers the strip RMS to 0.556 while
+  the mean sign stays −0.35. What remains is structural, not noise (median
   MC standard error 0.006):
   - At normal incidence the physical factor follows the coat IOR (0.982 at
     1.5 and 0.837 at 2.0); with the coat-relative skin interface F₀
@@ -772,10 +780,12 @@ Limits:
   - The matched-IOR MC column keeps 1/1.4 under a coat, so it is an upper
     bracket on the skin-interface mismatch, not a target.
 
-  Lean's `strip_black` and `strip_budget` consume `StripCertificates` as
-  an explicit hypothesis. To reproduce the 63 Rocq checks and compare the
-  exact boxes and targets with Lean, build LightBsdfSkinResponse and the
-  Rocq library, then run from the conformance root.
+  Lean's `strip_black`, `strip_black_ext`, `strip_budget` and
+  `strip_apply_budget` consume `StripCertificates` as an explicit hypothesis.
+  The 91 Rocq checks (63 original boxes and 28 extension boxes) certify the
+  target on every cell. To reproduce them and compare the exact boxes and
+  targets with Lean, build LightBsdfSkinResponse and the Rocq library, then
+  run from the conformance root.
 
   ```sh
   source scripts/lean-resources.sh
@@ -794,13 +804,15 @@ Limits:
   settings and hold out 32 others across 380–780 nm, five roughnesses including
   unseen 0.55 and eleven angles through 89°. On 7,040 cases the integrated
   reflectance RMS falls from 0.11562 to 0.07516 with the optical profile,
-  to 0.04945 with the narrower guard and to 0.04741 with the extended
-  bound (0.02155 after matching normal return). At 70° it falls from
-  0.05052 to 0.04312 and at 85° from 0.15816 to 0.05260. Normal RMS
-  rises from 0.03606 to 0.04179 and smooth RMS falls from 0.04380 to
-  0.04222. Projected bidirectional bins test symmetry separately.
-  Compiled host RMS is 0.04746. Host and Python integrals agree within
-  4.22e-7 on identical Hb tables, versus 0.00478 using native and 5 nm tables.
+  to 0.04945 with the narrower guard and to 0.04664 with the extended
+  bound (0.01978 after matching normal return). At 70° it falls from
+  0.05052 to 0.04311 and at 85° from 0.15816 to 0.05258. Normal RMS
+  rises from 0.03606 to 0.04178 and smooth RMS falls from 0.04380 to
+  0.03774. The strip extension lowers 87° RMS from 0.06668 to 0.06050 and
+  anchored 87° RMS from 0.05938 to 0.05238. Projected bidirectional bins
+  test symmetry separately. Compiled host RMS is 0.03354. Host and Python
+  integrals agree within 3.73e-7 on identical Hb tables, versus 0.00470 using
+  the native Hb grid.
 
   **Normal anchoring.** The normal-RMS rise came from the profile's value at normal, not from
   clipping, roughness interpolation or the Hb grid. Separating the contributions on the 640 normal
@@ -820,14 +832,14 @@ Limits:
 
   | sweep | normal RMS | all angles | 89° | normal-matched (shape) RMS |
   |---|---|---|---|---|
-  | test, 7,040 cases: strip → anchored | 0.04179 → 0.02543 | 0.04741 → 0.03457 | 0.04999 → 0.04069 | 0.02155 → 0.02250 |
-  | fresh, 1,792 cases (new settings, roughness 0.1/0.3/0.5/0.65, generated after the choice) | 0.04632 → 0.02881 | 0.05416 → 0.04074 | 88°: 0.07494 → 0.06746 | — |
+  | test, 7,040 cases: strip → anchored | 0.04178 → 0.02543 | 0.04664 → 0.03352 | 0.04999 → 0.04069 | 0.01978 → 0.02083 |
+  | fresh, 1,792 cases (new settings, roughness 0.1/0.3/0.5/0.65, generated after the choice) | 0.04631 → 0.02880 | 0.05146 → 0.03708 | 88°: 0.06022 → 0.05060 | — |
 
   - The fixed profile had 0.03606 normal RMS on the test sweep and 0.04040 on the fresh one;
     anchoring is now below both.
-  - The tradeoff is a slightly larger shape error (0.02155 → 0.02250), mostly at 85–89°.
-  - A gain fitted to this MC would do a little better (0.03219 overall), but would put this MC
-    above the NIST calibration. The remaining normal error, about 6–11% of ρ, is the disagreement
+  - The tradeoff is a slightly larger shape error (0.01978 → 0.02083), mostly at 85–89°.
+  - A gain fitted to this MC would do a little better (0.03219 overall before the strip
+    extension), but would put this MC above the NIST calibration. The remaining normal error, about 6–11% of ρ, is the disagreement
     between this MC and the calibration MC, which v3 keeps. A diagnostic (`normal_discrepancy.md`)
     resolves it: the calibration MC's median Rn/Rl is 1.0350 (C) and the packaged smooth volume MC
     is about 1.036, while most of its extra normal return over C ρ is the closed-form fit residual
@@ -851,8 +863,9 @@ Limits:
   positivity, symmetric capped reflection given reciprocal component lobes,
   the integrated cap for normalized positive quadrature, and a finite rounded
   cap bound given transmission errors. `skinF0_mem` and `skinF0_budget` cover
-  the coat-relative skin interface F₀. LightBsdfSkinAngular proves the layer
-  budget assuming the component bounds and admissible mixes. Its sixth-power
+  the coat-relative skin interface F₀, and `strip_apply_budget` the full
+  grazing strip pass including its extension. LightBsdfSkinAngular proves the
+  layer budget assuming the component bounds and admissible mixes. Its sixth-power
   profile and 0.837 bound describe the historical baseline. These proofs do
   not certify the fitted data or the compiled floating-point implementation.
 - **Spatial response.** With ℓ the inverse dermal transport extinction in cm,

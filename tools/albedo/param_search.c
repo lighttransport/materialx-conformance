@@ -251,7 +251,9 @@ static void *worker(void *arg) {
     /* the box as the checker sees it: η halving is over the slab's own ends */
     const char *plan = PLAN[j][i];
 #ifdef SKIN_GRAZING
-    Iv view = iv(1.0 / 16384, 1.0 / 32);
+    /* i = 1 is the original strip box; i = 4..10 are the low-roughness extension boxes. */
+    Iv view = i == 1 ? iv(1.0 / 16384, 1.0 / 32)
+                     : iv(i / (double)NMU, (i + 1) / (double)NMU);
 #else
     Iv view = iv(i / (double)NMU, (i + 1) / (double)NMU);
 #endif

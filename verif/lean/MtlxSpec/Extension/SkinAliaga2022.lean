@@ -25,7 +25,7 @@ What this file establishes:
   S = 1 - φ_h (`tauOf_eq_paper`, `muD_eq_paper`); the omitted chromophores contribute exactly
   `V_b (μ_bil + μ_βc,d)` and `(1 - V_m) μ_βc,e` (`muaDerm_omitted`, `muaEpi_omitted`); the
   NIST-calibrated dermis (bloodless absorption scaled by `kb`) is the paper's with `kb μ_base`, and
-  differs from it whenever `kb ≠ 1` (`muD_calibrated_ne_paper`).
+  differs in the baseline-only comparison for nonzero baseline, Vb ≠ 1 and `kb ≠ 1` (`muD_calibrated_ne_paper`).
 
 No `sorry`, no project axiom, no `native_decide`.
 -/
@@ -42,6 +42,15 @@ def chromAbs (V p ε w : ℚ) : ℚ := V * p * ε / w
 
 /-- SPEC: arXiv:2201.10695 Table 2, haemoglobin: `2.303 p ε / w`. -/
 def hbAbs (p ε w : ℚ) : ℚ := 2303 / 1000 * p * ε / w
+
+/-- SPEC: arXiv:2201.10695 Eq. 1 and Appendix A, extinction convention.
+Supply 1 for the printed equation or a rational approximation to ln(10) for decadic data. -/
+def scaledAbs (k p ε w : ℚ) : ℚ := k * chromAbs 1 p ε w
+
+theorem scaledAbs_volume (k V p ε w : ℚ) :
+    V * scaledAbs k p ε w = k * chromAbs V p ε w := by
+  unfold scaledAbs chromAbs
+  ring
 
 theorem hbAbs_eq_scaled (p ε w : ℚ) : hbAbs p ε w = 2303 / 1000 * chromAbs 1 p ε w := by
   unfold hbAbs chromAbs; ring
@@ -160,8 +169,29 @@ theorem muaEpi_omitted (Vm φm μeu μph μbc μbase : ℚ) :
     muaEpi Vm φm μeu μph μbc μbase - muaEpi Vm φm μeu μph 0 μbase = (1 - Vm) * μbc := by
   unfold muaEpi; ring
 
-/-- The NIST-calibrated dermis differs from the paper's whenever `kb ≠ 1` (some bloodless tissue,
-non-zero baseline). -/
+/-- Changing only the minor pigments' extinction convention leaves Hb untouched. -/
+theorem derm_minor_delta (V φ hb oxy bil bc base k : ℚ) :
+    muaDerm V φ hb oxy (k * bil) (k * bc) base - muaDerm V φ hb oxy bil bc base =
+      V * (k - 1) * (bil + bc) := by
+  unfold muaDerm
+  ring
+
+theorem epi_minor_delta (V φ eu ph bc base k : ℚ) :
+    muaEpi V φ eu ph (k * bc) base - muaEpi V φ eu ph bc base =
+      (1 - V) * (k - 1) * bc := by
+  unfold muaEpi
+  ring
+
+/-- Full v3 dermal difference with packaged blood supplied as a coefficient.
+No claim about the exponential approximation or the sign of the net difference. -/
+theorem derm_v3_delta (V S hb oxy bil bc base kb packed : ℚ) :
+    muD V packed (kb * base) - muaDerm V (1 - S) hb oxy bil bc base =
+      V * (packed - (S * oxy + (1 - S) * hb) - bil - bc) + (1 - V) * (kb - 1) * base := by
+  unfold muD muaDerm
+  ring
+
+/-- The baseline-only change differs from the reduced paper composition for kb ≠ 1,
+non-zero baseline and Vb ≠ 1. -/
 theorem muD_calibrated_ne_paper {Vb S μhb μhbo2 μbase kb : ℚ} (hV : Vb ≠ 1) (hb : μbase ≠ 0) (hk : kb ≠ 1) :
     muD Vb (S * μhbo2 + (1 - S) * μhb) (kb * μbase) ≠ muaDerm Vb (1 - S) μhb μhbo2 0 0 μbase := by
   rw [← muD_eq_paper]

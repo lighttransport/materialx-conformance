@@ -392,9 +392,14 @@ The fitted power laws stay fixed. The first case is a diagnostic contrary to the
 At 550 nm omitting the Hb conversion raises estimated albedo by about 0.060.
 At 420 nm the all-decimal conversion gives A_e=61.8786 and A_d=51.8739.
 Small albedo differences between mixed and ln(10) need replicated seeds to resolve.
-The Python–Lean check agreed within 2.9e-16 relative over 96 values. It supplies the
-spectral terms from Python, so it checks composition and cannot validate their data,
-logarithm base, power laws or the walk.
+The Python–Lean check agreed within 4.4e-16 relative over 144 values at 24 points.
+Lean now computes Hb from extinction, concentration and molar mass and evaluates both
+minor pigment conventions with `scaledAbs`. Python supplies interpolated extinction,
+power-law values and a rational approximation to ln(10). This does not certify the
+tables, logarithm convention, power laws or walk. With k the minor-pigment multiplier,
+`epi_minor_delta` and `derm_minor_delta` prove the changes are (1−Vm)(k−1)carotene_e
+and Vb(k−1)(bilirubin + carotene_d) for unscaled pigment inputs. `derm_v3_delta`
+proves the production difference below conditional on the supplied packaged coefficient.
 
 **Corrected sweep** (`validate_mc_flat.md`). With ln(10) for the minor pigments
 and 2.303 for Hb, the 256-point, 21-wavelength comparison gives RMS 0.0576 for
@@ -556,11 +561,12 @@ error on measured skin. `skin_from_rgb.py` therefore writes the column as `melan
 quantity to use; its melanin and thickness maps individually follow the prior. Cost 4-5 ms per pixel in numpy.
 
 **Verification of the implementation.** `check_lean_skin.py`: `skin.h`'s float closed form against the
-exact Lean `albedo fittedCoef` at its own (tau, v), max 6.5e-7 over 2000 samples; the whole float pipeline
-(powf, sqrtf, expm1f, table interpolation, clamps) against double, max 2.4e-7. `check_hypotheses.py`: on the
+exact Lean `albedo fittedCoef` at its own (tau, v), max 2.37e-7 over 2000 samples; the whole float pipeline
+(powf, sqrtf, expm1f, table interpolation, clamps) against double, max 2.44e-7. The checker now subtracts exact fractions before
+printing the error. The former 6.5e-7 included decimal display rounding. `check_hypotheses.py`: on the
 shipped tables over 380-780 nm (0.05 nm grid), melanin absorbs at least 143 times the baseline and packaged
-blood at least 8.7 times KB times the baseline, so the monotonicity and injectivity hypotheses hold for
-every parameter value. The GLSL copy (`vk/shaders/skin.glsl`) agrees with the C code within 1.1e-4
+blood at least 8.7 times KB times the baseline, supporting the monotonicity and injectivity hypotheses on the sampled grid.
+This grid check does not prove them between samples. The GLSL copy (`vk/shaders/skin.glsl`) agrees with the C code within 1.1e-4
 relative on 16384 replay rows of `lbs_eval`/`lbs_sample` (every fifth with skin on), the CUDA build
 within 1.5e-6 on 2048. Rendered by `mtlxrender --spectral` (sphere, uniform dome, 1024 spp), the presets
 I, III, V under D65, A and F11 match the CIE integral of light times model albedo times the angular
@@ -568,7 +574,7 @@ factor over the measured disc within 0.0035 in linear sRGB (`render_presets.md`)
 `skin_float_error` (`LightBsdfSkinFloat`) proves the closed form's rounding bound: evaluated in
 binary32 in `skin.h`'s operation order (each operation rounded to nearest, products with stored constants
 carrying one more rounding, no overflow or underflow), the result is within 74 u = 4.4e-6 of the exact
-`albedo` for every valid coefficient set, `tau >= 0` and `v` in [0, 1]; the measured 6.5e-7 is inside it.
+`albedo` for every valid coefficient set, `tau >= 0` and `v` in [0, 1]; the measured 2.37e-7 is inside it.
 The bound covers the closed form at the float `(tau, v)`. If the computed `tau` has relative error `e`
 and `v` an absolute error `dv`, the albedo moves by at most
 `1/(1-e)^6 - 1/(1+e)^6 + (R0 (1 + K1 + 2 K2) + 2 B) dv` (`skin_input_error`; `skin_total_error` adds the
@@ -586,7 +592,7 @@ is now `d / 5` with `d = nm - 380`, exact in float), and `1 - expf(-x)` lost up 
 `tau_rel` proves the computed `tau` within 1.6e-6 relative and `v_rel` the computed `v` within 8.1e-6
 relative (the packaging step through `pk_rel`: an input error `a` moves `(1 - e^-x) / x` by at most
 `a / (1 - a)`, from the convexity of `exp`; the square root through `sqrt_rel`); `skin_pipeline_error`:
-the whole computed albedo is within 5e-5 of the exact model at the exact parameters (measured 2.4e-7).
+the whole computed albedo is within 5e-5 of the exact model at the exact parameters (measured 2.44e-7).
 What is assumed: that the shipped binary uses the libm the exhaustive run checked (the ctest reruns it),
 double references accurate to about 1e-15, and no overflow or underflow. The rounding model also covers contracted builds: LightRT's CMake
 build of `mtlxrender` (gnu11, `-mfma`) fuses five operations of `lbs_skin_albedo_tv` (checked in the GCC 15
@@ -603,10 +609,9 @@ within 2.5 ULP and `sqrt` within 10 u (Vulkan: inherited from `1 / inversesqrt`)
 `v_rel_vk` prove the GLSL `tau` and `v` within 4.7e-6 and 3.4e-5 relative, and `skin_pipeline_error_vk`
 the GLSL skin albedo within 2e-4 of the exact model; the replay of the whole BSDF finds 1.1e-4. What is
 assumed: the device and driver the ctest ran on (it prints the device and fails above the bounds).
-`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6462 theorems, standard
-axioms only) without building the extension umbrella, at 3.8 GB. The full extension audit (`Audit/ExtensionAxioms.lean`,
-umbrella `MtlxSpecExtension` at the committed state, built with 2 cores and a 10 GB cap) passes: 12685
-theorems in 575 modules, standard axioms only, 7.1 GB peak.
+`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6467 theorems in
+260 modules, standard axioms only). The earlier full extension audit at `9a546f2d`
+covered 12691 theorems in 575 modules. Only the scoped audit was rerun for the new proofs.
 
 Proved (`LightBsdfSkin`, standard axioms only): albedo in [0,1]; non-increasing in the dermal variable
 and so in blood (`v^2 = mu_ad / (mu_ad + mu_sd)`), and in epidermal depth and so in melanin, under the
@@ -627,7 +632,7 @@ Limits:
 - Comparison with Aliaga, Hery, Xia (arXiv:2201.10695), using our reconstruction (see the audit below)
   (`validate_paper.md`: flatland walk started inside, its optics with bilirubin and beta-carotene, its
   ranges); done for calibration v2. The equations are formalized in `MtlxSpec.SkinAliaga2022`; the Python
-  optics agree with those definitions to 3e-16 relative (`check_lean_paper.py`). Findings: Eq. 1 as
+  optics agree with those definitions to 4.4e-16 relative (`check_lean_paper.py`). Findings: Eq. 1 as
   printed omits the 2.303 that Table 2 applies to haemoglobin (`eq1_table2_disagree`); the stated
   g(lambda) gives 0.8462, not 0.84, at 780 nm (`gAniso_780_ne_text`); Table 1 lists a 2100 um dermis while
   the text models it semi-infinite (we follow the text); the exit rule at the surface is not stated (we
@@ -652,12 +657,13 @@ Limits:
   (`angular_probe.md`, relative to normal incidence), was within 1% to 30 degrees, 4% darker at 50, 8%
   darker at 70 and 37% brighter at 85 degrees. The skin share of the lobe is now multiplied by
   `f(mu_i) f(mu_o)`, `f(mu) = (1 - a (1 - mu)^10) / (1 - a/66)`, `a = 0.671` (`skin.h`
-  `lbs_skin_angular`; GLSL and CUDA copies replay-checked): the 85 degree ratio matches the MC (0.431),
+  `lbs_skin_angular`; GLSL and CUDA copies replay-checked): the 85 degree factor ratio is about 0.730.
+  Applied to the original 0.590 ratio it gives 0.431, matching the MC mean.
   0-50 degrees change by less than 0.1%, and 70 degrees stays 9% darker. Lean `LightBsdfSkinAngular`:
   `f` is symmetric, in `[0, 1/(1 - a/66)]`, its cosine-weighted mean is exactly 1 (`angF_mean`, so the
   albedo under diffuse light is still the calibrated one), and with `rho <= R0` (`albedo_le_R0`) the skin
   lobe's directional albedo `rho f(mu_o)` (`skin_lobe_directional`: the incident integral of the lobe)
-  stays at most 0.816 (`skin_angular_energy`); the specular and coat pass-through weights of the shared
+  stays at most 0.816 (`skin_angular_bound`, hence `skin_angular_energy`); the specular and coat pass-through weights of the shared
   lobe are in [0, 1] and only lower it. Near normal view the rendered directional albedo is now
   `1.0103 rho`, toward the MC's normal-to-diffuse ratio 1.035 that the NIST mapping `F0 + C rho` carries. In LightRT the
   factor is a subtraction from the cosine lobe like the fluorescent absorption, applied to eval, sample

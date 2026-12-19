@@ -28,7 +28,7 @@ open MtlxSpec.LightBsdfSkin
 /-- SPEC: EXT-004 skin. LightRT `lbs_skin_angular`: the angular factor of the skin lobe. -/
 def angF (a μ : ℚ) : ℚ := (1 - a * (1 - μ) ^ 10) / (1 - a / 66)
 
-/-- The angular constant of LightRT `skin.h` (`LBS_SKIN_ANG_A`). -/
+/-- SPEC: EXT-004 skin. The angular constant of LightRT `skin.h` (`LBS_SKIN_ANG_A`). -/
 def angA : ℚ := 671 / 1000
 
 theorem angF_mem {a μ : ℚ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (h0 : 0 ≤ μ) (h1 : μ ≤ 1) :
@@ -111,6 +111,16 @@ theorem albedo_le_R0 {c : SkinCoef} (hc : c.Valid) (hB : c.B ≤ c.R0) {τ u : �
     nlinarith
   nlinarith
 
+/-- The tighter directional bound quoted in the design document. -/
+theorem skin_angular_bound {τ u μ : ℚ} (ht : 0 ≤ τ) (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
+    (h0 : 0 ≤ μ) (h1 : μ ≤ 1) :
+    albedo fittedCoef τ u * angF angA μ ≤ 816 / 1000 := by
+  obtain ⟨hf0, hf1⟩ := angF_mem (a := angA) (by norm_num [angA]) (by norm_num [angA]) h0 h1
+  have hA1 := albedo_le_R0 fittedCoef_valid (by norm_num [fittedCoef]) ht hu0 hu1
+  calc albedo fittedCoef τ u * angF angA μ ≤ fittedCoef.R0 * (1 / (1 - angA / 66)) :=
+        mul_le_mul hA1 hf1 hf0 (by norm_num [fittedCoef])
+    _ ≤ 816 / 1000 := by norm_num [fittedCoef, angA]
+
 /-- **No energy from the angular factor.** For the shipped constants, the skin lobe's directional
 albedo `ρ f(μ_o)` (the incident integral of `f(μ_i)` is 1 by `angF_mean`) is in `[0, 1]`. -/
 theorem skin_angular_energy {τ u μ : ℚ} (ht : 0 ≤ τ) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (h0 : 0 ≤ μ)
@@ -118,11 +128,7 @@ theorem skin_angular_energy {τ u μ : ℚ} (ht : 0 ≤ τ) (hu0 : 0 ≤ u) (hu1
     0 ≤ albedo fittedCoef τ u * angF angA μ ∧ albedo fittedCoef τ u * angF angA μ ≤ 1 := by
   obtain ⟨hf0, hf1⟩ := angF_mem (a := angA) (by norm_num [angA]) (by norm_num [angA]) h0 h1
   have hA0 := (albedo_mem01 fittedCoef_valid ht hu0 hu1).1
-  have hA1 := albedo_le_R0 fittedCoef_valid (by norm_num [fittedCoef]) ht hu0 hu1
-  refine ⟨mul_nonneg hA0 hf0, ?_⟩
-  calc albedo fittedCoef τ u * angF angA μ ≤ fittedCoef.R0 * (1 / (1 - angA / 66)) :=
-        mul_le_mul hA1 hf1 hf0 (by norm_num [fittedCoef])
-    _ ≤ 1 := by norm_num [fittedCoef, angA]
+  exact ⟨mul_nonneg hA0 hf0, (skin_angular_bound ht hu0 hu1 h0 h1).trans (by norm_num)⟩
 
 /-! ### Melanin column -/
 

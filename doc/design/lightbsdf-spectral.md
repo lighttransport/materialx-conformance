@@ -609,7 +609,7 @@ within 2.5 ULP and `sqrt` within 10 u (Vulkan: inherited from `1 / inversesqrt`)
 `v_rel_vk` prove the GLSL `tau` and `v` within 4.7e-6 and 3.4e-5 relative, and `skin_pipeline_error_vk`
 the GLSL skin albedo within 2e-4 of the exact model; the replay of the whole BSDF finds 1.1e-4. What is
 assumed: the device and driver the ctest ran on (it prints the device and fails above the bounds).
-`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6467 theorems in
+`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6478 theorems in
 260 modules, standard axioms only). The earlier full extension audit at `9a546f2d`
 covered 12691 theorems in 575 modules. Only the scoped audit was rerun for the new proofs.
 
@@ -653,22 +653,44 @@ Limits:
   for the paper's model and 0.016 / 0.027 for ours (better on 7 of 8; the paper's model is about 0.04 too
   dark at 620-700 nm). Our optics were calibrated on the disjoint NIST training half and the paper's were
   not, so this ranks the models as shipped, not the two structures.
-- Angle: the LightBSDF subsurface lobe, against the MC's dependence on the incidence angle
-  (`angular_probe.md`, relative to normal incidence), was within 1% to 30 degrees, 4% darker at 50, 8%
-  darker at 70 and 37% brighter at 85 degrees. The skin share of the lobe is now multiplied by
-  `f(mu_i) f(mu_o)`, `f(mu) = (1 - a (1 - mu)^10) / (1 - a/66)`, `a = 0.671` (`skin.h`
-  `lbs_skin_angular`; GLSL and CUDA copies replay-checked): the 85 degree factor ratio is about 0.730.
-  Applied to the original 0.590 ratio it gives 0.431, matching the MC mean.
-  0-50 degrees change by less than 0.1%, and 70 degrees stays 9% darker. Lean `LightBsdfSkinAngular`:
-  `f` is symmetric, in `[0, 1/(1 - a/66)]`, its cosine-weighted mean is exactly 1 (`angF_mean`, so the
-  albedo under diffuse light is still the calibrated one), and with `rho <= R0` (`albedo_le_R0`) the skin
-  lobe's directional albedo `rho f(mu_o)` (`skin_lobe_directional`: the incident integral of the lobe)
-  stays at most 0.816 (`skin_angular_bound`, hence `skin_angular_energy`); the specular and coat pass-through weights of the shared
-  lobe are in [0, 1] and only lower it. Near normal view the rendered directional albedo is now
-  `1.0103 rho`, toward the MC's normal-to-diffuse ratio 1.035 that the NIST mapping `F0 + C rho` carries. In LightRT the
-  factor is a subtraction from the cosine lobe like the fluorescent absorption, applied to eval, sample
-  weights and the fluorescence kernels; `lightbsdf_skin_test` checks the lobe shape (1e-5), sampled
-  weights against eval/pdf, and directional albedo <= 1 at four view angles.
+- **Angle and reciprocity.** The historical comparison (`angular_probe.md`) used
+  homogeneous blood because the probe omitted VD. Its 70° and 85° means were 0.909 and
+  0.431. The v3 repeat (`angular_v3.md`, VD=15 µm) pools four seeds of 100k packets
+  per case and angle before dividing by normal return. Average the nine ratios equally
+  for the preset mean. The ratio of sums instead weights by normal return. Neither is
+  a universal target for a single skin. The smooth MC interface has no roughness input.
+
+  | angle | v3 mean (per-seed range) | ratio of sums | III, 550 nm | tilted view | tilted light |
+  |---|---|---|---|---|---|
+  | 70° | 0.91586 (0.91116–0.92072) | 0.88865 | 0.87585 | 0.82446 | 0.98979 |
+  | 85° | 0.43680 (0.43341–0.44016) | 0.42110 | 0.41212 | 0.43073 | 0.73042 |
+
+  `lightusd-assets/skin/tests/skin_direction.c` isolates the skin term in `lbs_eval`
+  at preset III, 550 nm, IOR 1.4, roughness 0.4, specular weight 1, no coat. It
+  removes the highlight and incident cosine, holds one direction normal and tilts
+  the other. The skin BRDF is proportional to T(μo) f(μo) f(μi). Here T is
+  `lb_weights` spec_through, one minus the shared albedo upper bound. It uses
+  the view alone. The factor f is (1−0.671(1−μ)^10)/(1−0.671/66).
+  Separability makes the tilted-view ratio also the ratio under uniform dome
+  illumination. The tilted-light ratio equals the directional-hemispherical ratio
+  after integrating over exits, the orientation measured by MC. These are different
+  observables because T breaks reciprocity (`skin_swap_difference`). Comparing the
+  tilted view with MC alone hides this difference. For III at 70°, the view result
+  is 5.9% low while the light result is 13.0% high.
+
+  At 70° the normalized T is 0.832956, multiplied by 0.989794. At 85° it is
+  0.589700 times 0.730419. Roughness 0.2 to 0.8 shifts the 70° view ratio from
+  0.776 to 0.890 and the 85° ratio from 0.185 to 0.597. Adjusting the angular
+  coefficient alone cannot raise the view ratio above T/T(1) for 0 ≤ a ≤ 1
+  (`angF_normal_ratio`, `angular_ratio_le_through`). A replacement needs a
+  reciprocal treatment of layer transmission and an energy check including the
+  highlight. Simply dividing out the upper bound would bypass the energy budget.
+
+  Lean proves unit cosine mean for f (`angF_mean`) and a directional bound of
+  0.816 for the isolated lobe (`skin_angular_bound`). The symmetric factor preserves
+  reciprocity only if the underlying term is reciprocal. At normal view the
+  isolated directional albedo is 1.0103 ρ before T. The full response includes T.
+  Sampling and evaluation consistency alone does not test reciprocity.
 - Exit radius (`lbs_skin_radius_mm`): the mean exit radius of the returned light is a mix of the dermal
   light, share `D = Te^2 Rd / rho`, at `ell (c0 / v + c1)` (`ell = 1 / (mu_a + mu_s')` of the dermis) and
   the epidermal back-scatter at `c2 d_e`; fitted to the MC's normal-incidence mean exit radius

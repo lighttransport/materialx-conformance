@@ -7,8 +7,8 @@ versus epidermis thickness.
 **Angular factor.** LightRT multiplies the skin share of the cosine lobe by `f(μ_i) f(μ_o)`,
 `f(μ) = (1 - a (1 - μ)¹⁰) / (1 - a/66)` (`skin.h` `lbs_skin_angular`, `a = 0.671`), so that the
 lobe's grazing value matches the layered Monte Carlo. Proved here: `f ≥ 0`, `f ≤ 1/(1 - a/66)`
-(`angF_mem`); its cosine-weighted mean `∫₀¹ 2 μ f(μ) dμ` is exactly 1 (`angF_mean`), so the lobe's
-albedo under diffuse light is the model albedo; and the directional albedo `ρ f(μ_o)` of the skin
+(`angF_mem`); its cosine-weighted mean `∫₀¹ 2 μ f(μ) dμ` is exactly 1 (`angF_mean`), so the isolated factor preserves
+the cosine average before view-dependent layer transmission; and the directional albedo `ρ f(μ_o)` of the skin
 lobe is at most 1 for the shipped constants, because `ρ ≤ R0` (`albedo_le_R0`) and
 `R0 / (1 - a/66) ≤ 1` (`skin_angular_energy`).
 
@@ -43,8 +43,30 @@ theorem angF_mem {a μ : ℚ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (h0 : 0 ≤ μ) (h
   · apply div_le_div_of_nonneg_right _ hd.le
     nlinarith
 
-/-- `f(μ_i) f(μ_o)` is symmetric: the factor keeps the lobe reciprocal. -/
+/-- `f(μ_i) f(μ_o)` is symmetric: the factor itself is reciprocal. -/
 theorem angF_symm (a μi μo : ℚ) : angF a μi * angF a μo = angF a μo * angF a μi := mul_comm _ _
+
+/-- Normalizing at normal incidence cancels the cosine-mean correction. -/
+theorem angF_normal_ratio {a : ℚ} (ha : a ≤ 1) (μ : ℚ) :
+    angF a μ / angF a 1 = 1 - a * (1 - μ) ^ 10 := by
+  have hd : 1 - a / 66 ≠ 0 := by linarith
+  have hd66 : 66 - a ≠ 0 := by linarith
+  simp only [angF, sub_self, zero_pow (by decide : 10 ≠ 0), mul_zero, sub_zero]
+  field_simp
+
+/-- A nonnegative angular coefficient cannot recover a deficit already present
+in the normalized pass-through ratio T of the shared layers. -/
+theorem angular_ratio_le_through {a T : ℚ} (ha : 0 ≤ a) (ha1 : a ≤ 1) (ht : 0 ≤ T) (μ : ℚ) :
+    T * (angF a μ / angF a 1) ≤ T := by
+  rw [angF_normal_ratio ha1]
+  exact mul_le_of_le_one_right ht (sub_le_self _ (mul_nonneg ha (by positivity)))
+
+/-- Swapping the directions in the cosine-divided skin term exposes the difference
+in view-only transmission. The two angular factors cancel from the symmetry test
+when nonzero. T includes any coat transmission. -/
+theorem skin_swap_difference (ρ Ti To a μi μo : ℚ) :
+    ρ * To * angF a μi * angF a μo - ρ * Ti * angF a μo * angF a μi =
+      ρ * (To - Ti) * angF a μi * angF a μo := by ring
 
 theorem integral_two_mul_one_sub_pow :
     ∫ x in (0 : ℝ)..1, 2 * x * (1 - x) ^ 10 = 1 / 66 := by

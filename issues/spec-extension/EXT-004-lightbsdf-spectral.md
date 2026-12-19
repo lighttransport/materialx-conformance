@@ -49,7 +49,7 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | The GLSL `tau` and `v` are within 4.7e-6 and 3.4e-5 relative, and the GLSL skin albedo within 2e-4 of the exact model | `tau_rel_vk`, `v_rel_vk`, `skin_pipeline_error_vk` | proved from the GLSL factor bounds, which `skin_glsl_exhaustive_vk` checks on the device at every float input (RTX 3070: 3.41e-6; packaging 2.8e-7) |
 | The fitted skin exit radius matches the layered MC's mean exit radius, and `--sss-walk` spreads the subsurface share of direct light by it without changing the flat-surface level | `fit_radius.py`, `render_diffusion.py`, `lightbsdf_skin_test` | measured: median 0.11 relative (0.074 light-weighted); flat level within 3e-4; edge widths match the model per channel |
 | The skin angular factor is symmetric, has cosine-weighted mean 1 and creates no energy with the shipped constants | `angF_mem`, `angF_symm`, `angF_mean`, `skin_lobe_directional`, `albedo_le_R0`, `skin_angular_bound`, `skin_angular_energy` | proved |
-| The angular factor matches the MC's grazing reflectance (85 degrees) and leaves 0-50 degrees unchanged | `angular_probe.md`, `lightbsdf_skin_test` | measured: 0.431 vs MC 0.431; 70 degrees 0.824 vs 0.909 |
+| The view-only shared transmission makes the layered skin term nonreciprocal | `skin_swap_difference`, `angular_ratio_le_through`, `tests/skin_direction.c`, `angular_v3.md` | open. At 70° and roughness 0.4 the view ratio is 0.82446, reversed 0.98979, packaged MC 0.87585 for III at 550 nm |
 | Melanin and epidermis thickness enter only as the melanin column plus the baseline | `tauOf_same_column`, `albedo_same_column_no_base`; `identifiability.md` | proved; measured albedo change along the column at most 0.0086 |
 | `skin.h` computes the Lean closed form; the shipped tables satisfy the monotonicity hypotheses | `check_lean_skin.py`, `check_hypotheses.py` | measured: max 2.37e-7 (closed form), 2.44e-7 (pipeline vs double); ratios 143 and 8.7 |
 | GLSL and CUDA copies of the skin albedo agree with the C code | `lightbsdf_spectral_vk_test`, `lightbsdf_spectral_kernel_test.cu` | measured: 1.1e-4 and 1.5e-6 relative |
@@ -83,7 +83,7 @@ leave this implicit. Historical archives duplicate the internal diffuse estimate
 both incidence columns and store zero radius. New flatland sweeps expose only
 `diffuse` and support the paper's 10 nm, million-packet resolution.
 
-The scoped Lean audit covers 6467 theorems in 260 modules. `scaledAbs_volume`,
+The scoped Lean audit covers 6478 theorems in 260 modules. `scaledAbs_volume`,
 `epi_minor_delta` and `derm_minor_delta` give the exact change for a supplied rational
 conversion factor. `derm_v3_delta` includes packaging as an input. The comparison
 checks 144 values across both conventions (maximum relative difference 4.4e-16).

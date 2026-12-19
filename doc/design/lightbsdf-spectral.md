@@ -347,6 +347,16 @@ held-out median RMS): 0 um 5.8 / 0.025, 4 um 3.9 / 0.020, 7 um 3.0 / 0.017, 10 u
 KB and AD on the lower edge of the MC sweep (0.15, 30) and 30 um puts AD at 139, outside it, for a gain
 of 0.001.
 
+A finer structure on top of packaging was then tested on 20 training subjects
+(`structure_probe_packaged20.md`): adding subcutaneous fat (4V) gave median RMS 0.0175 against 0.0167 for
+the shipped two layers, worse for 9 of 20 subjects. It is rejected; the 12% gain of a 6-subject probe did
+not hold.
+
+Second validation, without refitting: the International Skin Spectra Archive (ISSA; Lu et al., Sci. Data
+12, 487, 2025; `validate_issa.md`). Over 884 records (12 body sites, 8 groups, 380-740 nm) the median RMS is
+0.0135, close to NIST's held-out 0.0123. Light skin (Caucasian 0.024, Middle Eastern (Iraqi) 0.031), ear lobe
+and palm fit worst. Above 700 nm the model is too bright by +0.013 at 700 nm, rising to +0.065 at 740 nm.
+
 Albedo of presets with the calibrated optics (blood 0.02, saturation 0.75, eumelanin 0.9; "types" are a
 melanin ladder, not a calibrated Fitzpatrick scale):
 

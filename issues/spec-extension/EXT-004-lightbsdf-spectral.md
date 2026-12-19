@@ -36,6 +36,8 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | Skin albedo limits (no epidermal absorption, non-absorbing and fully absorbing dermis, dark epidermis) | `albedo_tau_zero`, `albedo_u_zero`, `albedo_u_one`, `albedo_opaque` | proved |
 | The closed-form skin model reproduces a two-layer Monte Carlo (held-out RMS 0.022, max 0.14) | design doc, `lightusd-assets/skin`, `lightbsdf_skin_test` | measured, not proved |
 | The calibrated skin model matches measured skin (NIST forearm set, 50 held-out subjects) | design doc, `calibrate_nist.py` | measured: v3 (blood packaging) median RMS 0.012, max 0.023; v2 0.025 / 0.032; version 1 failed (0.055) |
+| The NIST calibration transfers to other body sites and groups (ISSA, 884 records, no refit) | design doc, lightusd-assets `skin/reports/validate_issa.md` | measured: median RMS 0.0135; light skin, ear lobe and palm worst; +0.065 bias at 740 nm |
+| A subcutaneous fat layer improves the fit | `skin/reports/structure_probe_packaged20.md` (20 subjects) | rejected: median RMS 0.0175 vs 0.0167 |
 | With the other parameters fixed, one wavelength's albedo determines melanin and blood | `albedo_injective_melanin`, `albedo_injective_blood`, `fittedCoef_backscatter_strict` | proved |
 | A fluorescent skin does not create energy (finite wavelength cells) | `skin_fluor_energy` | proved |
 | The shipped skin model fits measured skin better than the model of arXiv:2201.10695 as published | `rank_models_mc.md` (direct MC fits, 8 NIST test subjects) | measured: median RMS 0.016 vs 0.033 |

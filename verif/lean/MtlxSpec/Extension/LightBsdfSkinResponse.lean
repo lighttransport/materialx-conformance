@@ -51,6 +51,45 @@ theorem budget {b c g ρ Ti To Tn μi μo : ℚ} (hb : 0 ≤ b) (hc : 0 ≤ c) (
   ⟨le_min (le_min hi ho) (mul_nonneg (mul_nonneg hn hr)
     (mul_nonneg (profile_nonneg hb hc hg i) (profile_nonneg hb hc hg o))), min_le_left _ _⟩
 
+/-- SPEC: EXT-004 skin, skin_tables / skin_response.json normal_gain: the NIST calibration
+constant C = 1.0350206 over the IOR 1.4 normal pass 0.9556944, rounded to six digits. -/
+def normalGain : ℚ := 1083004/1000000
+
+/-- SPEC: EXT-004 skin, skin.h lbs_skin_profile (normal anchoring). The profile product times
+the normalizer and the normal gain: the shape is unchanged, the value at normal is fixed. -/
+def anchored (b c g μi μo : ℚ) : ℚ :=
+  profile b c g μi * profile b c g μo * (normalizer b c g * normalGain)
+
+theorem normalizer_pos {b c g : ℚ} (hb : 0 ≤ b) (hc : 0 ≤ c) (hg : 0 ≤ g) :
+    0 < normalizer b c g := by unfold normalizer; positivity
+
+/-- At normal incidence the basis is the reciprocal of its normalizer. -/
+theorem profile_one (b c g : ℚ) :
+    profile b c g 1 = 1 / normalizer b c g := by
+  unfold profile; norm_num
+
+/-- The anchored product at normal incidence is the gain times the outgoing profile, so the
+normal return integrates to the gain for every skin state (by `profile_mean`). -/
+theorem anchored_one {b c g μo : ℚ} (hb : 0 ≤ b) (hc : 0 ≤ c) (hg : 0 ≤ g) :
+    anchored b c g 1 μo = normalGain * profile b c g μo := by
+  unfold anchored
+  rw [profile_one]
+  have := (normalizer_pos hb hc hg).ne'
+  field_simp
+
+theorem anchored_swap (b c g μi μo : ℚ) : anchored b c g μi μo = anchored b c g μo μi := by
+  unfold anchored; ring
+
+/-- The anchored kernel keeps the pointwise layer budget: it is the capped kernel with the
+target scaled by a nonnegative constant. -/
+theorem anchored_budget {b c g ρ Ti To Tn μi μo : ℚ} (hb : 0 ≤ b) (hc : 0 ≤ c) (hg : 0 ≤ g)
+    (hr : 0 ≤ ρ) (hi : 0 ≤ Ti) (ho : 0 ≤ To) (hn : 0 ≤ Tn)
+    (i : μi ∈ Set.Icc (0 : ℚ) 1) (o : μo ∈ Set.Icc (0 : ℚ) 1) :
+    min (min Ti To) (Tn * ρ * anchored b c g μi μo) ∈ Set.Icc 0 (min Ti To) :=
+  ⟨le_min (le_min hi ho) (mul_nonneg (mul_nonneg hn hr) (mul_nonneg
+    (mul_nonneg (profile_nonneg hb hc hg i) (profile_nonneg hb hc hg o))
+    (mul_nonneg (normalizer_pos hb hc hg).le (by norm_num [normalGain])))), min_le_left _ _⟩
+
 /-- SPEC: EXT-004 skin, skin.h lbs_skin_radius_rough_mm, in mm.
 ell and d are in cm, r is perceptual roughness. -/
 def radius (τ v ell d r : ℚ) : ℚ :=

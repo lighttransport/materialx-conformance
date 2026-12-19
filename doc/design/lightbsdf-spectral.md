@@ -784,6 +784,39 @@ Limits:
   Compiled host RMS is 0.04746. Host and Python integrals agree within
   4.22e-7 on identical Hb tables, versus 0.00478 using native and 5 nm tables.
 
+  **Normal anchoring.** The normal-RMS rise came from the profile's value at normal, not from
+  clipping, roughness interpolation or the Hb grid. Separating the contributions on the 640 normal
+  test cases (RMS against MC):
+  - The profile value at normal, f(1), averages 0.999, against 1.0359 for the fixed profile. The
+    renderer therefore returned about 0.956 ρ at normal (normal pass × ρ × f(1)), while the NIST
+    calibration says C ρ = 1.035 ρ. This is the main cause: 0.04179 with f(1), 0.03587 with the
+    fixed profile's constant, 0.04623 with f(1) = 1.
+  - f(1) also falls with roughness (1.03 at 0, 0.96 at 0.7) while the MC normal return rises
+    (1.10 to 1.15 times the normal pass × ρ). The per-roughness error grows from 0.032 to 0.053.
+  - Coefficient clipping changes nothing at normal (0.04158 clipped and unclipped). The cap and
+    quadrature contribute 5.4e-4. The 5 nm Hb grid against the native one: 0.04165 against 0.04158.
+
+  The fix fits no constant to the volume MC. The profile product is divided by its value at normal
+  and multiplied by C over the IOR 1.4 normal pass (`normal_gain` 1.083004). The normal return is
+  then the calibrated C ρ, and the angular shape is unchanged. Results:
+
+  | sweep | normal RMS | all angles | 89° | normal-matched (shape) RMS |
+  |---|---|---|---|---|
+  | test, 7,040 cases: strip → anchored | 0.04179 → 0.02543 | 0.04741 → 0.03457 | 0.04999 → 0.04069 | 0.02155 → 0.02250 |
+  | fresh, 1,792 cases (new settings, roughness 0.1/0.3/0.5/0.65, generated after the choice) | 0.04632 → 0.02881 | 0.05416 → 0.04074 | 88°: 0.07494 → 0.06746 | — |
+
+  - The fixed profile had 0.03606 normal RMS on the test sweep and 0.04040 on the fresh one;
+    anchoring is now below both.
+  - The tradeoff is a slightly larger shape error (0.02155 → 0.02250), mostly at 85–89°.
+  - A gain fitted to this MC would do a little better (0.03219 overall), but would put this MC
+    above the NIST calibration. The remaining normal error, about 6–11% of ρ, is the disagreement
+    between this MC and the calibration MC, which v3 keeps.
+
+  Under a uniform dome the anchored lobe is 6–12% brighter than ρ: preset renders now match the
+  anchored model within 0.0043 (`render_presets.md`). Lean `anchored_one` shows the normal return
+  integrates to the gain for every skin state. `anchored_budget` keeps the pointwise layer budget.
+  The diffusion edge widths are unchanged.
+
   The original 89° comparison informed the guard choice. On the separate
   896-case sweep, 89° RMS falls from 0.23856 to 0.08082 with the narrower
   guard and to 0.06328 with the extended bound. On 960 additional cases

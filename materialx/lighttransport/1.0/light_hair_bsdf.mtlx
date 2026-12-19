@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <!--
+    Authored extension library (NOT upstream MaterialX).
+
+    LightHairBSDF, version 1.0 (EXT-005). Normative semantics: doc/design/light-hair-bsdf.md.
+    A biophysical, spectral hair fiber BSDF: chiang_hair_bsdf's lobes, evaluated per wavelength with the
+    absorption of the pigments, the extinction of a medulla, and a scattered lobe for the light the
+    medulla and the cortex air voids scatter. Lengths are in fiber radii.
+    C reference: LightRT common/light_hair_spectral.hh.
+    Lean: verif/lean/HairSpec/LightHair.lean.
+    Model data: lightusd-assets hair/.
+    With medulla, voids and dye at 0, the node is chiang_hair_bsdf with
+    absorption c_eu E(nm) + c_ph P(nm).
+  -->
+  <nodedef name="ND_light_hair_bsdf" node="light_hair_bsdf" nodegroup="pbr"
+           doc="Biophysical spectral hair fiber BSDF (EXT-005).">
+    <input name="eumelanin" type="float" value="1.0" uimin="0.0" uimax="10.0" uifolder="Pigment"
+           doc="Eumelanin concentration (d'Eon et al. 2011 units: 1 absorbs 0.697 per fiber radius at 550 nm, falling as nm^-3.33)." />
+    <input name="pheomelanin" type="float" value="0.2" uimin="0.0" uimax="4.0" uifolder="Pigment"
+           doc="Pheomelanin concentration (1 absorbs 0.400 per radius at 550 nm, falling as nm^-4.70)." />
+    <input name="dye" type="floatarray" value="0, 0, 0, 0, 0, 0, 0, 0, 0" uifolder="Pigment"
+           doc="Added absorption per fiber radius at 380, 430, ..., 780 nm (linear between), for artificial dyes." />
+    <input name="medulla" type="float" value="0.0" uimin="0.0" uimax="0.9" uifolder="Structure"
+           doc="Medulla radius as a fraction of the fiber radius." />
+    <input name="medulla_scatter" type="float" value="20.0" uimin="0.0" uimax="200.0" uifolder="Structure"
+           doc="Scattering coefficient of the medulla per fiber radius." />
+    <input name="medulla_melanin" type="float" value="0.2" uimin="0.0" uimax="1.0" uifolder="Structure"
+           doc="Absorption of the medulla as a share of the cortex absorption." />
+    <input name="voids" type="float" value="0.0" uimin="0.0" uimax="20.0" uifolder="Structure"
+           doc="Scattering coefficient of air voids in the cortex per fiber radius (grey hair)." />
+    <input name="scatter_anisotropy" type="float" value="0.4" uimin="0.0" uimax="0.95" uifolder="Structure"
+           doc="Henyey-Greenstein anisotropy of the medulla and void scattering." />
+    <input name="ior" type="float" value="1.55" uifolder="Fiber" />
+    <input name="cuticle_angle" type="float" value="0.5" uimin="0.0" uimax="1.0" uifolder="Fiber"
+           doc="As chiang_hair_bsdf (0.5: no tilt)." />
+    <input name="roughness_R" type="vector2" value="0.1, 0.1" uifolder="Fiber" />
+    <input name="roughness_TT" type="vector2" value="0.05, 0.05" uifolder="Fiber" />
+    <input name="roughness_TRT" type="vector2" value="0.2, 0.2" uifolder="Fiber" />
+    <input name="curve_direction" type="vector3" defaultgeomprop="Tworld" uifolder="Fiber" />
+    <output name="out" type="BSDF" />
+  </nodedef>
+</materialx>

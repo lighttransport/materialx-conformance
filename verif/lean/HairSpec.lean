@@ -52,3 +52,4 @@ import HairSpec.TiltExcessModerate
 import HairSpec.FastResponseConcrete
 import HairSpec.TiltFurnaceRenderer
 import HairSpec.FastResponseSample
+import HairSpec.LightHair

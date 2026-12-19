@@ -40,6 +40,7 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | A fluorescent skin does not create energy (finite wavelength cells) | `skin_fluor_energy` | proved |
 | The shipped skin model fits measured skin better than the model of arXiv:2201.10695 as published | `rank_models_mc.md` (direct MC fits, 8 NIST test subjects) | measured: median RMS 0.016 vs 0.033 |
 | Blood packaging never increases blood absorption and keeps it increasing | `packed_le`, `packed_nonneg`, `packed_strictMono` | proved (over ℝ) |
+| The binary32 skin closed form (`lbs_skin_albedo_tv`, standard rounding model) is within 74 u (4.4e-6) of the exact albedo | `skin_float_error` | proved |
 | `skin.h` computes the Lean closed form; the shipped tables satisfy the monotonicity hypotheses | `check_lean_skin.py`, `check_hypotheses.py` | measured: max 6.5e-7 (closed form), 2.4e-7 (pipeline vs double); ratios 143 and 8.7 |
 | GLSL and CUDA copies of the skin albedo agree with the C code | `lightbsdf_spectral_vk_test`, `lightbsdf_spectral_kernel_test.cu` | measured: 1.1e-4 and 1.5e-6 relative |
 | `mtlxrender --spectral` renders the skin albedo | `render_presets.py` | measured: within 0.0036 linear sRGB of the CIE integral |

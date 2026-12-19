@@ -405,6 +405,12 @@ relative on 16384 replay rows of `lbs_eval`/`lbs_sample` (every fifth with skin 
 within 1.5e-6 on 2048. Rendered by `mtlxrender --spectral` (sphere, uniform dome, 1024 spp), the presets
 I, III, V under D65, A and F11 match the CIE integral of light times model albedo within 0.0036 in linear
 sRGB (`render_presets.md`); an RGB renderer with the same D65 colour is off by up to 3.9 dE00 under A.
+`skin_float_error` (`LightBsdfSkinFloat`) proves the closed form's rounding bound: evaluated in
+binary32 in `skin.h`'s operation order (each operation rounded to nearest, products with stored constants
+carrying one more rounding, no overflow or underflow), the result is within 74 u = 4.4e-6 of the exact
+`albedo` for every valid coefficient set, `tau >= 0` and `v` in [0, 1]; the measured 6.5e-7 is inside it.
+The bound covers the closed form at the float `(tau, v)`; the `powf`, `sqrtf`, `expf` and table steps
+that produce them are measured (2.4e-7), not proved.
 `Audit/SkinAxioms.lean` audits the skin modules and everything they import (6369 theorems, standard
 axioms only) without building the extension umbrella, at 3.8 GB.
 

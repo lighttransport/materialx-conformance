@@ -47,13 +47,14 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | The computed `tau` and `v` (`lbs_skin_tv`) are within 1.6e-6 and 8.1e-6 relative of the exact ones, and the whole computed skin albedo within 5e-5 of the exact model | `tau_rel`, `v_rel`, `pk_rel`, `sqrt_rel`, `skin_pipeline_error` | proved from the libm factor bounds, which `skin_exhaustive` checks at every float input (8.6e-7; packaging 1.0e-7) |
 | The GLSL skin closed form is within 95 u of the exact albedo under Vulkan precision (division within 2.5 ULP) | `skin_float_error_vk` | proved |
 | The GLSL `tau` and `v` are within 4.7e-6 and 3.4e-5 relative, and the GLSL skin albedo within 2e-4 of the exact model | `tau_rel_vk`, `v_rel_vk`, `skin_pipeline_error_vk` | proved from the GLSL factor bounds, which `skin_glsl_exhaustive_vk` checks on the device at every float input (RTX 3070: 3.41e-6; packaging 2.8e-7) |
-| The fitted skin exit radius matches the layered MC's mean exit radius, and `--sss-walk` spreads the subsurface share of direct light by it without changing the flat-surface level | `fit_radius.py`, `render_diffusion.py`, `lightbsdf_skin_test` | measured: median 0.11 relative (0.074 light-weighted); flat level within 3e-4; edge widths match the model per channel |
-| The skin angular factor is symmetric, has cosine-weighted mean 1 and creates no energy with the shipped constants | `angF_mem`, `angF_symm`, `angF_mean`, `skin_lobe_directional`, `albedo_le_R0`, `skin_angular_bound`, `skin_angular_energy` | proved |
-| The new skin kernel is reciprocal and bounded by both layer transmissions | `reciprocalSkin_swap`, `reciprocalSkin_budget`, `tests/skin_direction.c` | proved for exact skin. Measured 70° 0.92129 and 85° 0.43876 both ways. Shared coated highlight still uses view-only attenuation |
+| Exit radius and radial CDF on 640 held-out cases | `validate_response.py`, `render_diffusion.py` | median radius error 3.65%, CDF MAE 0.0183, flat level within 0.22% |
+| Optical angular normalization and energy bounds | `profile_mean`, `budget`, `integrated_budget`, `layeredReturn_le_one`, `rounded_cap_budget` | proved with component budgets and supplied rounding bounds |
+| Reciprocal spectral reflection | `reflection_swap`, `tests/skin_direction.c`, `lightbsdf_spectral_test` | proved for reciprocal component lobes. Mixed reflection scaled swap error below 1.18e-5. III at 550 nm and roughness 0.4 gives 0.987832 at 70° both ways |
+| Angular fit against held-out 3D volume transport | `reports/validate_response.md` | integrated RMS 0.11562 → 0.07516. Normal error rises to 0.04187 and 89° remains at 0.19965 |
 | Melanin and epidermis thickness enter only as the melanin column plus the baseline | `tauOf_same_column`, `albedo_same_column_no_base`; `identifiability.md` | proved; measured albedo change along the column at most 0.0086 |
 | `skin.h` computes the Lean closed form; the shipped tables satisfy the monotonicity hypotheses | `check_lean_skin.py`, `check_hypotheses.py` | measured: max 2.37e-7 (closed form), 2.44e-7 (pipeline vs double); ratios 143 and 8.7 |
-| GLSL and CUDA copies of the skin albedo agree with the C code | `lightbsdf_spectral_vk_test`, `lightbsdf_spectral_kernel_test.cu` | measured: 1.1e-4 and 1.5e-6 relative |
-| `mtlxrender --spectral` renders the skin albedo | `render_presets.py` | measured: within 0.0027 linear sRGB of the CIE integral (including the reciprocal transmission cap) |
+| GLSL and CUDA copies of the skin albedo agree with the C code | `lightbsdf_spectral_vk_test`, `lightbsdf_spectral_kernel_test.cu` | measured: 4.4e-4 and 1.4e-6 relative |
+| `mtlxrender --spectral` renders the skin albedo | `render_presets.py` | measured: within 0.0041 linear sRGB of the CIE integral (including the reciprocal transmission cap) |
 | An RGB skin albedo can be turned into skin parameters and a spectrum | `skin_from_rgb.py`, `validate_rgb.md` | measured on NIST: mean dE00 0.19-1.25 under D50/A/F2/F11 (generic uplift 1.26-3.54); only melanin x thickness, blood identified |
 | The optics of arXiv:2201.10695 as formalized; the uncalibrated layer identities assume common spectra without bilirubin and beta-carotene; its Eq. 1 and Table 2 disagree on 2.303; its g(780) is 0.8462, not 0.84 | `MtlxSpec.SkinAliaga2022` (`tauOf_eq_paper`, `muD_eq_paper`, `eq1_table2_disagree`, `gAniso_780_ne_text`) | proved |
 
@@ -83,7 +84,7 @@ leave this implicit. Historical archives duplicate the internal diffuse estimate
 both incidence columns and store zero radius. New flatland sweeps expose only
 `diffuse` and support the paper's 10 nm, million-packet resolution.
 
-The scoped Lean audit covers 6480 theorems in 260 modules. `scaledAbs_volume`,
+The scoped Lean audit covers 6495 theorems in 261 modules. `scaledAbs_volume`,
 `epi_minor_delta` and `derm_minor_delta` give the exact change for a supplied rational
 conversion factor. `derm_v3_delta` includes packaging as an input. The comparison
 checks 144 values across both conventions (maximum relative difference 4.4e-16).

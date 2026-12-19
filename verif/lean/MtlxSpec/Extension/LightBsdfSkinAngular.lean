@@ -4,11 +4,11 @@ import MtlxSpec.Extension.LightBsdfSkin
 EXT-SUPPORT: EXT-004 — the skin lobe's angular factor, and what reflectance says about melanin
 versus epidermis thickness.
 
-**Angular factor.** LightRT multiplies the skin share of the cosine lobe by `f(μ_i) f(μ_o)`,
-`f(μ) = (1 - a (1 - μ)⁶) / (1 - a/28)` (`skin.h` `lbs_skin_angular`, `a = 0.970`), so that the
+**Historical angular baseline.** The sixth-power model multiplies the skin share of the cosine lobe by `f(μ_i) f(μ_o)`,
+`f(μ) = (1 - a (1 - μ)⁶) / (1 - a/28)` (`a = 0.970`), so that the
 uncapped lobe approximates the packaged MC angular ratios. Proved here: `f ≥ 0`, `f ≤ 1/(1 - a/28)`
 (`angF_mem`); its cosine-weighted mean `∫₀¹ 2 μ f(μ) dμ` is exactly 1 (`angF_mean`), so the isolated factor preserves
-the cosine average before view-dependent layer transmission; and the directional albedo `ρ f(μ_o)` of the skin
+the cosine average before clipping; and the directional albedo `ρ f(μ_o)` of the skin
 lobe is at most 1 for the shipped constants, because `ρ ≤ R0` (`albedo_le_R0`) and
 `R0 / (1 - a/28) ≤ 1` (`skin_angular_energy`).
 
@@ -25,10 +25,10 @@ namespace MtlxSpec.LightBsdfSkinAngular
 
 open MtlxSpec.LightBsdfSkin
 
-/-- SPEC: EXT-004 skin. LightRT `lbs_skin_angular`: the angular factor of the skin lobe. -/
+/-- SPEC: EXT-004 skin. Historical `lbs_skin_angular`: the angular factor of the skin lobe. -/
 def angF (a μ : ℚ) : ℚ := (1 - a * (1 - μ) ^ 6) / (1 - a / 28)
 
-/-- SPEC: EXT-004 skin. The angular constant of LightRT `skin.h` (`LBS_SKIN_ANG_A`). -/
+/-- SPEC: EXT-004 skin. The former angular constant, retained for comparison. -/
 def angA : ℚ := 970 / 1000
 
 theorem angF_mem {a μ : ℚ} (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (h0 : 0 ≤ μ) (h1 : μ ≤ 1) :
@@ -133,7 +133,7 @@ theorem albedo_le_R0 {c : SkinCoef} (hc : c.Valid) (hB : c.B ≤ c.R0) {τ u : �
     nlinarith
   nlinarith
 
-/-- The tighter directional bound quoted in the design document. -/
+/-- Directional bound for the former sixth-power profile. -/
 theorem skin_angular_bound {τ u μ : ℚ} (ht : 0 ≤ τ) (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
     (h0 : 0 ≤ μ) (h1 : μ ≤ 1) :
     albedo fittedCoef τ u * angF angA μ ≤ 837 / 1000 := by
@@ -143,7 +143,7 @@ theorem skin_angular_bound {τ u μ : ℚ} (ht : 0 ≤ τ) (hu0 : 0 ≤ u) (hu1 
         mul_le_mul hA1 hf1 hf0 (by norm_num [fittedCoef])
     _ ≤ 837 / 1000 := by norm_num [fittedCoef, angA]
 
-/-- **No energy from the angular factor.** For the shipped constants, the skin lobe's directional
+/-- **No energy from the angular factor.** For the baseline constants, the skin lobe's directional
 albedo `ρ f(μ_o)` (the incident integral of `f(μ_i)` is 1 by `angF_mean`) is in `[0, 1]`. -/
 theorem skin_angular_energy {τ u μ : ℚ} (ht : 0 ≤ τ) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (h0 : 0 ≤ μ)
     (h1 : μ ≤ 1) :
@@ -171,6 +171,59 @@ theorem reciprocalSkin_budget {ρ Ti To Tn μi μo : ℚ}
   have fi := (angF_mem (a := angA) (by norm_num [angA]) (by norm_num [angA]) i0 i1).1
   have fo := (angF_mem (a := angA) (by norm_num [angA]) (by norm_num [angA]) o0 o1).1
   exact ⟨le_min (le_min hi ho) (mul_nonneg (mul_nonneg hn hr) (mul_nonneg fi fo)), min_le_left _ _⟩
+
+/-! ### Composition of reflected energy budgets -/
+
+/-- SPEC: EXT-004. Directional energy of a two-way linear material mix. -/
+def mixEnergy (x y w : ℚ) : ℚ := (1 - w) * x + w * y
+
+theorem mixEnergy_le {x y w u : ℚ} (hx : x ≤ u) (hy : y ≤ u)
+    (h0 : 0 ≤ w) (h1 : w ≤ 1) : mixEnergy x y w ≤ u := by
+  unfold mixEnergy
+  nlinarith [mul_le_mul_of_nonneg_left hx (sub_nonneg.mpr h1),
+    mul_le_mul_of_nonneg_left hy h0]
+
+/-- SPEC: EXT-004. One channel of integrated elastic reflection. Each input
+already includes its own applicable pass-through weights. The metal and glass
+branches include their compensation lobes. -/
+def layeredReturn (coat spec metal glass base sub skin m t s w : ℚ) : ℚ :=
+  coat + mixEnergy (mixEnergy (spec + mixEnergy base (mixEnergy sub skin w) s) glass t) metal m
+
+/-- With C the remaining budget after coat and D the remaining budget after
+coat and dielectric reflection, the complete mixture fits in one. These are
+integrated lobe hypotheses, not an assertion of numerical GGX quadrature. -/
+theorem layeredReturn_le_one {coat spec metal glass base sub skin C D m t s w : ℚ}
+    (hc : coat + C ≤ 1) (hs : spec + D ≤ C) (hm : metal ≤ C) (hg : glass ≤ C)
+    (hb : base ≤ D) (hu : sub ≤ D) (hk : skin ≤ D)
+    (mm : m ∈ Set.Icc (0 : ℚ) 1) (tt : t ∈ Set.Icc (0 : ℚ) 1)
+    (ss : s ∈ Set.Icc (0 : ℚ) 1) (ww : w ∈ Set.Icc (0 : ℚ) 1) :
+    layeredReturn coat spec metal glass base sub skin m t s w ≤ 1 := by
+  have h := mixEnergy_le hb (mixEnergy_le hu hk ww.1 ww.2) ss.1 ss.2
+  have hd := (add_le_add_right h spec).trans hs
+  exact (add_le_add_right (mixEnergy_le (mixEnergy_le hd hg tt.1 tt.2) hm mm.1 mm.2) coat).trans hc
+
+/-- The final min selects an existing finite operand, with no additional
+roundoff. Absolute input errors therefore enter by max, not sum. -/
+theorem cap_stability {Ti To target ti to' x e : ℚ}
+    (hi : |ti - Ti| ≤ e) (ho : |to' - To| ≤ e) (hx : |x - target| ≤ e) :
+    |min (min ti to') x - min (min Ti To) target| ≤ e := by
+  rw [abs_le] at hi ho hx ⊢
+  rcases hi with ⟨hi, hi'⟩
+  rcases ho with ⟨ho, ho'⟩
+  rcases hx with ⟨hx, hx'⟩
+  constructor
+  · rw [le_sub_iff_add_le]
+    have h := min_le_left (min Ti To) target
+    have a := h.trans (min_le_left Ti To)
+    have b := h.trans (min_le_right Ti To)
+    have c := min_le_right (min Ti To) target
+    exact le_min (le_min (by linarith) (by linarith)) (by linarith)
+  · rw [sub_le_comm]
+    have h := min_le_left (min ti to') x
+    have a := h.trans (min_le_left ti to')
+    have b := h.trans (min_le_right ti to')
+    have c := min_le_right (min ti to') x
+    exact le_min (le_min (by linarith) (by linarith)) (by linarith)
 
 /-! ### Melanin column -/
 

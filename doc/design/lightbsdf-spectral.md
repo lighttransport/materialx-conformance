@@ -437,9 +437,9 @@ the convex weights Te² and 1−Te² bound rho by max(R0,B).
 Keep the NIST sphere mapping out of the shader. Adding F0 there would duplicate surface
 reflection. Integrate the angularly weighted spectrum with illumination and observer
 functions before display conversion. RGB constrains only three channels for five skin
-parameters, so recovered values depend on priors. The spatial path uses the dermal
-contribution divided by rho to blend radii, converts cm to mm by multiplying by 10,
-then uses half the mean radius times scene units per mm as the sampling scale.
+parameters, so recovered values depend on priors. The spatial path converts mean exit
+distance from cm to mm by multiplying by 10 and uses that mean in scene units as
+the exponential sampling scale.
 Neither this radius nor the angular correction follows from the paper's planar albedo.
 
 **Closed form** (LightRT `skin.h`, Lean `LightBsdfSkin`), rational in `tau` and `v`:
@@ -566,11 +566,11 @@ exact Lean `albedo fittedCoef` at its own (tau, v), max 2.37e-7 over 2000 sample
 printing the error. The former 6.5e-7 included decimal display rounding. `check_hypotheses.py`: on the
 shipped tables over 380-780 nm (0.05 nm grid), melanin absorbs at least 143 times the baseline and packaged
 blood at least 8.7 times KB times the baseline, supporting the monotonicity and injectivity hypotheses on the sampled grid.
-This grid check does not prove them between samples. The GLSL copy (`vk/shaders/skin.glsl`) agrees with the C code within 1.1e-4
+This grid check does not prove them between samples. The GLSL copy (`vk/shaders/skin.glsl`) agrees with the C code within 4.4e-4
 relative on 16384 replay rows of `lbs_eval`/`lbs_sample` (every fifth with skin on), the CUDA build
-within 1.5e-6 on 2048. Rendered by `mtlxrender --spectral` (sphere, uniform dome, 1024 spp), the presets
+within 1.4e-6 on 2048. Rendered by `mtlxrender --spectral` (sphere, uniform dome, 1024 spp), the presets
 I, III, V under D65, A and F11 match the CIE integral of light times model albedo times the angular
-response including the transmission cap over the measured disc within 0.0027 in linear sRGB (`render_presets.md`); an RGB renderer with the same D65 colour is off by up to 3.9 dE00 under A.
+response including the transmission cap over the measured disc within 0.0041 in linear sRGB (`render_presets.md`); an RGB renderer with the same D65 colour is off by up to 3.9 dE00 under A.
 `skin_float_error` (`LightBsdfSkinFloat`) proves the closed form's rounding bound: evaluated in
 binary32 in `skin.h`'s operation order (each operation rounded to nearest, products with stored constants
 carrying one more rounding, no overflow or underflow), the result is within 74 u = 4.4e-6 of the exact
@@ -607,10 +607,10 @@ float packaging argument. On an RTX 3070 the largest relative errors are 3.41e-6
 and is now a Taylor series to `x^8` there (2.8e-7). With those bounds (4e-6, packaging 2e-6), division
 within 2.5 ULP and `sqrt` within 10 u (Vulkan: inherited from `1 / inversesqrt`), `tau_rel_vk` and
 `v_rel_vk` prove the GLSL `tau` and `v` within 4.7e-6 and 3.4e-5 relative, and `skin_pipeline_error_vk`
-the GLSL skin albedo within 2e-4 of the exact model; the replay of the whole BSDF finds 1.1e-4. What is
+the GLSL skin albedo within 2e-4 of the exact model; the replay of the whole BSDF finds 4.4e-4. What is
 assumed: the device and driver the ctest ran on (it prints the device and fails above the bounds).
-`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6480 theorems in
-260 modules, standard axioms only). The earlier full extension audit at `9a546f2d`
+`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6495 theorems in
+261 modules, standard axioms only). The earlier full extension audit at `9a546f2d`
 covered 12691 theorems in 575 modules. Only the scoped audit was rerun for the new proofs.
 
 Proved (`LightBsdfSkin`, standard axioms only): albedo in [0,1]; non-increasing in the dermal variable
@@ -653,74 +653,78 @@ Limits:
   for the paper's model and 0.016 / 0.027 for ours (better on 7 of 8; the paper's model is about 0.04 too
   dark at 620-700 nm). Our optics were calibrated on the disjoint NIST training half and the paper's were
   not, so this ranks the models as shipped, not the two structures.
-- **Reciprocal skin response.** For each spectral channel let T(μ) be the product
-  of LightBSDF's specular and coat pass-through weights, including coat tint.
-  Use Ti = T(μi), To = T(μo), Tn = T(1). The skin contribution to the BRDF is
+- **Elastic reflection.** EXT-004 evaluates layer weights at both directions.
+  Each attenuated term takes the smaller of its two directional weights, including
+  the coat transmission above highlights and the layered products on diffuse and
+  compensation terms. This preserves each directional upper bound. The sampling
+  PDF remains conditional on the view. Reciprocity applies after removing the
+  incident cosine and excludes refraction and wavelength-changing fluorescence.
+  In 20,000 mixed reflection tests the maximum scaled swap difference was 1.18e-5.
+- **Skin response.** These equations fit 3D transport with v3 optics and are
+  separate from the paper's flatland equations. Let T be coat times specular
+  transmission per channel, including coat tint. Subscripts i, o and n denote
+  incident, outgoing and normal directions. Before material mixing the skin
+  BRDF is K/π with μ the cosine to the normal and ρ the calibrated albedo.
 
   ```
-  f(μ) = (1 − 0.970 (1−μ)^6) / (1 − 0.970/28)
+  x = 1 − μ
+  f(μ) = [1 − x² + b(x² − x⁴) + c(x⁴ − x¹⁰) + g x¹⁰]
+         / [5/6 + b/10 + 17c/330 + g/66]
   K = min(Ti, To, Tn ρ f(μi) f(μo))
-  BRDF_skin = (1−metalness)(1−transmission_weight) subsurface_weight skin_weight K / π
   ```
 
-  The host, CUDA and GLSL subtract the old view-weighted skin share and add this
-  one via the signed loss used for evaluation, sampling and fluorescence absorption.
-  The incident cosine belongs to evaluation, outside the symmetric kernel. The PDF
-  and the ordinary subsurface share are unchanged. At zero skin weight the correction
-  vanishes. This change affects existing skin materials without changing their inputs.
+  The denominator follows from integrating x^k against 2μ dμ on [0,1],
+  giving 2/((k+1)(k+2)). Only f has unit mean. The cap can lower the integral.
+  Set D to the dermal share Te² Rd / ρ clipped to [0,1] (zero for zero ρ)
+  and h = τ/(1+τ). At roughness 0, 0.2, 0.4 and 0.7, regress b,c,g on
+  (1,D,v,h) by weighted least squares against MC return relative to normal.
+  Interpolate linearly, hold above 0.7 and clamp coefficients to [0.01,3.5].
+  See lightusd-assets/skin scripts/fit_response.py and model/skin_response.json.
 
-  **Fit.** The historical probe omitted vessel packaging. Its 70° and 85° mean ratios
-  were 0.909 and 0.431. The v3 repeat (`angular_v3.md`, VD=15 µm) pools four seeds
-  of 100k packets per case and angle before dividing by normal return. The equal-case
-  means give an empirical exponent near six by solving
-  n = log((1−R70)/(1−R85)) / log((1−cos70°)/(1−cos85°)).
-  Choose n=6 for three multiplications, with a=0.970 near the amplitude implied
-  by 85°. These are fitted targets, not independent validation. The cosine-weighted
-  mean of (1−μ)^6 is 2/(7×8)=1/28. The uncapped factor thus preserves unit mean.
-  Tn retains the normal layer attenuation and the cap can reduce the integrated return.
+  **The 70° discrepancy.** A smooth Fresnel probe and a rough dielectric
+  describe different interfaces. Compare matched roughness, vessel packaging
+  and the same observable. With III at 550 nm and roughness 0.4 the isolated
+  BRDF relative to normal is 0.987832 at 70° and 0.872027 at 85° in either
+  orientation. The previous fixed profile gave 0.92129 and 0.43876. These
+  normal-to-tilted pairs differ from returns integrated over all exits.
 
-  | angle | packaged MC mean | MC III, 550 nm | old view / light | new view / light |
-  |---|---:|---:|---:|---:|
-  | 70° | 0.91586 | 0.87585 | 0.82446 / 0.98979 | 0.92129 / 0.92129 |
-  | 85° | 0.43680 | 0.41212 | 0.43073 / 0.73042 | 0.43876 / 0.43876 |
+  **Independent volume check** (reports/validate_response.md). The 3D HG
+  walk shares the Smith GGX boundary sampler with LightRT. Train on 64 Sobol
+  settings and hold out 32 others across 380–780 nm, five roughnesses including
+  unseen 0.55 and eleven angles through 89°. On 7,040 cases the integrated
+  reflectance RMS falls from 0.11562 to 0.07516, or 0.10627 to 0.06079 after
+  matching normal return. At 70° it falls from 0.05052 to 0.04319 and at
+  85° from 0.15816 to 0.05265. The conservative cap still limits 89° (0.19965).
+  Normal RMS rises from 0.03606 to 0.04187 and smooth RMS from 0.04380 to
+  0.04392. Projected bidirectional bins test symmetry separately. Compiled
+  host RMS is 0.07520. Host and Python integrals agree within 1.49e-6 on
+  identical Hb tables, versus 0.00477 with native versus 5 nm Hb sampling.
 
-  `tests/skin_direction.c` in the assets skin directory isolates the skin term at
-  preset III, 550 nm, IOR 1.4, roughness 0.4 and no coat, removing the incident
-  cosine and highlight. One direction stays normal. For this case the cap is inactive
-  at these angles. The columns compare BRDF slices to directional-hemispherical MC.
-  Once the cap binds the kernel is no longer separable, so these ratios need not equal
-  the integrated response. The smooth MC surface has no roughness input. A single
-  profile misses the preset and wavelength variation, including the III residuals above.
-  The earlier model used To alone, making the reverse result different even at the
-  same wavelength (`skin_swap_difference`). Its 70° To/Tn was 0.832956 and a
-  nonnegative angular attenuation could only reduce it (`angular_ratio_le_through`).
+  **Proof scope.** LightBsdfSkinResponse proves profile normalization and
+  positivity, symmetric capped reflection given reciprocal component lobes,
+  the integrated cap for normalized positive quadrature, and a finite rounded
+  cap bound given transmission errors. LightBsdfSkinAngular proves the layer
+  budget assuming the component bounds and admissible mixes. Its sixth-power
+  profile and 0.837 bound describe the historical baseline. These proofs do
+  not certify the fitted data or the compiled floating-point implementation.
+- **Spatial response.** With ℓ the inverse dermal transport extinction in cm,
+  d the epidermal thickness in cm and r the specular roughness in [0,1],
+  the fitted mean exit distance s in mm is
 
-  **Energy and scope.** Lean proves `reciprocalSkin_swap` and `reciprocalSkin_budget`
-  for the rational model. Pointwise K ≤ To implies an outgoing-view budget of To
-  after integrating the normalized cosine over incident directions. K ≤ Ti gives
-  the reverse bound. The remaining material fractions are unchanged, so this uses
-  the same budget as a unit diffuse color beneath the highlights. `angF_mean` and
-  `skin_angular_bound` give unit mean and a 0.837 directional bound for the isolated
-  uncapped profile with the fitted albedo. These results concern the skin component.
-  The existing coat still attenuates the underlying specular highlight by view only,
-  so the complete coated BSDF need not be reciprocal. The host test checks the
-  isolated term under coat and the combined uncoated skin and highlight.
+  ```
+  A = 1 + τ (0.325941 + 0.155416 h) (1 + 0.831533 v)²
+  s = 10 [ℓ (0.175159/max(v,0.0001) + 1.882436)/A + 0.014011 d] (1 − 0.058289 r²)
+  ```
 
-- Exit radius (`lbs_skin_radius_mm`): the mean exit radius of the returned light is a mix of the dermal
-  light, share `D = Te^2 Rd / rho`, at `ell (c0 / v + c1)` (`ell = 1 / (mu_a + mu_s')` of the dermis) and
-  the epidermal back-scatter at `c2 d_e`; fitted to the MC's normal-incidence mean exit radius
-  (`fit_radius.py`, 13437 cases): median relative error 0.11 (p90 0.47), 0.074 (p90 0.22) weighted by the
-  returned light; the darkest cases (albedo < 0.02) are worst (median 0.44) and matter least. Values at the
-  defaults (melanin 0.03): 0.26 mm at 450 nm, 0.37 at 550, 0.92 at 650, 1.12 at 700. `mtlxrender --spectral
-  --sss-walk` uses it: at a skin hit the subsurface share of the direct light (sun and environment NEE) is
-  gathered at an entry point drawn from the radial profile `e^(-r/s) / (2 pi s^2)` (mean `2 s` = the model
-  radius) of one lane, the lanes weighted by the balance heuristic, the point found by a probe along the
-  normal on the same material (`skin_units_per_mm` sets the scale, default metres). `render_diffusion.py`:
-  on a flat plane the lit level is unchanged within 3e-4, and a shadow edge widens to 0.54 / 0.76 / 1.61 mm
-  (10-90%) in B / G / R, against 0.53 at 450 nm, 0.75 at 550 and 1.26-1.88 at 600-650 nm predicted from
-  the model radius. Limits: the continuation ray and the BSDF-sampled share of environment light stay at
-  the hit point (only direct light diffuses), the profile shape is an assumption (only the mean is
-  fitted), and the RGB path tracer does not read the skin inputs.
+  Lean proves s positive on the physical domain. The two-argument wrapper
+  uses r = 0.3. Spectral `--sss-walk` samples distance u with density
+  exp(−u/s)/s and uniform azimuth, giving area density exp(−u/s)/(2πus).
+  Across 640 held-out normal cases median relative mean-radius error falls
+  from 10.19% to 3.65% and radial CDF mean absolute error from 0.0432 to
+  0.0183. At 256 spp the flat lit level stays within 0.22% and the RGB
+  10–90% edge widths are 1.517, 0.776 and 0.538 mm (render_diffusion.md).
+  Only direct light diffuses. Continuation and BSDF-sampled environment
+  rays stay at the hit. The RGB renderer ignores skin inputs.
 - Not modelled: bilirubin, carotene, dermal melanin, hair, lateral heterogeneity.
 
 ## Not in this extension
@@ -733,18 +737,18 @@ spectral volume scattering beyond the per-primary radius interpolation.
 LightRT `examples/mtlxrender/spectral.h` and `lightbsdf_spectral.h`. The spectral path does not
 duplicate the lobe code: `lightbsdf.h` computes each colour channel from that channel's colour
 alone, and only the lobe-selection probabilities average the channels. A hero set therefore
-loads one wavelength per channel and calls the RGB code unchanged (`lbs_eval`, `lbs_sample`), so
-the lobes and the Lean correspondence of EXT-003 carry over. Fluorescence adds two functions,
+loads one wavelength per channel. `lbs_eval` and `lbs_sample` select reciprocal
+reflection in the shared kernel. The EXT-003 RGB entry points retain their previous weights. Fluorescence adds two functions,
 `lbs_fluor_kernel` and `lbs_fluor_pick`, for the wavelength-changing term.
 
 `lightbsdf_spectral_test` (LightRT CTest) checks:
 
-- flat or spectral colours with no dispersion: bitwise equal to `lb_eval` on the same
+- flat or spectral colours with no dispersion: bitwise equal to the reciprocal three-channel mode on the same
   per-wavelength colours (300 materials), and three wavelengths in one call equal three calls;
 - BK7 Sellmeier: the specular reflection at normal incidence at 450 nm over 650 nm equals the
   F0 ratio of the two indices (1.0335) to 1e-4;
 - per-wavelength furnace: 900 wavelength samples over 300 random materials (a third dispersive,
-  a quarter fluorescent), largest sampled albedo 0.9125, none above 1 + 4 sigma;
+  a quarter fluorescent), largest sampled albedo 0.9503, none above 1 + 4 sigma;
 - fluorescence: the kernel summed over emission wavelengths equals yield x absorbed energy to
   1e-4, never exceeds the absorbed energy, and `lbs_fluor_pick` reproduces the emission
   density (mean wavelength within 4 sigma) for 60 random materials;
@@ -752,7 +756,7 @@ the lobes and the Lean correspondence of EXT-003 carry over. Fluorescence adds t
   0.9995) with wavelength-sampled XYZ, and an uplifted (0.7, 0.3, 0.2) comes back as
   (0.7000, 0.3000, 0.1999).
 
-Cost, one core, one RGB evaluation of `lb_eval` = 135 ns: a non-dispersive hero set evaluates in
+Historical cost before reciprocal layering, one core, one RGB evaluation of `lb_eval` = 135 ns: a non-dispersive hero set evaluates in
 the same 135 ns for three wavelengths (the same code). Decoding the four colours at the three
 wavelengths cost 148 ns per shading point with the scalar Chebyshev recurrence; with the three
 lane recurrences interleaved and the four colours as two float4 dot products each (SSE2, scalar

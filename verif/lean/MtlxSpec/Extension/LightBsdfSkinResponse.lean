@@ -1,0 +1,180 @@
+import MtlxSpec.Extension.LightBsdfSkinAngular
+
+/-!
+EXT-SUPPORT: EXT-004. The roughness and optical-state dependent skin profile.
+The regression weights below enter after interpolation and clamping. The MC
+fit and the physical accuracy of the optical data are empirical inputs.
+-/
+
+namespace MtlxSpec.LightBsdfSkinResponse
+
+/-- SPEC: EXT-004 skin, skin.h lbs_skin_coef. -/
+def coefficient (lo hi t : ℚ) : ℚ := min (7/2) (max (1/100) (lo + t * (hi-lo)))
+
+theorem coefficient_mem (lo hi t : ℚ) : coefficient lo hi t ∈ Set.Icc (1/100 : ℚ) (7/2) :=
+  ⟨le_min (by norm_num) (le_max_left _ _), min_le_left _ _⟩
+
+/-- SPEC: EXT-004 skin, cosine average of the raw polynomial. -/
+def normalizer (b c g : ℚ) : ℚ := 5/6 + b/10 + c*(17/330) + g/66
+
+/-- SPEC: EXT-004 skin, skin.h lbs_skin_basis. -/
+def profile (b c g μ : ℚ) : ℚ :=
+  let x := 1 - μ
+  ((1 - x^2) + b * (x^2 - x^4) + c * (x^4 - x^10) + g * x^10) / normalizer b c g
+
+theorem profile_nonneg {b c g μ : ℚ} (hb : 0 ≤ b) (hc : 0 ≤ c) (hg : 0 ≤ g)
+    (hμ : μ ∈ Set.Icc (0 : ℚ) 1) : 0 ≤ profile b c g μ := by
+  have h0 : 0 ≤ 1 - μ := sub_nonneg.mpr hμ.2
+  have h1 : 1 - μ ≤ 1 := sub_le_self _ hμ.1
+  have h2 := pow_le_one₀ h0 h1 (n := 2)
+  have h4 : (1 - μ)^4 ≤ (1 - μ)^2 := pow_le_pow_of_le_one h0 h1 (by decide)
+  have h10 : (1 - μ)^10 ≤ (1 - μ)^4 := pow_le_pow_of_le_one h0 h1 (by decide)
+  unfold profile normalizer
+  exact div_nonneg (add_nonneg (add_nonneg (add_nonneg (sub_nonneg.mpr h2)
+    (mul_nonneg hb (sub_nonneg.mpr h4))) (mul_nonneg hc (sub_nonneg.mpr h10)))
+    (mul_nonneg hg (pow_nonneg h0 _))) (by positivity)
+
+/-- SPEC: EXT-004 skin, normalized directional kernel times π before mixing. -/
+def kernel (b c g ρ Ti To Tn μi μo : ℚ) : ℚ :=
+  min (min Ti To) (Tn * ρ * (profile b c g μi * profile b c g μo))
+
+theorem swap (b c g ρ Ti To Tn μi μo : ℚ) :
+    kernel b c g ρ Ti To Tn μi μo = kernel b c g ρ To Ti Tn μo μi := by
+  unfold kernel
+  rw [min_comm Ti To, mul_comm (profile b c g μi)]
+
+theorem budget {b c g ρ Ti To Tn μi μo : ℚ} (hb : 0 ≤ b) (hc : 0 ≤ c) (hg : 0 ≤ g)
+    (hr : 0 ≤ ρ) (hi : 0 ≤ Ti) (ho : 0 ≤ To) (hn : 0 ≤ Tn)
+    (i : μi ∈ Set.Icc (0 : ℚ) 1) (o : μo ∈ Set.Icc (0 : ℚ) 1) :
+    kernel b c g ρ Ti To Tn μi μo ∈ Set.Icc 0 (min Ti To) :=
+  ⟨le_min (le_min hi ho) (mul_nonneg (mul_nonneg hn hr)
+    (mul_nonneg (profile_nonneg hb hc hg i) (profile_nonneg hb hc hg o))), min_le_left _ _⟩
+
+/-- SPEC: EXT-004 skin, skin.h lbs_skin_radius_rough_mm, in mm.
+ell and d are in cm, r is perceptual roughness. -/
+def radius (τ v ell d r : ℚ) : ℚ :=
+  let scale := 1 + τ * (325941/1000000 + 155416/1000000 * (τ/(1+τ))) *
+      (1 + 831533/1000000*v)^2
+  10 * (ell * (175159/1000000 / max v (1/10000) + 1882436/1000000) / scale +
+    14011/1000000*d) * (1 - 58289/1000000*r^2)
+
+theorem radius_pos {τ v ell d r : ℚ} (ht : 0 ≤ τ) (hv : 0 ≤ v) (he : 0 < ell)
+    (hd : 0 < d) (hr : r ∈ Set.Icc (0 : ℚ) 1) : 0 < radius τ v ell d r := by
+  have h : 0 < 1 - 58289/1000000*r^2 := by
+    have : r^2 ≤ 1 := pow_le_one₀ hr.1 hr.2
+    linarith
+  unfold radius
+  exact mul_pos (by positivity) h
+
+theorem moment2 :
+    ∫ x in (0 : ℝ)..1, 2 * x * (1 - x) ^ 2 = 1 / 6 := by
+  have hderiv : ∀ x ∈ Set.uIcc (0 : ℝ) 1,
+      HasDerivAt (fun x : ℝ => -(2 / 3) * x * (1 - x) ^ 3 - 2 / 12 * (1 - x) ^ 4)
+        (2 * x * (1 - x) ^ 2) x := by
+    intro x _
+    have h1 := ((hasDerivAt_id x).const_sub (1 : ℝ)).pow 3
+    have h2 := ((hasDerivAt_id x).const_sub (1 : ℝ)).pow 4
+    have h3 := (((hasDerivAt_id x).const_mul (-(2 / 3) : ℝ)).mul h1).sub (h2.const_mul (2 / 12 : ℝ))
+    convert h3 using 1
+    · ext y; simp only [id, Pi.sub_apply, Pi.mul_apply, Pi.pow_apply]
+    · simp only [id]; norm_num; ring
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv (by
+    apply Continuous.intervalIntegrable; fun_prop)]
+  norm_num
+
+
+theorem moment4 :
+    ∫ x in (0 : ℝ)..1, 2 * x * (1 - x) ^ 4 = 1 / 15 := by
+  have hderiv : ∀ x ∈ Set.uIcc (0 : ℝ) 1,
+      HasDerivAt (fun x : ℝ => -(2 / 5) * x * (1 - x) ^ 5 - 2 / 30 * (1 - x) ^ 6)
+        (2 * x * (1 - x) ^ 4) x := by
+    intro x _
+    have h1 := ((hasDerivAt_id x).const_sub (1 : ℝ)).pow 5
+    have h2 := ((hasDerivAt_id x).const_sub (1 : ℝ)).pow 6
+    have h3 := (((hasDerivAt_id x).const_mul (-(2 / 5) : ℝ)).mul h1).sub (h2.const_mul (2 / 30 : ℝ))
+    convert h3 using 1
+    · ext y; simp only [id, Pi.sub_apply, Pi.mul_apply, Pi.pow_apply]
+    · simp only [id]; norm_num; ring
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv (by
+    apply Continuous.intervalIntegrable; fun_prop)]
+  norm_num
+
+
+theorem moment10 :
+    ∫ x in (0 : ℝ)..1, 2 * x * (1 - x) ^ 10 = 1 / 66 := by
+  have hderiv : ∀ x ∈ Set.uIcc (0 : ℝ) 1,
+      HasDerivAt (fun x : ℝ => -(2 / 11) * x * (1 - x) ^ 11 - 2 / 132 * (1 - x) ^ 12)
+        (2 * x * (1 - x) ^ 10) x := by
+    intro x _
+    have h1 := ((hasDerivAt_id x).const_sub (1 : ℝ)).pow 11
+    have h2 := ((hasDerivAt_id x).const_sub (1 : ℝ)).pow 12
+    have h3 := (((hasDerivAt_id x).const_mul (-(2 / 11) : ℝ)).mul h1).sub (h2.const_mul (2 / 132 : ℝ))
+    convert h3 using 1
+    · ext y; simp only [id, Pi.sub_apply, Pi.mul_apply, Pi.pow_apply]
+    · simp only [id]; norm_num; ring
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv (by
+    apply Continuous.intervalIntegrable; fun_prop)]
+  norm_num
+
+/-- Before the transmission cap, the normalized shape has unit cosine mean
+for all nonnegative weights, including those interpolated between knots. -/
+theorem profile_mean {b c g : ℝ} (hb : 0 ≤ b) (hc : 0 ≤ c) (hg : 0 ≤ g) :
+    (∫ μ in (0:ℝ)..1, 2*μ * (((1-(1-μ)^2) + b*((1-μ)^2-(1-μ)^4) +
+      c*((1-μ)^4-(1-μ)^10) + g*(1-μ)^10) / (5/6+b/10+c*(17/330)+g/66))) = 1 := by
+  let Z := 5/6+b/10+c*(17/330)+g/66
+  have hz : 0 < Z := by unfold Z; positivity
+  have e : (fun μ : ℝ => 2*μ * (((1-(1-μ)^2) + b*((1-μ)^2-(1-μ)^4) +
+      c*((1-μ)^4-(1-μ)^10) + g*(1-μ)^10) / Z)) =
+      fun μ => (2*μ + (b-1)*(2*μ*(1-μ)^2) + (c-b)*(2*μ*(1-μ)^4) +
+        (g-c)*(2*μ*(1-μ)^10)) / Z := by ext; ring
+  have h : ∫ x in (0 : ℝ)..1, 2 * x = 1 := by
+    rw [intervalIntegral.integral_const_mul, integral_id]; norm_num
+  rw [e, intervalIntegral.integral_div]
+  repeat rw [intervalIntegral.integral_add (by apply Continuous.intervalIntegrable; fun_prop)
+    (by apply Continuous.intervalIntegrable; fun_prop)]
+  rw [h, intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_const_mul, moment2, moment4, moment10, div_eq_iff hz.ne']
+  unfold Z
+  ring
+
+
+/-- SPEC: EXT-004. Elastic BRDF times π. Inputs highlight and below are
+reciprocal microfacet responses (coat and combined underlying highlights).
+C is the coat pass, D the ordinary diffuse return through both layers, M
+the attenuated metal compensation, H the attenuated thin-sheet return.
+These include their material fractions. The separate skin fraction is w. -/
+def reflection (highlight below Ci Co Di Do Mi Mo Hi Ho w b c g ρ Ti To Tn μi μo : ℚ) : ℚ :=
+  highlight + min Ci Co * below + min Di Do + min Mi Mo + min Hi Ho +
+    w * kernel b c g ρ Ti To Tn μi μo
+
+/-- Direction swap for all reflected elastic components assuming reciprocal
+microfacet lobes. No assumption that the directional throughputs are equal. -/
+theorem reflection_swap (highlight below Ci Co Di Do Mi Mo Hi Ho w b c g ρ Ti To Tn μi μo : ℚ) :
+    reflection highlight below Ci Co Di Do Mi Mo Hi Ho w b c g ρ Ti To Tn μi μo =
+    reflection highlight below Co Ci Do Di Mo Mi Ho Hi w b c g ρ To Ti Tn μo μi := by
+  unfold reflection
+  rw [min_comm Ci Co, min_comm Di Do, min_comm Mi Mo, min_comm Hi Ho, swap]
+
+/-- For finite nonnegative rounded products and nonnegative target, even
+a large error in the target cannot overspend either exact transmission
+by more than the respective transmission product error. -/
+theorem rounded_cap_budget {ti to' Ti To x ei eo : ℚ}
+    (hi : 0 ≤ ti) (ho : 0 ≤ to') (hx : 0 ≤ x)
+    (di : |ti - Ti| ≤ ei) (do' : |to' - To| ≤ eo) :
+    min (min ti to') x ∈ Set.Icc 0 (min (Ti+ei) (To+eo)) := by
+  have i := (abs_le.mp di).2
+  have o := (abs_le.mp do').2
+  exact ⟨le_min (le_min hi ho) hx, (min_le_left _ _).trans
+    (min_le_min (by linarith) (by linarith))⟩
+
+/-- Any nonnegative cosine quadrature normalized to one preserves the
+pointwise budget. This also applies to the spectral lane mixture. -/
+theorem integrated_budget {n : ℕ} (weights values : Fin n → ℚ) (T : ℚ)
+    (hw : ∀ i, 0 ≤ weights i) (h1 : ∑ i, weights i = 1)
+    (hc : ∀ i, values i ≤ T) : ∑ i, weights i * values i ≤ T := by
+  calc
+    _ ≤ ∑ i, weights i * T :=
+      Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hc i) (hw i)
+    _ = T := by rw [← Finset.sum_mul, h1, one_mul]
+
+end MtlxSpec.LightBsdfSkinResponse

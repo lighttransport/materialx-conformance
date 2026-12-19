@@ -114,6 +114,8 @@
            doc="Dermal blood volume fraction." />
     <input name="skin_oxygenation" type="float" value="0.75" uimin="0.5" uimax="1.0" uifolder="Skin"
            doc="Haemoglobin oxygen saturation of the dermal blood." />
+    <input name="skin_units_per_mm" type="float" value="0.001" uimin="0.0" uifolder="Skin"
+           doc="Scene units per millimetre, for the model's exit radius of the skin light (a renderer that transports light under the surface spreads the subsurface share by it). Default: scene in metres. 0 disables the spread." />
     <input name="coat_weight" type="float" value="0.0" uimin="0.0" uimax="1.0" uifolder="Coat" />
     <input name="coat_color" type="spectrum8" uifolder="Coat" doc="Default: flat 1." />
     <input name="coat_roughness" type="float" value="0.0" uimin="0.0" uimax="1.0" uifolder="Coat" />

@@ -1,6 +1,7 @@
 import MtlxSpec.Extension.LightBsdfSkin
 import MtlxSpec.Extension.LightBsdfSkinFloat
 import MtlxSpec.Extension.LightBsdfSkinAngular
+import MtlxSpec.Extension.LightBsdfSkinInputs
 import MtlxSpec.Extension.SkinAliaga2022
 import Audit.AxiomAudit
 

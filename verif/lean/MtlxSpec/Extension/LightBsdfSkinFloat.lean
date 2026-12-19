@@ -361,6 +361,119 @@ theorem skin_float_error (c : SkinCoef) (hc : c.Valid) (τ v : ℚ) (ht : 0 ≤ 
   refine h.trans ?_
   norm_num [u]
 
+/-- As `t2_part`, with a division error of 5 u (GLSL). -/
+theorem t2_part_vk {T a1 m1 m2 a2 p1 p2 p3 d te' t2 : ℝ} (hT : 0 ≤ T)
+    (ha1 : Rel a1 (1 + T) u) (hm1 : Rel m1 (1 / 2 * T) u) (hm2 : Rel m2 (m1 * T) u)
+    (ha2 : Rel a2 (a1 + m2) u) (hp1 : Rel p1 (T * T) u) (hp2 : Rel p2 (p1 * T) u)
+    (hp3 : Rel p3 (p2 * (1 / 6)) ((1 + u) ^ 2 - 1)) (hd : Rel d (a2 + p3) u)
+    (hte : Rel te' (1 / d) (5 * u)) (ht2 : Rel t2 (te' * te') u) :
+    Rel t2 (1 / denR T * (1 / denR T)) (33 * u) := by
+  have hu := u_nn
+  have hA1 : Rel a1 (1 + T) (21 / 10 * u) := rel_mono ha1 (by linarith)
+  have hM2 : Rel m2 (1 / 2 * T * T) (21 / 10 * u) :=
+    rel_mono (rel_mul hm1 (rel_exact T) hm2) (by norm_num [u])
+  have hA2 : Rel a2 (1 + T + 1 / 2 * T * T) (42 / 10 * u) :=
+    rel_mono (rel_add (by positivity) (by positivity) hA1 hM2 ha2) (by norm_num [u])
+  have hP1 : Rel p1 (T * T) u := rel_mono (rel_mul (rel_exact T) (rel_exact T) hp1) (by norm_num)
+  have hP2 : Rel p2 (T * T * T) (21 / 10 * u) :=
+    rel_mono (rel_mul hP1 (rel_exact T) hp2) (by norm_num [u])
+  have hP3 : Rel p3 (T * T * T * (1 / 6)) (42 / 10 * u) :=
+    rel_mono (rel_mul hP2 (rel_exact (1 / 6)) hp3) (by norm_num [u])
+  have hD : Rel d (denR T) (53 / 10 * u) :=
+    rel_mono (rel_add (by positivity) (by positivity) hA2 hP3 hd) (by norm_num [u])
+  have hD1 : 1 ≤ denR T := by
+    unfold denR
+    have : 0 ≤ 1 / 2 * T * T + T * T * T * (1 / 6) := by positivity
+    linarith
+  have hTE : Rel te' (1 / denR T) (157 / 10 * u) :=
+    rel_mono (rel_div (rel_exact 1) hD (by norm_num [u]) (by linarith) hte) (by norm_num [u])
+  exact rel_mono (rel_mul hTE hTE ht2) (by norm_num [u])
+
+/-- As `rd_part`, with a division error of 5 u (GLSL): within `19 u` of `R0 (1 - V) / (1 + K1 V + K2 V V)`. -/
+theorem rd_part_vk {V R0 K1 K2 om n1 k1 e1 k2 k3 e2 rd' : ℝ} (hV0 : 0 ≤ V) (hK1 : 0 ≤ K1)
+    (hK2 : 0 ≤ K2) (hom : Rel om (1 - V) u) (hn1 : Rel n1 (R0 * om) ((1 + u) ^ 2 - 1))
+    (hk1 : Rel k1 (K1 * V) ((1 + u) ^ 2 - 1)) (he1 : Rel e1 (1 + k1) u)
+    (hk2 : Rel k2 (K2 * V) ((1 + u) ^ 2 - 1)) (hk3 : Rel k3 (k2 * V) u)
+    (he2 : Rel e2 (e1 + k3) u) (hrd : Rel rd' (n1 / e2) (5 * u)) :
+    Rel rd' (R0 * (1 - V) / (1 + K1 * V + K2 * V * V)) (19 * u) := by
+  have hu := u_nn
+  have hN1 : Rel n1 (R0 * (1 - V)) (31 / 10 * u) :=
+    rel_mono (rel_mul (rel_exact R0) hom hn1) (by norm_num [u])
+  have hK1' : Rel k1 (K1 * V) (32 / 10 * u) :=
+    rel_mono (rel_mul (rel_exact K1) (rel_exact V) hk1) (by norm_num [u])
+  have hE1 : Rel e1 (1 + K1 * V) (43 / 10 * u) :=
+    rel_mono (rel_add (by norm_num) (by positivity) (rel_mono (rel_exact 1) (by positivity)) hK1' he1)
+      (by norm_num [u])
+  have hK2' : Rel k2 (K2 * V) (21 / 10 * u) :=
+    rel_mono (rel_mul (rel_exact K2) (rel_exact V) hk2) (by norm_num [u])
+  have hK3 : Rel k3 (K2 * V * V) (43 / 10 * u) :=
+    rel_mono (rel_mul hK2' (rel_exact V) hk3) (by norm_num [u])
+  have hE2 : Rel e2 (1 + K1 * V + K2 * V * V) (54 / 10 * u) :=
+    rel_mono (rel_add (by positivity) (by positivity) hE1 hK3 he2) (by norm_num [u])
+  have hDen : 0 < 1 + K1 * V + K2 * V * V := by positivity
+  exact rel_mono (rel_div hN1 hE2 (by norm_num [u]) hDen.ne' hrd) (by norm_num [u])
+
+/-- **The GLSL skin closed form (Vulkan precision) is within `95 u` of the exact one.** Vulkan requires
+`+`, `-`, `*` correctly rounded (and allows contraction, covered as in `skin_float_error`) but division
+only within 2.5 ULP, at most `5 u` relative; `vk/shaders/skin.glsl` evaluates the same operations in the
+same order as `skin.h`. -/
+theorem skin_float_error_vk (c : SkinCoef) (hc : c.Valid) (τ v : ℚ) (ht : 0 ≤ τ) (hv0 : 0 ≤ v)
+    (hv1 : v ≤ 1)
+    (a1 m1 m2 a2 p1 p2 p3 d te' om n1 k1 e1 k2 k3 e2 rd' t2 t2s ww s q1 q2 q3 r : ℝ)
+    (ha1 : Rel a1 (1 + (τ : ℝ)) u) (hm1 : Rel m1 (1 / 2 * (τ : ℝ)) u) (hm2 : Rel m2 (m1 * τ) u)
+    (ha2 : Rel a2 (a1 + m2) u) (hp1 : Rel p1 ((τ : ℝ) * τ) u) (hp2 : Rel p2 (p1 * τ) u)
+    (hp3 : Rel p3 (p2 * (1 / 6)) ((1 + u) ^ 2 - 1)) (hd : Rel d (a2 + p3) u)
+    (hte : Rel te' (1 / d) (5 * u))
+    (hom : Rel om (1 - (v : ℝ)) u) (hn1 : Rel n1 ((c.R0 : ℝ) * om) ((1 + u) ^ 2 - 1))
+    (hk1 : Rel k1 ((c.K1 : ℝ) * v) ((1 + u) ^ 2 - 1)) (he1 : Rel e1 (1 + k1) u)
+    (hk2 : Rel k2 ((c.K2 : ℝ) * v) ((1 + u) ^ 2 - 1)) (hk3 : Rel k3 (k2 * v) u)
+    (he2 : Rel e2 (e1 + k3) u) (hrd : Rel rd' (n1 / e2) (5 * u)) (ht2 : Rel t2 (te' * te') u)
+    (ht2s : Rel t2s (te' * te') u) (hw : Rel ww (om * om) u) (hs : Rel s (1 - t2s) u)
+    (hq1 : Rel q1 (t2 * rd') u)
+    (hq2 : Rel q2 ((c.B : ℝ) * s) ((1 + u) ^ 2 - 1)) (hq3 : Rel q3 (q2 * ww) u)
+    (hr : Rel r (q1 + q3) u) :
+    |clamp01 r - (albedo c τ v : ℝ)| ≤ 95 * u := by
+  have hu := u_nn
+  have hT : (0 : ℝ) ≤ τ := by exact_mod_cast ht
+  have hV0 : (0 : ℝ) ≤ v := by exact_mod_cast hv0
+  have hV1 : (v : ℝ) ≤ 1 := by exact_mod_cast hv1
+  have hR0 : (0 : ℝ) ≤ c.R0 := by exact_mod_cast hc.R0_nn
+  have hR1 : (c.R0 : ℝ) ≤ 1 := by exact_mod_cast hc.R0_le
+  have hK1 : (0 : ℝ) ≤ c.K1 := by exact_mod_cast hc.K1_nn
+  have hK2 : (0 : ℝ) ≤ c.K2 := by exact_mod_cast hc.K2_nn
+  have hB0 : (0 : ℝ) ≤ c.B := by exact_mod_cast hc.B_nn
+  have hB1 : (c.B : ℝ) ≤ 1 := by exact_mod_cast hc.B_le
+  have hT2 := t2_part_vk hT ha1 hm1 hm2 ha2 hp1 hp2 hp3 hd hte ht2
+  have hT2s := t2_part_vk hT ha1 hm1 hm2 ha2 hp1 hp2 hp3 hd hte ht2s
+  have hRD := rd_part_vk hV0 hK1 hK2 hom hn1 hk1 he1 hk2 hk3 he2 hrd
+  have hW : Rel ww ((1 - (v : ℝ)) * (1 - v)) (31 / 10 * u) :=
+    rel_mono (rel_mul hom hom hw) (by norm_num [u])
+  have hD1 : 1 ≤ denR τ := by
+    unfold denR
+    have : (0 : ℝ) ≤ 1 / 2 * τ * τ + τ * τ * τ * (1 / 6) := by positivity
+    linarith
+  have hte1 : 1 / denR τ ≤ 1 := by rw [div_le_one (by linarith)]; exact hD1
+  have hte0 : 0 ≤ 1 / denR τ := by positivity
+  have hDen : 1 ≤ 1 + (c.K1 : ℝ) * v + c.K2 * v * v := by
+    have : (0 : ℝ) ≤ c.K1 * v + c.K2 * v * v := by positivity
+    linarith
+  have hRD1 : (c.R0 : ℝ) * (1 - v) / (1 + c.K1 * v + c.K2 * v * v) ≤ 1 := by
+    rw [div_le_one (by linarith)]; nlinarith
+  have hRD0 : 0 ≤ (c.R0 : ℝ) * (1 - v) / (1 + c.K1 * v + c.K2 * v * v) := by
+    have : (0 : ℝ) ≤ 1 - v := by linarith
+    positivity
+  have h := assemble (by positivity) (by nlinarith) hRD0 hRD1 (by nlinarith) (by nlinarith)
+    hB0 hB1 hu hT2 hRD hW hT2s hs hq1 hq2 hq3 hr
+  have hX : (albedo c τ v : ℝ) = 1 / denR τ * (1 / denR τ) *
+      ((c.R0 : ℝ) * (1 - v) / (1 + c.K1 * v + c.K2 * v * v)) +
+      c.B * (1 - 1 / denR τ * (1 / denR τ)) * ((1 - v) * (1 - v)) := by
+    unfold denR
+    push_cast [albedo, te, den, rd]
+    ring
+  rw [hX]
+  refine h.trans ?_
+  norm_num [u]
+
 /-! ### Errors of the inputs `τ` and `v`
 
 `skin_float_error` bounds the closed form at the `τ, v` the code holds. Those come from `powf`, `expf`,

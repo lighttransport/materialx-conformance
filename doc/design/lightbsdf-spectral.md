@@ -402,7 +402,7 @@ quantity to use; its melanin and thickness maps individually follow the prior. C
 
 **Verification of the implementation.** `check_lean_skin.py`: `skin.h`'s float closed form against the
 exact Lean `albedo fittedCoef` at its own (tau, v), max 6.5e-7 over 2000 samples; the whole float pipeline
-(powf, sqrtf, expf, table interpolation, clamps) against double, max 2.4e-7. `check_hypotheses.py`: on the
+(powf, sqrtf, expm1f, table interpolation, clamps) against double, max 2.4e-7. `check_hypotheses.py`: on the
 shipped tables over 380-780 nm (0.05 nm grid), melanin absorbs at least 143 times the baseline and packaged
 blood at least 8.7 times KB times the baseline, so the monotonicity and injectivity hypotheses hold for
 every parameter value. The GLSL copy (`vk/shaders/skin.glsl`) agrees with the C code within 1.1e-4
@@ -414,19 +414,33 @@ factor over the measured disc within 0.0035 in linear sRGB (`render_presets.md`)
 binary32 in `skin.h`'s operation order (each operation rounded to nearest, products with stored constants
 carrying one more rounding, no overflow or underflow), the result is within 74 u = 4.4e-6 of the exact
 `albedo` for every valid coefficient set, `tau >= 0` and `v` in [0, 1]; the measured 6.5e-7 is inside it.
-The bound covers the closed form at the float `(tau, v)`. The steps that produce them (`powf`, `sqrtf`,
-`expf`, table interpolation; C does not specify the libm's accuracy) enter `skin_input_error` as
-hypotheses: if the computed `tau` has relative error `e` and `v` an absolute error `dv`, the albedo moves
-by at most `1/(1-e)^6 - 1/(1+e)^6 + (R0 (1 + K1 + 2 K2) + 2 B) dv`; `skin_total_error` adds the 74 u.
-`check_lean_skin.py` (c) finds `e` at most 7.95e-7 and `dv` at most 2.67e-7 over 20000 random samples (a
-sampled maximum, not a guarantee), and with `e <= 1e-6`, `dv <= 3e-7` the whole computed albedo is within
-2e-5 of the exact one (`skin_total_error_shipped`; measured 2.6e-7). The libm accuracy, and so these two
-input bounds, are the assumption left. The rounding model also covers contracted builds: LightRT's CMake
+The bound covers the closed form at the float `(tau, v)`. If the computed `tau` has relative error `e`
+and `v` an absolute error `dv`, the albedo moves by at most
+`1/(1-e)^6 - 1/(1+e)^6 + (R0 (1 + K1 + 2 K2) + 2 B) dv` (`skin_input_error`; `skin_total_error` adds the
+74 u). The errors of `tau` and `v` themselves are derived in `LightBsdfSkinInputs`: `lbs_skin_tv` uses six
+factors that depend on the wavelength only (baseline, eumelanin and pheomelanin absorption and dermal
+scattering through `powf`, the HbO2 and Hb table interpolations) and the vessel packaging
+`(1 - e^-x) / x` (`expm1f`). C does not specify the libm's accuracy, so these were checked
+**exhaustively** for the build: `tests/skin_exhaustive.c` (ctest `skin_exhaustive`) evaluates every float
+wavelength in [380, 780] (8.7 million) and every float packaging argument the code can form
+(x in [0.0022, 4.42], 92 million) against double references; the largest relative errors are 8.6e-7
+(baseline), 1.4e-7 (haemoglobin) and 1.0e-7 (packaging). The check found two defects, now fixed: the table
+index `nm * 0.2` with a 79.999 clamp made the Hb interpolation wrong by up to 1.05e-4 relative (the index
+is now `d / 5` with `d = nm - 380`, exact in float), and `1 - expf(-x)` lost up to 3.0e-6 to cancellation
+(now `expm1f`). With those bounds as hypotheses and every other operation under the rounding model,
+`tau_rel` proves the computed `tau` within 1.6e-6 relative and `v_rel` the computed `v` within 8.1e-6
+relative (the packaging step through `pk_rel`: an input error `a` moves `(1 - e^-x) / x` by at most
+`a / (1 - a)`, from the convexity of `exp`; the square root through `sqrt_rel`); `skin_pipeline_error`:
+the whole computed albedo is within 5e-5 of the exact model at the exact parameters (measured 2.4e-7).
+What is assumed: that the shipped binary uses the libm the exhaustive run checked (the ctest reruns it),
+double references accurate to about 1e-15, and no overflow or underflow. The rounding model also covers contracted builds: LightRT's CMake
 build of `mtlxrender` (gnu11, `-mfma`) fuses five operations of `lbs_skin_albedo_tv` (checked in the GCC 15
 assembly), each a single-use product fused into a sum, i.e. a product with error 0; the shared `te^2` has
-separate hypotheses for its two uses. The GLSL copy is not covered (GLSL does not require correctly
-rounded division); it is replay-checked instead.
-`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6435 theorems, standard
+separate hypotheses for its two uses. For the GLSL copy, `skin_float_error_vk` proves 95 u (5.7e-6)
+under Vulkan's precision rules (SPIR-V: `+`, `-`, `*` correctly rounded, division within 2.5 ULP); the
+GLSL `pow`, `exp` and `sqrt` have no exactness requirement in Vulkan, so the GLSL inputs stay
+replay-checked (1.1e-4 relative against C on 16384 rows).
+`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6456 theorems, standard
 axioms only) without building the extension umbrella, at 3.8 GB. The full extension audit (`Audit/ExtensionAxioms.lean`,
 umbrella `MtlxSpecExtension` at the committed state, built with 2 cores and a 10 GB cap) passes: 12665
 theorems in 574 modules, standard axioms only, 7.0 GB peak.
@@ -486,8 +500,21 @@ Limits:
   factor is a subtraction from the cosine lobe like the fluorescent absorption, applied to eval, sample
   weights and the fluorescence kernels; `lightbsdf_skin_test` checks the lobe shape (1e-5), sampled
   weights against eval/pdf, and directional albedo <= 1 at four view angles.
-- No diffusion radius: a closed form for the MC's mean exit radius has median error 17% (p90 67%), and
-  the spectral path tracer has no random-walk subsurface; `subsurface_radius` stays an authored input.
+- Exit radius (`lbs_skin_radius_mm`): the mean exit radius of the returned light is a mix of the dermal
+  light, share `D = Te^2 Rd / rho`, at `ell (c0 / v + c1)` (`ell = 1 / (mu_a + mu_s')` of the dermis) and
+  the epidermal back-scatter at `c2 d_e`; fitted to the MC's normal-incidence mean exit radius
+  (`fit_radius.py`, 13437 cases): median relative error 0.11 (p90 0.47), 0.074 (p90 0.22) weighted by the
+  returned light; the darkest cases (albedo < 0.02) are worst (median 0.44) and matter least. Values at the
+  defaults (melanin 0.03): 0.26 mm at 450 nm, 0.37 at 550, 0.92 at 650, 1.12 at 700. `mtlxrender --spectral
+  --sss-walk` uses it: at a skin hit the subsurface share of the direct light (sun and environment NEE) is
+  gathered at an entry point drawn from the radial profile `e^(-r/s) / (2 pi s^2)` (mean `2 s` = the model
+  radius) of one lane, the lanes weighted by the balance heuristic, the point found by a probe along the
+  normal on the same material (`skin_units_per_mm` sets the scale, default metres). `render_diffusion.py`:
+  on a flat plane the lit level is unchanged within 3e-4, and a shadow edge widens to 0.54 / 0.76 / 1.61 mm
+  (10-90%) in B / G / R, against 0.53 at 450 nm, 0.75 at 550 and 1.26-1.88 at 600-650 nm predicted from
+  the model radius. Limits: the continuation ray and the BSDF-sampled share of environment light stay at
+  the hit point (only direct light diffuses), the profile shape is an assumption (only the mean is
+  fitted), and the RGB path tracer does not read the skin inputs.
 - Not modelled: bilirubin, carotene, dermal melanin, hair, lateral heterogeneity.
 
 ## Not in this extension

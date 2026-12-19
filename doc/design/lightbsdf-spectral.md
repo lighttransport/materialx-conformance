@@ -609,7 +609,7 @@ within 2.5 ULP and `sqrt` within 10 u (Vulkan: inherited from `1 / inversesqrt`)
 `v_rel_vk` prove the GLSL `tau` and `v` within 4.7e-6 and 3.4e-5 relative, and `skin_pipeline_error_vk`
 the GLSL skin albedo within 2e-4 of the exact model; the replay of the whole BSDF finds 2.2e-4. What is
 assumed: the device and driver the ctest ran on (it prints the device and fails above the bounds).
-`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6497 theorems in
+`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6501 theorems in
 261 modules, standard axioms only). The earlier full extension audit at `9a546f2d`
 covered 12691 theorems in 575 modules. Only the scoped audit was rerun for the new proofs.
 
@@ -673,16 +673,6 @@ Limits:
   K = min(Ti, To, Tn ρ f(μi) f(μo))
   ```
 
-  **Grazing transmission.** For the skin share alone use specular transmission
-  max(0, 1 − max(9 − 512μ, F₀ A_up + (1 − F₀) B_up)). The EXT-003 bound
-  certificates cover μ ≥ 1/64. The guard stays at full reflection below that
-  floor and fades over 1/512 instead of 1/64. This keeps the transition
-  continuous. The raw bound still limits smooth surfaces. Keep coat attenuation
-  and ordinary diffuse weights unchanged. Subtract the original skin share
-  with its original weights before adding the new one. Lean's
-  `grazingPass_budget` proves the exact highlight plus pass bound conditional
-  on the existing cell certificates.
-
   The denominator follows from integrating x^k against 2μ dμ on [0,1],
   giving 2/((k+1)(k+2)). Only f has unit mean. The cap can lower the integral.
   Set D to the dermal share Te² Rd / ρ clipped to [0,1] (zero for zero ρ)
@@ -690,6 +680,35 @@ Limits:
   (1,D,v,h) by weighted least squares against MC return relative to normal.
   Interpolate linearly, hold above 0.7 and clamp coefficients to [0.01,3.5].
   See lightusd-assets/skin scripts/fit_response.py and model/skin_response.json.
+
+  **Grazing transmission.** The original EXT-003 certificates cover μ ≥ 1/64.
+  The narrower skin guard gives pass P = max(0, 1 − max(9 − 512μ,
+  F₀ A_up + (1 − F₀) B_up)). On [1/16384, 1/32] use the larger of P and
+
+  ```
+  min(2 − 64μ, (1 − F₀) 4α/(1 + 4α)),    α = max(1/64, r²).
+  ```
+
+  For each α interval [j/64,(j+1)/64], j = 1…63, Rocq bounds black
+  Schlick reflectance B by 16/(17+j) ≤ 1/(1+4α) on the entire cosine
+  interval. White reflectance A ≤ 1. Subtracting F₀ A + (1−F₀) B from
+  one yields the extra transmission budget. Both passes fit the same
+  residual, so taking their maximum is safe. The linear term fades the
+  extra pass to zero in the overlap. Below 1/16384 the pass stays zero.
+  LightRT clamps the prepared view cosine to at least 0.0001. The incident
+  direction can still fall below the certificate floor. Only the skin share
+  changes. Coat attenuation, ordinary diffuse weights and the weights used
+  to subtract the original skin share stay unchanged.
+
+  Lean's `strip_black` and `strip_budget` consume `StripCertificates` as
+  an explicit hypothesis. To reproduce the 63 Rocq checks and compare the
+  exact boxes and targets with Lean, build LightBsdfSkinResponse and the
+  Rocq library, then run from the conformance root.
+
+  ```sh
+  source scripts/lean-resources.sh
+  "${LEAN_RUN[@]}" python3 scripts/certify-lightbsdf-bounds.py --kinds G --check-numbers
+  ```
 
   **The 70° discrepancy.** A smooth Fresnel probe and a rough dielectric
   describe different interfaces. Compare matched roughness, vessel packaging
@@ -702,19 +721,21 @@ Limits:
   walk shares the Smith GGX boundary sampler with LightRT. Train on 64 Sobol
   settings and hold out 32 others across 380–780 nm, five roughnesses including
   unseen 0.55 and eleven angles through 89°. On 7,040 cases the integrated
-  reflectance RMS falls from 0.11562 to 0.07516 with the optical profile
-  and to 0.04945 with the narrower guard (0.02572 after matching normal
-  return). At 70° it falls from 0.05052 to 0.04317 and at 85° from 0.15816
-  to 0.05264. Normal RMS rises from 0.03606 to 0.04184 and smooth RMS from
-  0.04380 to 0.04392. Projected bidirectional bins test symmetry separately.
-  Compiled host RMS is 0.04951. Host and Python integrals agree within
+  reflectance RMS falls from 0.11562 to 0.07516 with the optical profile,
+  to 0.04945 with the narrower guard and to 0.04741 with the extended
+  bound (0.02155 after matching normal return). At 70° it falls from
+  0.05052 to 0.04312 and at 85° from 0.15816 to 0.05260. Normal RMS
+  rises from 0.03606 to 0.04179 and smooth RMS falls from 0.04380 to
+  0.04222. Projected bidirectional bins test symmetry separately.
+  Compiled host RMS is 0.04746. Host and Python integrals agree within
   4.22e-7 on identical Hb tables, versus 0.00478 using native and 5 nm tables.
 
-  The original 89° comparison (0.19965 → 0.06809) informed the guard choice.
-  A fresh 896-case sweep with eight new skin settings found 0.23856 → 0.08082
-  at 89° and 0.29618 → 0.18005 at 89.08°. At 89.12° both guards block all
-  skin return (RMS 0.31847). Extending the guard below the certified floor
-  would require a new highlight bound.
+  The original 89° comparison informed the guard choice. On the separate
+  896-case sweep, 89° RMS falls from 0.23856 to 0.08082 with the narrower
+  guard and to 0.06328 with the extended bound. On 960 additional cases
+  with new optical settings, 89.12° RMS falls from 0.26370 to 0.04916 and
+  89.99° from 0.25841 to 0.04609. This last sweep uses IOR 1.4 without
+  coat. A fully weighted coat still blocks skin at extreme grazing angles.
 
   **Proof scope.** LightBsdfSkinResponse proves profile normalization and
   positivity, symmetric capped reflection given reciprocal component lobes,

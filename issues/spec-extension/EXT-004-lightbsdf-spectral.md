@@ -50,8 +50,8 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | Exit radius and radial CDF on 640 held-out cases | `validate_response.py`, `render_diffusion.py` | median radius error 3.65%, CDF MAE 0.0183, flat level within 0.22% |
 | Optical angular normalization and energy bounds | `profile_mean`, `budget`, `integrated_budget`, `layeredReturn_le_one`, `rounded_cap_budget` | proved with component budgets and supplied rounding bounds |
 | Reciprocal spectral reflection | `reflection_swap`, `tests/skin_direction.c`, `lightbsdf_spectral_test` | proved for reciprocal component lobes. Mixed reflection scaled swap error below 1.18e-5. III at 550 nm and roughness 0.4 gives 0.987832 at 70° both ways |
-| Skin transmission covers the GGX highlight budget | `grazingPass_budget`, `grazingPass_floor` | exact under EXT-003 cell certificates. Zero skin return below cosine 1/64 |
-| Angular fit against held-out 3D volume transport | `reports/validate_response.md` | integrated RMS 0.11562 → 0.04945. Normal error rises to 0.04184. Fresh 89° RMS 0.23856 → 0.08082 |
+| Skin transmission covers the GGX highlight budget | `grazingPass_budget`, `grazingPass_floor` | exact under EXT-003 cell certificates. Extended by `strip_budget` with 63 Rocq certificates down to cosine 1/16384 |
+| Angular fit against held-out 3D volume transport | `reports/validate_response.md` | integrated RMS 0.11562 → 0.04741. Normal error rises to 0.04179. Fresh 89.99° RMS 0.25841 → 0.04609 |
 | Melanin and epidermis thickness enter only as the melanin column plus the baseline | `tauOf_same_column`, `albedo_same_column_no_base`; `identifiability.md` | proved; measured albedo change along the column at most 0.0086 |
 | `skin.h` computes the Lean closed form; the shipped tables satisfy the monotonicity hypotheses | `check_lean_skin.py`, `check_hypotheses.py` | measured: max 2.37e-7 (closed form), 2.44e-7 (pipeline vs double); ratios 143 and 8.7 |
 | GLSL and CUDA copies of the skin albedo agree with the C code | `lightbsdf_spectral_vk_test`, `lightbsdf_spectral_kernel_test.cu` | measured: 2.2e-4 and 1.4e-6 relative |
@@ -85,7 +85,7 @@ leave this implicit. Historical archives duplicate the internal diffuse estimate
 both incidence columns and store zero radius. New flatland sweeps expose only
 `diffuse` and support the paper's 10 nm, million-packet resolution.
 
-The scoped Lean audit covers 6497 theorems in 261 modules. `scaledAbs_volume`,
+The scoped Lean audit covers 6501 theorems in 261 modules. `scaledAbs_volume`,
 `epi_minor_delta` and `derm_minor_delta` give the exact change for a supplied rational
 conversion factor. `derm_v3_delta` includes packaging as an input. The comparison
 checks 144 values across both conventions (maximum relative difference 4.4e-16).

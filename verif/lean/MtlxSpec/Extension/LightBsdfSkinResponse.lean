@@ -212,3 +212,61 @@ theorem grazingPass_budget (h : ReflBoundCertificates) (μ α f0 : ℝ)
     linarith
 
 end MtlxSpec.LightBsdfSkinResponse
+
+namespace MtlxSpec.LightBsdfSkinResponse
+open MtlxSpec.LightBsdf MtlxSpec.Certified MtlxSpec.Transport
+
+/-- SPEC: EXT-004 skin, Schlick black endpoint on the grazing strip. -/
+def stripCell (j : ℕ) : RocqCellNumbers :=
+  ⟨1/16384, 1/32, j/64, (j+1)/64, 0, 0, 0⟩
+
+/-- SPEC: EXT-004 skin, minimum of 1/(1+4α) on the cell. -/
+def stripTarget (j : ℕ) : ℚ := 16 / (17 + j)
+
+/-- Checked by certify-lightbsdf-bounds.py --kinds G. -/
+def StripCertificates : Prop :=
+  ∀ j : ℕ, 1 ≤ j → j < 64 →
+    ∃ t : RocqParamTree, RocqReflParamCertificate (stripCell j) (stripTarget j) t
+
+/-- SPEC: EXT-004 skin, additional pass fades out in the overlap. -/
+def stripPass (μ α f0 : ℚ) : ℚ :=
+  if 1/16384 ≤ μ ∧ μ ≤ 1/32 then
+    min (2 - 64 * μ) ((1 - f0) * (4 * α / (1 + 4 * α))) else 0
+
+theorem strip_black (h : StripCertificates) (μ α : ℝ) (hm : 1/16384 ≤ μ)
+    (hm1 : μ ≤ 1/32) (ha : 1/64 ≤ α) (ha1 : α ≤ 1) :
+    reflAlbedo μ α 0 ≤ 1 / (1 + 4 * α) := by
+  obtain ⟨j, hj1, hj, lo, hi⟩ := grid_cell 64 (by norm_num) α 1 (by norm_num; linarith)
+    ha1 (by norm_num)
+  simp only [Nat.cast_ofNat] at lo hi
+  obtain ⟨t, hc⟩ := h j hj1 hj
+  have inv : ReflBoxInv (stripCell j) := by norm_num [ReflBoxInv, stripCell]
+  refine (reflAlbedo_le_of_rocq _ t _ inv hc μ α 0 ?_ ?_ ?_ ?_ ?_ ?_).trans ?_
+  rotate_left 6
+  · unfold stripTarget
+    push_cast
+    have : 0 < α := by linarith
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    linarith
+  all_goals norm_num [stripCell]
+  all_goals assumption
+
+theorem strip_budget (h : StripCertificates) (μ α f0 : ℝ)
+    (hm : 1/16384 ≤ μ) (hm1 : μ ≤ 1/32) (ha : 1/64 ≤ α) (ha1 : α ≤ 1)
+    (hf : 0 ≤ f0) (hf1 : f0 ≤ 1) {old : ℝ} (ho : reflAlbedo μ α f0 + old ≤ 1) :
+    reflAlbedo μ α f0 + max old (min (2 - 64 * μ) ((1 - f0) * (4 * α / (1 + 4 * α)))) ≤ 1 := by
+  rw [add_max]
+  refine max_le ho ?_
+  apply le_trans (add_le_add_right (min_le_right _ _) _)
+  have hm0 : 0 < μ := by linarith
+  have hm' : μ ≤ 1 := by linarith
+  have hw := (reflAlbedo_unit μ α 1 hm0 hm' zero_le_one le_rfl).2
+  have hb := strip_black h μ α hm hm1 ha ha1
+  have he : 4 * α / (1 + 4 * α) = 1 - 1 / (1 + 4 * α) := by
+    have : 0 < α := by linarith
+    field_simp
+    ring
+  rw [he, reflAlbedo_split μ α f0 hm0 hm']
+  nlinarith [mul_le_mul_of_nonneg_left hw hf, mul_le_mul_of_nonneg_left hb (sub_nonneg.2 hf1)]
+
+end MtlxSpec.LightBsdfSkinResponse

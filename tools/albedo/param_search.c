@@ -250,7 +250,12 @@ static void *worker(void *arg) {
     out.len = 0; put(&out, "");
     /* the box as the checker sees it: η halving is over the slab's own ends */
     const char *plan = PLAN[j][i];
-    Res r = cell(&t, iv(i / (double)NMU, (i + 1) / (double)NMU), iv(j / 64.0, (j + 1) / 64.0), iv(ETALO, ETAHI),
+#ifdef SKIN_GRAZING
+    Iv view = iv(1.0 / 16384, 1.0 / 32);
+#else
+    Iv view = iv(i / (double)NMU, (i + 1) / (double)NMU);
+#endif
+    Res r = cell(&t, view, iv(j / 64.0, (j + 1) / 64.0), iv(ETALO, ETAHI),
                  UPPER[j][i] - 1e-9, 0, &out, plan ? &plan : NULL);
     pthread_mutex_lock(&OUT);
     if (r.leaves >= 0) printf("P %d %d %d %d : %s\n", E, j, i, r.leaves, out.s);

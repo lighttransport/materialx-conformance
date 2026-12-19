@@ -257,7 +257,9 @@ same patches (`spectrum_var_test`).
   on a 5 nm grid, emitted by lane `i` with the emission density `E(l_i)`. It is a separate estimator
   (light sampling only, no MIS); wavelength-changing indirect bounces are not rendered.
 - **Spectral textures.** `image` nodes of type `spectrum8` (spectral OpenEXR, least-squares to
-  cosine-8 per texel, or `.spdtex`), bilinear at the hit uv.
+  cosine-8 per texel, or `.spdtex`), bilinear at the hit uv. They are loaded by the spectral
+  texture path; the generic 8-bit RGBA texture cache skips them during preload. Absolute texture
+  filenames are used directly by the search path.
 - **Per-spectrum budget.** `fit tol=<dE00> abs=<max error> enc=auto|cosine8|knots` before the
   samples; LightUSD reads the attribute metadata `spectralTolerance` and `spectralEncoding` into
   those options.
@@ -270,17 +272,17 @@ Measured (`spectral_render_test`, sphere in a white dome, 48 x 48):
 
 | check | result |
 |---|---|
-| grey 0.5 furnace, D65 | RGB (0.4903) vs spectral importance 0.4906, uniform 0.4914 |
-| grey card under illuminant A | (0.9049, 0.4053, 0.1144) vs expected (0.9051, 0.4053, 0.1145) |
-| orange (0.8, 0.3, 0.1), D65 | relative difference to the RGB path 0.2% |
+| grey 0.5 furnace, D65 | RGB one-sided weights (0.4903) vs spectral reciprocal importance 0.4728, uniform 0.4737 |
+| grey card under illuminant A | (0.8720, 0.3906, 0.1102) vs expected (0.8722, 0.3905, 0.1103) |
+| orange (0.8, 0.3, 0.1), D65 | relative difference to the RGB path 3.4% (reciprocal vs one-sided weights) |
 | notch filter, D65 | curve 0.4%, cosine-8 1.1% from the 1 nm ground truth |
 | notch filter, F11 | curve 0.6% (document knots 0.08%, 5 nm fit samples 2.2%), cosine-8 7.5% |
-| relative variance of a 4 spp mean, D65 | uniform 1.29e-3, importance 1.89e-4 (6.8 x lower) |
-| relative variance of a 4 spp mean, F11 | uniform 6.47e-3, importance 8.03e-4 (8.1 x lower) |
+| relative variance of a 4 spp mean, D65 | uniform 1.28e-3, importance 1.98e-4 (6.4 x lower) |
+| relative variance of a 4 spp mean, F11 | uniform 6.47e-3, importance 8.08e-4 (8.0 x lower) |
 | BK7 Sellmeier glass sphere | 53595 collapsed paths; luminance within 0.2% of the constant-index glass; constant-index glass collapses none |
-| 24 ColorChecker patches, auto-encoded and path traced | D65: mean dE00 0.26, worst 0.49; F11: mean 0.32, worst 0.50 (the encoder budget is 0.5, so rendering adds no measurable error; the RGB renderer has mean 3.08 under F11) |
-| fluorescence under flat light, flat excitation 0.5, flat emission | yield 1 equals the plain reflectance (0.9466 vs 0.9442), yield 0.5 gives 0.75 of it |
-| blue-absorbing, red-emitting dye in D65 | blue falls to 0.007 of 0.78, red rises to 1.57 |
+| 24 ColorChecker patches, auto-encoded and path traced | D65: mean dE00 0.243, worst 0.490; F11: mean dE00 0.332, worst 0.491 (the encoder budget is 0.5, so rendering adds no measurable error; the RGB renderer has mean 3.08 under F11) |
+| fluorescence under flat light, flat excitation 0.5, flat emission | yield 1 equals the plain reflectance within 0.3% (0.9120 vs 0.9098); yield 0.5 gives 0.75 of it within 0.3% |
+| blue-absorbing, red-emitting dye in D65 | blue falls to 0.0069 of 0.7549, red rises to 1.512 |
 | spectral texture (patch 3.BS, image node) | within 1.4% of the 1 nm spectrum |
 | CUDA (RTX 3070) and HIP (Radeon 9070 XT, gfx1201) replay | 512 random curves and 4096 hero sets bit-identical to the host; 384 spectral surfaces (curves, Sellmeier, fluorescence) within 2.1e-7 |
 | determinism | same seed, identical image; RGB path pixel-identical to before the change |

@@ -1,7 +1,7 @@
 import MtlxSpec.Extension.LightBsdfSkinCompiledProfile
 
 /-!
-EXT-SUPPORT: EXT-004 — tighter binary32 bounds for the compiled skin strip and coat passes.
+EXT-SUPPORT: EXT-004 — tighter binary32 bounds for the compiled skin strip, coat and profile.
 
 `prev32_error` in `LightBsdfSkinCompiled` bounds the recomputed guard pass with interval magnitudes
 over the whole square `α, μ ∈ [0, 1]`, where the Schlick endpoint's denominator
@@ -9,7 +9,8 @@ over the whole square `α, μ ∈ [0, 1]`, where the Schlick endpoint's denomina
 Here the endpoints are bounded in the mixed relative/absolute form of
 `LightBsdfSkinCompiledProfile` on the guard's own cosines `μ ≤ 11/128`, the guard term `9 - 512 μ`
 is split at `μ = 1/50` (above it the raw endpoint always wins the `max`), and the strip and coat
-bounds are re-derived from the result. No `sorry`, no project axiom, no `native_decide`.
+bounds are re-derived from the result. The whole-profile bound is re-derived with the knot spans of
+each roughness interval (`knotQ_span`, at most 11/5) instead of interval sums. No `sorry`, no project axiom, no `native_decide`.
 -/
 
 namespace MtlxSpec.LightBsdfSkinCompiled
@@ -612,5 +613,96 @@ theorem coat32_error_tight (cw col u ac f0c μ : ℚ) (hcw0 : 0 ≤ cw) (hcw1 : 
   · rw [stripPass32_pass_irrel h _ (max 0 (1 - u))]
     exact (coat32_main_error_tight cw col u ac f0c μ hcw0 hcw1 hcol0 hcol1 hac0 hac1 hf0 hf1 hμ0
       h).trans (by norm_num)
+
+
+/-! ### Tighter profile: the knot spans of each roughness interval -/
+
+/-- Every exact knot of `skin_profile.inc` is at most 33/5 in magnitude on the unit box. -/
+theorem knotQ_mag (j k : ℕ) {D v h : ℚ} (hD0 : 0 ≤ D) (hD1 : D ≤ 1) (hv0 : 0 ≤ v) (hv1 : v ≤ 1)
+    (hh0 : 0 ≤ h) (hh1 : h ≤ 1) : |knotQ j k D v h| ≤ 33/5 := by
+  unfold knotQ
+  split_ifs <;> rw [abs_le] <;> constructor <;> linarith
+
+/-- On each roughness interval the two knots of a coefficient differ by at most 11/5 on the unit box
+(the generic bound is 109/5). -/
+theorem knotQ_span (j k : ℕ) (hj : j ≤ 2) {D v h : ℚ} (hD0 : 0 ≤ D) (hD1 : D ≤ 1) (hv0 : 0 ≤ v)
+    (hv1 : v ≤ 1) (hh0 : 0 ≤ h) (hh1 : h ≤ 1) : |knotQ (j + 1) k D v h - knotQ j k D v h| ≤ 11/5 := by
+  unfold knotQ
+  split_ifs <;> first | (exfalso; omega) | (rw [abs_le]; constructor <;> linarith)
+
+theorem interp_error_tight (lo lo' hi hi' t t' : ℚ) (mlo : |lo| ≤ (33/5 : ℚ)) (rlo : |lo' - lo| ≤ (420261/68719476736 : ℚ))
+    (mhi : |hi| ≤ (33/5 : ℚ)) (rhi : |hi' - hi| ≤ (420261/68719476736 : ℚ)) (md : |hi - lo| ≤ (11/5 : ℚ)) (mt : |t| ≤ 1)
+    (rt : |t' - t| ≤ (62813/68719476736 : ℚ)) :
+    |round32 (lo' + round32 (t' * round32 (hi' - lo'))) - (lo + t * (hi - lo))| ≤ (1498099/68719476736 : ℚ) := by
+  obtain ⟨itf0, hitf0⟩ : ∃ ξ : ℚ, ξ = round32 (hi' - lo') := ⟨_, rfl⟩
+  obtain ⟨ite0, hite0⟩ : ∃ ξ : ℚ, ξ = hi - lo := ⟨_, rfl⟩
+  have itm0 : |ite0| ≤ (11/5 : ℚ) := by rw [hite0]; exact md
+  have itr0 : |itf0 - ite0| ≤ (447295/34359738368 : ℚ) := by rw [hitf0, hite0]; exact st_sub rhi rlo mhi mlo (by norm_num) (by norm_num [u32q, eta32q, pow2])
+  obtain ⟨itf1, hitf1⟩ : ∃ ξ : ℚ, ξ = round32 (t' * itf0) := ⟨_, rfl⟩
+  obtain ⟨ite1, hite1⟩ : ∃ ξ : ℚ, ξ = t * ite0 := ⟨_, rfl⟩
+  have itm1 : |ite1| ≤ (11/5 : ℚ) := by rw [hite1]; exact mag_mul mt itm0 (by norm_num)
+  have itr1 : |itf1 - ite1| ≤ (1041793/68719476736 : ℚ) := by rw [hitf1, hite1]; exact st_mul rt itr0 mt itm0 (by norm_num) (by norm_num [u32q, eta32q, pow2])
+  obtain ⟨itf2, hitf2⟩ : ∃ ξ : ℚ, ξ = round32 (lo' + itf1) := ⟨_, rfl⟩
+  obtain ⟨ite2, hite2⟩ : ∃ ξ : ℚ, ξ = lo + ite1 := ⟨_, rfl⟩
+  have itm2 : |ite2| ≤ (44/5 : ℚ) := by rw [hite2]; exact mag_add mlo itm1 (by norm_num)
+  have itr2 : |itf2 - ite2| ≤ (1498099/68719476736 : ℚ) := by rw [hitf2, hite2]; exact st_add rlo itr1 mlo itm1 (by norm_num) (by norm_num [u32q, eta32q, pow2])
+  subst_vars
+  exact itr2
+
+theorem coef32_error_tight (j k : ℕ) (hj : j ≤ 2) {D D' v h h' t t' : ℚ} (hD0 : 0 ≤ D) (hD1 : D ≤ 1)
+    (rD : |D' - D| ≤ (47105/34359738368 : ℚ)) (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (hh0 : 0 ≤ h) (hh1 : h ≤ 1)
+    (rh : |h' - h| ≤ (3/16777216 : ℚ)) (mt : |t| ≤ 1) (rt : |t' - t| ≤ (62813/68719476736 : ℚ)) :
+    |coef32 (knot32 j k D' v h') (knot32 (j + 1) k D' v h') t' -
+      coefficient (knotQ j k D v h) (knotQ (j + 1) k D v h) t| ≤ (1498099/68719476736 : ℚ) := by
+  have mD : |D| ≤ 1 := abs_le.mpr ⟨by linarith, hD1⟩
+  have mv : |v| ≤ 1 := abs_le.mpr ⟨by linarith, hv1⟩
+  have mh : |h| ≤ 1 := abs_le.mpr ⟨by linarith, hh1⟩
+  have rlo := (knot32_error j k mD rD mv mh rh).1
+  have rhi := (knot32_error (j + 1) k mD rD mv mh rh).1
+  have ri := interp_error_tight _ _ _ _ _ _ (knotQ_mag j k hD0 hD1 hv0 hv1 hh0 hh1) rlo
+    (knotQ_mag (j + 1) k hD0 hD1 hv0 hv1 hh0 hh1) rhi (knotQ_span j k hj hD0 hD1 hv0 hv1 hh0 hh1) mt rt
+  have rc : |round32 (1/100) - (1/100 : ℚ)| ≤ (1498099/68719476736 : ℚ) :=
+    st_const _ (by norm_num) (by norm_num [u32q, eta32q, pow2])
+  unfold coef32 coefficient
+  exact err_min (by simp : |(7/2 : ℚ) - 7/2| ≤ 0) (err_max rc ri (by norm_num) (by norm_num))
+    (by norm_num) le_rfl
+
+/-- The compiled `lbs_skin_profile` is within (9625/16777216 : ℚ) (about 5.7e-04) of the exact profile under the
+hypotheses of `profile32_error`, which gave 8.5e-4. -/
+theorem profile32_error_tight (τ v ρ r mi mo : ℚ) (hτ0 : 0 ≤ τ) (hτ1 : τ ≤ 1000) (hv0 : 0 ≤ v)
+    (hv1 : v ≤ 1) (hρ : (1 / 2 ^ 60 : ℚ) ≤ ρ) (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (hmi0 : 0 ≤ mi)
+    (hmi1 : mi ≤ 1) (hmo0 : 0 ≤ mo) (hmo1 : mo ≤ 1) :
+    |profile32 τ v ρ r mi mo - profileQ τ v ρ r mi mo| ≤ (9625/16777216 : ℚ) := by
+  have rD : |dermD32 τ v ρ - dermDQ τ v ρ| ≤ (47105/34359738368 : ℚ) :=
+    (dermD32_error τ v ρ hτ0 hτ1 hv0 hv1 hρ).trans (by norm_num)
+  have hD : 0 ≤ dermDQ τ v ρ ∧ dermDQ τ v ρ ≤ 1 := by
+    unfold dermDQ; split_ifs
+    · exact ⟨le_max_left _ _, clamp01Q_le_one _⟩
+    · exact ⟨le_rfl, by norm_num⟩
+  have hm := h_mem hτ0
+  have rh := h32_error τ hτ0 hτ1
+  have rt := t32_error r hr0 hr1
+  have mt := tQ_mem r
+  have hj := jOf_le r
+  have e0 := coef32_error_tight (jOf r) 0 hj hD.1 hD.2 rD hv0 hv1 hm.1 hm.2 rh mt rt
+  have e1 := coef32_error_tight (jOf r) 1 hj hD.1 hD.2 rD hv0 hv1 hm.1 hm.2 rh mt rt
+  have e2 := coef32_error_tight (jOf r) 2 hj hD.1 hD.2 rD hv0 hv1 hm.1 hm.2 rh mt rt
+  have m0 := coef32_mem (knot32 (jOf r) 0 (dermD32 τ v ρ) v (h32 τ))
+    (knot32 (jOf r + 1) 0 (dermD32 τ v ρ) v (h32 τ)) (t32 r)
+  have m1 := coef32_mem (knot32 (jOf r) 1 (dermD32 τ v ρ) v (h32 τ))
+    (knot32 (jOf r + 1) 1 (dermD32 τ v ρ) v (h32 τ)) (t32 r)
+  have m2 := coef32_mem (knot32 (jOf r) 2 (dermD32 τ v ρ) v (h32 τ))
+    (knot32 (jOf r + 1) 2 (dermD32 τ v ρ) v (h32 τ)) (t32 r)
+  have q0 := Set.mem_Icc.mp <| coefficient_mem (knotQ (jOf r) 0 (dermDQ τ v ρ) v (τ / (1 + τ)))
+    (knotQ (jOf r + 1) 0 (dermDQ τ v ρ) v (τ / (1 + τ))) (tQ r)
+  have q1 := Set.mem_Icc.mp <| coefficient_mem (knotQ (jOf r) 1 (dermDQ τ v ρ) v (τ / (1 + τ)))
+    (knotQ (jOf r + 1) 1 (dermDQ τ v ρ) v (τ / (1 + τ))) (tQ r)
+  have q2 := Set.mem_Icc.mp <| coefficient_mem (knotQ (jOf r) 2 (dermDQ τ v ρ) v (τ / (1 + τ)))
+    (knotQ (jOf r + 1) 2 (dermDQ τ v ρ) v (τ / (1 + τ))) (tQ r)
+  have ra := anchored32_error _ _ _ mi mo m0.1 m0.2 m1.1 m1.2 m2.1 m2.2 hmi0 hmi1 hmo0 hmo1
+  have rl := anchored_lipschitz (by linarith [q0.1]) q0.2 (by linarith [q1.1]) q1.2
+    (by linarith [q2.1]) q2.2 m0.1 m0.2 m1.1 m1.2 m2.1 m2.2 hmi0 hmi1 hmo0 hmo1 e0 e1 e2
+  simp only [profile32, profileQ]
+  exact ((abs_sub_le _ _ _).trans (add_le_add ra rl)).trans (by norm_num)
 
 end MtlxSpec.LightBsdfSkinCompiled

@@ -650,7 +650,7 @@ the proved absolute bounds and the largest measured differences are:
 | Strip pass, every branch, recomputed guard pass included | `stripC` with `prevQ` | `stripPass32_error_tight` (`stripPass32_error`: 2.7e-4) | 2.7e-6 | 1.0e-7 |
 | Coat factor, early branch `tint max(0, 1 - cw u)` and strip branch | `coatC` | `coat32_error_tight` (`coat32_error`: 2.8e-4) | 3.6e-6 | 7.6e-8 |
 | Interface F0, with and without a coat (`ns, nc ∈ [1, 3]`) | `skinF0` | `skinF032_error` | 3.3e-6 | 2.1e-8 |
-| Whole `lbs_skin_profile` (regression, coefficients, anchoring), `τ ∈ [0, 1000]`, `v ∈ [0, 1]`, `ρ ≥ 2⁻⁶⁰`, clamped roughness, cosines in [0, 1] | `profileQ` | `profile32_error` | 8.5e-4 | 6.7e-7 |
+| Whole `lbs_skin_profile` (regression, coefficients, anchoring), `τ ∈ [0, 1000]`, `v ∈ [0, 1]`, `ρ ≥ 2⁻⁶⁰`, clamped roughness, cosines in [0, 1] | `profileQ` | `profile32_error_tight` (`profile32_error`: 8.5e-4) | 5.7e-4 | 6.7e-7 |
 
 The first bounds are numeric chains of `round32_{add,sub,mul,div}_error` with interval magnitudes, so
 they do not use the cancellation of errors. `LightBsdfSkinCompiledTight` re-proves the strip and coat:
@@ -663,8 +663,17 @@ the raw endpoint always wins the `max`), so the guard pass is within 39 u (`prev
 strip pass is then bounded by its direct term (46 u) and the coat factor by 60 u, about 100 and 80
 times tighter. The anchoring and the profile stay at the first bounds: their numerator errors
 (`b (x² - x⁴)`, `c (x⁴ - x¹⁰)`, `g x¹⁰`) are worst-case sums rather than magnitude bookkeeping, and
-true magnitudes would gain about 1.3× on the anchoring and, with per-interval knot spans
-(`|hi - lo| ≤ 2.2` instead of 21.8), about 1.8× on the profile.
+true magnitudes would gain about 1.3× on the anchoring. The profile uses the knot spans of each
+roughness interval (`knotQ_span`: `|hi - lo| ≤ 11/5` instead of 109/5, `knotQ_mag`: knots at most
+33/5): each coefficient is within 1.3e-6 and the profile within 5.7e-4 (`profile32_error_tight`);
+per-knot error constants would gain about 1.1× more.
+
+Fused builds are outside these bounds. The Makefile compiles with `-std=c11`, where GCC does not
+contract, so its binary matches the strict replay. The CMake build of `mtlxrender` compiles
+`pathtrace_spec.c` in GNU mode with `-mavx2 -mfma`, and GCC fuses multiply-adds there: 31% of the
+dump rows differ from the strict build (seeds 1, 7, 42, 2,048 rows per function). The measured
+deviations (profile 7.2e-7, anchoring 1.4e-6, strip and coat 1.2e-7, F0 7.5e-8) are inside the
+proved bounds, but only as a measurement.
 Two by-products: `aRaw32_error_unit` and `bRaw32_error_unit` bound the binary32 Schlick endpoints on
 the whole square `α, μ ∈ [0, 1]` (about 1.3e-4 each), which the strip needs below `μ = 1/64`; on
 `[1/64, 1]²` the earlier bounds were 2⁻¹⁵ and 1.2e-2. `stripC_eq_apply` shows that the exact C pass
@@ -685,12 +694,12 @@ bound; the energy budgets hold for the exact models, and the floats may exceed t
 bounds above. FMA-contracted builds and the GLSL and CUDA copies stay covered only by the whole-kernel
 replays.
 
-`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6727 theorems in
-267 modules, standard axioms only; 6713 in 266 before `LightBsdfSkinCompiledTight`, 6661 in 265
-before `LightBsdfSkinCompiledProfile`, 6536 in 261 before `LightBsdfSkinCompiled`). The full
-extension audit with the three compiled modules (`MtlxSpecExtension`, `Audit/ExtensionAxioms.lean`)
-covers 13227 theorems in 595 modules, with dependencies `[Classical.choice, Quot.sound, propext]`
-only; before `LightBsdfSkinCompiledTight`, 13213 (2003 private) in 594; with `LightBsdfSkinCompiled`
+`Audit/SkinAxioms.lean` audits the skin modules and everything they import (6753 theorems in
+267 modules, standard axioms only; 6727 before the tight profile bound, 6713 in 266 before
+`LightBsdfSkinCompiledTight`, 6661 in 265 before `LightBsdfSkinCompiledProfile`, 6536 in 261 before
+`LightBsdfSkinCompiled`). The full extension audit with the three compiled modules
+(`MtlxSpecExtension`, `Audit/ExtensionAxioms.lean`) covers 13253 theorems in 595 modules, with
+dependencies `[Classical.choice, Quot.sound, propext]` only (13227 before the tight profile bound); before `LightBsdfSkinCompiledTight`, 13213 (2003 private) in 594; with `LightBsdfSkinCompiled`
 alone, 13161 in 593; before it, after LightRT
 `de5bd84`, 13123 theorems in 592 modules, and at `9a546f2d` 12691 theorems in 575 modules.
 

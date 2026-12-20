@@ -233,6 +233,38 @@ theorem projectedDensity_subprob (s : ℝ) (hs : 0 < s) (accepted : Set (ℝ × 
       positivity
   exact (setIntegral_le_integral hi hnonneg).trans_eq hmass
 
+/-- The upper-unit-sphere graph has area factor `1/z` over its projected xy plane. -/
+theorem hemisphere_graph_area_factor (x y z : ℝ) (hz : 0 < z)
+    (hsphere : x^2+y^2+z^2=1) :
+    Real.sqrt (1+(x/z)^2+(y/z)^2) = 1/z := by
+  have hz0 : z ≠ 0 := ne_of_gt hz
+  have hsquare : 1+(x/z)^2+(y/z)^2 = (1/z)^2 := by
+    field_simp
+    nlinarith [hsphere]
+  rw [hsquare, Real.sqrt_sq_eq_abs, abs_of_pos (by positivity)]
+
+/-- Multiplying solid-angle density by the graph area factor recovers projected
+    density; this is the `wi.z` factor in the CPU wave evaluator. -/
+theorem projected_density_solid_angle_jacobian (s x y z : ℝ)
+    (hz : 0 < z) (hsphere : x^2+y^2+z^2=1) :
+    (s^2 / (Real.pi*(1+s^2*(x^2+y^2))^2)) * z *
+      Real.sqrt (1+(x/z)^2+(y/z)^2) =
+    s^2 / (Real.pi*(1+s^2*(x^2+y^2))^2) := by
+  rw [hemisphere_graph_area_factor x y z hz hsphere]
+  field_simp
+
+/-- The renderer adds its sampled tangent offset to the mirror direction; adding
+    the outgoing view recovers that offset exactly in real arithmetic. -/
+theorem mirror_centered_tangent_offset (vx vy dx dy : ℝ) :
+    (vx+(-vx+dx), vy+(-vy+dy)) = (dx,dy) := by simp
+
+/-- The mirror-centered plane translation has identity derivative and therefore
+    unit two-dimensional Jacobian. -/
+theorem mirror_centered_translation_derivative (vx vy : ℝ) (u : ℝ × ℝ) :
+    HasFDerivAt (fun q : ℝ × ℝ => (q.1-vx,q.2-vy))
+      (ContinuousLinearMap.id ℝ (ℝ × ℝ)) u := by
+  exact hasFDerivAt_sub_const (x := u) (c := (vx,vy))
+
 theorem smooth (σ a b : ℝ) : Real.exp (-((0 * σ * (a+b))^2)) = 1 := by simp
 
 theorem longer (s x y : ℝ) (hx : 0 < x) (hy : x ≤ y) :

@@ -4,6 +4,67 @@
 #include <stdio.h>
 #include <string.h>
 #include "bsdf_spec.h"
+#include "lightbsdf_wave.h"
+
+static void float32_reference(void) {
+    LbsParams p={0};
+    p.base_weight=1; p.base_metalness=1;
+    p.specular_weight=1; p.specular_roughness=.3f; p.specular_ior=1.5f;
+    const float nm[3]={450,550,650};
+    const double heights[4]={.5,27,138,800}, lengths[3]={100,1000,10000};
+    const double f0s[3]={.04,.42,.9};
+    LbV wo=lb_v(.2f,.1f,sqrtf(.95f));
+    double worst_value=0, worst_pdf=0;
+    for (int c=0;c<36;c++) {
+        double height=heights[c%4], length=lengths[(c/4)%3], f0=f0s[c/12];
+        sp_s8_flat((float)f0,p.base_color);
+        lbs_prepare(&p);
+        LbParams qp; lbs_lane_params(&p,nm,&qp);
+        LbsWave w={1,(float)height,(float)length,0,0,0};
+        for (int j=0;j<96;j++) {
+            float z=.08f+.009f*j, r=sqrtf(1-z*z), phi=j*2.399963229728653f;
+            LbV wi=lb_v(r*cosf(phi),r*sinf(phi),z);
+            float out[3];
+            float pdf=lbs_wave_eval(&p,w,wo,wi,nm,out);
+            double pdf_ref=0;
+            for (int i=0;i<3;i++) {
+                double ax=(double)wo.x+wi.x, ay=(double)wo.y+wi.y, az=(double)wo.z+wi.z;
+                double hn=sqrt(ax*ax+ay*ay+az*az);
+                double vh=((double)wo.x*ax+(double)wo.y*ay+(double)wo.z*az)/hn;
+                if (vh<0) vh=0;
+                if (vh>1) vh=1;
+                double ff=qp.base_color[i];
+                double fresnel=ff+(1-ff)*pow(1-vh,5);
+                double scale=length/nm[i], phase=2*M_PI*height/nm[i]*az;
+                double den=1+scale*scale*(ax*ax+ay*ay);
+                double density=scale*scale*wi.z/(M_PI*den*den);
+                double kv=2*M_PI*height/nm[i];
+                double fv=ff+(1-ff)*pow(1-(double)wo.z,5);
+                double fi=ff+(1-ff)*pow(1-(double)wi.z,5);
+                double dv=fv*exp(-pow(2*kv*wo.z,2)), di=fi*exp(-pow(2*kv*wi.z,2));
+                double raw=fresnel*(-expm1(-phase*phase));
+                double ref=density*fmin(raw,fmin(1-dv,1-di));
+                double err=fabs((double)out[i]-ref)/(fabs(ref)+1e-12);
+                if (!(err<3e-5)) fprintf(stderr,"float32 cap mismatch: config=%d direction=%d lane=%d got=%.9g ref=%.12g err=%.4g\n",c,j,i,out[i],ref,err);
+                if (err>worst_value) worst_value=err;
+                assert(err<3e-5);
+                pdf_ref += density/6;
+            }
+            double ep=fabs((double)pdf-pdf_ref)/(fabs(pdf_ref)+1e-12);
+            if (ep>worst_pdf) worst_pdf=ep;
+            assert(ep<3e-5);
+        }
+    }
+    /* The float32 sampler's actual projected radius follows the Lean inverse. */
+    LbSample sample;
+    LbsWave ws={1,27,1000,0,0,0};
+    assert(lbs_wave_sample(&p,ws,lb_v(0,0,1),.75f,.2f,.3f,.2f,17,nm,&sample));
+    double radius=hypot(sample.wi.x,sample.wi.y);
+    double radius_ref=(double)nm[0]/ws.correlation_length_nm*sqrt(.2/(1-.2));
+    assert(fabs(radius-radius_ref)<2e-6);
+    printf("float32-vs-real max relative error: value=%.3g pdf=%.3g radius=%.3g\n",
+           worst_value,worst_pdf,fabs(radius-radius_ref));
+}
 
 static void init(SpecSurface *s, int skin, float mix) {
     memset(s, 0, sizeof(*s));
@@ -30,6 +91,7 @@ static void init(SpecSurface *s, int skin, float mix) {
 
 int main(void) {
     float nm[3] = {450, 550, 650};
+    float32_reference();
     v3 N = v3_make(0,0,1), wo = v3_make(.6f,0,.8f);
     for (int skin=0; skin<2; ++skin) for (int m=0; m<3; ++m) {
         SpecSurface s;

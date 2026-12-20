@@ -61,11 +61,25 @@ only reduce that mass. `projectedDensity_mass` proves the scale-dependent KC3
 density has unit mass on the full projected plane, and
 `projectedDensity_subprob` proves any accepted horizon subset has mass at most
 one. `radialSamplerInverse` proves the CPU radius transform
-`r = (λ/L) √(u/(1-u))` inverts the radial CDF. Lean does not yet establish
-`projectedCoatedEnergy` instantiates the coat energy proof over an accepted
-projected-plane region using that density. Lean does not yet establish
-pointwise correspondence to the compiled float32 helpers, the projected-plane
-to solid-angle Jacobian in code, or end-to-end executable equivalence.
+`r = (λ/L) √(u/(1-u))` inverts the radial CDF. `projectedCoatedEnergy`
+instantiates the coat energy proof over an accepted projected-plane region
+using that density. `hemisphere_graph_area_factor` proves the unit-sphere graph
+area factor is `1/wi.z`; `projected_density_solid_angle_jacobian` proves that
+multiplying solid-angle density by this factor recovers the projected density.
+This matches the `wi.z` factor in `lbs_wave_terms_prepared`.
+`mirror_centered_tangent_offset` formalizes the renderer's mirror-centered
+translation: adding `wo.xy` to `wi.xy = -wo.xy + offset` recovers the sampled
+projected offset, with unit translation Jacobian in real arithmetic.
+
+`tests/lightbsdf_wave_renderer.c` compares LightRT's compiled float32 evaluator
+and PDF against the real formula for 3,456 off-mirror direction/configuration
+pairs at 450, 550, and 650 nm. It covers σ={0.5,27,138,800} nm,
+L={100,1000,10000} nm, F0={.04,.42,.9}, and the reciprocal endpoint residual
+cap. Maximum relative errors were 1.59e-6 for the value and 3.48e-7 for the
+PDF. The compiled sampler's projected radius differed from the real inverse-CDF
+formula by 2.1e-9. This is a differential validation for these inputs; Lean
+does not prove IEEE-754 rounding behavior or whole-program equivalence for
+every branch and input.
 
 ## Validation
 

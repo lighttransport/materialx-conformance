@@ -73,3 +73,44 @@ statistics. No measured PSD or photograph comparison is claimed.
 Run scripts/check-lightbsdf-wave.py with the same Python environment and
 the sibling assets checkout. All 528 off-mirror reciprocal pairs agreed
 exactly in double precision using synthetic endpoint budgets.
+
+The authors' [supplement](https://www.shlomisteinberg.com/2026/04/01/accuracy_of_surface_scattering_theories/2026_surface_scattering_accuracy_supplemental.pdf)
+describes numerical PSD self-convolutions followed by KC refitting and a
+three-standard-deviation Poisson truncation. The present oracle instead
+inverts the compound Poisson transform without fitting individual orders.
+These methods have distinct approximation errors and have not been compared
+using the authors' renderer.
+
+The supplemental source uses angular spatial frequency `k = 2π/λ` and
+`T = L_author²` inside `1 + T |k u|²`. This prototype uses `u/λ` in its KC
+argument. The same lobe shape therefore requires `L_here = 2π L_author`.
+The input named correlation length must not be compared directly with a length
+from that implementation until the convention is converted. The source also
+uses a finite-frequency normalization, fitted higher-order KC terms, a
+128-order evaluation cutoff, incident-angle conductor Fresnel in evaluation,
+and an additional `(1 - alpha)` factor on the weighted continuous sum. These
+choices differ from this prototype's full-plane density, half-vector Schlick
+Fresnel and transform series. In particular, the last factor means the published
+code's evaluated quantity is not the same as the unmodified series in Eq. 3.
+The initial SSA/GHS peak comparisons in this document compare our two models,
+and must not be described as reproducing that code's renderings.
+
+`scripts/compare-lightbsdf-wave-paper-code.py` evaluates the scalar formula
+from the authors' `FullGHS.eval` using its default fitted exponents, unit
+Fresnel, and matched frequency coordinates. At zero radius and `L_here/λ =
+1000/550`, the paper code's normalized continuous values for g = 0.1, 1,
+10, and 100 are approximately 0.00357, 0.14078, 0.15623, and 0.10546.
+The corresponding full-plane transform values are 0.02929, 0.14081,
+0.01297, and 0.000565. At g = 0.01 and 800 the paper code's specified order
+window contains no order and its evaluated sum is zero. These are code-level
+comparisons with synthetic parameters, not rendered image comparisons. The
+authors' sampling path and evaluation path also use different Fresnel angles.
+
+`scripts/check-lightbsdf-wave-ghs-monte-carlo.py` independently samples a
+Poisson number of KC-distributed two-dimensional vectors and compares radial
+annulus probabilities with the transform oracle. For g = 0.1, 1, 10, 100,
+and 800, 300,000 samples each, all 20 annulus probabilities from radius 0
+to 30 agreed within 2.45 estimated standard errors. This tests the normalized
+convolution distribution and its continuous component. It does not establish
+small relative error in far tails, validate the angular Jacobian, or compare
+with measured surface profiles.

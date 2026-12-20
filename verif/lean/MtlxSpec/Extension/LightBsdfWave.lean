@@ -113,4 +113,33 @@ theorem grazing (k σ : ℝ) :
   have h : Continuous (fun a : ℝ => Real.exp (-((k*σ*(a+a))^2))) := by fun_prop
   simpa using h.tendsto 0
 
+/-- EXT-SUPPORT: EXT-006 — squared tangent separation in projected coordinates. -/
+def tangentSquared (ix iy ox oy : ℚ) : ℚ := (ix + ox)^2 + (iy + oy)^2
+
+/-- EXT-SUPPORT: EXT-006 — continuous projected KC shape, omitting the shared π factor. -/
+def projectedKernel (scale ix iy ox oy : ℚ) : ℚ :=
+  scale^2 * kc (scale^2 * tangentSquared ix iy ox oy)
+
+theorem projectedKernel_swap (scale ix iy ox oy : ℚ) :
+    projectedKernel scale ix iy ox oy = projectedKernel scale ox oy ix iy := by
+  simp [projectedKernel, tangentSquared, add_comm ix ox, add_comm iy oy]
+
+theorem projectedKernel_nonnegative (scale ix iy ox oy : ℚ) :
+    0 ≤ projectedKernel scale ix iy ox oy := by
+  unfold projectedKernel kc
+  positivity
+
+/-- EXT-SUPPORT: EXT-006 — reciprocal continuous term with endpoint budgets. -/
+def continuousTerm (density raw budgetIn budgetOut : ℚ) : ℚ :=
+  density * cap raw budgetIn budgetOut
+
+theorem continuousTerm_swap (density raw a b : ℚ) :
+    continuousTerm density raw a b = continuousTerm density raw b a := by
+  simp [continuousTerm, swap]
+
+theorem continuousTerm_nonnegative (density raw a b : ℚ)
+    (hd : 0 ≤ density) (hr : 0 ≤ raw) (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    0 ≤ continuousTerm density raw a b := by
+  exact mul_nonneg hd (le_min hr (le_min ha hb))
+
 end MtlxSpec.LightBsdfWave

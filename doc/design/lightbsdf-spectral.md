@@ -668,12 +668,11 @@ roughness interval (`knotQ_span`: `|hi - lo| ≤ 11/5` instead of 109/5, `knotQ_
 33/5): each coefficient is within 1.3e-6 and the profile within 5.7e-4 (`profile32_error_tight`);
 per-knot error constants would gain about 1.1× more.
 
-Fused builds are outside these bounds. The Makefile compiles with `-std=c11`, where GCC does not
-contract, so its binary matches the strict replay. The CMake build of `mtlxrender` compiles
-`pathtrace_spec.c` in GNU mode with `-mavx2 -mfma`, and GCC fuses multiply-adds there: 31% of the
-dump rows differ from the strict build (seeds 1, 7, 42, 2,048 rows per function). The measured
-deviations (profile 7.2e-7, anchoring 1.4e-6, strip and coat 1.2e-7, F0 7.5e-8) are inside the
-proved bounds, but only as a measurement.
+Both host builds are unfused. The Makefile compiles with `-std=c11`, where GCC does not contract.
+The CMake build of `mtlxrender` compiles in GNU mode with `-mavx2 -mfma`, where GCC fused
+multiply-adds in `pathtrace_spec.c` (31% of dump rows differed from the strict build, by at most
+1.4e-6, inside the proved bounds); since LightRT `lightbsdf-skin-followup` it compiles that file
+with `-ffp-contract=off`, and its object has no fused instructions.
 Two by-products: `aRaw32_error_unit` and `bRaw32_error_unit` bound the binary32 Schlick endpoints on
 the whole square `α, μ ∈ [0, 1]` (about 1.3e-4 each), which the strip needs below `μ = 1/64`; on
 `[1/64, 1]²` the earlier bounds were 2⁻¹⁵ and 1.2e-2. `stripC_eq_apply` shows that the exact C pass

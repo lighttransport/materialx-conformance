@@ -120,6 +120,19 @@ theorem radial_scaled_integral (s r : ℝ) :
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hc.intervalIntegrable 0 r)]
   simp
 
+/-- EXT-SUPPORT: EXT-006 — the CPU radius transform `r = s⁻¹ √(u/(1-u))`
+    inverts the projected KC radial CDF. -/
+theorem radialSamplerInverse (u s : ℝ) (hu0 : 0 ≤ u) (hu1 : u < 1) (hs : 0 < s) :
+    (s * ((1/s) * Real.sqrt (u/(1-u))))^2 /
+      (1 + (s * ((1/s) * Real.sqrt (u/(1-u))))^2) = u := by
+  have hs0 : s ≠ 0 := ne_of_gt hs
+  have huDen : 1-u ≠ 0 := ne_of_gt (by linarith)
+  have hratio : 0 ≤ u/(1-u) := div_nonneg hu0 (by linarith)
+  rw [show s * ((1/s) * Real.sqrt (u/(1-u))) = Real.sqrt (u/(1-u)) by field_simp]
+  rw [Real.sq_sqrt hratio]
+  field_simp
+  ring
+
 /-- The projected KC radial density has total mass one for positive scale. -/
 theorem radial_scaled_mass (s : ℝ) (hs : 0 < s) :
     ∫ x in Set.Ioi (0 : ℝ), 2*s^2*x/(1+(s*x)^2)^2 = 1 := by

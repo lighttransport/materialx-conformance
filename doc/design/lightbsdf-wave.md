@@ -60,9 +60,10 @@ incident layer budget is `min(coatUpper, 1 - through)`. Horizon rejection can
 only reduce that mass. `projectedDensity_mass` proves the scale-dependent KC3
 density has unit mass on the full projected plane, and
 `projectedDensity_subprob` proves any accepted horizon subset has mass at most
-one. Lean does not yet establish pointwise correspondence to the compiled
-float32 helpers, the projected-plane to solid-angle Jacobian in code, or
-end-to-end executable equivalence.
+one. `radialSamplerInverse` proves the CPU radius transform
+`r = (λ/L) √(u/(1-u))` inverts the radial CDF. Lean does not yet establish
+pointwise correspondence to the compiled float32 helpers, the projected-plane
+to solid-angle Jacobian in code, or end-to-end executable equivalence.
 
 ## Validation
 

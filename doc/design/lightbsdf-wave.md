@@ -70,6 +70,17 @@ This matches the `wi.z` factor in `lbs_wave_terms_prepared`.
 `mirror_centered_tangent_offset` formalizes the renderer's mirror-centered
 translation: adding `wo.xy` to `wi.xy = -wo.xy + offset` recovers the sampled
 projected offset, with unit translation Jacobian in real arithmetic.
+`runtimeCoatWaveBudget` models the C helper's final clamp around
+`min(clamp01(coatWeight) * albedoUpper, 1 - coatSkinThrough)` and proves both
+endpoint limits. `projectedRuntimeCoatedEnergy` feeds that budget into the
+projected integral theorem, retaining the incoming endpoint's independent
+residual cap. `waveCoat_skin_projected_compose` connects this result to the
+certified KSkin strip budget; its coat-through value is tied to the formal
+`stripApplyR` expression and its unit interval is derived from the strip
+certificate. The integral still carries explicit integrability premises for
+the accepted region. The Lean theorem models real arithmetic and the existing
+strip abstraction; the compiled float32 differential checks above cover the
+runtime helper behavior for their stated cases.
 
 `tests/lightbsdf_wave_renderer.c` compares LightRT's compiled float32 evaluator
 and PDF against the real formula for 3,456 off-mirror direction/configuration

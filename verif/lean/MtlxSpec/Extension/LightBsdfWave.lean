@@ -342,6 +342,76 @@ theorem projectedCoatedEnergy (s : ℝ) (hs : 0 < s) (accepted : Set (ℝ × ℝ
     (fun p => s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2)) raw opposite
     coatUpper through albedo d ht0 ha1 hd (fun _ => by positivity) hi hm hf
 
+/-- SPEC: LightRT lightbsdf_wave.h L22-24 — `lb_clamp01` over the coat's
+    `min(weight * albedoUpper, 1 - coatSkinThrough)` budget. -/
+noncomputable def runtimeCoatWaveBudget (weight upper through : ℝ) : ℝ :=
+  MtlxSpec.LightBsdf.clamp01 (min (MtlxSpec.LightBsdf.clamp01 weight * upper) (1-through))
+
+/-- For runtime coat inputs in their documented unit intervals, the C budget clamp
+    preserves both the coat reflectance limit and the throughput residual limit. -/
+theorem runtimeCoatWaveBudget_bounds (weight upper through : ℝ)
+    (hw0 : 0 ≤ weight) (hw1 : weight ≤ 1) (hu0 : 0 ≤ upper) (hu1 : upper ≤ 1)
+    (ht0 : 0 ≤ through) (ht1 : through ≤ 1) :
+    0 ≤ runtimeCoatWaveBudget weight upper through ∧
+    runtimeCoatWaveBudget weight upper through ≤ weight * upper ∧
+    runtimeCoatWaveBudget weight upper through ≤ 1-through := by
+  have hwu : 0 ≤ MtlxSpec.LightBsdf.clamp01 weight * upper := by
+    exact mul_nonneg (MtlxSpec.LightBsdf.clamp01_nonneg weight) hu0
+  have hm0 : 0 ≤ min (MtlxSpec.LightBsdf.clamp01 weight * upper) (1-through) :=
+    le_min hwu (by linarith)
+  have hwu1 : MtlxSpec.LightBsdf.clamp01 weight * upper ≤ 1 :=
+    (MtlxSpec.LightBsdf.mul_unit (MtlxSpec.LightBsdf.clamp01_nonneg weight)
+      (MtlxSpec.LightBsdf.clamp01_le_one weight) hu0 hu1).2
+  have hm1 : min (MtlxSpec.LightBsdf.clamp01 weight * upper) (1-through) ≤ 1 :=
+    (min_le_left _ _).trans hwu1
+  have hwClamp : MtlxSpec.LightBsdf.clamp01 weight = weight := by
+    unfold MtlxSpec.LightBsdf.clamp01
+    rw [min_eq_right hw1, max_eq_right hw0]
+  have hBudgetClamp : MtlxSpec.LightBsdf.clamp01
+      (min (MtlxSpec.LightBsdf.clamp01 weight * upper) (1-through)) =
+      min (MtlxSpec.LightBsdf.clamp01 weight * upper) (1-through) := by
+    unfold MtlxSpec.LightBsdf.clamp01
+    change max 0 (min 1 (min (MtlxSpec.LightBsdf.clamp01 weight * upper) (1-through))) =
+      min (MtlxSpec.LightBsdf.clamp01 weight * upper) (1-through)
+    rw [min_eq_right hm1, max_eq_right hm0]
+  rw [runtimeCoatWaveBudget, hBudgetClamp]
+  constructor
+  · exact hm0
+  · constructor
+    · rw [hwClamp]
+      exact (min_le_left _ _)
+    · exact min_le_right _ _
+
+/-- The projected cap instantiated with LightRT's clamped runtime coat budget.
+    This is the algebraic bridge from `lbs_wave_budget` to the projected-plane
+    integral: the coherent center and continuous term share the same residual
+    budget, and the incoming endpoint remains independently capped. -/
+theorem projectedRuntimeCoatedEnergy (s : ℝ) (hs : 0 < s) (accepted : Set (ℝ × ℝ))
+    (raw opposite : ℝ × ℝ → ℝ) (weight upper through albedo d : ℝ)
+    (hw0 : 0 ≤ weight) (hw1 : weight ≤ 1) (hu0 : 0 ≤ upper) (hu1 : upper ≤ 1)
+    (ht0 : 0 ≤ through) (ht1 : through ≤ 1) (ha1 : albedo ≤ 1)
+    (hd : d ≤ runtimeCoatWaveBudget weight upper through)
+    (hi : Integrable (fun p : ℝ × ℝ =>
+      s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2)) (volume.restrict accepted))
+    (hf : Integrable (fun p : ℝ × ℝ =>
+      (s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2)) * min (raw p)
+        (min (runtimeCoatWaveBudget weight upper through-d) (opposite p)))
+      (volume.restrict accepted)) :
+    d + (∫ p, (s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2)) * min (raw p)
+      (min (runtimeCoatWaveBudget weight upper through-d) (opposite p))
+      ∂volume.restrict accepted) + through*albedo ≤ 1 := by
+  have hb := runtimeCoatWaveBudget_bounds weight upper through hw0 hw1 hu0 hu1 ht0 ht1
+  have hd' : d ≤ min (runtimeCoatWaveBudget weight upper through) (1-through) :=
+    le_min hd (hd.trans hb.2.2)
+  have hf' : Integrable (fun p : ℝ × ℝ =>
+      (s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2)) * min (raw p)
+        (min (min (runtimeCoatWaveBudget weight upper through) (1-through)-d) (opposite p)))
+      (volume.restrict accepted) := by
+    simpa [min_eq_left hb.2.2] using hf
+  have h := projectedCoatedEnergy s hs accepted raw opposite
+    (runtimeCoatWaveBudget weight upper through) through albedo d ht0 ha1 hd' hi hf'
+  simpa [min_eq_left hb.2.2] using h
+
 /-- EXT-SUPPORT: EXT-006 — doc/design/lightbsdf-wave.md L12-18, residual coat-layer budget
     after `lbs_coat_skin_through`; used to cap the old coat and the wave replacement. -/
 def coatReflectionBudget (coatUpper through : ℚ) : ℚ := min coatUpper (1-through)
@@ -400,6 +470,65 @@ theorem waveCoat_skin_strip_compose
       exact add_le_add (mul_le_mul_of_nonneg_left hlegacy (sub_nonneg.mpr hmix1))
         (mul_le_mul_of_nonneg_left hw hmix0)
     _ = 1 := by ring
+
+/-- EXT-SUPPORT: EXT-006 — KSkin composition with LightRT's clamped coat budget and
+    the projected KC integral. The wave side is derived from the two-endpoint
+    residual cap; callers no longer provide a separate `hwave` energy premise. -/
+theorem waveCoat_skin_projected_compose
+    (h : MtlxSpec.LightBsdfSkinResponse.StripCertificates)
+    (s : ℝ) (hs : 0 < s) (accepted : Set (ℝ × ℝ))
+    (raw opposite : ℝ × ℝ → ℝ) (coatWeight coatUpper through skinAlbedo d
+      μ αc f0c w tint mix : ℝ)
+    (hm : 1/16384 ≤ μ) (hm1 : μ ≤ 1) (ha : 1/64 ≤ αc) (ha1 : αc ≤ 1)
+    (hf0 : 0 ≤ f0c) (hf1 : f0c ≤ 1) (hw0 : 0 ≤ w) (hw1 : w ≤ 1)
+    (ht0 : 0 ≤ tint) (ht1 : tint ≤ 1) (hsa : 0 ≤ skinAlbedo) (hsa1 : skinAlbedo ≤ 1)
+    (hmix0 : 0 ≤ mix) (hmix1 : mix ≤ 1)
+    (hcw0 : 0 ≤ coatWeight) (hcw1 : coatWeight ≤ 1)
+    (hcu0 : 0 ≤ coatUpper) (hcu1 : coatUpper ≤ 1)
+    (hthrough : through = tint * ((1-w)+w*MtlxSpec.LightBsdfSkinResponse.stripApplyR
+      μ αc f0c (1-MtlxSpec.Certified.reflAlbedo μ αc f0c)))
+    (hd : d ≤ runtimeCoatWaveBudget coatWeight coatUpper through)
+    (hi : Integrable (fun p : ℝ × ℝ =>
+      s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2)) (volume.restrict accepted))
+    (hf : Integrable (fun p : ℝ × ℝ =>
+      (s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2)) * min (raw p)
+        (min (runtimeCoatWaveBudget coatWeight coatUpper through-d) (opposite p)))
+      (volume.restrict accepted)) :
+    (1-mix) * (w*MtlxSpec.Certified.reflAlbedo μ αc f0c) +
+      mix * (d + ∫ p, (s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2)) *
+        min (raw p) (min (runtimeCoatWaveBudget coatWeight coatUpper through-d) (opposite p))
+        ∂volume.restrict accepted) + through*skinAlbedo ≤ 1 := by
+  let r := MtlxSpec.Certified.reflAlbedo μ αc f0c
+  have hr := MtlxSpec.Certified.reflAlbedo_unit μ αc f0c (by linarith) (by linarith) hf0 hf1
+  have hold0 : 0 ≤ 1-r := by dsimp [r]; linarith [hr.2]
+  have hP0 : 0 ≤ MtlxSpec.LightBsdfSkinResponse.stripApplyR μ αc f0c (1-r) := by
+    unfold MtlxSpec.LightBsdfSkinResponse.stripApplyR
+    split_ifs with h1 h2 h3
+    · exact le_trans hold0 (le_max_left _ _)
+    · positivity
+    · exact le_max_of_le_left hold0
+    · exact hold0
+  have hP1 : MtlxSpec.LightBsdfSkinResponse.stripApplyR μ αc f0c (1-r) ≤ 1 := by
+    have hbudget := MtlxSpec.LightBsdfSkinResponse.strip_apply_budget h μ αc f0c
+      hm hm1 ha ha1 hf0 hf1 (old := 1-r) (by dsimp [r]; linarith [hr.2])
+    dsimp [r] at hbudget
+    linarith [hr.1]
+  have hfactor0 : 0 ≤ (1-w)+w*MtlxSpec.LightBsdfSkinResponse.stripApplyR μ αc f0c (1-r) := by
+    nlinarith [hP0]
+  have hfactor1 : (1-w)+w*MtlxSpec.LightBsdfSkinResponse.stripApplyR μ αc f0c (1-r) ≤ 1 := by
+    nlinarith [hP1]
+  have htc0 : 0 ≤ through := by rw [hthrough]; positivity
+  have htc1 : through ≤ 1 := by rw [hthrough]; nlinarith [ht1, hfactor0, hfactor1]
+  have hp := projectedRuntimeCoatedEnergy s hs accepted raw opposite coatWeight coatUpper
+    through skinAlbedo d hcw0 hcw1 hcu0 hcu1 htc0 htc1 hsa1 hd hi hf
+  have hcompose := waveCoat_skin_strip_compose h μ αc f0c w tint skinAlbedo
+    (d + ∫ p, (s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2)) *
+      min (raw p) (min (runtimeCoatWaveBudget coatWeight coatUpper through-d) (opposite p))
+      ∂volume.restrict accepted)
+    mix hm hm1 ha ha1 hf0 hf1 hw0 hw1 ht0 ht1 hsa hsa1 hmix0 hmix1 (by
+      rw [← hthrough]
+      exact hp)
+  simpa [hthrough] using hcompose
 
 theorem grazing (k σ : ℝ) :
     Filter.Tendsto (fun a : ℝ => Real.exp (-((k*σ*(a+a))^2))) (nhds 0) (nhds 1) := by

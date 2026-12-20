@@ -79,6 +79,18 @@ to 2.5 dE00 on the ColorChecker pairs), fluorescent metals, and any bound for th
 shaders. Fluorescence is formalized on a finite set of wavelength cells, the discretisation the
 renderer uses, not on the continuum.
 
+## Remaining work
+
+The compiled skin bounds cover the strict (unfused) host build only. Next steps, most useful
+first: bounds for the GLSL and CUDA copies under GPU rounding (today whole-kernel replay only,
+CUDA's default `--fmad=true` not yet replayed); a per-operation `x (1 + δ)` model that also covers
+fused builds; an end-to-end coat bound composed with the albedo bound, and float versions of the
+energy budgets; committing the generators of the numeric chains, needed before a coefficient
+refit; and tighter anchoring and profile bounds (low value). Validation still to run: the replay
+after any kernel change, `validate_response.py` after the coefficient refresh and the
+`-ffp-contract=off` change, and the Vulkan tests on other drivers. Details:
+[remaining work on the compiled bounds](../../doc/design/lightbsdf-spectral.md#skin-subsurface).
+
 ## Open points of the skin reference (Aliaga, Hery, Xia, arXiv:2201.10695)
 
 The skin model is compared with this paper and its optics are formalized in `MtlxSpec.SkinAliaga2022`.

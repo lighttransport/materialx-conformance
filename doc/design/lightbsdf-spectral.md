@@ -665,7 +665,7 @@ times tighter. The anchoring and the profile stay at the first bounds: their num
 (`b (x² - x⁴)`, `c (x⁴ - x¹⁰)`, `g x¹⁰`) are worst-case sums rather than magnitude bookkeeping, and
 true magnitudes would gain about 1.3× on the anchoring. The profile uses the knot spans of each
 roughness interval (`knotQ_span`: `|hi - lo| ≤ 11/5` instead of 109/5, `knotQ_mag`: knots at most
-33/5): each coefficient is within 1.3e-6 and the profile within 5.7e-4 (`profile32_error_tight`);
+33/5): each coefficient is within 2.2e-5 (`coef32_error_tight`) and the profile within 5.7e-4 (`profile32_error_tight`);
 per-knot error constants would gain about 1.1× more.
 
 Both host builds are unfused. The Makefile compiles with `-std=c11`, where GCC does not contract.
@@ -692,6 +692,40 @@ bit-identical with `profile32` at seed 7. Scope: `u = lb_albedo_upper(...)` is a
 bound; the energy budgets hold for the exact models, and the floats may exceed them by at most the
 bounds above. FMA-contracted builds and the GLSL and CUDA copies stay covered only by the whole-kernel
 replays.
+
+**Remaining work on the compiled bounds.** Improvements, most useful first:
+
+1. *GPU copies.* The GLSL and CUDA kernels are checked only by whole-kernel replay (3 Vulkan
+   tests; CUDA at `--fmad=false`, 2048 rows, worst relative difference 1.4e-6). A proof needs
+   the GPU rounding rules: Vulkan division within 2.5 ULP and contraction allowed, and CUDA's
+   default `--fmad=true`, which no replay has covered yet.
+2. *Contraction-tolerant model.* The bounds model one rounding per operation, so a fused build
+   is outside them; LightRT therefore builds `pathtrace_spec.c` with `-ffp-contract=off`.
+   Re-proving under the per-operation model `x (1 + δ)`, which also holds for a fused
+   multiply-add, would cover fused builds and the GPU contraction in item 1.
+3. *End-to-end coat and float budgets.* The coat bound takes `lb_albedo_upper`'s float result as
+   an input; composing it with the albedo bound of `LightBsdfSkinFloat` gives a bound from the
+   coat's real inputs. The energy budgets (`skinF0_budget`, `strip_apply_budget`) hold for the
+   exact models; float versions would state each budget plus the proved slack.
+4. *Regenerating after a refit.* The numeric chains were written by Python generators that are
+   not in the repository. The Lean files are the source of truth, but a change to
+   `skin_profile.inc` (knots) or to the constants of `skin.h` changes `knot32`, `knotQ` and
+   every constant in the chains. A refit must regenerate them, so the generators should be
+   added under `scripts/` before the next refit.
+5. *Tightness (low value).* The anchoring and profile bounds are about 240 and 850 times the measured
+   errors. Tracking true magnitudes gains about 1.3× on the anchoring and per-knot constants
+   about 1.1× on the profile; a real gain needs an analysis of the basis numerators that keeps
+   the cancellation between `x² - x⁴` and `x⁴ - x¹⁰`. Nothing consumes the bound today.
+
+Validation still to run:
+
+- After any change to `skin.h`, `lightbsdf_spectral.h` or `skin_profile.inc`: rebuild the dump
+  and run `check_lean_compiled.py` at several seeds, which must stay bit-identical.
+- `validate_response.py` (compiled host RMS 0.03356) has not been rerun since the coefficient
+  refresh and the `-ffp-contract=off` change. Both preserve the strict arithmetic the Makefile
+  build already used, so no change is expected.
+- The Vulkan tests ran on a single GPU; other drivers may round division differently within the
+  2.5 ULP allowance.
 
 `Audit/SkinAxioms.lean` audits the skin modules and everything they import (6753 theorems in
 267 modules, standard axioms only; 6727 before the tight profile bound, 6713 in 266 before

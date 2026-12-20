@@ -216,10 +216,27 @@ theorem continuous_energy {X : Type} [MeasurableSpace X] (μ : Measure X)
   rw [integral_mul_const] at h
   nlinarith
 
-/-- EXT-006 KSkin composition: reserve the remaining coat budget after the existing
-    `lbs_coat_skin_through` pass. Any wave reflection below that cap plus any
-    underlying skin response bounded by one stays within the unit energy budget. -/
-/-- EXT-SUPPORT: EXT-006 — doc/design/lightbsdf-wave.md L12-18, residual coat-layer budget. -/
+/-- EXT-SUPPORT: EXT-006 — the CPU layer cap leaves the KSkin strip budget
+    untouched. The projected wave density may lose mass outside the horizon. -/
+theorem coated_continuous_energy {X : Type} [MeasurableSpace X] (μ : Measure X)
+    (p raw opposite : X → ℝ) (coatUpper through albedo d : ℝ)
+    (ht0 : 0 ≤ through) (ha1 : albedo ≤ 1)
+    (hd : d ≤ min coatUpper (1-through))
+    (hp : ∀ x, 0 ≤ p x) (hi : Integrable p μ) (hm : (∫ x, p x ∂μ) ≤ 1)
+    (hf : Integrable (fun x => p x * min (raw x)
+      (min (min coatUpper (1-through)-d) (opposite x))) μ) :
+    d + (∫ x, p x * min (raw x)
+      (min (min coatUpper (1-through)-d) (opposite x)) ∂μ) + through*albedo ≤ 1 := by
+  let budget := min coatUpper (1-through)
+  have hdb : d ≤ budget := by exact hd
+  have hcont := continuous_energy μ p raw opposite d budget hdb hp hi hm (by simpa [budget] using hf)
+  have hbudget : budget ≤ 1-through := min_le_right _ _
+  have hskin : through*albedo ≤ through := by nlinarith [mul_nonneg ht0 (sub_nonneg.mpr ha1)]
+  dsimp [budget] at hcont ⊢
+  nlinarith
+
+/-- EXT-SUPPORT: EXT-006 — doc/design/lightbsdf-wave.md L12-18, residual coat-layer budget
+    after `lbs_coat_skin_through`; used to cap the old coat and the wave replacement. -/
 def coatReflectionBudget (coatUpper through : ℚ) : ℚ := min coatUpper (1-through)
 
 theorem waveCoat_layer_budget (coatUpper through skin albedo : ℚ)

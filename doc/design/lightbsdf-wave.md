@@ -53,10 +53,14 @@ sums, finite group convolution and finite and continuous energy bounds, grazing 
 full tangent plane by polar coordinates, including the projected-area Jacobian.
 `waveCoat_skin_strip_compose` composes the existing certified KSkin strip
 budget with a wave upper bound and proves the legacy/wave blend remains within
-unit energy. The wave upper bound is an explicit premise: Lean does not yet
-derive it from the compiled lane-wise cap. Continuous change-of-measure details,
-formal equivalence to compiled C, and end-to-end executable correspondence
-remain outside the proofs.
+unit energy. `coated_continuous_energy` proves the corresponding integral
+bound for the CPU cap `min(raw, budget - mirror, oppositeBudget)` when the
+projected density is nonnegative, integrable, and has mass at most one; the
+incident layer budget is `min(coatUpper, 1 - through)`. Horizon rejection can
+only reduce that mass. The proof assumes the reserve and cap have already been
+computed as specified. Lean does not yet establish their pointwise
+correspondence to the compiled float32 helpers, the density's change of
+measure in code, or end-to-end executable equivalence.
 
 ## Validation
 
@@ -87,7 +91,13 @@ wavelengths. Its sampled energies agree with directional quadrature within
 five standard errors plus 0.0002 after 600,000 samples per case. It also checks that the wave-coat contribution
 cancels in the skin diffusion split. In the end-to-end coated-skin test, mean
 luminance was 0.30768 without diffusion relocation and 0.31027 with it, a
-relative difference of 0.00737 for the test scene. Build this test with
+relative difference of 0.00737 for the test scene. The regression also
+integrates KSkin at nine incident cosines spanning strip edges `1/16384`,
+`1/64`, `1/32`, and `11/128`, adding the discrete mirror mass separately.
+With 120,000 uniform-hemisphere quadrature samples per cosine, all three
+spectral lanes stayed below unit energy; the largest total was 0.915164 at
+μ=1/32 and 650 nm. This checks the synthetic KSkin setup across the branch
+boundaries, not measured skin statistics. Build this test with
 `cc -std=gnu11 -O2 -ffunction-sections -fdata-sections -I../lightrt/examples/mtlxrender tests/lightbsdf_wave_renderer.c ../lightrt/examples/mtlxrender/bsdf_spec.c -Wl,--gc-sections -lm -o /tmp/lightbsdf-wave-renderer`.
 
 Run scripts/check-lightbsdf-wave.py with the same Python environment and

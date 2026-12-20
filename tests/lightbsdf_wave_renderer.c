@@ -68,6 +68,40 @@ int main(void) {
             assert(quad[k] < 1.0001 && fabs(avg-quad[k]) < 5*se+0.0002);
         }
     }
+    /* Exercise both sides of the calibrated KSkin grazing-strip boundaries.
+     * Integrate the continuous response and add the discrete mirror mass. */
+    {
+        const float mus[] = {1.0f/16384, 1.0f/8192, 1.0f/64, .016f,
+                             1.0f/32, .032f, 11.0f/128, .087f, .5f};
+        const int n = 120000;
+        SpecSurface s;
+        init(&s,1,1);
+        LbParams p; spec_lane_params(&s,nm,&p);
+        for (size_t j=0; j<sizeof(mus)/sizeof(mus[0]); ++j) {
+            float mu=mus[j];
+            v3 grazing_wo=v3_make(sqrtf(1-mu*mu),0,mu);
+            LbState st; lb_prepare(&p,lb_v(grazing_wo.x,0,mu),&st);
+            double energy[3]={0};
+            for (int i=0;i<n;i++) {
+                float z=(i+.5f)/n, r=sqrtf(1-z*z), phi=i*2.399963229728653f;
+                v3 wi=v3_make(r*cosf(phi),r*sinf(phi),z);
+                float f[3]; spec_eval(&s,N,grazing_wo,wi,nm,f);
+                for (int k=0;k<3;k++) {
+                    assert(isfinite(f[k]) && f[k]>=0);
+                    energy[k] += 2*M_PI*f[k]*z/n;
+                }
+            }
+            for (int k=0;k<3;k++) {
+                float b=fminf(lb_albedo_upper(st.ac,st.f0c,mu),
+                              1-lbs_coat_skin_through(&st,mu,k));
+                float phase=4*LB_PI*20/nm[k]*mu;
+                float d=fminf(b,lb_schlick(st.f0c,mu)*expf(-phase*phase));
+                energy[k] += d;
+                printf("skin-strip mu=%.7f lane=%d energy=%.7f\n",mu,k,energy[k]);
+                assert(energy[k] <= 1.001);
+            }
+        }
+    }
     /* The path tracer computes the relocated skin contribution by subtracting
      * a copy with skin and subsurface colour removed. The coat must cancel. */
     SpecSurface skin, no_skin;

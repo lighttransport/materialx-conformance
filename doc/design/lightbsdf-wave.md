@@ -106,6 +106,24 @@ code's evaluated quantity is not the same as the unmodified series in Eq. 3.
 The initial SSA/GHS peak comparisons in this document compare our two models,
 and must not be described as reproducing that code's renderings.
 
+The authors' supplemental source archive contains photographs and the following
+fitted surface parameters. The listed lengths are the source's angular-frequency
+correlation lengths, in micrometers. Matching its frequency argument with this
+prototype requires multiplying these lengths by 2π and converting to nm.
+
+| Surface | RMS height, nm | Author correlation length, µm | Fitted γ |
+|---|---:|---:|---:|
+| Blasted stainless steel | 808 | 16.6646 | 3.66 |
+| Coarse brass | 280 | 25.6949 | 2.34 |
+| Medium brass | 138 | 19.0496 | 2.11 |
+| Fine brass | 91 | 35.1056 | 2.04 |
+| Mirror stainless steel | 27 | 198.73 | 1.949 |
+
+All five fitted exponents differ from the prototype's fixed γ = 3. These
+parameters therefore cannot be reproduced by changing length alone. The
+prototype results below do not compare renderings with the photographs. The
+archive does not include the underlying measured profile or PSD arrays.
+
 `scripts/compare-lightbsdf-wave-paper-code.py` evaluates the scalar formula
 from the authors' `FullGHS.eval` using its default fitted exponents, unit
 Fresnel, and matched frequency coordinates. At zero radius and `L_here/λ =

@@ -179,6 +179,47 @@ theorem kc_plane_mass :
       field_simp
       norm_num
 
+/-- The scale-dependent projected KC3 density has unit mass on the tangent plane. -/
+theorem projectedDensity_mass (s : ℝ) (hs : 0 < s) :
+    ∫ p : ℝ × ℝ, s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2) = 1 := by
+  have h := radial_scaled_mass s hs
+  calc
+    (∫ p : ℝ × ℝ, s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2)) =
+        ∫ p in polarCoord.target, p.1 •
+          (s^2 / (Real.pi * (1+s^2*((p.1*Real.cos p.2)^2+(p.1*Real.sin p.2)^2))^2)) := by
+      rw [← integral_comp_polarCoord_symm]
+      simp only [polarCoord_symm_apply]
+    _ = (∫ r in Set.Ioi (0 : ℝ), 2*s^2*r/(1+(s*r)^2)^2) *
+        (∫ θ in Set.Ioo (-Real.pi) Real.pi, 1/(2*Real.pi)) := by
+      change (∫ p in Set.Ioi (0 : ℝ) ×ˢ Set.Ioo (-Real.pi) Real.pi, _) = _
+      rw [← setIntegral_prod_mul]
+      congr with p : 1
+      have hsincos := Real.sin_sq_add_cos_sq p.2
+      simp only [smul_eq_mul]
+      rw [show (p.1*Real.cos p.2)^2+(p.1*Real.sin p.2)^2 = p.1^2 by nlinarith]
+      have hp : Real.pi ≠ 0 := Real.pi_ne_zero
+      have hd : 1+s^2*p.1^2 ≠ 0 := by positivity
+      field_simp
+    _ = 1 := by
+      rw [h]
+      simp only [one_mul, integral_const, smul_eq_mul, MeasurableSet.univ,
+        measureReal_restrict_apply, Set.univ_inter]
+      rw [Real.volume_real_Ioo_of_le (by linarith [Real.pi_pos])]
+      field_simp
+      norm_num
+
+/-- Any horizon-accepted subset of the projected KC3 proposal has mass at most one. -/
+theorem projectedDensity_subprob (s : ℝ) (hs : 0 < s) (accepted : Set (ℝ × ℝ)) :
+    ∫ p in accepted, s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2) ≤ 1 := by
+  have hmass := projectedDensity_mass s hs
+  have hi : Integrable (fun p : ℝ × ℝ => s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2)) :=
+    Integrable.of_integral_ne_zero (by rw [hmass]; norm_num)
+  have hnonneg : 0 ≤ᵐ[volume] fun p : ℝ × ℝ =>
+      s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2) :=
+    Filter.Eventually.of_forall fun p => by
+      positivity
+  exact (setIntegral_le_integral hi hnonneg).trans_eq hmass
+
 theorem smooth (σ a b : ℝ) : Real.exp (-((0 * σ * (a+b))^2)) = 1 := by simp
 
 theorem longer (s x y : ℝ) (hx : 0 < x) (hy : x ≤ y) :

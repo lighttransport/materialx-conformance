@@ -57,10 +57,12 @@ unit energy. `coated_continuous_energy` proves the corresponding integral
 bound for the CPU cap `min(raw, budget - mirror, oppositeBudget)` when the
 projected density is nonnegative, integrable, and has mass at most one; the
 incident layer budget is `min(coatUpper, 1 - through)`. Horizon rejection can
-only reduce that mass. The proof assumes the reserve and cap have already been
-computed as specified. Lean does not yet establish their pointwise
-correspondence to the compiled float32 helpers, the density's change of
-measure in code, or end-to-end executable equivalence.
+only reduce that mass. `projectedDensity_mass` proves the scale-dependent KC3
+density has unit mass on the full projected plane, and
+`projectedDensity_subprob` proves any accepted horizon subset has mass at most
+one. Lean does not yet establish pointwise correspondence to the compiled
+float32 helpers, the projected-plane to solid-angle Jacobian in code, or
+end-to-end executable equivalence.
 
 ## Validation
 

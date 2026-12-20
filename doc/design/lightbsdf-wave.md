@@ -49,9 +49,14 @@ near-mirror substitution only. Artist roughness cannot identify σ and L.
 Lean LightBsdfWave checks the radial derivative, finite-radius integral, CDF inverse and tail,
 GGX algebra, coherence bounds, wavelength ordering, Poisson mass and partial
 sums, finite group convolution and finite and continuous energy bounds, grazing limit and coat mixing.
-The latter assume a subprobability density or partition and valid layer budgets.
-Continuous change of measure, the correspondence to compiled code and the
-full KSkin composition are outside these proofs.
+`kc_plane_mass` proves that the projected KC3 density integrates to one on the
+full tangent plane by polar coordinates, including the projected-area Jacobian.
+`waveCoat_skin_strip_compose` composes the existing certified KSkin strip
+budget with a wave upper bound and proves the legacy/wave blend remains within
+unit energy. The wave upper bound is an explicit premise: Lean does not yet
+derive it from the compiled lane-wise cap. Continuous change-of-measure details,
+formal equivalence to compiled C, and end-to-end executable correspondence
+remain outside the proofs.
 
 ## Validation
 

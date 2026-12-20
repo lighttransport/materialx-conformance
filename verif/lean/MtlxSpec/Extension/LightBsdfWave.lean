@@ -1,4 +1,5 @@
 import MtlxSpec.Extension.LightBsdfSpectral
+import MtlxSpec.Extension.LightBsdfSkinResponse
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import Mathlib.MeasureTheory.Integral.Prod
 
@@ -214,6 +215,67 @@ theorem continuous_energy {X : Type} [MeasurableSpace X] (μ : Measure X)
     mul_le_mul_of_nonneg_left (le_trans (min_le_right _ _) (min_le_left _ _)) (hp x))
   rw [integral_mul_const] at h
   nlinarith
+
+/-- EXT-006 KSkin composition: reserve the remaining coat budget after the existing
+    `lbs_coat_skin_through` pass. Any wave reflection below that cap plus any
+    underlying skin response bounded by one stays within the unit energy budget. -/
+/-- EXT-SUPPORT: EXT-006 — doc/design/lightbsdf-wave.md L12-18, residual coat-layer budget. -/
+def coatReflectionBudget (coatUpper through : ℚ) : ℚ := min coatUpper (1-through)
+
+theorem waveCoat_layer_budget (coatUpper through skin albedo : ℚ)
+    (hu : 0 ≤ coatUpper) (ht0 : 0 ≤ through) (ht1 : through ≤ 1)
+    (ha0 : 0 ≤ albedo) (ha1 : albedo ≤ 1) :
+    coatReflectionBudget coatUpper through + through*albedo ≤ 1 := by
+  unfold coatReflectionBudget
+  have hc : min coatUpper (1-through) ≤ 1-through := min_le_right _ _
+  nlinarith [mul_nonneg ht0 (sub_nonneg.mpr ha1)]
+
+theorem waveCoat_mixture_budget (legacyUpper waveUpper through albedo w : ℚ)
+    (hl : 0 ≤ legacyUpper) (hw : 0 ≤ waveUpper) (ht0 : 0 ≤ through)
+    (ht1 : through ≤ 1) (ha0 : 0 ≤ albedo) (ha1 : albedo ≤ 1)
+    (h0 : 0 ≤ w) (h1 : w ≤ 1)
+    (hlegacy : legacyUpper ≤ coatReflectionBudget 1 through)
+    (hwave : waveUpper ≤ coatReflectionBudget 1 through) :
+    (1-w)*legacyUpper + w*waveUpper + through*albedo ≤ 1 := by
+  have hmix : (1-w)*legacyUpper + w*waveUpper ≤ coatReflectionBudget 1 through := by
+    nlinarith
+  unfold coatReflectionBudget at hmix
+  have hc : min 1 (1-through) ≤ 1-through := min_le_right _ _
+  nlinarith
+
+/-- The coat theorem from EXT-004 supplies the legacy side of a wave/legacy blend.
+    The wave cap is exactly the remaining unit budget after `lbs_coat_skin_through`.
+    This carries the certified strip behavior into the EXT-006 mixture theorem. -/
+theorem waveCoat_skin_strip_compose
+    (h : MtlxSpec.LightBsdfSkinResponse.StripCertificates)
+    (μ αc f0c w tint skinAlbedo waveUpper mix : ℝ)
+    (hm : 1/16384 ≤ μ) (hm1 : μ ≤ 1) (ha : 1/64 ≤ αc) (ha1 : αc ≤ 1)
+    (hf : 0 ≤ f0c) (hf1 : f0c ≤ 1) (hw0 : 0 ≤ w) (hw1 : w ≤ 1)
+    (ht0 : 0 ≤ tint) (ht1 : tint ≤ 1) (ha0 : 0 ≤ skinAlbedo) (skinBound : skinAlbedo ≤ 1)
+    (hmix0 : 0 ≤ mix) (hmix1 : mix ≤ 1)
+    (hwave : waveUpper + tint * ((1-w)+w*MtlxSpec.LightBsdfSkinResponse.stripApplyR μ αc f0c
+        (1-MtlxSpec.Certified.reflAlbedo μ αc f0c))*skinAlbedo ≤ 1) :
+    (1-mix) * (w*MtlxSpec.Certified.reflAlbedo μ αc f0c) +
+      mix*waveUpper + tint*((1-w)+w*MtlxSpec.LightBsdfSkinResponse.stripApplyR μ αc f0c
+        (1-MtlxSpec.Certified.reflAlbedo μ αc f0c))*skinAlbedo ≤ 1 := by
+  let r := MtlxSpec.Certified.reflAlbedo μ αc f0c
+  let pass := tint*((1-w)+w*MtlxSpec.LightBsdfSkinResponse.stripApplyR μ αc f0c (1-r))
+  have hr := MtlxSpec.Certified.reflAlbedo_unit μ αc f0c (by linarith) (by linarith) hf hf1
+  have hold0 : 0 ≤ 1-r := by dsimp [r]; linarith [hr.2]
+  have hold : r + (1-r) ≤ 1 := by nlinarith
+  have hlegacy : w*r + pass*skinAlbedo ≤ 1 := by
+    have hb := MtlxSpec.LightBsdfSkinResponse.coat_strip_budget h μ αc f0c w tint skinAlbedo
+      hm hm1 ha ha1 hf hf1 hw0 hw1 ht0 ht1 skinBound
+      (old := 1-r) hold0 (by simpa [r] using hold)
+    simpa [r, pass] using hb
+  have hw : waveUpper + pass*skinAlbedo ≤ 1 := by simpa [pass, r] using hwave
+  calc
+    (1-mix) * (w*r) + mix*waveUpper + pass*skinAlbedo =
+        (1-mix)*(w*r+pass*skinAlbedo) + mix*(waveUpper+pass*skinAlbedo) := by ring
+    _ ≤ (1-mix)*1 + mix*1 := by
+      exact add_le_add (mul_le_mul_of_nonneg_left hlegacy (sub_nonneg.mpr hmix1))
+        (mul_le_mul_of_nonneg_left hw hmix0)
+    _ = 1 := by ring
 
 theorem grazing (k σ : ℝ) :
     Filter.Tendsto (fun a : ℝ => Real.exp (-((k*σ*(a+a))^2))) (nhds 0) (nhds 1) := by

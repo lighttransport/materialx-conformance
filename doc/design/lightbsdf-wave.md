@@ -20,13 +20,14 @@ Discarded energy is lost. Never renormalize just one side of the BRDF.
 
 ## CPU contract
 
-Load the experimental node with EXT-004. Pass its six additional inputs as
-LbsWave in declaration order to lbs_wave_eval and lbs_wave_sample
-in LightRT examples/mtlxrender/lightbsdf_wave.h. Binding is manual.
+Load the experimental node with EXT-004. The LightRT CPU spectral path tracer
+binds its six inputs and supports cosine-8 and adaptive curve spectra. Direct
+kernel users may pass the same inputs as LbsWave to lbs_wave_eval and
+lbs_wave_sample in LightRT examples/mtlxrender/lightbsdf_wave.h.
 Use normalized exterior directions, 380–780 nm and uniform draws in [0,1).
 Lengths are at most 1e6 nm, L positive and σ nonnegative. For opaque pure
-uncoated metal replace the entire metal response. For nonmetallic coated KSkin
-replace only outer reflection. Transmission, fluorescence and unsupported
+uncoated metal replace the entire metal response. For a nonmetallic coat,
+including KSkin, replace only outer reflection. Transmission, fluorescence and unsupported
 mixtures use legacy shading. The ordinary surface and skin calibration stay unchanged.
 The proposal weights are 1 for legacy, t/2 each for mirror and diffraction,
 normalized by 1+t, where here t denotes the selected wave weight.
@@ -43,7 +44,7 @@ implied by Eq. 3. There is no Poisson truncation. The numerical transform
 still has cutoff and quadrature errors. The GGX identity uses Eq. 11's
 near-mirror substitution only. Artist roughness cannot identify σ and L.
 
-Lean LightBsdfWave checks the radial derivative, CDF inverse and tail,
+Lean LightBsdfWave checks the radial derivative, finite-radius integral, CDF inverse and tail,
 GGX algebra, coherence bounds, wavelength ordering, Poisson mass and partial
 sums, finite group convolution and finite and continuous energy bounds, grazing limit and coat mixing.
 The latter assume a subprobability density or partition and valid layer budgets.
@@ -69,6 +70,16 @@ SSA/GHS peaks were .26645/.23386 at σ=27 nm and .84177/.03465 at 138 nm.
 Keep SSA experimental, especially once g approaches one. The isolated
 dielectric sweep does not model volume redistribution or validate skin
 statistics. No measured PSD or photograph comparison is claimed.
+
+The CPU renderer end-to-end regression checks node binding, exact zero-weight
+compatibility and a distinct smooth-mirror result. `tests/lightbsdf_wave_renderer.c`
+checks adaptive curve inputs, metal and skin, three mixture weights and three
+wavelengths. Its sampled energies agree with directional quadrature within
+five standard errors plus 0.001. It also checks that the wave-coat contribution
+cancels in the skin diffusion split. In the end-to-end coated-skin test, mean
+luminance was 0.30768 without diffusion relocation and 0.31027 with it, a
+relative difference of 0.00737 for the test scene. Build this test with
+`cc -std=gnu11 -O2 -ffunction-sections -fdata-sections -I../lightrt/examples/mtlxrender tests/lightbsdf_wave_renderer.c ../lightrt/examples/mtlxrender/bsdf_spec.c -Wl,--gc-sections -lm -o /tmp/lightbsdf-wave-renderer`.
 
 Run scripts/check-lightbsdf-wave.py with the same Python environment and
 the sibling assets checkout. All 528 off-mirror reciprocal pairs agreed
@@ -114,3 +125,15 @@ to 30 agreed within 2.45 estimated standard errors. This tests the normalized
 convolution distribution and its continuous component. It does not establish
 small relative error in far tails, validate the angular Jacobian, or compare
 with measured surface profiles.
+
+A peak-matched KC density provides an initial accuracy experiment. For fixed
+`g`, choose its squared width as `(1-exp(-g))/(π GHS(g,0))` and preserve its
+continuous mass. `scripts/compare-lightbsdf-wave-approx.py` compares the
+radial absolute error against the transform on radii 0–100. At g=1, 10 and
+100, the original SSA errors are 0.1598, 1.3312 and 1.8253, while the
+peak-matched errors are 0.0588, 0.0879 and 0.2096. At g=800 the finite-radius
+errors are 1.6912 and 0.1339. These omit the tail beyond 100 and hold g fixed,
+so they do not establish BRDF or furnace error. The width here requires a
+numerical transform evaluation, taking about 0.3–0.6 ms per evaluation in
+this Python run. A cheap fitted width, its sampling variance and its error for
+angle-dependent g have not been established, so it is not a runtime model.

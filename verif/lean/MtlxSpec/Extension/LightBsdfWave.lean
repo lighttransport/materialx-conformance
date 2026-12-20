@@ -71,6 +71,23 @@ theorem radialDensity (t : ℝ) (h : 0 ≤ t) :
   simp only [Pi.add_apply]
   ring
 
+/-- The integral of the normalized radial density over any finite disk. -/
+theorem radial_integral (t : ℝ) (ht : 0 ≤ t) :
+    ∫ x in (0 : ℝ)..t, 1/(1+x)^2 = t/(1+t) := by
+  have hd : ∀ x ∈ Set.uIcc (0 : ℝ) t,
+      HasDerivAt (fun x : ℝ => x/(1+x)) (1/(1+x)^2) x := by
+    intro x hx
+    apply radialDensity
+    exact (Set.mem_Icc.mp (by simpa [Set.uIcc_of_le ht] using hx)).1
+  have hc : ContinuousOn (fun x : ℝ => 1/(1+x)^2) (Set.uIcc 0 t) := by
+    apply ContinuousOn.div continuousOn_const
+      ((continuousOn_const.add continuousOn_id).pow 2)
+    intro x hx
+    have hx0 : 0 ≤ x := (Set.mem_Icc.mp (by simpa [Set.uIcc_of_le ht] using hx)).1
+    exact pow_ne_zero _ (by linarith : 1 + x ≠ 0)
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd hc.intervalIntegrable]
+  simp
+
 theorem smooth (σ a b : ℝ) : Real.exp (-((0 * σ * (a+b))^2)) = 1 := by simp
 
 theorem longer (s x y : ℝ) (hx : 0 < x) (hy : x ≤ y) :

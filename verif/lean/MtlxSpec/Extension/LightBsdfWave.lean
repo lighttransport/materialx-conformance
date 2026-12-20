@@ -1,0 +1,116 @@
+import MtlxSpec.Extension.LightBsdfSpectral
+
+/-! EXT-SUPPORT: EXT-006 — see doc/design/lightbsdf-wave.md. -/
+namespace MtlxSpec.LightBsdfWave
+
+/-- SPEC: lightbsdf-wave.md L3-10 — squared phase. -/
+def phase (k σ a b : ℚ) := (k * σ * (a+b))^2
+/-- SPEC: lightbsdf-wave.md L3-10 — radial CDF at squared scaled radius. -/
+def cdf (t : ℚ) := t / (1+t)
+/-- SPEC: lightbsdf-wave.md L3-10 — KC shape. -/
+def kc (t : ℚ) := 1 / (1+t)^2
+/-- SPEC: lightbsdf-wave.md L11-18 — symmetric residual cap. -/
+def cap (r a b : ℚ) := min r (min a b)
+
+theorem reciprocal (k σ a b : ℚ) : phase k σ a b = phase k σ b a := by
+  simp [phase, add_comm a b]
+
+theorem swap (r a b : ℚ) : cap r a b = cap r b a := by
+  simp [cap, min_comm a b]
+
+theorem inverseCDF (u : ℚ) (h : u < 1) : cdf (u/(1-u)) = u := by
+  unfold cdf
+  have e : 1 + u/(1-u) = 1/(1-u) := by field_simp; ring
+  rw [e]
+  field_simp
+
+theorem ggx (a s : ℚ) (ha : 0 < a) (hs : 0 ≤ s) (hu : a ≤ 1) :
+    a / (1+(a-1)*(1-s))^2 = kc ((1-a)*s/a) / a := by
+  have hp : 0 < a + (1-a)*s := by positivity
+  rw [show 1+(a-1)*(1-s) = a+(1-a)*s by ring]
+  unfold kc
+  rw [show 1+(1-a)*s/a = (a+(1-a)*s)/a by field_simp]
+  field_simp
+
+theorem coherent (g : ℝ) (hg : 0 ≤ g) : Real.exp (-g) ∈ Set.Ioc (0:ℝ) 1 :=
+  ⟨Real.exp_pos _, Real.exp_le_one_iff.mpr (by linarith)⟩
+
+theorem poisson (g : ℝ) :
+    HasSum (fun n : ℕ => Real.exp (-g) * (g^n / (n.factorial : ℝ))) 1 := by
+  simpa [Real.exp_eq_exp_ℝ.symm, ← Real.exp_add] using
+    (NormedSpace.expSeries_div_hasSum_exp g).mul_left (Real.exp (-g))
+
+/-- Any projected KC partition of mass at most one, including horizon losses. -/
+theorem energy {ι : Type} [Fintype ι] (p r b : ι → ℚ) (d B : ℚ)
+    (hp : ∀ i, 0 ≤ p i) (hm : ∑ i, p i ≤ 1) (hd : d ≤ B) :
+    d + ∑ i, p i * cap (r i) (B-d) (b i) ≤ B := by
+  have h : ∑ i, p i * cap (r i) (B-d) (b i) ≤ ∑ i, p i * (B-d) :=
+    Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left
+      (le_trans (min_le_right _ _) (min_le_left _ _)) (hp i)
+  rw [← Finset.sum_mul] at h
+  nlinarith
+
+theorem coat (legacy wave skin B w : ℚ) (hl : legacy ≤ B) (hw : wave ≤ B)
+    (hs : skin ≤ 1-B) (h : 0 ≤ w) (hu : w ≤ 1) :
+    (1-w)*legacy + w*wave + skin ≤ 1 := by
+  nlinarith [mul_nonneg (sub_nonneg.mpr hu) (sub_nonneg.mpr hl)]
+
+theorem positive (t : ℚ) (h : 0 ≤ t) : 0 < kc t := by
+  unfold kc
+  positivity
+
+theorem radialMass (t : ℚ) (h : 0 ≤ t) : cdf t + 1/(1+t) = 1 := by
+  unfold cdf
+  rw [← add_div, add_comm t]
+  exact div_self (by positivity)
+
+theorem radialDensity (t : ℝ) (h : 0 ≤ t) :
+    HasDerivAt (fun x : ℝ => x/(1+x)) (1/(1+t)^2) t := by
+  convert (hasDerivAt_id' t).div ((hasDerivAt_const t (1:ℝ)).add
+    (hasDerivAt_id' t)) (by change 1+t ≠ 0; positivity) using 1
+  simp only [Pi.add_apply]
+  ring
+
+theorem smooth (σ a b : ℝ) : Real.exp (-((0 * σ * (a+b))^2)) = 1 := by simp
+
+theorem longer (s x y : ℝ) (hx : 0 < x) (hy : x ≤ y) :
+    Real.exp (-(s/x)^2) ≤ Real.exp (-(s/y)^2) := by
+  apply Real.exp_le_exp.mpr
+  rw [neg_le_neg_iff, div_pow, div_pow]
+  exact div_le_div_of_nonneg_left (sq_nonneg _) (by positivity) (by nlinarith)
+
+theorem truncation (g : ℝ) (hg : 0 ≤ g) (s : Finset ℕ) :
+    ∑ n ∈ s, Real.exp (-g) * (g^n / (n.factorial : ℝ)) ≤ 1 :=
+  by
+    have hh := poisson g
+    exact (hh.summable.sum_le_tsum s (fun _ _ => by positivity)).trans_eq hh.tsum_eq
+
+theorem convolution {ι : Type} [Fintype ι] [AddGroup ι] (p q : ι → ℚ)
+    (hp : ∑ i, p i = 1) (hq : ∑ i, q i = 1) :
+    ∑ j, ∑ i, p i * q (j-i) = 1 := by
+  rw [Finset.sum_comm]
+  have e (i : ι) : ∑ j, q (j-i) = 1 := ((Equiv.subRight i).sum_comp q).trans hq
+  simpa [← Finset.mul_sum, e] using hp
+
+theorem legacy (x y : ℚ) : (1-0)*x + 0*y = x := by ring
+
+open MeasureTheory
+
+/-- Continuous projected energy with any integrable subprobability density.
+    The opposite endpoint may impose a stricter, direction-dependent cap. -/
+theorem continuous_energy {X : Type} [MeasurableSpace X] (μ : Measure X)
+    (p r b : X → ℝ) (d B : ℝ) (hd : d ≤ B)
+    (hp : ∀ x, 0 ≤ p x) (hi : Integrable p μ) (hm : (∫ x, p x ∂μ) ≤ 1)
+    (hf : Integrable (fun x => p x * min (r x) (min (B-d) (b x))) μ) :
+    d + (∫ x, p x * min (r x) (min (B-d) (b x)) ∂μ) ≤ B := by
+  have h := integral_mono hf (hi.mul_const (B-d)) (fun x =>
+    mul_le_mul_of_nonneg_left (le_trans (min_le_right _ _) (min_le_left _ _)) (hp x))
+  rw [integral_mul_const] at h
+  nlinarith
+
+theorem grazing (k σ : ℝ) :
+    Filter.Tendsto (fun a : ℝ => Real.exp (-((k*σ*(a+a))^2))) (nhds 0) (nhds 1) := by
+  have h : Continuous (fun a : ℝ => Real.exp (-((k*σ*(a+a))^2))) := by fun_prop
+  simpa using h.tendsto 0
+
+end MtlxSpec.LightBsdfWave

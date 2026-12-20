@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <!-- EXT-006 experimental. Load together with lightbsdf_spectral.mtlx. -->
+  <nodedef name="ND_lightbsdf_wave_surface_surfaceshader" node="lightbsdf_wave_surface"
+           inherit="ND_lightbsdf_spectral_surface_surfaceshader" nodegroup="pbr">
+    <input name="wave_weight" type="float" value="0.0" uimin="0" uimax="1"/>
+    <input name="height_rms_nm" type="float" value="27.0"/>
+    <input name="correlation_length_nm" type="float" value="1000.0"/>
+    <input name="coat_wave_weight" type="float" value="0.0" uimin="0" uimax="1"/>
+    <input name="coat_height_rms_nm" type="float" value="20.0"/>
+    <input name="coat_correlation_length_nm" type="float" value="1000.0"/>
+    <output name="out" type="surfaceshader"/>
+  </nodedef>
+</materialx>

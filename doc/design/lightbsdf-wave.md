@@ -75,8 +75,10 @@ projected offset, with unit translation Jacobian in real arithmetic.
 and PDF against the real formula for 3,456 off-mirror direction/configuration
 pairs at 450, 550, and 650 nm. It covers σ={0.5,27,138,800} nm,
 L={100,1000,10000} nm, F0={.04,.42,.9}, and the reciprocal endpoint residual
-cap. Maximum relative errors were 1.59e-6 for the value and 3.48e-7 for the
-PDF. The compiled sampler's projected radius differed from the real inverse-CDF
+cap. A further 96 direction pairs exercise the actual KSkin coat branch with
+its default optics and endpoint budgets. Maximum relative value errors were
+1.59e-6 for metal and 9.7e-8 for the coat; the maximum PDF error was 3.48e-7.
+The compiled sampler's projected radius differed from the real inverse-CDF
 formula by 2.1e-9. This is a differential validation for these inputs; Lean
 does not prove IEEE-754 rounding behavior or whole-program equivalence for
 every branch and input.

@@ -14,7 +14,7 @@ static void float32_reference(void) {
     const double heights[4]={.5,27,138,800}, lengths[3]={100,1000,10000};
     const double f0s[3]={.04,.42,.9};
     LbV wo=lb_v(.2f,.1f,sqrtf(.95f));
-    double worst_value=0, worst_pdf=0;
+    double worst_value=0, worst_pdf=0, worst_coat=0;
     for (int c=0;c<36;c++) {
         double height=heights[c%4], length=lengths[(c/4)%3], f0=f0s[c/12];
         sp_s8_flat((float)f0,p.base_color);
@@ -55,6 +55,48 @@ static void float32_reference(void) {
             assert(ep<3e-5);
         }
     }
+    /* Run the same real comparison through the coated branch, using LightRT's
+     * float32 KSkin layer budgets as the endpoint inputs to the real cap. */
+    LbsParams cp={0};
+    cp.base_weight=1; cp.base_metalness=0; cp.coat_weight=1;
+    cp.coat_roughness=.3f; cp.coat_ior=1.5f;
+    cp.specular_weight=0; cp.specular_ior=1.5f; cp.specular_roughness=.3f;
+    cp.subsurface_weight=1;
+    sp_s8_flat(1,cp.coat_color); lbs_skin_defaults(&cp.skin); cp.skin.weight=1; lbs_prepare(&cp);
+    LbParams cq; lbs_lane_params(&cp,nm,&cq);
+    LbsWave wc={0,0,0,1,20,1000};
+    for (int j=0;j<96;j++) {
+        float z=.08f+.009f*j, r=sqrtf(1-z*z), phi=j*2.399963229728653f;
+        LbV wi=lb_v(r*cosf(phi),r*sinf(phi),z);
+        LbState st; assert(lb_prepare(&cq,wo,&st));
+        float base[3], out[3];
+        lbs_eval(&cp,wo,wi,nm,base);
+        float pdf=lbs_wave_eval(&cp,wc,wo,wi,nm,out);
+        LbV a=lb_v(st.v.x+wi.x,st.v.y+wi.y,st.v.z+wi.z), halfv=lb_normalize(a);
+        float vh=lb_clamp01(lb_dot(st.v,halfv));
+        float old=lb_schlick(st.f0c,vh)*lb_mask(st.ac,st.v,wi.x,wi.y,wi.z)*
+                  lb_visible_d(st.ac,st.v,halfv)/(4*vh);
+        double pdf_ref=0;
+        for (int i=0;i<3;i++) {
+            double f=st.f0c, fresnel=f+(1-f)*pow(1-vh,5);
+            double scale=1000.0/nm[i], k=2*M_PI*20.0/nm[i];
+            double den=1+scale*scale*((double)a.x*a.x+(double)a.y*a.y);
+            double density=scale*scale*wi.z/(M_PI*den*den);
+            double b=lbs_wave_budget(&st,st.v.z,i), bi=lbs_wave_budget(&st,wi.z,i);
+            double fv=f+(1-f)*pow(1-(double)st.v.z,5);
+            double d=fmin(b,fv*exp(-pow(2*k*st.v.z,2)));
+            double di=fmin(bi,(f+(1-f)*pow(1-(double)wi.z,5))*exp(-pow(2*k*wi.z,2)));
+            double raw=fresnel*(-expm1(-pow(k*a.z,2)));
+            double wave=density*fmin(raw,fmin(b-d,bi-di));
+            double ref=fmax(0.0,(double)base[i]-old)+wave;
+            double err=fabs((double)out[i]-ref)/(fabs(ref)+1e-12);
+            if (!(err<4e-5)) fprintf(stderr,"coat float mismatch j=%d lane=%d got=%.9g ref=%.12g err=%.4g base=%.9g old=%.9g wave=%.9g b=%.9g bi=%.9g\n",j,i,out[i],ref,err,base[i],old,wave,b,bi);
+            if (err>worst_coat) worst_coat=err;
+            assert(err<4e-5);
+            pdf_ref += density/6;
+        }
+        assert(fabs((double)pdf-pdf_ref)/(fabs(pdf_ref)+1e-12)<4e-5);
+    }
     /* The float32 sampler's actual projected radius follows the Lean inverse. */
     LbSample sample;
     LbsWave ws={1,27,1000,0,0,0};
@@ -62,8 +104,8 @@ static void float32_reference(void) {
     double radius=hypot(sample.wi.x,sample.wi.y);
     double radius_ref=(double)nm[0]/ws.correlation_length_nm*sqrt(.2/(1-.2));
     assert(fabs(radius-radius_ref)<2e-6);
-    printf("float32-vs-real max relative error: value=%.3g pdf=%.3g radius=%.3g\n",
-           worst_value,worst_pdf,fabs(radius-radius_ref));
+    printf("float32-vs-real max relative error: metal=%.3g coat=%.3g pdf=%.3g radius=%.3g\n",
+           worst_value,worst_coat,worst_pdf,fabs(radius-radius_ref));
 }
 
 static void init(SpecSurface *s, int skin, float mix) {

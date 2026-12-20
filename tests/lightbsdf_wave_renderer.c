@@ -36,7 +36,7 @@ int main(void) {
         init(&s,skin,m*.5f);
         pcg32 rng; pcg32_seed(&rng, 711+m+skin, 19);
         double sum[3]={0}, sq[3]={0}, quad[3]={0};
-        const int n=120000;
+        const int n=600000;
         for (int i=0; i<n; ++i) {
             SpecSample bs;
             if (spec_sample(&s,N,wo,&rng,nm,&bs)) for(int k=0;k<3;k++) {
@@ -64,7 +64,8 @@ int main(void) {
         for(int k=0;k<3;k++) {
             double avg=sum[k]/n, se=sqrt(fmax(0,sq[k]/n-avg*avg)/n);
             printf("skin=%d mix=%.1f lane=%d quadrature=%.6f sample=%.6f se=%.6f\n",skin,m*.5,k,quad[k],avg,se);
-            assert(quad[k] < 1.0001 && fabs(avg-quad[k]) < 5*se+0.001);
+            fflush(stdout);
+            assert(quad[k] < 1.0001 && fabs(avg-quad[k]) < 5*se+0.0002);
         }
     }
     /* The path tracer computes the relocated skin contribution by subtracting

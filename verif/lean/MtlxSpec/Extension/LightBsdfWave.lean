@@ -1,7 +1,11 @@
 import MtlxSpec.Extension.LightBsdfSpectral
+import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import Mathlib.MeasureTheory.Integral.Prod
 
 /-! EXT-SUPPORT: EXT-006 — see doc/design/lightbsdf-wave.md. -/
 namespace MtlxSpec.LightBsdfWave
+
+open MeasureTheory
 
 /-- SPEC: lightbsdf-wave.md L3-10 — squared phase. -/
 def phase (k σ a b : ℚ) := (k * σ * (a+b))^2
@@ -87,6 +91,92 @@ theorem radial_integral (t : ℝ) (ht : 0 ≤ t) :
     exact pow_ne_zero _ (by linarith : 1 + x ≠ 0)
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd hc.intervalIntegrable]
   simp
+
+/-- The radial density includes the factor from polar projected-area measure. -/
+theorem radial_scaled_derivative (s r : ℝ) :
+    HasDerivAt (fun x : ℝ => (s*x)^2/(1+(s*x)^2))
+      (2*s^2*r/(1+(s*r)^2)^2) r := by
+  have h : 1 + (s*r)^2 ≠ 0 := by positivity
+  have hd := (((hasDerivAt_id r).const_mul s).pow 2).div
+    ((hasDerivAt_const r (1:ℝ)).add (((hasDerivAt_id r).const_mul s).pow 2)) h
+  convert hd using 1
+  · ext x; simp
+  · simp only [id, Pi.add_apply, Pi.pow_apply]
+    field_simp
+    ring
+
+theorem radial_scaled_integral (s r : ℝ) :
+    ∫ x in (0 : ℝ)..r, 2*s^2*x/(1+(s*x)^2)^2 = (s*r)^2/(1+(s*r)^2) := by
+  have hd : ∀ x ∈ Set.uIcc (0 : ℝ) r,
+      HasDerivAt (fun x : ℝ => (s*x)^2/(1+(s*x)^2))
+        (2*s^2*x/(1+(s*x)^2)^2) x := by
+    intro x _
+    exact radial_scaled_derivative s x
+  have hc : Continuous (fun x : ℝ => 2*s^2*x/(1+(s*x)^2)^2) := by
+    apply Continuous.div (by fun_prop) (by fun_prop)
+    intro x
+    exact pow_ne_zero _ (by positivity)
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd (hc.intervalIntegrable 0 r)]
+  simp
+
+/-- The projected KC radial density has total mass one for positive scale. -/
+theorem radial_scaled_mass (s : ℝ) (hs : 0 < s) :
+    ∫ x in Set.Ioi (0 : ℝ), 2*s^2*x/(1+(s*x)^2)^2 = 1 := by
+  have hsr : Filter.Tendsto (fun x : ℝ => s*x) Filter.atTop Filter.atTop :=
+    Filter.Tendsto.const_mul_atTop hs Filter.tendsto_id
+  have hp : Filter.Tendsto (fun x : ℝ => (s*x)^2) Filter.atTop Filter.atTop :=
+    (Filter.tendsto_pow_atTop (by decide : (2:ℕ) ≠ 0)).comp hsr
+  have hp1 : Filter.Tendsto (fun x : ℝ => 1+(s*x)^2) Filter.atTop Filter.atTop :=
+    Filter.tendsto_atTop_mono (fun x => by linarith) hp
+  have ht : Filter.Tendsto (fun x : ℝ => (s*x)^2/(1+(s*x)^2)) Filter.atTop (nhds 1) := by
+    have h := (tendsto_inv_atTop_zero.comp hp1).const_sub 1
+    convert h using 1
+    · ext x
+      have hden : 1+(s*x)^2 ≠ 0 := by positivity
+      simp only [Function.comp_apply]
+      field_simp
+      ring
+    · norm_num
+  have hd : ∀ x ∈ Set.Ici (0 : ℝ),
+      HasDerivAt (fun x : ℝ => (s*x)^2/(1+(s*x)^2))
+        (2*s^2*x/(1+(s*x)^2)^2) x := by
+    intro x _
+    exact radial_scaled_derivative s x
+  have hpos : ∀ x ∈ Set.Ioi (0 : ℝ), 0 ≤ 2*s^2*x/(1+(s*x)^2)^2 := by
+    intro x hx
+    have hxpos : 0 < x := hx
+    positivity
+  simpa using MeasureTheory.integral_Ioi_of_hasDerivAt_of_nonneg' hd hpos ht
+
+/-- Normalization of the KC3 density on the full projected plane. -/
+theorem kc_plane_mass :
+    ∫ p : ℝ × ℝ, 1 / (Real.pi * (1+p.1^2+p.2^2)^2) = 1 := by
+  have h := radial_scaled_mass 1 (by norm_num)
+  norm_num at h
+  calc
+    (∫ p : ℝ × ℝ, 1 / (Real.pi * (1+p.1^2+p.2^2)^2)) =
+        ∫ p in polarCoord.target, p.1 •
+          (1 / (Real.pi * (1+(p.1*Real.cos p.2)^2+(p.1*Real.sin p.2)^2)^2)) := by
+      rw [← integral_comp_polarCoord_symm]
+      simp only [polarCoord_symm_apply]
+    _ = (∫ r in Set.Ioi (0 : ℝ), 2*r/(1+r^2)^2) *
+        (∫ θ in Set.Ioo (-Real.pi) Real.pi, 1/(2*Real.pi)) := by
+      change (∫ p in Set.Ioi (0 : ℝ) ×ˢ Set.Ioo (-Real.pi) Real.pi, _) = _
+      rw [← setIntegral_prod_mul]
+      congr with p : 1
+      have hs := Real.sin_sq_add_cos_sq p.2
+      simp only [smul_eq_mul]
+      rw [show 1+(p.1*Real.cos p.2)^2+(p.1*Real.sin p.2)^2 = 1+p.1^2 by nlinarith]
+      have hp : Real.pi ≠ 0 := Real.pi_ne_zero
+      have hd : 1+p.1^2 ≠ 0 := by positivity
+      field_simp
+    _ = 1 := by
+      rw [h]
+      simp only [one_mul, integral_const, smul_eq_mul, MeasurableSet.univ,
+        measureReal_restrict_apply, Set.univ_inter]
+      rw [Real.volume_real_Ioo_of_le (by linarith [Real.pi_pos])]
+      field_simp
+      norm_num
 
 theorem smooth (σ a b : ℝ) : Real.exp (-((0 * σ * (a+b))^2)) = 1 := by simp
 

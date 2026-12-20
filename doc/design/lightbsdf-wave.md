@@ -30,7 +30,9 @@ uncoated metal replace the entire metal response. For a nonmetallic coat,
 including KSkin, replace only outer reflection. Transmission, fluorescence and unsupported
 mixtures use legacy shading. The ordinary surface and skin calibration stay unchanged.
 The proposal weights are 1 for legacy, t/2 each for mirror and diffraction,
-normalized by 1+t, where here t denotes the selected wave weight.
+where t is the selected wave weight; the actual probabilities are 1-t, t/2
+and t/2. The reported early sample means predate a correction to these mixture
+probabilities and their combined PDF and should be treated as superseded.
 The continuous wave proposal uniformly selects one spectral lane.
 A delta sample carries discrete probability. Other PDFs use solid angle.
 
@@ -75,7 +77,7 @@ The CPU renderer end-to-end regression checks node binding, exact zero-weight
 compatibility and a distinct smooth-mirror result. `tests/lightbsdf_wave_renderer.c`
 checks adaptive curve inputs, metal and skin, three mixture weights and three
 wavelengths. Its sampled energies agree with directional quadrature within
-five standard errors plus 0.001. It also checks that the wave-coat contribution
+five standard errors plus 0.0002 after 600,000 samples per case. It also checks that the wave-coat contribution
 cancels in the skin diffusion split. In the end-to-end coated-skin test, mean
 luminance was 0.30768 without diffusion relocation and 0.31027 with it, a
 relative difference of 0.00737 for the test scene. Build this test with

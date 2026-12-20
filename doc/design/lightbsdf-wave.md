@@ -64,7 +64,9 @@ With 100000 samples at 550 nm the integrated energies were
 | Metal | .715451 | .778871 | .993517 |
 | KSkin | .245946 | .301736 | .813069 |
 
-All six sample means agreed within five standard errors plus 0.0001.
+The original six sample means agreed within five standard errors plus 0.0001,
+but used the subsequently corrected blend sampler. Their numeric values below
+are superseded. The current 18-case renderer regression is authoritative.
 The existing skin and spectral CPU suites passed. Synthetic mirror sweeps
 covered 6765 combinations of interface, height, wavelength, angle and length.
 For metal F0=.8, L=1000 nm, λ=550 nm at normal incidence the continuous

@@ -62,6 +62,8 @@ density has unit mass on the full projected plane, and
 `projectedDensity_subprob` proves any accepted horizon subset has mass at most
 one. `radialSamplerInverse` proves the CPU radius transform
 `r = (λ/L) √(u/(1-u))` inverts the radial CDF. Lean does not yet establish
+`projectedCoatedEnergy` instantiates the coat energy proof over an accepted
+projected-plane region using that density. Lean does not yet establish
 pointwise correspondence to the compiled float32 helpers, the projected-plane
 to solid-angle Jacobian in code, or end-to-end executable equivalence.
 

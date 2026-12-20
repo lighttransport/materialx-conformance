@@ -289,6 +289,27 @@ theorem coated_continuous_energy {X : Type} [MeasurableSpace X] (μ : Measure X)
   dsimp [budget] at hcont ⊢
   nlinarith
 
+/-- EXT-SUPPORT: EXT-006 — projected KC3, horizon rejection and the symmetric
+    layer cap together satisfy the coat energy bound. -/
+theorem projectedCoatedEnergy (s : ℝ) (hs : 0 < s) (accepted : Set (ℝ × ℝ))
+    (raw opposite : ℝ × ℝ → ℝ) (coatUpper through albedo d : ℝ)
+    (ht0 : 0 ≤ through) (ha1 : albedo ≤ 1)
+    (hd : d ≤ min coatUpper (1-through))
+    (hi : Integrable (fun p : ℝ × ℝ =>
+      s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2)) (volume.restrict accepted))
+    (hf : Integrable (fun p : ℝ × ℝ =>
+      (s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2)) * min (raw p)
+        (min (min coatUpper (1-through)-d) (opposite p))) (volume.restrict accepted)) :
+    d + (∫ p, (s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2)) * min (raw p)
+      (min (min coatUpper (1-through)-d) (opposite p)) ∂volume.restrict accepted) +
+      through*albedo ≤ 1 := by
+  have hm : (∫ p, s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2)
+      ∂volume.restrict accepted) ≤ 1 := by
+    simpa using projectedDensity_subprob s hs accepted
+  exact coated_continuous_energy (volume.restrict accepted)
+    (fun p => s^2 / (Real.pi * (1+s^2*(p.1^2+p.2^2))^2)) raw opposite
+    coatUpper through albedo d ht0 ha1 hd (fun _ => by positivity) hi hm hf
+
 /-- EXT-SUPPORT: EXT-006 — doc/design/lightbsdf-wave.md L12-18, residual coat-layer budget
     after `lbs_coat_skin_through`; used to cap the old coat and the wave replacement. -/
 def coatReflectionBudget (coatUpper through : ℚ) : ℚ := min coatUpper (1-through)

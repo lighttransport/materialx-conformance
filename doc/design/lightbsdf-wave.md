@@ -124,6 +124,20 @@ parameters therefore cannot be reproduced by changing length alone. The
 prototype results below do not compare renderings with the photographs. The
 archive does not include the underlying measured profile or PSD arrays.
 
+`scripts/compare-lightbsdf-wave-measured-fits.py` evaluates the normalized KC
+characteristic function for each fitted exponent, using angular-frequency
+lengths from that table. At 550 nm and normal incidence, the dimensionless
+SSA peak divided by the all-order GHS peak is approximately 1176, 515, 53.8,
+7.29 and 1.16 in table order. The ratio is unchanged by the common dimensional
+scale and a constant Fresnel factor. These are isolated KC-fit calculations,
+without the energy cap, finite-frequency normalization, measured PSD arrays
+or photograph comparison. The general-γ transform at γ = 3 agrees with the
+existing oracle to numerical precision.
+`scripts/check-lightbsdf-wave-general-gamma.py` independently samples the KC
+vector convolutions for γ = 1.949 and 3.66 at g = 1 and 10. Its twelve
+annular probabilities agreed with numerical inversion within five Monte Carlo
+standard errors in 300,000 samples per configuration.
+
 `scripts/compare-lightbsdf-wave-paper-code.py` evaluates the scalar formula
 from the authors' `FullGHS.eval` using its default fitted exponents, unit
 Fresnel, and matched frequency coordinates. At zero radius and `L_here/λ =

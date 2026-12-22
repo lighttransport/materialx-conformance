@@ -16,3 +16,8 @@ Fitted at 550 nm and normal incidence, all orders predicts measured sandblasted 
 wavelengths better than GGX (L1 0.07 to 0.15 against 0.11 to 0.17) and at other incidences about as well;
 light far from the mirror direction is too weak and not blue enough
 ([other wavelengths and angles](../../doc/design/lightbsdf-wave.md#other-wavelengths-and-angles)).
+
+A second, finer height field (`fine_height_rms_nm`, `fine_correlation_length_nm`, metal only) raises that
+light from 0.10-0.82 to 0.56-0.83 of the measured level on five of the six samples and leaves the other
+errors about the same. It is a fit: the height maps do not resolve that scale
+([two scales](../../doc/design/lightbsdf-wave.md#two-scales)).

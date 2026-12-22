@@ -228,11 +228,47 @@ length trade off. The maps cannot settle the light far from the mirror either. A
 from detail of 0.86 µm, below the 1.25 µm that a 0.625 µm grid resolves. The full transform of the
 6.5 bar heights has an error of 0.43 or 0.13, depending on the surface assumed below one pixel.
 
+## Two scales
+
+`fine_height_rms_nm` and `fine_correlation_length_nm` add an independent, finer height field to a pure
+metal with all orders. The characteristic functions of independent fields multiply: with phase
+variances g (coarse) and f (fine) the mirror keeps e^(−g−f), the coarse lobes get e^(−f)(1 − e^(−g)) and
+the fine ones 1 − e^(−f). The fine lobes are not convolved with the coarse ones, so the fine length
+should be much the shorter. Each direction splits its lobe budget by the share
+W = (1 − e^(−f)) / (1 − e^(−g−f)), evaluated for partners at the fine lobe's width from the mirror; any
+W in [0,1] keeps Σ β M ≤ 1, and the smaller of the two directions' budgets keeps reciprocity.
+
+The same script fits the fine field and the reflectance, with the coarse field held, to the view above:
+550 nm and normal incidence, now with a tenth of the mean log error of the views at least 40° from
+the mirror added. Light far from the mirror, over all incidences:
+
+| Sample | Fine height, length | Level at 550 nm: one scale → two | Blue over red: one → two (measured) | Other nm / angles: one → two |
+|---|---:|---:|---:|---:|
+| 1 bar, 200 mm | 30 nm, 1.70 µm | 0.14 → 0.40 | 0.95 → 1.05 (1.52) | 0.150 / 0.342 → 0.181 / 0.354 |
+| 1 bar | 27 nm, 0.55 µm | 0.10 → 0.56 | 0.98 → 1.76 (1.75) | 0.143 / 0.184 → 0.143 / 0.179 |
+| 2 bar | 44 nm, 1.38 µm | 0.33 → 0.65 | 1.43 → 1.23 (1.86) | 0.123 / 0.185 → 0.132 / 0.201 |
+| 3 bar | 35 nm, 1.14 µm | 0.59 → 0.78 | 1.24 → 1.17 (1.59) | 0.114 / 0.175 → 0.113 / 0.171 |
+| 4 bar | 9 nm, 0.81 µm | 0.82 → 0.83 | 1.12 → 1.12 (1.49) | 0.071 / 0.136 → 0.069 / 0.135 |
+| 6.5 bar | 20 nm, 0.58 µm | 0.73 → 0.74 | 1.16 → 1.20 (1.47) | 0.097 / 0.171 → 0.100 / 0.168 |
+
+- It helps the smoother samples and does nothing for the two roughest.
+- The level improves; the colour matches only for the 1 bar sample and gets worse for 2 and 3 bar.
+- The errors near the mirror and the predictions for other angles barely change.
+- It is a fit. The height maps end above this scale, so they neither confirm nor exclude it.
+
+`scripts/sweep-lightbsdf-wave-orders.py` checks 54 two-scale cases of the compiled kernel: albedo at most
+0.99989 for F0 = 1, reciprocity to 4.4e-6, and the sampler's mean equal to the quadrature within noise.
+
+**Proofs** (`LightBsdfWaveTwoScale`): `two_scale_split` (mirror, coarse and fine add to one),
+`fineShare_unit` and `fineShare_exact` (W lies in [0,1] and gives each set of lobes what its light
+needs), `split_budget` and `two_scale_energy` (the bound for any share), `two_scale_swap` (reciprocity).
+
 ## Recommendation and proofs
 
 Prefer all orders when g(θ=0) = (4πσ/λ)² is above about 0.3. Both models stay opt-in. Against
 measured aluminium the fitted model predicts other wavelengths better than GGX, but not other angles,
-and it underestimates light far from the mirror direction.
+and it underestimates light far from the mirror direction. A fitted second scale reduces that on
+smoother samples, without predicting it.
 
 **Proofs** (`LightBsdfWaveVisible` and `LightBsdfWaveLobes`, real arithmetic, standard axioms):
 `lobe_visible_mass` gives M exactly for both shapes, from Poisson's integral and by

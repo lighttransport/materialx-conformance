@@ -5,7 +5,8 @@ compiled binary32 kernel with the transform for a pure metal, over height, corre
 length, wavelength, angle and F0. L1 is the integral of |model - reference| over the
 hemisphere, as a fraction of the incident light. The reference is not energy capped;
 where its own albedo exceeds one, no conserving model can match it, so those cases are
-summarized apart. Needs numpy and scipy; about a minute on 8 threads.
+summarized apart. Surfaces with a second, finer height field are checked for energy, reciprocity,
+pdf mass and sampling. Needs numpy and scipy; about a minute on 8 threads.
 """
 import argparse, ctypes, subprocess, sys, tempfile
 from math import cos, pi, radians, sin
@@ -23,6 +24,7 @@ subprocess.run(['cc', '-O2', '-w', '-fopenmp', '-shared', '-fPIC', '-I', root.pa
 lib = ctypes.CDLL(str(so)); F = ctypes.c_float; P = np.ctypeslib.ndpointer(np.float32); Q = np.ctypeslib.ndpointer(np.float64)
 lib.wave_eval.argtypes = [F]*5+[P, P, ctypes.c_int, P, P]; lib.wave_eval.restype = F
 lib.wave_sample.argtypes = [F]*5+[P, ctypes.c_int, Q]; lib.wave_sample.restype = None
+lib.wave_fine.argtypes = [F]*2; lib.wave_fine.restype = None
 
 # log density of the transform on (log g, log r), r in units of its own width
 G = np.geomspace(1e-5, 3000, 90); wide = np.maximum(1, np.sqrt(G*np.log(G+2))); X = np.linspace(np.log(3e-3), np.log(400), 130)
@@ -112,3 +114,32 @@ for h, length, ang, f0 in ((27, 1000, 0, .9), (138, 1000, 60, .9), (280, 10000, 
     q = e[0, 8] if len(e) else float('nan')
     print(f'sampling h {h} L {length} angle {ang} F0 {f0}: mean {out[0]:.5f} se {out[1]:.5f} quadrature {q:.5f} max weight {out[2]:.3f}')
     if len(e): assert abs(out[0]-q) < 5*out[1]+2e-3
+
+# Two scales: coarse height, length, fine height, length, nm, angle. Both widths need fine cells.
+top = rec = err = mass = 0; rng = np.random.default_rng(1)
+for h, length in ((138, 10000), (808, 30000), (27, 3000)):
+    for hf, lf in ((27, 550), (44, 1400), (90, 400)):
+        for nm in (450, 700):
+            for ang in (0, 60, 85):
+                lib.wave_fine(hf, lf)
+                mu, st, s = cos(radians(ang)), sin(radians(ang)), length/nm
+                e = np.geomspace(2e-3/s, 2, 1201); R = np.sqrt(e[1:]*e[:-1])[:, None]; t = (np.arange(360)+.5)*2*pi/360
+                x, y = -st+R*np.cos(t), R*np.sin(t); z2 = 1-x*x-y*y; ok = z2 > 1e-10
+                dA = (((e[1:]**2-e[:-1]**2)/2)[:, None]*2*pi/360*np.ones(360))[ok]
+                wi = np.ascontiguousarray(np.stack([x[ok], y[ok], np.sqrt(z2[ok])], -1).astype(np.float32))
+                v = np.array([st, 0, mu], np.float32); val = np.empty(len(wi), np.float32); pdf = val.copy()
+                d = lib.wave_eval(1, h, length, nm, 1, v, wi, len(wi), val, pdf)
+                albedo = d+(val/wi[:, 2]*dA).sum(); top = max(top, albedo); mass = max(mass, .5+(pdf/wi[:, 2]*dA).sum())
+                for n in rng.integers(0, len(wi), 100):
+                    back = np.empty(1, np.float32); q = back.copy()
+                    lib.wave_eval(1, h, length, nm, 1, wi[n].copy(), v[None].copy(), 1, back, q)
+                    c, c2 = val[n]/wi[n, 2], back[0]/v[2]
+                    if max(c, c2) > 1e-6: rec = max(rec, abs(c-c2)/max(c, c2))
+                out = np.empty(3); lib.wave_sample(1, h, length, nm, 1, v, 200000, out)
+                err = max(err, abs(out[0]-albedo)/(5*out[1]+3e-3))
+print(f'two scales: max albedo {top:.6f}, binary32 reciprocity {rec:.2e}, max pdf mass {mass:.5f}, sampled albedo within {err:.2f} of the tolerance')
+assert top < 1.002 and rec < 1e-3 and mass < 1.003 and err < 1
+# no fine field, and one without height: the kernel above, bit for bit; the scattered light grows with it
+lib.wave_fine(0, 0); base = np.empty(len(wi), np.float32); lib.wave_eval(1, 138, 10000, 550, 1, v, wi, len(wi), base, pdf)
+lib.wave_fine(0, 500); same = base.copy(); lib.wave_eval(1, 138, 10000, 550, 1, v, wi, len(wi), same, pdf)
+assert (same == base).all()

@@ -16,6 +16,9 @@
     <input name="wave_rotation" type="float" value="0.0"/>
     <!-- 0: first-order lobe. 1: all scattering orders, a 14-lobe mix. -->
     <input name="wave_all_orders" type="float" value="0.0" uniform="true"/>
+    <!-- A second, finer height field of a pure metal; needs wave_all_orders. 0 means none. -->
+    <input name="fine_height_rms_nm" type="float" value="0.0"/>
+    <input name="fine_correlation_length_nm" type="float" value="0.0"/>
     <output name="out" type="surfaceshader"/>
   </nodedef>
 </materialx>

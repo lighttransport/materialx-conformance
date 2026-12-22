@@ -325,6 +325,7 @@ estimators have a real-arithmetic model in `MtlxSpec/Extension/SpectralTransport
 | An Abbe number is met exactly by a one-term Sellmeier curve, and the resonance is unique | `abbe_fit`, `abbeSpread_strictMono` |
 | A textured lamp chosen by an estimate of its emission and evaluated at the sampled point: any estimate has the same mean | `textured_light` |
 | BSDF graphs: a mixture of layers is one sum of layer stacks, and drawing one stack per hit, scaled by the sum of the weights, has that sum as its mean | `layer_stacks`, `pick_unbiased` |
+| Sheen of albedo estimate E over a base: the sum exceeds one by at most E times the relative error of the estimate, and not at all for an exact one | `sheen_layer`, `sheen_layer_unit` |
 | No step uses a random dimension twice, nor the one that drew its layer stack; the assignment before the fix did | `stepDims_nodup`, `graphDim_fresh`, `old_exit_reuses` |
 
 Not covered: rounding, geometry, the hash behind the random numbers, and the whole path as one
@@ -353,7 +354,11 @@ gathered before the collapse (`dropped_lanes_bias`), 0.44% of this test image. F
 `layer` over BSDF nodes to stacks of a body, a dielectric highlight and a coat. Six graphs with one
 stack equal the same `open_pbr_surface` bit for bit, on CPU, CUDA and Vulkan. Four mixtures equal
 the weighted sum of their parts (8x8 blocks within 0.4% at 4096 samples, mean within 0.01%).
-Energy is shared between layers by LightBSDF's rule, not MaterialX's albedo scaling. A lamp with a checkered emission graph
+Nodes that a document defines itself are expanded in place. Translucent, sheen (both modes) and
+anisotropic metal lobes follow MaterialX's formulas; at one vertex their light-sampled and bounced
+parts match direct integration within 0.06%. Sheen weights what lies below by 1 - E(view), MaterialX's
+rule, which is not reciprocal; the Conty-Kulla E is a fit up to 6% too low in the tested cases.
+Energy is shared between the other layers by LightBSDF's rule, not MaterialX's albedo scaling. A lamp with a checkered emission graph
 equals a lamp built from plain tiles within the noise (mean within 0.1%).
 
 **Glass.** Thick glass always uses the microsurface walk; thin walls are evaluated on both sides.

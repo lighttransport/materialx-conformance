@@ -14,6 +14,9 @@ plane of incidence, 380-800 nm, on a 10 degree grid of both angles.
 2. One condition: height, length and reflectance fitted at 550 nm and normal incidence only. The
    other wavelengths and incidences are predictions.
    For normal incidence the full transform of the measured height differences is printed too.
+   The second run adds a finer height field: its height and length and the reflectance are fitted
+   to the same view, now also with the log error of the light at least 40 degrees from the mirror.
+   The maps do not resolve that scale, so it is a fit and not a prediction.
 3. The same for GGX, whose shape does not depend on the wavelength.
 
 The metal's own colour is taken from the measured light in the mirror direction at 30 degrees, for all
@@ -88,7 +91,8 @@ def main():
                         root/'tests/lightbsdf_wave_brushed.c', '-lm', '-o', so], check=True)
         lib = ctypes.CDLL(str(so)); F = ctypes.c_float; P = np.ctypeslib.ndpointer(np.float32)
         lib.brushed_eval.argtypes = [F]*5+[P, P, ctypes.c_int, P]; lib.ggx_eval.argtypes = [F]*2+[P, P, ctypes.c_int, P]
-        lib.brushed_eval.restype = lib.ggx_eval.restype = None
+        lib.two_scale_eval.argtypes = [F]*6+[P, P, ctypes.c_int, P]
+        lib.brushed_eval.restype = lib.ggx_eval.restype = lib.two_scale_eval.restype = None
 
         def run(call, inc, view):
             i, o = np.radians(inc), np.radians(view)
@@ -99,6 +103,9 @@ def main():
 
         def wave(p, inc, view, nm):              # reflectance, height nm, length um
             return run(lambda *x: lib.brushed_eval(p[0], p[1], p[2]*1e3, 0, nm, *x), inc, view)
+
+        def two(p, inc, view, nm):               # and the fine height nm, length um
+            return run(lambda *x: lib.two_scale_eval(p[0], p[1], p[2]*1e3, p[3], p[4]*1e3, nm, *x), inc, view)
 
         def ggx(p, inc, view, nm):
             return run(lambda *x: lib.ggx_eval(p[0], p[1], *x), inc, view)
@@ -119,6 +126,15 @@ def main():
                       'fitted': (wave, fit(wave, [(.9, s, l) for s in (100, 500, 1500) for l in (20, 80, 250)],
                                            lambda p: np.array([min(p[0], 1), min(p[1], 1e5), min(p[2], 999)]))),
                       'ggx': (ggx, fit(ggx, [(.9, r) for r in (.1, .3, .5)], lambda p: np.minimum(p, 1)))}
+            coarse, far, got = models['fitted'][1], np.abs(m[0][0]) >= 40, m[0][1][:, 1]
+            full_p = lambda q: np.r_[min(q[0], 1), coarse[1:], min(q[1], 300), np.clip(q[2], .05, 5)]
+
+            def loss(q):
+                y = two(full_p(np.exp(q)), 0, m[0][0], 550.)
+                return err(y, 0, 1)+.1*np.abs(np.log(np.maximum(y, 1e-9)/got))[far].mean()
+            q = min((minimize(loss, np.log([coarse[0], a, b]), method='Nelder-Mead', options=dict(maxiter=500))
+                     for a in (15, 40) for b in (.2, .6, 1.5)), key=lambda r: r.fun).x
+            models['two'] = two, full_p(np.exp(q))
             rows = {}
             for k, (model, p) in models.items():
                 pred = {i: np.stack([model(np.r_[min(p[0]*c, 1), p[1:]], i, m[i][0], nm) for c, nm in zip(tint, BANDS)], 1) for i in ANGLES}
@@ -137,11 +153,13 @@ def main():
     for name, rms, misfit, rows, full in res:
         for k, (p, *e) in rows.items():
             par = f'R {p[0]:.2f} roughness {p[1]:.2f}' if k == 'ggx' else f'R {p[0]:.2f} {p[1]:5.0f} nm {p[2]:4.0f} um'
+            if k == 'two': par = f'R {p[0]:.2f} + {p[3]:.0f} nm {p[4]:.2f} um'
             print(f'{name:12}  {k:8}  {par:28} {e[0]:6.3f} {e[1]:9.3f} {e[2]:12.3f} {e[3]:9.3f}  | {e[4]:9.3f} {e[5]:9.2f} {e[6]:9.2f}'
                   + (f'   KC3 to heights {misfit:.0%}' if k == 'heights' else ''))
         print(f'{name:12}  full transform of the heights, 550 nm, normal incidence: {full[0]:.3f}, or {full[1]:.3f} if smooth below a pixel')
     rough = [r[3] for r in res if r[0] in ('2bar_100mm', '3bar_100mm', '4bar_100mm', '65bar_100mm')]
     assert all(r['heights'][3] < .35 and r['fitted'][1] < r['ggx'][1] for r in rough)
+    assert all(abs(np.log(r['two'][5])) < abs(np.log(r['fitted'][5])) for r in rough)
 
 
 if __name__ == '__main__':

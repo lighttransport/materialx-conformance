@@ -190,5 +190,6 @@ import MtlxSpec.Extension.LightBsdfWaveCoat
 import MtlxSpec.Extension.LightBsdfWaveLobes
 import MtlxSpec.Extension.LightBsdfWaveVisible
 import MtlxSpec.Extension.LightBsdfWaveBrushed
+import MtlxSpec.Extension.LightBsdfWaveTwoScale
 import MtlxSpec.Extension.SpectralTransport
 import MtlxSpec.Extension.GraphProgram

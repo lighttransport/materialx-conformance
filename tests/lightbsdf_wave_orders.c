@@ -12,11 +12,16 @@ static void surface(LbsParams *p, float f0) {
 }
 static LbV dir(const float *d) { return lb_v(d[0],d[1],d[2]); }
 
+/* A second, finer height field for the calls that follow; 0 = none. */
+static float fine_h, fine_l;
+void wave_fine(float h, float l) { fine_h = h; fine_l = l; }
+
 /* value * cos and pdf for n incoming directions; returns the mirror mass. */
 float wave_eval(float f0, float h, float l, float nm, float orders, const float *v,
                 const float *wi, int n, float *value, float *pdf) {
     LbsParams p; surface(&p,f0);
     LbsWave w = {1,h,l,0,0,0,orders};
+    w.fine_height_rms_nm = fine_h; w.fine_correlation_length_nm = fine_l;
     float lanes[3] = {nm,nm,nm}, d[3];
     #pragma omp parallel for
     for (int i=0;i<n;i++) {
@@ -39,6 +44,7 @@ void wave_sample(float f0, float h, float l, float nm, float orders, const float
                  double out[3]) {
     LbsParams p; surface(&p,f0);
     LbsWave w = {1,h,l,0,0,0,orders};
+    w.fine_height_rms_nm = fine_h; w.fine_correlation_length_nm = fine_l;
     float lanes[3] = {nm,nm,nm};
     double sum = 0, sq = 0, big = 0;
     #pragma omp parallel for reduction(+:sum,sq) reduction(max:big)

@@ -19,7 +19,8 @@ Real-arithmetic models of `spt_kernel.h`, each with the identity that makes it u
 * glass: the microsurface walk with light sampling (`glass_estimator`), absorption inside
   (`glass_beer`) and the index curve of an Abbe number (`abbe_fit`);
 * a textured lamp, sampled with an estimate of its emission (`textured_light`);
-* BSDF graphs: one layer stack drawn per hit (`pick_unbiased`, `layer_stacks`);
+* BSDF graphs: one layer stack drawn per hit (`pick_unbiased`, `layer_stacks`),
+  and the energy of a sheen over a base (`sheen_layer`);
 * the random dimensions each branch uses (`stepDims_nodup`, `graphDim_fresh`).
 
 Rounding, the geometry and the hash behind the random numbers are not modelled: the numbers of
@@ -564,6 +565,18 @@ theorem layer_stacks {ι κ : Type} [Fintype ι] [Fintype κ] (v : ι → ℝ) (
   · simp only [← Finset.mul_sum]
     congr 1
     exact Finset.sum_congr rfl fun t _ => by ring
+
+/-- SPEC: LightRT spt_graph.c leaf — a sheen of weight `w` and estimated albedo `E` gets the
+stack weight `w E` and a lobe divided by `E`, whose albedo is `A` (one if the estimate is exact);
+the base of albedo `b` keeps the rest. An estimate that is too low by the factor `A` adds at most
+`w E (A - 1)`. -/
+theorem sheen_layer (w E A b : ℝ) (h1 : w * E ≤ 1) (hb : b ≤ 1) :
+    w * E * A + (1 - w * E) * b ≤ 1 + w * E * (A - 1) := by
+  nlinarith [mul_le_mul_of_nonneg_left hb (sub_nonneg.2 h1)]
+
+theorem sheen_layer_unit (w E A b : ℝ) (h0 : 0 ≤ w * E) (h1 : w * E ≤ 1) (hA : A ≤ 1) (hb : b ≤ 1) :
+    w * E * A + (1 - w * E) * b ≤ 1 := by
+  nlinarith [sheen_layer w E A b h1 hb, mul_nonneg h0 (sub_nonneg.2 hA)]
 
 /-! ### Random dimensions -/
 

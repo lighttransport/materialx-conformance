@@ -306,6 +306,25 @@ Measured (`spectral_render_test`, sphere in a white dome, 48 x 48):
 Five-nanometre samples cannot represent an exact edge: the `fit` row above samples the notch every
 5 nm, so its edges are 5 nm ramps. Author edges as held knots, or sample finer.
 
+## Transport estimators of `spectral_pt`
+
+LightRT's `examples/spectral_pt` traces media and rough boundaries on CPU, CUDA and Vulkan. Its
+estimators have a real-arithmetic model in `MtlxSpec/Extension/SpectralTransport.lean`:
+
+| Estimator | Theorems |
+|---|---|
+| Free flight drawn from one lane, weighted for all: a flight scatters or reaches the boundary with total probability 1, and every lane's expectation is its own transport | `flight_total`, `flight_unbiased` |
+| Power heuristic, Russian roulette, Fresnel choice with probability at least 1/4 | `powerWeight_sum`, `roulette_unbiased`, `fresnel_split` |
+| Henyey-Greenstein: unit mass, and the sampled cosine inverts the CDF (`0 < abs g < 1`) | `hg_mass`, `hg_inverse` |
+| Exit lobe `(1 - R(c)) / A`: unit mass, and a reciprocal boundary | `exitLobe_mass`, `boundary_reciprocal` |
+| Rough entry: error of the carried energy in terms of the table error of T | `entry_table_error` |
+| No step uses a random dimension twice; the assignment before the fix did | `stepDims_nodup`, `old_exit_reuses` |
+
+Not covered: rounding, geometry, the hash behind the random numbers, and the whole path as one
+estimator. The dimension lists are transcribed from the kernel by hand, so a later kernel change
+must update them. For `0 < abs g < 1e-3` the kernel samples isotropically, an approximation.
+LightRT's checks 14 and 15 test the exit direction and the reciprocity numerically.
+
 ## Skin subsurface
 
 `skin_weight > 0` replaces the subsurface colour, per wavelength, by the albedo of a two-layer skin

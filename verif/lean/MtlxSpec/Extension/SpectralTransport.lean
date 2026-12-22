@@ -1,0 +1,296 @@
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+
+/-!
+EXT-SUPPORT: EXT-004 — the estimators of LightRT's spectral path tracer (examples/spectral_pt).
+
+Real-arithmetic models of `spt_kernel.h`, each with the identity that makes it unbiased:
+
+* free flight sampled from one lane and weighted for all lanes (`flight_*`);
+* power-heuristic weights, Russian roulette and the split of the Fresnel choice;
+* the Henyey-Greenstein sampler (`hg_*`);
+* the rough boundary and the exit lobe (`exitLobe_*`, `entry_table_error`);
+* the random dimensions each branch uses (`stepDims_nodup`).
+
+Rounding, the geometry and the hash behind the random numbers are not modelled: the numbers of
+distinct dimensions are taken as independent.
+-/
+namespace MtlxSpec.SpectralTransport
+
+open MeasureTheory intervalIntegral
+set_option autoImplicit false
+
+/-! ### Free flight -/
+
+section Flight
+variable {Λ : Type} [Fintype Λ]
+
+/-- SPEC: LightRT spt_kernel.h spt_k_shade — `pm` of a scattering event at distance `t`: the
+density of a flight drawn from a uniformly chosen lane. -/
+noncomputable def flightPdf (σ : Λ → ℝ) (t : ℝ) : ℝ :=
+  (∑ k, σ k * Real.exp (-(σ k * t))) / Fintype.card Λ
+
+/-- SPEC: LightRT spt_kernel.h spt_k_shade — `pm` of reaching the boundary at distance `d`. -/
+noncomputable def boundaryProb (σ : Λ → ℝ) (d : ℝ) : ℝ :=
+  (∑ k, Real.exp (-(σ k * d))) / Fintype.card Λ
+
+/-- SPEC: LightRT spt_kernel.h spt_k_shade — lane `j`'s weight at a scattering event. -/
+noncomputable def scatterWeight (σ ss : Λ → ℝ) (j : Λ) (t : ℝ) : ℝ :=
+  ss j * Real.exp (-(σ j * t)) / flightPdf σ t
+
+/-- SPEC: LightRT spt_kernel.h spt_k_shade — lane `j`'s weight at the boundary. -/
+noncomputable def boundaryWeight (σ : Λ → ℝ) (j : Λ) (d : ℝ) : ℝ :=
+  Real.exp (-(σ j * d)) / boundaryProb σ d
+
+theorem flightPdf_pos [Nonempty Λ] (σ : Λ → ℝ) (hσ : ∀ k, 0 ≤ σ k) (i : Λ) (hi : 0 < σ i) (t : ℝ) :
+    0 < flightPdf σ t := by
+  refine div_pos (Finset.sum_pos' (fun k _ => mul_nonneg (hσ k) (Real.exp_pos _).le)
+    ⟨i, Finset.mem_univ _, mul_pos hi (Real.exp_pos _)⟩) ?_
+  exact_mod_cast Fintype.card_pos
+
+theorem boundaryProb_pos [Nonempty Λ] (σ : Λ → ℝ) (d : ℝ) : 0 < boundaryProb σ d := by
+  refine div_pos (Finset.sum_pos (fun k _ => Real.exp_pos _) Finset.univ_nonempty) ?_
+  exact_mod_cast Fintype.card_pos
+
+/-- A flight either scatters before `d` or reaches the boundary. -/
+theorem flight_total [Nonempty Λ] (σ : Λ → ℝ) (d : ℝ) :
+    (∫ t in (0:ℝ)..d, flightPdf σ t) + boundaryProb σ d = 1 := by
+  have hc : (Fintype.card Λ : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  have hd : ∀ t : ℝ, HasDerivAt (fun t => -boundaryProb σ t) (flightPdf σ t) t := by
+    intro t
+    have hk : ∀ k ∈ Finset.univ, HasDerivAt (fun t : ℝ => Real.exp (-(σ k * t)))
+        (Real.exp (-(σ k * t)) * -(σ k * 1)) t := fun k _ =>
+      (((hasDerivAt_id t).const_mul (σ k)).neg).exp
+    have := ((HasDerivAt.fun_sum hk).div_const (Fintype.card Λ : ℝ)).neg
+    refine this.congr_deriv ?_
+    unfold flightPdf
+    rw [← neg_div, ← Finset.sum_neg_distrib]
+    congr 1
+    exact Finset.sum_congr rfl fun k _ => by ring
+  have hcont : Continuous (flightPdf σ) := by unfold flightPdf; fun_prop
+  rw [integral_eq_sub_of_hasDerivAt (fun t _ => hd t) (hcont.intervalIntegrable _ _)]
+  have h0 : boundaryProb σ 0 = 1 := by simp [boundaryProb, hc]
+  rw [h0]; ring
+
+/-- **Free flight is unbiased for every lane**, whichever lane drew the distance: the expected
+weighted contribution of scattering before `d` and of reaching `d` is that lane's own transport.
+`φ` is the lane's expected contribution after scattering at `t`, `B` after the boundary. -/
+theorem flight_unbiased [Nonempty Λ] (σ ss : Λ → ℝ) (hσ : ∀ k, 0 ≤ σ k) (i : Λ) (hi : 0 < σ i)
+    (j : Λ) (φ : ℝ → ℝ) (B d : ℝ) :
+    (∫ t in (0:ℝ)..d, flightPdf σ t * (scatterWeight σ ss j t * φ t)) +
+        boundaryProb σ d * (boundaryWeight σ j d * B) =
+      (∫ t in (0:ℝ)..d, ss j * Real.exp (-(σ j * t)) * φ t) + Real.exp (-(σ j * d)) * B := by
+  congr 1
+  · refine integral_congr fun t _ => ?_
+    have := (flightPdf_pos σ hσ i hi t).ne'
+    simp only [scatterWeight]; field_simp
+  · have := (boundaryProb_pos σ d).ne'
+    unfold boundaryWeight; field_simp
+
+/-- The balance heuristic bounds the weights: no lane exceeds the number of lanes. -/
+theorem boundaryWeight_le [Nonempty Λ] (σ : Λ → ℝ) (j : Λ) (d : ℝ) :
+    boundaryWeight σ j d ≤ Fintype.card Λ := by
+  have hc : (0:ℝ) < Fintype.card Λ := by exact_mod_cast Fintype.card_pos
+  unfold boundaryWeight
+  rw [div_le_iff₀ (boundaryProb_pos σ d)]
+  unfold boundaryProb
+  rw [mul_div_cancel₀ _ hc.ne']
+  exact Finset.single_le_sum (f := fun k => Real.exp (-(σ k * d)))
+    (fun k _ => (Real.exp_pos _).le) (Finset.mem_univ j)
+
+end Flight
+
+/-! ### Discrete choices -/
+
+/-- SPEC: LightRT spt_kernel.h spt_k_shade — power-heuristic weight against pdf `b`. -/
+noncomputable def powerWeight (a b : ℝ) : ℝ := a^2 / (a^2 + b^2)
+
+theorem powerWeight_sum (a b : ℝ) (h : a ≠ 0 ∨ b ≠ 0) : powerWeight a b + powerWeight b a = 1 := by
+  have : a^2 + b^2 ≠ 0 := by
+    rcases h with h | h
+    · have := pow_pos (abs_pos.2 h) 2; rw [sq_abs] at this; positivity
+    · have := pow_pos (abs_pos.2 h) 2; rw [sq_abs] at this; positivity
+  unfold powerWeight
+  rw [add_comm (b^2)]; field_simp
+
+/-- SPEC: LightRT spt_kernel.h spt_roulette — surviving with probability `q` and dividing by `q`
+keeps the expected throughput. -/
+theorem roulette_unbiased (T q : ℝ) (hq : 0 < q) : q * (T / q) + (1 - q) * 0 = T := by
+  field_simp; ring
+
+/-- SPEC: LightRT spt_kernel.h spt_k_shade — probability of the reflection branch. -/
+noncomputable def reflectProb (F : ℝ) : ℝ := if 0 < F then max F (1/4) else 0
+
+/-- **The Fresnel split is unbiased.** `R` and `X` are what the branches carry: `F` and `1 - F`
+for a smooth surface, the GGX sample's weight and `1 - E` for a rough one. -/
+theorem fresnel_split (F R X : ℝ) (h0 : 0 < F) (h1 : F < 1) :
+    reflectProb F * (R / reflectProb F) + (1 - reflectProb F) * (X / (1 - reflectProb F)) = R + X := by
+  have hq : reflectProb F = max F (1/4) := by simp [reflectProb, h0]
+  have hp : 0 < max F (1/4 : ℝ) := lt_max_of_lt_left h0
+  have hl : max F (1/4 : ℝ) < 1 := max_lt h1 (by norm_num)
+  rw [hq, mul_div_cancel₀ _ hp.ne', mul_div_cancel₀ _ (sub_pos.2 hl).ne']
+
+/-- The rough boundary from inside: reflect with probability `W = F G1`, else leave, all weights
+one. Reflection and exit share one unit. -/
+theorem inside_split (W r e : ℝ) : W * r + (1 - W) * e = e + W * (r - e) := by ring
+
+/-! ### Henyey-Greenstein -/
+
+/-- Density of the scattering cosine `c`. -/
+noncomputable def hgPdf (g c : ℝ) : ℝ :=
+  (1 - g^2) / (2 * ((1 + g^2 - 2 * g * c) * Real.sqrt (1 + g^2 - 2 * g * c)))
+
+/-- Its CDF from `c = -1`, for `g ≠ 0`. -/
+noncomputable def hgCdf (g c : ℝ) : ℝ :=
+  (1 - g^2) / (2 * g) * (1 / Real.sqrt (1 + g^2 - 2 * g * c) - 1 / (1 + g))
+
+/-- SPEC: LightRT spt_kernel.h spt_hg — the sampled cosine. -/
+noncomputable def hgCos (g u : ℝ) : ℝ :=
+  (1 + g^2 - ((1 - g^2) / (1 - g + 2 * g * u))^2) / (2 * g)
+
+theorem hg_radicand_pos (g c : ℝ) (hg : |g| < 1) (hc : |c| ≤ 1) : 0 < 1 + g^2 - 2 * g * c := by
+  have h1 := abs_lt.1 hg
+  have : g * c ≤ |g| := by
+    calc g * c ≤ |g * c| := le_abs_self _
+      _ = |g| * |c| := abs_mul _ _
+      _ ≤ |g| * 1 := mul_le_mul_of_nonneg_left hc (abs_nonneg _)
+      _ = |g| := mul_one _
+  nlinarith [sq_abs g, sq_nonneg (1 - |g|), mul_pos (sub_pos.2 hg) (sub_pos.2 hg)]
+
+theorem hgCdf_deriv (g c : ℝ) (h0 : g ≠ 0) (hg : |g| < 1) (hc : |c| ≤ 1) :
+    HasDerivAt (hgCdf g) (hgPdf g c) c := by
+  have hp := hg_radicand_pos g c hg hc
+  have hs := Real.sqrt_pos.2 hp
+  have h1 : HasDerivAt (fun c : ℝ => 1 + g^2 - 2 * g * c) (-(2 * g * 1)) c :=
+    ((hasDerivAt_id c).const_mul (2 * g)).const_sub (1 + g^2)
+  have h2 := (((h1.sqrt hp.ne').inv hs.ne').sub_const (1 / (1 + g))).const_mul ((1 - g^2) / (2 * g))
+  have he : hgCdf g = fun c => (1 - g^2) / (2 * g) *
+      ((fun c => Real.sqrt (1 + g^2 - 2 * g * c))⁻¹ c - 1 / (1 + g)) := by
+    funext x; simp [hgCdf, one_div]
+  rw [he]
+  refine h2.congr_deriv ?_
+  unfold hgPdf
+  have hsq := Real.sq_sqrt hp.le
+  set r := Real.sqrt (1 + g^2 - 2 * g * c)
+  rw [← hsq]
+  field_simp
+
+/-- **The sampler inverts the CDF.** -/
+theorem hg_inverse (g u : ℝ) (h0 : g ≠ 0) (hg : |g| < 1) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
+    hgCdf g (hgCos g u) = u := by
+  obtain ⟨hl, hr⟩ := abs_lt.1 hg
+  have hd : 0 < 1 - g + 2 * g * u := by
+    rcases le_total 0 g with h | h
+    · nlinarith [mul_nonneg h hu0]
+    · nlinarith [mul_nonneg (neg_nonneg.2 h) (sub_nonneg.2 hu1)]
+  have hn : 0 < 1 - g^2 := by nlinarith
+  have hq : 1 + g^2 - 2 * g * hgCos g u = ((1 - g^2) / (1 - g + 2 * g * u))^2 := by
+    unfold hgCos; field_simp; ring
+  have h1 : (1 + g) ≠ 0 := by linarith
+  unfold hgCdf
+  rw [hq, Real.sqrt_sq (div_pos hn hd).le]
+  have := hn.ne'
+  have := hd.ne'
+  field_simp
+  ring
+
+/-- **Unit mass**: the density integrates to one over the sphere's cosines. -/
+theorem hg_mass (g : ℝ) (h0 : g ≠ 0) (hg : |g| < 1) : ∫ c in (-1:ℝ)..1, hgPdf g c = 1 := by
+  obtain ⟨hl, hr⟩ := abs_lt.1 hg
+  have hmem : ∀ c ∈ Set.uIcc (-1:ℝ) 1, |c| ≤ 1 := fun c hc => by
+    rw [Set.uIcc_of_le (by norm_num)] at hc; exact abs_le.2 hc
+  have hcont : ContinuousOn (hgPdf g) (Set.uIcc (-1:ℝ) 1) := by
+    unfold hgPdf
+    refine continuousOn_const.div (by fun_prop) fun c hc => ?_
+    have := hg_radicand_pos g c hg (hmem c hc)
+    have := Real.sqrt_pos.2 this
+    positivity
+  rw [integral_eq_sub_of_hasDerivAt (fun c hc => hgCdf_deriv g c h0 hg (hmem c hc))
+    hcont.intervalIntegrable]
+  have a : Real.sqrt (1 + g^2 - 2 * g * 1) = 1 - g := by
+    rw [show 1 + g^2 - 2 * g * 1 = (1 - g)^2 by ring, Real.sqrt_sq (by linarith)]
+  have b : Real.sqrt (1 + g^2 - 2 * g * (-1)) = 1 + g := by
+    rw [show 1 + g^2 - 2 * g * (-1) = (1 + g)^2 by ring, Real.sqrt_sq (by linarith)]
+  unfold hgCdf
+  rw [a, b]
+  have : 1 - g ≠ 0 := by linarith
+  have : 1 + g ≠ 0 := by linarith
+  field_simp
+  ring
+
+/-- At `g = 0` the density is isotropic. For `0 < |g| < 1e-3` the kernel samples this density
+instead, an approximation: its mean cosine is 0, not `g`. -/
+theorem hg_isotropic (c : ℝ) : hgPdf 0 c = 1/2 := by simp [hgPdf]
+
+/-! ### The boundary -/
+
+/-- SPEC: LightRT spt_host.c spt_mat_boundary — `A = 2 ∫ (1 - R(c)) c dc`. -/
+noncomputable def exitNorm (R : ℝ → ℝ) : ℝ := 2 * ∫ c in (0:ℝ)..1, (1 - R c) * c
+
+/-- SPEC: LightRT spt_kernel.h spt_exit_lobe — factor on a Lambertian exit. -/
+noncomputable def exitLobe (R : ℝ → ℝ) (c : ℝ) : ℝ := (1 - R c) / exitNorm R
+
+/-- **The exit lobe conserves energy**: over the hemisphere, `∫ lobe cos / π dω = 1`
+(`dω = 2π dc` after the azimuth). -/
+theorem exitLobe_mass (R : ℝ → ℝ) (h : exitNorm R ≠ 0) :
+    ∫ c in (0:ℝ)..1, exitLobe R c * (c / Real.pi) * (2 * Real.pi) = 1 := by
+  have hpi := Real.pi_ne_zero
+  have : ∀ c : ℝ, exitLobe R c * (c / Real.pi) * (2 * Real.pi) =
+      2 / exitNorm R * ((1 - R c) * c) := fun c => by unfold exitLobe; field_simp
+  simp_rw [this]
+  rw [intervalIntegral.integral_const_mul]
+  have e : ∫ c in (0:ℝ)..1, (1 - R c) * c = exitNorm R / 2 := by unfold exitNorm; ring
+  rw [e]; field_simp
+
+/-- **The boundary is reciprocal**: entry factor times exit lobe is symmetric. -/
+theorem boundary_reciprocal (R : ℝ → ℝ) (ci co : ℝ) :
+    (1 - R ci) * exitLobe R co = (1 - R co) * exitLobe R ci := by unfold exitLobe; ring
+
+/-- The Lambertian exit used before is not: with `R 1 = 0` and `R 0 = 1` the swap changes 1 to 0. -/
+theorem lambertian_exit_not_reciprocal :
+    ∃ (R : ℝ → ℝ) (ci co : ℝ), (1 - R ci) * 1 ≠ (1 - R co) * 1 :=
+  ⟨fun c => 1 - c, 1, 0, by norm_num⟩
+
+/-- **Rough entry.** The sample weight `g` has true mean `T`; the kernel scales it by
+`(1 - E') / T'` from its tables. The carried energy is `1 - E'` exactly when `T' = T`, and
+otherwise misses it by the table's relative error. -/
+theorem entry_table_error (E' T T' : ℝ) (hT : 0 < T') :
+    (1 - E') / T' * T - (1 - E') = (1 - E') * ((T - T') / T') := by field_simp
+
+/-! ### Random dimensions -/
+
+/-- The branches of one `spt_k_shade` step. -/
+inductive Step
+  | scatter | insideReflect (rough : Bool) | exit (rough : Bool)
+  | reflect (rough : Bool) | enter (rough : Bool) | backscatter | diffuse
+  deriving DecidableEq
+
+/-- Next-event estimation: strategy, then the light sample (area and sky use dimension 0 too). -/
+def neeDims : List ℕ := [6, 0, 1, 2]
+
+/-- The cosine bounce and its roulette. -/
+def bounceDims : List ℕ := [3, 4, 5]
+
+/-- SPEC: LightRT spt_kernel.h spt_k_shade — dimensions whose values can affect the outcome of
+each branch, transcribed by hand. `micro` holds those of the internal microfacet. An exiting path
+also reads 0 and 7 for a flight it then discards; they are not listed. -/
+def stepDims (micro : List ℕ) : Step → List ℕ
+  | .scatter => [10, 3, 4, 0, 7]
+  | .insideReflect r => [10, 9, 0, 7] ++ if r then micro else []
+  | .exit r => [10, 9] ++ (if r then micro else []) ++ neeDims ++ bounceDims
+  | .reflect r => [9, 10] ++ if r then [3, 4] ++ neeDims else []
+  | .enter r => [9, 8, 0, 7, 10] ++ if r then [3, 4] else []
+  | .backscatter => [9, 8] ++ neeDims ++ bounceDims
+  | .diffuse => neeDims ++ bounceDims
+
+/-- **No step uses a random number twice**, so its choices are independent. Steps have distinct
+depths, which the hash also takes. -/
+theorem stepDims_nodup (s : Step) : (stepDims [11, 12] s).Nodup := by
+  rcases s with _ | r | r | r | r | _ | _ <;> (try cases r) <;> decide
+
+/-- Before the fix the internal microfacet used 3 and 4, which the exit bounce reads again. -/
+theorem old_exit_reuses : ¬ (stepDims [3, 4] (.exit true)).Nodup := by decide
+
+end MtlxSpec.SpectralTransport

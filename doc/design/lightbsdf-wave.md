@@ -21,7 +21,7 @@ Discarded energy is lost. Never renormalize just one side of the BRDF.
 ## CPU contract
 
 Load the experimental node with EXT-004. The LightRT CPU spectral path tracer
-binds its six inputs and supports cosine-8 and adaptive curve spectra. Direct
+binds its seven inputs and supports cosine-8 and adaptive curve spectra. Direct
 kernel users may pass the same inputs as LbsWave to lbs_wave_eval and
 lbs_wave_sample in LightRT examples/mtlxrender/lightbsdf_wave.h.
 Use normalized exterior directions, 380–780 nm and uniform draws in [0,1).
@@ -35,6 +35,63 @@ and t/2. The reported early sample means predate a correction to these mixture
 probabilities and their combined PDF and should be treated as superseded.
 The continuous wave proposal uniformly selects one spectral lane.
 A delta sample carries discrete probability. Other PDFs use solid angle.
+
+## All orders
+
+`wave_all_orders` = 1 replaces the single lobe, which is the first scattering order
+only, by a mix that follows the whole series. The default 0 is unchanged bit for bit.
+
+The continuous part, mass 1−exp(−g), is a mix of 14 fixed lobes in the tangent offset
+q from the mirror, with s = L/λ and x = (s|q|/c)²:
+
+    p(q) = n s² / (π c² (1+x)^(n+1)),   (n,c) = (1, 1..16), (4, 2..512), powers of two.
+
+n = 1, c = 1 is the first-order KC lobe. The shares of 1−exp(−g) come from a 33-row
+table, linear in log g for g in [0.01, 3000] and constant beyond, fitted to the
+transform by `lightusd-assets/spectral/scripts/fit_wave_lobes.py`. Widths never depend
+on g, because g depends on the incoming direction and a g-dependent width would lose the
+unit-mass bound.
+
+**Energy cap.** Offsets reach at most R = 1 + sin θ, where a lobe has mass
+D = 1−(1+(sR/c)²)^(−n). A direction with residual budget r = B−d spreads it as
+β_j ≥ 0 with Σ β_j D_j = 1. Lobe j gets min(raw_j, r_o β_j(o), r_i β_j(i)): symmetric,
+and at most r_o in total for any table. β_j follows the largest share lobe j needs for
+partners up to half its width from the mirror. Sampling picks lobe j with probability
+β_j D_j and inverts its radial CDF inside R.
+
+**Accuracy.** Fit error, relative L1 off the table's knots: at most 0.9% for g < 3 and
+17% up to g = 2900, against 24% at g ≈ 1 and over 120% for 8 < g < 2900 for the first-order lobe.
+`scripts/sweep-lightbsdf-wave-orders.py` compares the compiled kernel with the transform
+for a pure metal over 864 cases (σ 13–808 nm, L 0.3–100 µm, λ 400–700 nm, 0–89°). L1 is a
+fraction of the incident light:
+
+| Transform albedo | F0 | cases | first order, mean / max | all orders, mean / max | worse by > 0.02 | better by > 0.02 |
+|---|---:|---:|---:|---:|---:|---:|
+| ≤ 1 | 0.04 | 426 | 0.025 / 0.526 | 0.004 / 0.182 | 2 | 123 |
+| ≤ 1 | 0.9 | 375 | 0.311 / 1.695 | 0.038 / 0.543 | 2 | 198 |
+| > 1 | 0.04 | 6 | 0.160 / 0.299 | 0.181 / 0.343 | 2 | 0 |
+| > 1 | 0.9 | 57 | 0.150 / 0.540 | 0.156 / 0.572 | 7 | 0 |
+
+The transform itself exceeds unit albedo near grazing, where no conserving model can
+match it; there all orders is slightly worse. The largest regression is 0.088 (σ 280 nm,
+L 10 µm, 400 nm, 85°). Over the sweep the largest albedo was 0.995 and the binary32
+reciprocity error 4.7e-5. Six sampled means agreed with quadrature or, for the one case
+off the grid, have no quadrature to compare with. The renderer regression covers mixed
+weights, metal and KSkin coat, and the strip edges for both models.
+
+**Cost.** One three-lane evaluation takes about 8.7 µs against 0.63 µs for first order
+and 0.34 µs without the wave term, on a loaded Ryzen host. Most of it is recomputing the
+outgoing budgets for every incoming direction, which a prepared state could cache. CPU only.
+
+**Recommendation.** Prefer all orders when g(θ=0) = (4πσ/λ)² is above about 0.3. Both
+models stay opt-in: neither has been compared with measured surfaces.
+
+**Proofs** (`LightBsdfWaveLobes`, real arithmetic, standard axioms): `lobe_disc_mass`
+gives D exactly, `reachable_subset_disc` gives R, `lobes_energy` bounds the mix by the
+residual budget for any table and any incoming budgets, `lobeAmplitude_swap` gives
+reciprocity, `truncated_sampler` inverts the CDF, and `lobeShare_sum` shows by evaluation
+of the committed table that interpolated shares sum to one. `waveCoat_all_orders_energy`
+composes the result with the KSkin coat. The accuracy of the fit is measured, not proved.
 
 ## Reference and limits
 

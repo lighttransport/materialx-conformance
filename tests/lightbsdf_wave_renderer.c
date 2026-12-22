@@ -177,9 +177,13 @@ int main(void) {
     float32_reference();
     coat_through_branches();
     v3 N = v3_make(0,0,1), wo = v3_make(.6f,0,.8f);
+    for (int orders=0; orders<2; ++orders)
     for (int skin=0; skin<2; ++skin) for (int m=0; m<3; ++m) {
+        if (orders && !m) continue;
         SpecSurface s;
         init(&s,skin,m*.5f);
+        s.wave[6]=orders;
+        if (orders) { s.wave[1]=138; s.wave[4]=80; }   /* several lobes */
         pcg32 rng; pcg32_seed(&rng, 711+m+skin, 19);
         double sum[3]={0}, sq[3]={0}, quad[3]={0};
         const int n=600000;
@@ -199,7 +203,7 @@ int main(void) {
             LbParams p; spec_lane_params(&s,nm,&p);
             LbState st; lb_prepare(&p,lb_v(.6f,0,.8f),&st);
             for(int k=0;k<3;k++) {
-                float h=skin?20:27, kphase=2*LB_PI*h/nm[k];
+                float h=skin?s.wave[4]:s.wave[1], kphase=2*LB_PI*h/nm[k];
                 float budget=1;
                 if (skin) budget=fminf(lb_albedo_upper(st.ac,st.f0c,st.v.z),
                                       1-lbs_coat_skin_through(&st,st.v.z,k));
@@ -209,7 +213,7 @@ int main(void) {
         }
         for(int k=0;k<3;k++) {
             double avg=sum[k]/n, se=sqrt(fmax(0,sq[k]/n-avg*avg)/n);
-            printf("skin=%d mix=%.1f lane=%d quadrature=%.6f sample=%.6f se=%.6f\n",skin,m*.5,k,quad[k],avg,se);
+            printf("orders=%d skin=%d mix=%.1f lane=%d quadrature=%.6f sample=%.6f se=%.6f\n",orders,skin,m*.5,k,quad[k],avg,se);
             fflush(stdout);
             assert(quad[k] < 1.0001 && fabs(avg-quad[k]) < 5*se+0.0002);
         }
@@ -220,8 +224,10 @@ int main(void) {
         const float mus[] = {1.0f/16384, 1.0f/8192, 1.0f/64, .016f,
                              1.0f/32, .032f, 11.0f/128, .087f, .5f};
         const int n = 120000;
+        for (int orders=0; orders<2; ++orders) {
         SpecSurface s;
         init(&s,1,1);
+        s.wave[6]=orders;
         LbParams p; spec_lane_params(&s,nm,&p);
         for (size_t j=0; j<sizeof(mus)/sizeof(mus[0]); ++j) {
             float mu=mus[j];
@@ -243,9 +249,10 @@ int main(void) {
                 float phase=4*LB_PI*20/nm[k]*mu;
                 float d=fminf(b,lb_schlick(st.f0c,mu)*expf(-phase*phase));
                 energy[k] += d;
-                printf("skin-strip mu=%.7f lane=%d energy=%.7f\n",mu,k,energy[k]);
+                printf("skin-strip orders=%d mu=%.7f lane=%d energy=%.7f\n",orders,mu,k,energy[k]);
                 assert(energy[k] <= 1.001);
             }
+        }
         }
     }
     /* The path tracer computes the relocated skin contribution by subtracting

@@ -9,6 +9,8 @@
     <input name="coat_wave_weight" type="float" value="0.0" uimin="0" uimax="1"/>
     <input name="coat_height_rms_nm" type="float" value="20.0"/>
     <input name="coat_correlation_length_nm" type="float" value="1000.0"/>
+    <!-- 0: first-order lobe. 1: all scattering orders, a 14-lobe mix. -->
+    <input name="wave_all_orders" type="float" value="0.0" uniform="true"/>
     <output name="out" type="surfaceshader"/>
   </nodedef>
 </materialx>

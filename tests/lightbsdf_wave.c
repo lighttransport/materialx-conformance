@@ -51,7 +51,8 @@ int main(int argc, char **argv) {
             float mu = j==0 ? 1 : j==1 ? .5f : .01f;
             LbV v = lb_v(sqrtf(1-mu*mu),0,mu);
             float d[3], f[3], ref[3];
-            lbs_wave_terms(&p,w,v,lb_v(-v.x,0,mu),nm,NULL,d);
+            LbsWaveCache cache; memset(&cache,0,sizeof cache);
+            lbs_wave_terms(&p,w,v,lb_v(-v.x,0,mu),nm,NULL,d,&cache);
             double sum=0,sq=0,quad=d[1];
             int n=100000;
             for (int i=0;i<n;i++) {

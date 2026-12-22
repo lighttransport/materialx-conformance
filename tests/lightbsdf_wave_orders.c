@@ -24,7 +24,8 @@ float wave_eval(float f0, float h, float l, float nm, float orders, const float 
         pdf[i] = lbs_wave_eval(&p,w,dir(v),dir(wi+3*i),lanes,o);
         value[i] = o[0];
     }
-    lbs_wave_terms(&p,w,dir(v),lb_v(-v[0],-v[1],v[2]),lanes,NULL,d);
+    LbsWaveCache cache; memset(&cache,0,sizeof cache);
+    lbs_wave_terms(&p,w,dir(v),lb_v(-v[0],-v[1],v[2]),lanes,NULL,d,&cache);
     return d[0];
 }
 

@@ -79,9 +79,21 @@ reciprocity error 4.7e-5. Six sampled means agreed with quadrature or, for the o
 off the grid, have no quadrature to compare with. The renderer regression covers mixed
 weights, metal and KSkin coat, and the strip edges for both models.
 
-**Cost.** One three-lane evaluation takes about 8.7 µs against 0.63 µs for first order
-and 0.34 µs without the wave term, on a loaded Ryzen host. Most of it is recomputing the
-outgoing budgets for every incoming direction, which a prepared state could cache. CPU only.
+**Cost.** A direction's budgets β depend only on (cos θ, σ/λ, L/λ), so the renderer keeps the
+recent ones per thread (`LbsWaveCache`): the outgoing direction's serve every light sample
+and the bounce at a vertex, and equal lanes share one. Time for one vertex, four light
+evaluations plus a sample and its evaluation, single-threaded on a Ryzen host:
+
+| Vertex | first order | all orders, uncached | all orders, cached |
+|---|---:|---:|---:|
+| metal, three wavelengths | 7.0 µs | 64.8 µs | 31.8 µs |
+| coat, three wavelengths | 9.5 µs | 67.3 µs | 34.2 µs |
+| metal, collapsed to one wavelength | 6.9 µs | 64.2 µs | 17.3 µs |
+| coat, collapsed to one wavelength | 9.5 µs | 66.8 µs | 19.5 µs |
+
+Values, PDFs and samples are bit-identical with and without the cache (80,000 random
+vertices). What remains is mostly the budgets of the incoming directions, which are new at
+every light sample. CPU only.
 
 **Recommendation.** Prefer all orders when g(θ=0) = (4πσ/λ)² is above about 0.3. Both
 models stay opt-in: neither has been compared with measured surfaces.

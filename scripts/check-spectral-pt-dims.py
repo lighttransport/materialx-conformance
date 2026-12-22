@@ -12,7 +12,7 @@ root = Path(__file__).resolve().parents[1]
 pt = Path(os.environ.get('LIGHTRT_ROOT', root.parent/'lightrt'))/'examples/spectral_pt'
 steps = [('scatter', '.scatter')] + [(f'{n} {r}', f'.{n} {r}') for n in ('insideReflect', 'exit', 'reflect', 'enter')
                                      for r in ('false', 'true')] + [('backscatter', '.backscatter'), ('diffuse', '.diffuse'),
-                                                     ('lightBsdf', '.lightBsdf')]
+                                                     ('lightBsdf', '.lightBsdf'), ('glass', '.glass')]
 
 def lean():
     src = 'import MtlxSpec.Extension.SpectralTransport\nopen MtlxSpec.SpectralTransport\n'

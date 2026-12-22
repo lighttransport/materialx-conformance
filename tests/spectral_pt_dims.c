@@ -20,12 +20,13 @@ static float spt_hook(unsigned dim, float u) {
 #include "spt_kernel.h"
 
 typedef struct { SptPath p; SptRay r, sr; SptShadow sh; } Out;
-enum { N = 20000, NB = 12 };
+enum { N = 20000, NB = 13 };
 static const char *names[NB] = {"scatter","insideReflect false","insideReflect true","exit false","exit true",
-    "reflect false","reflect true","enter false","enter true","backscatter","diffuse","lightBsdf"};
+    "reflect false","reflect true","enter false","enter true","backscatter","diffuse","lightBsdf","glass"};
 static unsigned long count[NB];
 static unsigned used[NB];
 static int bad;
+static float rec[SPT_GR_N];  /* the hit's record, as a graph program writes it */
 
 static void step(const SptKScene *s, unsigned i, int medium, int hit, unsigned tri, Out *o) {
     memset(o,0,sizeof *o);
@@ -51,6 +52,9 @@ int main(void) {
     lb[SPT_LB_ROUGH] = .5f; lb[SPT_LB_SPEC] = 1; lb[SPT_LB_IOR] = 1.5f;
     lb[SPT_LB_COAT] = 1; lb[SPT_LB_COAT_ROUGH] = .3f; lb[SPT_LB_COAT_IOR] = 1.6f;
     lb[SPT_LB_WAVE+3] = .5f; lb[SPT_LB_WAVE+4] = 50; lb[SPT_LB_WAVE+5] = 2000; lb[SPT_LB_WAVE+6] = 1;
+    memcpy(rec,lb,SPT_LB_N*sizeof *lb); /* half clear, half coated diffuse */
+    rec[SPT_LB_WAVE+3] = 0; rec[SPT_GR_BASEW] = 1; rec[SPT_GR_TRANS] = .5f;
+    for (int c=0;c<3;c++) rec[SPT_GR_BASE+c] = rec[SPT_GR_COATC+c] = rec[SPT_GR_TRANSC+c] = .9f;
     for (int rough=0;rough<2;rough++) for (int back=0;back<2;back++) {
         SptMatK m[3];
         memset(m,0,sizeof m);
@@ -65,12 +69,14 @@ int main(void) {
         s.verts = verts; s.uvs = uvs; s.nrm = nrm; s.mat = mat; s.mats = m; s.tex = tex; s.cmf = cmf;
         s.light_tris = lights; s.light_cdf = s.light_pmf = one; s.tri_light = tri_light; s.nlights = 1;
         s.env_off = 6*SPT_NB; s.env_w = 1; s.env_h = 2; s.env_n = 2; s.env_cdf = cdf;
-        s.has_sun = 1; s.sun_dir[2] = 1; s.sun_omc = 1e-3f; s.sun_off = 7*SPT_NB;
+        s.rec = rec; s.has_sun = 1; s.sun_dir[2] = 1; s.sun_omc = 1e-3f; s.sun_off = 7*SPT_NB;
         s.p_sun = s.p_env = s.p_light = 1.f/3; s.eps = 1e-4f; s.spp = 1; s.max_depth = 8;
-        for (int mode=0;mode<5;mode++) for (unsigned i=0;i<N;i++) {
+        for (int mode=0;mode<6;mode++) for (unsigned i=0;i<N;i++) {
             Out o, q;
             unsigned d[64], n, from = 0, set = 0;
-            m[2].lb = mode == 4 ? 8*SPT_NB+2*SPT_GGX_NE : 0;
+            m[2].lb = mode >= 4 ? 8*SPT_NB+2*SPT_GGX_NE : 0;
+            s.glass = m[2].g_n = mode == 5;
+            m[2].g_flags = mode == 5 ? SPT_GF_GLASS : 0;
             step(&s,i,mode < 2,mode > 0,mode >= 3 ? 2 : 0,&o);
             n = nlog; memcpy(d,log_dim,sizeof d);
             if (mode < 2 && n < 2) continue;    /* roulette ended the path first */

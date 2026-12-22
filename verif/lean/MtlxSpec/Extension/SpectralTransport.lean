@@ -3,6 +3,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import MtlxSpec.Extension.LightBsdfGlass
 
 /-!
 EXT-SUPPORT: EXT-004 — the estimators of LightRT's spectral path tracer (examples/spectral_pt).
@@ -15,6 +16,8 @@ Real-arithmetic models of `spt_kernel.h`, each with the identity that makes it u
 * the rough boundary and the exit lobe (`exitLobe_*`, `entry_table_error`);
 * hero wavelength sets and the collapse at a dispersive surface (`hero_*`);
 * a LightBSDF surface: light sampling, bounce and mirror together (`surface_estimator`);
+* glass: the microsurface walk with light sampling (`glass_estimator`), absorption inside
+  (`glass_beer`) and the index curve of an Abbe number (`abbe_fit`);
 * the random dimensions each branch uses (`stepDims_nodup`).
 
 Rounding, the geometry and the hash behind the random numbers are not modelled: the numbers of
@@ -331,12 +334,157 @@ theorem surface_estimator {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (l 
   rw [integral_sub hf hl, mul_div_cancel₀ m hq]
   ring
 
+/-! ### Glass -/
+
+/-- **The glass estimator is unbiased.** `l` is the light sampler's density and `p` the density
+both multiple-importance weights use; it need not be the bounce's true density. The bounce picks
+the other lobes with density `po` and weight `fo / po`, or, with probability `q`, the random walk
+in the microsurface. The walk's single reflection has density `ρ` and weight `W`, and light
+sampling evaluates the same reflection `fg = q ρ W`. Whatever else the walk returns, `m` in the
+mean, light sampling cannot find, so it carries no weight. Thin walls are the case `q = 0`,
+`fg = 0`, `m = 0`, with `fo` on both sides of the surface. -/
+theorem glass_estimator {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (l p po fo fg ρ W : Ω → ℝ)
+    (m q : ℝ) (walk : ∀ x, fg x = q * ρ x * W x) (hm : q = 0 → m = 0)
+    (other : ∀ x, po x = 0 → fo x = 0) (cover : ∀ x, l x = 0 → p x = 0 → fo x + fg x = 0)
+    (hlo : Integrable (fun x => powerWeight (l x) (p x) * fo x) μ)
+    (hlg : Integrable (fun x => powerWeight (l x) (p x) * fg x) μ)
+    (hpo : Integrable (fun x => powerWeight (p x) (l x) * fo x) μ)
+    (hpg : Integrable (fun x => powerWeight (p x) (l x) * fg x) μ) :
+    ∫ x, l x * (powerWeight (l x) (p x) * (fo x + fg x) / l x) ∂μ
+      + ∫ x, po x * (powerWeight (p x) (l x) * (fo x / po x)) ∂μ
+      + ∫ x, q * ρ x * (powerWeight (p x) (l x) * W x) ∂μ + q * (m / q)
+      = ∫ x, (fo x + fg x) ∂μ + m := by
+  have e1 (x : Ω) : l x * (powerWeight (l x) (p x) * (fo x + fg x) / l x)
+      = powerWeight (l x) (p x) * fo x + powerWeight (l x) (p x) * fg x := by
+    by_cases h : l x = 0
+    · simp [h, powerWeight]
+    · field_simp
+  have e2 (x : Ω) : po x * (powerWeight (p x) (l x) * (fo x / po x))
+      = powerWeight (p x) (l x) * fo x := by
+    by_cases h : po x = 0
+    · simp [h, other x h]
+    · field_simp
+  have e3 (x : Ω) : q * ρ x * (powerWeight (p x) (l x) * W x) = powerWeight (p x) (l x) * fg x := by
+    rw [walk x]; ring
+  have e4 : q * (m / q) = m := by
+    by_cases h : q = 0
+    · simp [h, hm h]
+    · field_simp
+  simp only [e1, e2, e3]
+  have h1 := integral_add (hlo.add hlg) hpo
+  have h2 := integral_add ((hlo.add hlg).add hpo) hpg
+  simp only [Pi.add_apply] at h1 h2
+  rw [e4, add_left_inj, ← h1, ← h2]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+  by_cases h : l x = 0 ∧ p x = 0
+  · have := cover x h.1 h.2
+    simp [h.1, h.2, powerWeight, this]
+  · have := powerWeight_sum (l x) (p x) (by tauto)
+    linear_combination (fo x + fg x) * this
+
+/-- SPEC: LightRT spt_kernel.h spt_glass_sigma — absorption per unit length for the colour `c`
+reached at depth `d`, less the grey share `s` that scattering inside returns. -/
+noncomputable def glassSigma (c d s : ℝ) : ℝ := max (-Real.log c / d - s / d) 0
+
+/-- **Without scattering a path segment is Beer's law** of `LightBsdfGlass.lean`, whose segments
+multiply (`thickTint_segments`), stay in [0, 1] and give the colour at its depth. -/
+theorem glass_beer (c d t : ℝ) (hc : 0 < c) (hc1 : c ≤ 1) (hd : 0 < d) (ht : 0 ≤ t) :
+    Real.exp (-(glassSigma c d 0 * t)) = LightBsdf.thickTint c d t := by
+  have h0 : 0 ≤ -Real.log c / d := div_nonneg (neg_nonneg.2 (Real.log_nonpos hc.le hc1)) hd.le
+  have hcl : LightBsdf.clamp01 c = c := by simp [LightBsdf.clamp01, hc.le, hc1]
+  rw [glassSigma, zero_div, sub_zero, max_eq_left h0, LightBsdf.thickTint, ite_eq_left hd, hcl,
+    max_eq_left ht, Real.rpow_def_of_pos hc]
+  congr 1
+  field_simp
+
+/-- With scattering a segment still passes at most all light, and no less than without. -/
+theorem glass_segment_unit (c d s t : ℝ) (hd : 0 < d) (hs : 0 ≤ s) (ht : 0 ≤ t) :
+    Real.exp (-(glassSigma c d 0 * t)) ≤ Real.exp (-(glassSigma c d s * t)) ∧
+      Real.exp (-(glassSigma c d s * t)) ≤ 1 := by
+  have h : glassSigma c d s ≤ glassSigma c d 0 := by
+    unfold glassSigma
+    refine max_le_max ?_ le_rfl
+    have := div_nonneg hs hd.le
+    simp only [zero_div, sub_zero]
+    linarith
+  exact ⟨Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right h ht)),
+    Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg (le_max_right _ _) ht))⟩
+
+/-- SPEC: LightRT dispersion.h — index at squared wavelength `L` of the one-term Sellmeier curve
+with resonance `C` that has index `n` at squared wavelength `D`. -/
+noncomputable def abbeIndex (n D C L : ℝ) : ℝ :=
+  Real.sqrt (1 + (n^2 - 1) * (D - C) / D * L / (L - C))
+
+/-- The curve has the requested index at `D`, whatever `C`. -/
+theorem abbeIndex_at (n D C : ℝ) (hn : 0 ≤ n) (hD : D ≠ 0) (hC : D - C ≠ 0) : abbeIndex n D C D = n := by
+  have : 1 + (n^2 - 1) * (D - C) / D * D / (D - C) = n^2 := by field_simp; ring
+  rw [abbeIndex, this, Real.sqrt_sq hn]
+
+/-- SPEC: LightRT dispersion.h lb_abbe_spread — index at `F` less that at `K`. -/
+noncomputable def abbeSpread (n D F K C : ℝ) : ℝ := abbeIndex n D C F - abbeIndex n D C K
+
+/-- The spread grows with the resonance, so bisection converges to the one solution. -/
+theorem abbeSpread_strictMono (n D F K M : ℝ) (hn : 1 < n) (hM : M < F) (hF : 0 < F) (hFD : F < D)
+    (hDK : D < K) : StrictMonoOn (abbeSpread n D F K) (Set.Icc 0 M) := by
+  intro a ha b hb hab
+  have hB : 0 < (n^2 - 1) / D := div_pos (by nlinarith) (by linarith)
+  have hbF : 0 < F - b := by linarith [hb.2]
+  have haF : 0 < F - a := by linarith
+  have hK : 0 < K := by linarith
+  have up : (D - a) / (F - a) < (D - b) / (F - b) := by
+    rw [div_lt_div_iff₀ haF hbF]; nlinarith [mul_pos (sub_pos.2 hab) (sub_pos.2 hFD)]
+  have dn : (D - b) / (K - b) < (D - a) / (K - a) := by
+    rw [div_lt_div_iff₀ (by linarith) (by linarith)]
+    nlinarith [mul_pos (sub_pos.2 hab) (sub_pos.2 hDK)]
+  have form (C L : ℝ) : 1 + (n^2 - 1) * (D - C) / D * L / (L - C)
+      = 1 + (n^2 - 1) / D * L * ((D - C) / (L - C)) := by ring
+  have one : abbeIndex n D a F < abbeIndex n D b F := by
+    unfold abbeIndex
+    rw [form, form]
+    refine Real.sqrt_lt_sqrt ?_ (by nlinarith [mul_lt_mul_of_pos_left up (mul_pos hB hF)])
+    have : 0 < (D - a) / (F - a) := div_pos (by linarith) haF
+    positivity
+  have two : abbeIndex n D b K < abbeIndex n D a K := by
+    unfold abbeIndex
+    rw [form, form]
+    refine Real.sqrt_lt_sqrt ?_ (by nlinarith [mul_lt_mul_of_pos_left dn (mul_pos hB hK)])
+    have : 0 < (D - b) / (K - b) := div_pos (by linarith) (by linarith)
+    positivity
+  unfold abbeSpread
+  linarith
+
+/-- **An Abbe number `V` is met exactly** if the strongest curve, resonance `M`, disperses at
+least that much: some `C` gives index `n` at `D` and `(n - 1) / (n_F - n_K) = V`. -/
+theorem abbe_fit (n D F K M V : ℝ) (hn : 1 < n) (hM0 : 0 ≤ M) (hM : M < F) (hF : 0 < F)
+    (hFD : F < D) (hDK : D < K) (hV : 0 < V) (hr : (n - 1) / V ≤ abbeSpread n D F K M) :
+    ∃ C ∈ Set.Icc 0 M, abbeIndex n D C D = n ∧
+      (n - 1) / (abbeIndex n D C F - abbeIndex n D C K) = V := by
+  have zero : abbeSpread n D F K 0 = 0 := by
+    have hD : D ≠ 0 := by linarith
+    have hK : K ≠ 0 := by linarith
+    have h (L : ℝ) (hL : L ≠ 0) : abbeIndex n D 0 L = n := by
+      have : 1 + (n^2 - 1) * (D - 0) / D * L / (L - 0) = n^2 := by simp only [sub_zero]; field_simp; ring
+      rw [abbeIndex, this, Real.sqrt_sq (by linarith)]
+    rw [abbeSpread, h F hF.ne', h K hK, sub_self]
+  have cont : ContinuousOn (abbeSpread n D F K) (Set.Icc 0 M) := by
+    unfold abbeSpread abbeIndex
+    refine ContinuousOn.sub ?_ ?_ <;> refine Real.continuous_sqrt.comp_continuousOn ?_ <;>
+      refine continuousOn_const.add (ContinuousOn.div (by fun_prop) (by fun_prop) ?_) <;>
+      intro C hC <;> have := hC.2 <;> exact ne_of_gt (by linarith)
+  have hw : 0 < (n - 1) / V := div_pos (by linarith) hV
+  obtain ⟨C, hC, e⟩ := intermediate_value_Icc hM0 cont ⟨by rw [zero]; exact hw.le, hr⟩
+  refine ⟨C, hC, abbeIndex_at n D C (by linarith) (by linarith) (by linarith [hC.2]), ?_⟩
+  change (n - 1) / abbeSpread n D F K C = V
+  rw [e]
+  have : n - 1 ≠ 0 := by linarith
+  field_simp
+
 /-! ### Random dimensions -/
 
 /-- The branches of one `spt_k_shade` step. -/
 inductive Step
   | scatter | insideReflect (rough : Bool) | exit (rough : Bool)
-  | reflect (rough : Bool) | enter (rough : Bool) | backscatter | diffuse | lightBsdf
+  | reflect (rough : Bool) | enter (rough : Bool) | backscatter | diffuse | lightBsdf | glass
   deriving DecidableEq
 
 /-- Next-event estimation: strategy, then the light sample (area and sky use dimension 0 too). -/
@@ -357,11 +505,12 @@ def stepDims (micro : List ℕ) : Step → List ℕ
   | .backscatter => [9, 8] ++ neeDims ++ bounceDims
   | .diffuse => neeDims ++ bounceDims
   | .lightBsdf => neeDims ++ [13, 14] ++ bounceDims
+  | .glass => neeDims ++ [13, 14, 15] ++ bounceDims
 
 /-- **No step uses a random number twice**, so its choices are independent. Steps have distinct
 depths, which the hash also takes. -/
 theorem stepDims_nodup (s : Step) : (stepDims [11, 12] s).Nodup := by
-  rcases s with _ | r | r | r | r | _ | _ | _ <;> (try cases r) <;> decide
+  rcases s with _ | r | r | r | r | _ | _ | _ | _ <;> (try cases r) <;> decide
 
 /-- Before the fix the internal microfacet used 3 and 4, which the exit bounce reads again. -/
 theorem old_exit_reuses : ¬ (stepDims [3, 4] (.exit true)).Nodup := by decide

@@ -320,6 +320,9 @@ estimators have a real-arithmetic model in `MtlxSpec/Extension/SpectralTransport
 | Rough entry: error of the carried energy in terms of the table error of T | `entry_table_error` |
 | Hero wavelength sets, and the collapse to one wavelength at a dispersive surface | `hero_unbiased`, `hero_collapse` |
 | LightBSDF surface: light sampling, continuous bounce and mirror add up to the scattered light | `surface_estimator`, `pick_total` |
+| Glass: the microsurface walk's single reflection and the other lobes share one MIS density, and what else the walk returns carries no weight | `glass_estimator` |
+| Absorption inside glass is Beer's law and passes between none and all of the light, also with the scattering correction | `glass_beer`, `glass_segment_unit` |
+| An Abbe number is met exactly by a one-term Sellmeier curve, and the resonance is unique | `abbe_fit`, `abbeSpread_strictMono` |
 | No step uses a random dimension twice; the assignment before the fix did | `stepDims_nodup`, `old_exit_reuses` |
 
 Not covered: rounding, geometry, the hash behind the random numbers, and the whole path as one
@@ -328,9 +331,9 @@ branch by branch with its reads logged and compares them with Lean, and the Vulk
 with the kernel's. For `0 < abs g < 1e-3` the kernel samples isotropically, an approximation.
 LightRT's checks 14 and 15 test the exit direction and the reciprocity numerically.
 
-**LightBSDF surfaces.** The tracer also renders opaque spectral LightBSDF materials (metal, diffuse,
-coat, dispersion, EXT-006 diffraction) from `lb_*` keys in the `.mtl` file or from a MaterialX
-document; glass, fluorescence and skin diffusion are not supported. Measured (LightRT checks 16-18):
+**LightBSDF surfaces.** The tracer also renders spectral LightBSDF materials (metal, diffuse, coat,
+glass, dispersion, EXT-006 diffraction) from `lb_*` keys in the `.mtl` file or from a MaterialX
+document; fluorescence and skin diffusion are not supported. Measured (LightRT checks 16-18):
 
 | Check | Result |
 |---|---|
@@ -343,6 +346,20 @@ document; glass, fluorescence and skin diffusion are not supported. Measured (Li
 `mtlxrender` shares the BSDF headers, so the image comparison tests transport and sampling, not the
 BSDF. It found a bias in `mtlxrender`: at a dispersive surface it dropped lanes 1 and 2 of the light
 gathered before the collapse (`dropped_lanes_bias`), 0.44% of this test image. Fixed in LightRT.
+
+**Glass.** Thick glass always uses the microsurface walk; thin walls are evaluated on both sides.
+Measured (LightRT checks 22 and 23):
+
+| Check | Result |
+|---|---|
+| Lossless spheres and cubes, smooth and rough, thick and thin, under a constant sky | 0.9953 to 1.0019 of the sky |
+| Absorbing plate against the closed form with internal reflections, 25 nm bands | within 0.47% |
+| Dispersive prism against Snell's law | within 0.03 degrees |
+| Images against `mtlxrender --spectral --energy-mode conservative`, 7 glasses and the MaterialX chess set, 256 samples | RMS 0.52-0.93%, mean within 0.05% |
+
+Not covered: that the walk itself is unbiased or reciprocal (open), nested glass, and caustic noise.
+The chess set exposed a bug in LightRT's glTF loader, which transformed normals by the inverse
+instead of the inverse transpose, so normals of rotated nodes were wrong. Fixed in LightRT.
 
 **Material graphs.** The tracer compiles a MaterialX graph to a value graph (each value an operation on
 earlier values), then to a program on 32 vec4 registers, which one interpreter runs on CPU, CUDA and

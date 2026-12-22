@@ -371,15 +371,20 @@ Vulkan at every hit. `MtlxSpec/Extension/GraphProgram.lean` models the last two 
 | So the record of surface parameters is the same | `check_record` |
 | A clobbered register and a missing output are rejected | `clobbered_rejected`, `missing_output_rejected` |
 
-`scripts/check-spectral-pt-graphs.py` runs the compiled checker on the compiler's output: 1305 programs
-(1266 node vectors, 39 example materials; 6780 instructions) all pass, and 32117 programs with one
+`scripts/check-spectral-pt-graphs.py` runs the compiled checker on the compiler's output: 1492 programs
+(node vectors and example materials; 11089 instructions) all pass, and 53791 programs with one
 corrupted instruction are all rejected. It checks these programs, not the compiler for every graph.
 
 Tested, not proved: the step from MaterialX nodes to values, constant folding, rounding, and the C and
 GLSL code of the operations, including how many operands each reads (`arity` is transcribed). For those,
-LightRT runs the node vectors generated here on each backend (its check 19: 1266 of 1485 run without
-folding, none fails), and compares whole graphs at random points with `mtlxrender`'s evaluator (check
-20: at most 2e-7 on the CPU, 3e-7 on CUDA, 7e-6 on Vulkan).
+LightRT runs the node vectors generated here on each backend (its check 19: 1429 of 1485 run without
+folding, none fails; the other 56 have no expected value), and compares whole graphs at random points with `mtlxrender`'s evaluator (check
+20: at most 2e-7 on the CPU, 1.3e-4 on CUDA, 3.2e-4 on Vulkan).
+
+Shape patterns, matrices and `hextiledimage` compile to the same operations. Emission from a graph is
+found by camera and bounce rays only, not by light sampling. `--mipmaps` (off by default) filters
+textures over the path's footprint, which shrinks with the sample count: the image converges to the
+unfiltered one (LightRT check 24). That it does is measured, not proved.
 
 ## Skin subsurface
 

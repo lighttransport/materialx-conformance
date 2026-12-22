@@ -52,12 +52,22 @@ transform by `lightusd-assets/spectral/scripts/fit_wave_lobes.py`. Widths never 
 on g, because g depends on the incoming direction and a g-dependent width would lose the
 unit-mass bound.
 
-**Energy cap.** Offsets reach at most R = 1 + sin θ, where a lobe has mass
-D = 1−(1+(sR/c)²)^(−n). A direction with residual budget r = B−d spreads it as
-β_j ≥ 0 with Σ β_j D_j = 1. Lobe j gets min(raw_j, r_o β_j(o), r_i β_j(i)): symmetric,
-and at most r_o in total for any table. β_j follows the largest share lobe j needs for
-partners up to half its width from the mirror. Sampling picks lobe j with probability
-β_j D_j and inverts its radial CDF inside R.
+**Energy cap.** The directions above the horizon are the offsets in the unit disc at
+distance sin θ from the mirror. With A = (c/s)², m = cos²θ, S² = (A−m)² + 4A,
+x = (A−m)/S, y = (A+m)/S and w = 1−x², a lobe's mass there is
+
+    M = (1−x)/2                                                            for n = 1
+    M = (1−x)/2 + w (y/2 + x/4 − w (y/16 + (1−m)(3x/8 + y/8 − 5wy/32)))    for n = 4
+
+A direction with residual budget r = B−d spreads it as β_j ≥ 0 with Σ β_j M_j = 1.
+Lobe j gets min(raw_j, r_o β_j(o), r_i β_j(i)): symmetric, and at most r_o in total for
+any table. β_j follows the largest share lobe j needs for partners up to half its width
+from the mirror. Offsets reach at most R = 1 + sin θ, where a lobe has mass
+D = 1−(1+(sR/c)²)^(−n). Sampling picks lobe j with probability β_j D_j / Σ β D, inverts
+its radial CDF inside R and drops offsets below the horizon.
+
+Until 2026-12 the budgets used D in place of M. Near grazing about half of a lobe's disc is
+below the horizon, so up to half of the budget was reserved for light that cannot exist.
 
 For a coat, half of the samples of the wave part t go to the EXT-004 sampler
 (`lbs_wave_pick`): the diffuse base below the coat has no wave part, and sampling it from
@@ -72,19 +82,29 @@ fraction of the incident light:
 
 | Transform albedo | F0 | cases | first order, mean / max | all orders, mean / max | worse by > 0.02 | better by > 0.02 |
 |---|---:|---:|---:|---:|---:|---:|
-| ≤ 1 | 0.04 | 426 | 0.025 / 0.526 | 0.004 / 0.181 | 2 | 123 |
-| ≤ 1 | 0.9 | 375 | 0.311 / 1.695 | 0.038 / 0.542 | 2 | 198 |
-| > 1 | 0.04 | 6 | 0.160 / 0.299 | 0.181 / 0.343 | 2 | 0 |
-| > 1 | 0.9 | 57 | 0.150 / 0.540 | 0.156 / 0.571 | 6 | 0 |
+| ≤ 1 | 0.04 | 426 | 0.025 / 0.526 | 0.002 / 0.111 | 2 | 126 |
+| ≤ 1 | 0.9 | 375 | 0.311 / 1.695 | 0.024 / 0.386 | 1 | 217 |
+| > 1 | 0.04 | 6 | 0.160 / 0.299 | 0.143 / 0.278 | 0 | 3 |
+| > 1 | 0.9 | 57 | 0.150 / 0.540 | 0.135 / 0.518 | 0 | 17 |
 
+Mean L1 for F0 0.9 where the transform's albedo is at most one, by incidence:
+
+| | 0° | 30° | 60° | 75° | 85° | 89° |
+|---|---:|---:|---:|---:|---:|---:|
+| first order | 0.523 | 0.478 | 0.327 | 0.203 | 0.107 | 0.008 |
+| all orders, budgets from D | 0.022 | 0.023 | 0.042 | 0.062 | 0.058 | 0.005 |
+| all orders, budgets from M | 0.017 | 0.016 | 0.024 | 0.033 | 0.037 | 0.004 |
+
+At 60° and beyond nearly all of the remaining error is missing energy: a lobe's need varies
+over its own width, and one budget per direction cannot follow it.
 The transform itself exceeds unit albedo near grazing, where no conserving model can
-match it; there all orders is slightly worse. The largest regression is 0.087 (σ 280 nm,
-L 10 µm, 400 nm, 85°). Over the sweep the largest albedo was 0.995 and the binary32
+match it. The largest regression against first order is 0.025 (F0 0.04, σ 808 nm, L 10 µm,
+700 nm, 89°). Over the sweep the largest albedo was 0.99976 and the binary32
 reciprocity error 4.7e-5. Six sampled means agreed with quadrature or, for the one case
 off the grid, have no quadrature to compare with. The renderer regression covers mixed
 weights, metal and KSkin coat, and the strip edges for both models.
 
-**Cost.** Two things keep it down. The shares behind β come from a second generated table,
+**Cost.** The table below predates M, which adds about 5% per vertex. Two things keep it down. The shares behind β come from a second generated table,
 (1−exp(−g)) times the share at four knots per octave of g; the bits of the float g index it
 directly, and D and the radius sampler are written with products and square roots only, so
 budgets use no logarithm or exponential. This table only steers accuracy: energy and
@@ -112,13 +132,37 @@ CUDA and 9.3e-4 on Vulkan, with no sample-branch flips (RTX 3070;
 0.28 µs per row on Vulkan. The driver needs about 7.5 s to compile the test shader the first time. LightRT's
 `examples/spectral_pt` renders with it on CPU, CUDA and Vulkan ([validation](lightbsdf-spectral.md#transport-estimators-of-spectral_pt)).
 
-**Recommendation.** Prefer all orders when g(θ=0) = (4πσ/λ)² is above about 0.3. Both
-models stay opt-in: neither has been compared with measured surfaces.
+**A measured surface.** `scripts/compare-lightbsdf-wave-measured-surface.py` predicts the
+scattering of an isotropic metal test panel ("QPanel") at 550 nm from its height maps alone and compares it with
+the published gonioreflectometer result (Dong, Walter, Marschner and Greenberg 2015; the
+authors' data, not copied here). From 74 maps of 70 × 53 µm the KC3 fit is σ = 740 nm and
+L = 99 µm, with a 23% rms error in the height differences. D is the distribution of normals the
+authors derive from the BRDF, averaged over azimuth and scaled to unit mass:
 
-**Proofs** (`LightBsdfWaveLobes`, real arithmetic, standard axioms): `lobe_disc_mass`
-gives D exactly, `reachable_subset_disc` gives R, `lobes_energy` bounds the mix by the
-residual budget for any table and any incoming budgets, `lobeAmplitude_swap` gives
-reciprocity, `truncated_sampler` inverts the CDF,
+| D at sin θ_h = | 0.003 | 0.045 | 0.087 | 0.129 | 0.171 | L1 to measured | L1 to Kirchhoff |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| gonioreflectometer | 68.2 | 39.5 | 14.2 | 3.1 | 0.1 | | |
+| authors' Kirchhoff integral of the same maps | 34.7 | 30.2 | 14.1 | 4.9 | 1.5 | 0.34 | |
+| all-order transform of the measured heights | 31.1 | 24.9 | 13.7 | 5.6 | 2.1 | 0.49 | 0.15 |
+| all orders, σ and L from the maps | 31.6 | 24.1 | 12.6 | 5.6 | 2.4 | 0.54 | 0.21 |
+| first order, σ and L from the maps | 7657 | 0.5 | 0.04 | 0.01 | 0.00 | 1.86 | 1.89 |
+
+(Normal incidence; 45° gives the same order.) First order is unusable on this surface
+(g ≈ 290). All orders is close to the authors' wave-optics result from the same maps, but
+every prediction from the maps, theirs included, is about 1.4 to 1.6 times wider than the
+optical measurement. The maps do not settle that difference, and neither does this model.
+The archive holds one wavelength and no BRDF near grazing, so the grazing improvement above
+is checked against the transform only. Its other four samples are brushed, which an isotropic
+model cannot represent.
+
+**Recommendation.** Prefer all orders when g(θ=0) = (4πσ/λ)² is above about 0.3. Both
+models stay opt-in: one isotropic surface at one wavelength is not a validation.
+
+**Proofs** (`LightBsdfWaveVisible` and `LightBsdfWaveLobes`, real arithmetic, standard axioms):
+`lobe_visible_mass` gives M exactly for both shapes, from Poisson's integral and by
+differentiating in the lobe width; `visible_lobes_energy` bounds the mix by the residual budget
+when Σ β M ≤ 1, for any table and any incoming budgets; `lobe_disc_mass` gives D exactly,
+`reachable_subset_disc` gives R, `lobeAmplitude_swap` gives reciprocity, `truncated_sampler` inverts the CDF,
 `discMass_one`, `discMass_four` and `radius_four` justify the power-free forms, and `lobeShare_sum` shows by evaluation
 of the committed table that interpolated shares sum to one. `waveCoat_all_orders_energy`
 composes the result with the KSkin coat. The accuracy of the fit is measured, not proved.

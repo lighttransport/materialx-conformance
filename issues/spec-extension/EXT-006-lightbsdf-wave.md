@@ -11,3 +11,8 @@ incident light for metals (F0 0.9) in the [sweep](../../doc/design/lightbsdf-wav
 Brushed surfaces have a second correlation length (`correlation_length_v_nm`, `wave_rotation`). Fitted,
 it matches four measured brushed metals with an L1 error of 0.13 to 0.26, against 1.6 to 1.7 for one
 length ([brushed surfaces](../../doc/design/lightbsdf-wave.md#brushed-surfaces)). The fit is not a prediction from their height maps.
+
+Fitted at 550 nm and normal incidence, all orders predicts measured sandblasted aluminium at other
+wavelengths better than GGX (L1 0.07 to 0.15 against 0.11 to 0.17) and at other incidences about as well;
+light far from the mirror direction is too weak and not blue enough
+([other wavelengths and angles](../../doc/design/lightbsdf-wave.md#other-wavelengths-and-angles)).

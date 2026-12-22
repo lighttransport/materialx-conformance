@@ -197,10 +197,42 @@ and one incidence are not a validation.
 Vulkan and CUDA ports agree with the CPU as in the isotropic case; in 65,536 rows, half of them
 brushed, one differs by more than 1e-3 (0.0029).
 
+## Other wavelengths and angles
+
+`scripts/compare-lightbsdf-wave-aluminium.py` compares LightRT's compiled kernel with sandblasted
+aluminium measured by Clausen, Chen, Fuhrmann and Marroquim (Computer Graphics Forum 42(1), 2023;
+[data](https://cg.web.th-koeln.de/mmd/), not copied here): height maps at 0.625 µm and the in-plane
+BRDF at 380 to 800 nm on a 10° grid. Height, length and reflectance are fitted at 550 nm and normal
+incidence **only**; the other wavelengths (450, 650, 700, 750 nm) and incidences (10 to 60°) are
+predictions. "Heights" uses no optical fit at all. The GGX metal of LightBSDF is fitted the same way. L1 error
+over views at least 5° from the mirror direction:
+
+| Sample, rms height | Heights: other nm / angles | All orders fitted: other nm / angles | GGX fitted: other nm / angles |
+|---|---:|---:|---:|
+| 1 bar, 200 mm, 0.41 µm | 0.971 / 0.591 | 0.150 / 0.342 | 0.171 / 0.308 |
+| 1 bar, 0.52 µm | 0.219 / 0.249 | 0.143 / 0.184 | 0.152 / 0.161 |
+| 2 bar, 0.95 µm | 0.224 / 0.262 | 0.123 / 0.185 | 0.166 / 0.190 |
+| 3 bar, 1.19 µm | 0.115 / 0.185 | 0.114 / 0.175 | 0.157 / 0.177 |
+| 4 bar, 1.75 µm | 0.079 / 0.154 | 0.071 / 0.136 | 0.133 / 0.155 |
+| 6.5 bar, 2.34 µm | 0.146 / 0.177 | 0.097 / 0.171 | 0.106 / 0.147 |
+
+- **Wavelength:** the fit carries over better than GGX on every sample.
+- **Angle:** no better than GGX. At 60° the mean error of the four roughest samples is 0.26 for both.
+- **Colour far from the mirror** (40° or more): the measured light is 1.5 to 1.9 times bluer than the
+  metal, f(450 nm)/f(700 nm). All orders gives 0.95 to 1.4 when fitted: mostly the right sign, too weak. GGX gives 1.
+- **Level far from the mirror:** 0.10 to 0.82 of the measured light, worst on the smoother samples; GGX 0.73 to 1.23.
+- **Polished sample:** neither model works (errors of 0.4 to 2.4).
+
+Fitted heights are not the measured ones (2030 nm against 517 nm for the 1 bar sample): height and
+length trade off. The maps cannot settle the light far from the mirror either. At 40° and 550 nm it comes
+from detail of 0.86 µm, below the 1.25 µm that a 0.625 µm grid resolves. The full transform of the
+6.5 bar heights has an error of 0.43 or 0.13, depending on the surface assumed below one pixel.
+
 ## Recommendation and proofs
 
-Prefer all orders when g(θ=0) = (4πσ/λ)² is above about 0.3. Both
-models stay opt-in: one predicted surface and four fitted ones, at one wavelength, are not a validation.
+Prefer all orders when g(θ=0) = (4πσ/λ)² is above about 0.3. Both models stay opt-in. Against
+measured aluminium the fitted model predicts other wavelengths better than GGX, but not other angles,
+and it underestimates light far from the mirror direction.
 
 **Proofs** (`LightBsdfWaveVisible` and `LightBsdfWaveLobes`, real arithmetic, standard axioms):
 `lobe_visible_mass` gives M exactly for both shapes, from Poisson's integral and by

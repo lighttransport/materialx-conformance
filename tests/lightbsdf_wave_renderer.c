@@ -108,6 +108,47 @@ static void float32_reference(void) {
            worst_value,worst_coat,worst_pdf,fabs(radius-radius_ref));
 }
 
+/* Lean LightBsdfWaveCoat.coatSkinThrough in double, branch for branch. */
+static double lean_coat_through(double a,double f0,double w,double tint,double mu) {
+    double t=fmax(0,a-7.0/25), m1=1-mu;
+    double up_a=1-113.0/100*(mu/(mu+31.0/50))*(t*t/(t+3.0/40));
+    double up_b=17.0/1000+44.0/1000*m1+122.0/1000*m1*m1
+                +116.0/100*pow(m1,5)/(1+(74.0/100*a+77.0/10*a*a)/(mu+87.0/1000));
+    double raw=f0*up_a+(1-f0)*up_b;
+    double upper=fmin(1,fmax(fmax(0,fmin(1,2-64*mu)),raw));
+    int ext=a<5.0/64 && mu<=11.0/128;
+    if (mu<1.0/16384 || (!ext && mu>=1.0/32)) return tint*fmax(0,1-w*upper);
+    double strip=(1-f0)*(4*a/(1+4*a)), previous=fmax(0,1-fmax(9-512*mu,raw)), pass;
+    if (!ext && mu<=1.0/64) pass=strip;
+    else if (ext) pass=fmax(previous,strip);
+    else pass=fmax(previous,fmin(2-64*mu,strip));
+    return tint*((1-w)+w*pass);
+}
+
+/* Both sides of every branch threshold of lbs_coat_skin_through and
+ * lbs_strip_pass, one float apart, against the Lean definition. */
+static void coat_through_branches(void) {
+    const float edges[5]={1.0f/16384,1.0f/64,1.0f/32,11.0f/128,.5f};
+    const float alphas[6]={1.0f/64,nextafterf(5.0f/64,0),5.0f/64,nextafterf(5.0f/64,1),.3f,1};
+    const float f0s[3]={0,.04f,.9f}, ws[4]={0,.35f,.8f,1}, tints[2]={1,.6f};
+    double worst=0; int n=0;
+    for (int e=0;e<5;e++) for (int side=-1;side<=1;side++) for (int a=0;a<6;a++)
+    for (int f=0;f<3;f++) for (int c=0;c<4;c++) for (int t=0;t<2;t++) {
+        float mu=side?nextafterf(edges[e],side<0?0:1):edges[e];
+        LbState s; memset(&s,0,sizeof s);
+        s.ac=alphas[a]; s.f0c=f0s[f]; s.p.coat_weight=ws[c]; s.p.coat_color[0]=tints[t];
+        double tint=1-(double)ws[c]*(1-(double)tints[t]);
+        double ref=lean_coat_through(alphas[a],f0s[f],ws[c],tint,mu);
+        double got=lbs_coat_skin_through(&s,mu,0), err=fabs(got-ref);
+        if (!(err<1e-6)) fprintf(stderr,"coat-through mu=%.9g a=%.9g f0=%g w=%g got=%.9g ref=%.9g\n",
+                                 mu,alphas[a],f0s[f],ws[c],got,ref);
+        assert(err<1e-6 && got>=0 && got<=1);
+        if (err>worst) worst=err;
+        n++;
+    }
+    printf("coat-through branches: %d cases, max absolute error %.3g\n",n,worst);
+}
+
 static void init(SpecSurface *s, int skin, float mix) {
     memset(s, 0, sizeof(*s));
     lbs_skin_defaults(&s->lp.skin);
@@ -134,6 +175,7 @@ static void init(SpecSurface *s, int skin, float mix) {
 int main(void) {
     float nm[3] = {450, 550, 650};
     float32_reference();
+    coat_through_branches();
     v3 N = v3_make(0,0,1), wo = v3_make(.6f,0,.8f);
     for (int skin=0; skin<2; ++skin) for (int m=0; m<3; ++m) {
         SpecSurface s;

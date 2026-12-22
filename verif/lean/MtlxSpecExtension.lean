@@ -186,3 +186,4 @@ import MtlxSpec.Extension.LightBsdfTightBounds
 import MtlxSpec.Extension.LightBsdfRoundedFresnel
 import MtlxSpec.Extension.LightBsdfRoundedReflection
 import MtlxSpec.Extension.LightBsdfWave
+import MtlxSpec.Extension.LightBsdfWaveCoat

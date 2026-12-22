@@ -82,6 +82,23 @@ the accepted region. The Lean theorem models real arithmetic and the existing
 strip abstraction; the compiled float32 differential checks above cover the
 runtime helper behavior for their stated cases.
 
+`LightBsdfWaveCoat` closes the gap between that abstraction and the C helpers.
+`stripPassC` and `coatSkinThrough` model `lbs_strip_pass` and
+`lbs_coat_skin_through` branch by branch: the region below μ = 1/16384, the outer
+branch, and the separate `previous` guard `9 - 512 μ`, which the earlier
+`stripApplyR` took as an arbitrary `old`. `previous_budget` and `stripPassC_budget`
+prove the layer budget for them. `coherentMass`, `rawTerm` and `waveAmplitude`
+model the mirror mass and the capped continuous term of
+`lbs_wave_terms_prepared`. `waveCoat_runtime_energy` then bounds the blended coat
+plus the light passed to a skin of albedo at most one by one, for every
+0 < μ ≤ 1 and coat α in [1/64, 1]. It has no premise about the throughput, the
+mirror mass or integrability (`waveIntegrand_integrable`); the Rocq certificate
+families `StripCertificates` and `ReflBoundCertificates` stay hypotheses.
+`waveAmplitude_swap` proves the capped amplitude reciprocal. All of this is real
+arithmetic. The link to binary32 is a differential test: 2,160 inputs at and one
+float on either side of μ = 1/16384, 1/64, 1/32, 11/128 and α = 5/64 agree with
+the Lean definition to 9.3e-8 absolute (`tests/lightbsdf_wave_renderer.c`).
+
 `tests/lightbsdf_wave_renderer.c` compares LightRT's compiled float32 evaluator
 and PDF against the real formula for 3,456 off-mirror direction/configuration
 pairs at 450, 550, and 650 nm. It covers σ={0.5,27,138,800} nm,

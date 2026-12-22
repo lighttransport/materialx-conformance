@@ -31,7 +31,7 @@ and coat interfaces, and optional fluorescence of the diffuse and subsurface lob
 | The wavelength density `0.8 q + 0.2 / n` is positive and sums to 1; `f / p` is unbiased for every integrand; a collapsed hero set keeps the estimate | `mix_pos`, `mix_sum`, `mix_unbiased`, `collapse_estimate` | proved (finite cells) |
 | Fluorescence, spectral textures and curve colours render within their budgets; CUDA and HIP replay the host | design doc, `spectral_render_test`, `spectrum_var_kernel_test.cu` | measured, not proved |
 | Indirect diffusion and wavelength-changing indirect fluorescence preserve energy and carry excitation across bounces | `spectral_render_test` (sections 12–14), design doc | measured: flat fluorescence within 0.5% of plain; indirect diffusion within 0.5%; blue mesh light excites red dye (red 0.2022 → 1.0310) |
-| The path tracer's free flight, phase function, Fresnel split and exit lobe are unbiased or conserve energy, and no step reuses a random dimension (`spectral_pt`, hand-transcribed model) | `SpectralTransport`: `flight_unbiased`, `hg_mass`, `hg_inverse`, `fresnel_split`, `exitLobe_mass`, `boundary_reciprocal`, `stepDims_nodup` | proved (real arithmetic) |
+| The path tracer's free flight, phase function, Fresnel split and exit lobe are unbiased or conserve energy, and no step reuses a random dimension (`spectral_pt`, hand-transcribed model) | `SpectralTransport`: `flight_unbiased`, `hg_mass`, `hg_inverse`, `fresnel_split`, `exitLobe_mass`, `boundary_reciprocal`, `hero_unbiased`, `surface_estimator`, `stepDims_nodup` | proved (real arithmetic) |
 | The knot encoder meets its error budget; importance sampling lowers variance | design doc, `spectrum_var_test`, `spectral_render_test` | measured, not proved |
 | The skin albedo (melanin, blood, oxygenation, epidermis) is in [0,1] and keeps the energy bound | `albedo_mem01`, `skin_energy` | proved |
 | The skin albedo is non-increasing in blood and melanin (stated hypotheses) | `albedo_antitone_blood`, `albedo_antitone_melanin` | proved |
@@ -111,7 +111,7 @@ leave this implicit. Historical archives duplicate the internal diffuse estimate
 both incidence columns and store zero radius. New flatland sweeps expose only
 `diffuse` and support the paper's 10 nm, million-packet resolution.
 
-The scoped Lean audit covers 6753 theorems in 267 modules; the full extension audit covers 13547 theorems in 599 modules, standard axioms only. `scaledAbs_volume`,
+The scoped Lean audit covers 6753 theorems in 267 modules; the full extension audit covers 13590 theorems in 599 modules, standard axioms only. `scaledAbs_volume`,
 `epi_minor_delta` and `derm_minor_delta` give the exact change for a supplied rational
 conversion factor. `derm_v3_delta` includes packaging as an input. The comparison
 checks 144 values across both conventions (maximum relative difference 4.4e-16).

@@ -70,13 +70,12 @@ static void float32_reference(void) {
         LbV wi=lb_v(r*cosf(phi),r*sinf(phi),z);
         LbState st; assert(lb_prepare(&cq,wo,&st));
         float base[3], out[3];
-        lbs_eval(&cp,wo,wi,nm,base);
+        double pdf_ref=.5*lbs_eval(&cp,wo,wi,nm,base);  /* a coat leaves half to the base sampler */
         float pdf=lbs_wave_eval(&cp,wc,wo,wi,nm,out);
         LbV a=lb_v(st.v.x+wi.x,st.v.y+wi.y,st.v.z+wi.z), halfv=lb_normalize(a);
         float vh=lb_clamp01(lb_dot(st.v,halfv));
         float old=lb_schlick(st.f0c,vh)*lb_mask(st.ac,st.v,wi.x,wi.y,wi.z)*
                   lb_visible_d(st.ac,st.v,halfv)/(4*vh);
-        double pdf_ref=0;
         for (int i=0;i<3;i++) {
             double f=st.f0c, fresnel=f+(1-f)*pow(1-vh,5);
             double scale=1000.0/nm[i], k=2*M_PI*20.0/nm[i];
@@ -93,7 +92,7 @@ static void float32_reference(void) {
             if (!(err<4e-5)) fprintf(stderr,"coat float mismatch j=%d lane=%d got=%.9g ref=%.12g err=%.4g base=%.9g old=%.9g wave=%.9g b=%.9g bi=%.9g\n",j,i,out[i],ref,err,base[i],old,wave,b,bi);
             if (err>worst_coat) worst_coat=err;
             assert(err<4e-5);
-            pdf_ref += density/6;
+            pdf_ref += .5*density/6;
         }
         assert(fabs((double)pdf-pdf_ref)/(fabs(pdf_ref)+1e-12)<4e-5);
     }

@@ -59,6 +59,11 @@ and at most r_o in total for any table. β_j follows the largest share lobe j ne
 partners up to half its width from the mirror. Sampling picks lobe j with probability
 β_j D_j and inverts its radial CDF inside R.
 
+For a coat, half of the samples of the wave part t go to the EXT-004 sampler
+(`lbs_wave_pick`): the diffuse base below the coat has no wave part, and sampling it from
+the narrow lobe alone gave 3.0% image noise where 0.6% is now reached (`spectral_pt`,
+256 samples). The BSDF value does not depend on this choice.
+
 **Accuracy.** Fit error, relative L1 off the table's knots: at most 0.9% for g < 3 and
 17% up to g = 2900, against 24% at g ≈ 1 and over 120% for 8 < g < 2900 for the first-order lobe.
 `scripts/sweep-lightbsdf-wave-orders.py` compares the compiled kernel with the transform
@@ -104,8 +109,8 @@ near the mirror; dispersive and skin-coated ones included) evaluation, pdf, samp
 and weight agree with the CPU within 1e-3 (relative, with a floor of 0.01), worst 7.6e-4 on
 CUDA and 9.3e-4 on Vulkan, with no sample-branch flips (RTX 3070;
 `lightbsdf_wave_kernel_test.cu`, `lightbsdf_wave_vk_test`). An evaluation plus a sample takes
-0.28 µs per row on Vulkan. The driver needs about 7.5 s to compile the test shader the first time. No GPU
-renderer calls the port yet: LightRT has no GPU path tracer for the spectral LightBSDF.
+0.28 µs per row on Vulkan. The driver needs about 7.5 s to compile the test shader the first time. LightRT's
+`examples/spectral_pt` renders with it on CPU, CUDA and Vulkan ([validation](lightbsdf-spectral.md#transport-estimators-of-spectral_pt)).
 
 **Recommendation.** Prefer all orders when g(θ=0) = (4πσ/λ)² is above about 0.3. Both
 models stay opt-in: neither has been compared with measured surfaces.

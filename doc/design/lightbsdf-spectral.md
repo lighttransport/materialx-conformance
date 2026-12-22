@@ -318,6 +318,8 @@ estimators have a real-arithmetic model in `MtlxSpec/Extension/SpectralTransport
 | Henyey-Greenstein: unit mass, and the sampled cosine inverts the CDF (`0 < abs g < 1`) | `hg_mass`, `hg_inverse` |
 | Exit lobe `(1 - R(c)) / A`: unit mass, and a reciprocal boundary | `exitLobe_mass`, `boundary_reciprocal` |
 | Rough entry: error of the carried energy in terms of the table error of T | `entry_table_error` |
+| Hero wavelength sets, and the collapse to one wavelength at a dispersive surface | `hero_unbiased`, `hero_collapse` |
+| LightBSDF surface: light sampling, continuous bounce and mirror add up to the scattered light | `surface_estimator`, `pick_total` |
 | No step uses a random dimension twice; the assignment before the fix did | `stepDims_nodup`, `old_exit_reuses` |
 
 Not covered: rounding, geometry, the hash behind the random numbers, and the whole path as one
@@ -325,6 +327,22 @@ estimator. The dimension lists are transcribed by hand; `scripts/check-spectral-
 branch by branch with its reads logged and compares them with Lean, and the Vulkan shader's reads
 with the kernel's. For `0 < abs g < 1e-3` the kernel samples isotropically, an approximation.
 LightRT's checks 14 and 15 test the exit direction and the reciprocity numerically.
+
+**LightBSDF surfaces.** The tracer also renders opaque spectral LightBSDF materials (metal, diffuse,
+coat, dispersion, EXT-006 diffraction) from `lb_*` keys in the `.mtl` file; glass, fluorescence, skin
+diffusion and textures other than the base colour are not supported. Measured (LightRT checks 16-18):
+
+| Check | Result |
+|---|---|
+| Light-sampled and bounced parts at one vertex against direct integration, 10 materials, 3 angles | within 0.13% |
+| Images against `mtlxrender --spectral`, 8 materials, 16x16 blocks, 256 samples | RMS 0.48-0.73%, mean within 0.03% |
+| CUDA and Vulkan against the CPU, constant sky | relative RMSE at most 4e-8 and 7e-4 |
+| The same with an area light, a sky map and a sun in a mirror direction | at most 5e-6 and 1.5e-3 |
+| 512x512, 64 samples, all-orders metal | 1.5 s Vulkan (RTX 3070), 3.4 s CUDA on a quarter of the GPU, 13.8 s CPU |
+
+`mtlxrender` shares the BSDF headers, so the image comparison tests transport and sampling, not the
+BSDF. It found a bias in `mtlxrender`: at a dispersive surface it dropped lanes 1 and 2 of the light
+gathered before the collapse (`dropped_lanes_bias`), 0.44% of this test image. Fixed in LightRT.
 
 ## Skin subsurface
 

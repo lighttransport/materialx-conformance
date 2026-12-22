@@ -2,6 +2,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 EXT-SUPPORT: EXT-004 — the estimators of LightRT's spectral path tracer (examples/spectral_pt).
@@ -12,6 +13,8 @@ Real-arithmetic models of `spt_kernel.h`, each with the identity that makes it u
 * power-heuristic weights, Russian roulette and the split of the Fresnel choice;
 * the Henyey-Greenstein sampler (`hg_*`);
 * the rough boundary and the exit lobe (`exitLobe_*`, `entry_table_error`);
+* hero wavelength sets and the collapse at a dispersive surface (`hero_*`);
+* a LightBSDF surface: light sampling, bounce and mirror together (`surface_estimator`);
 * the random dimensions each branch uses (`stepDims_nodup`).
 
 Rounding, the geometry and the hash behind the random numbers are not modelled: the numbers of
@@ -259,12 +262,81 @@ otherwise misses it by the table's relative error. -/
 theorem entry_table_error (E' T T' : ℝ) (hT : 0 < T') :
     (1 - E') / T' * T - (1 - E') = (1 - E') * ((T - T') / T') := by field_simp
 
+/-! ### Hero wavelengths -/
+
+/-- SPEC: LightRT spt_kernel.h spt_start_path — the mean over `n` wavelengths `1/n` of the range
+apart, rotated by `u`. `F` is the path's contribution on the range scaled to `[0, 1)`. -/
+noncomputable def heroMean (n : ℕ) (F : ℝ → ℝ) (u : ℝ) : ℝ :=
+  (∑ j ∈ Finset.range n, F (Int.fract (u + j / n))) / n
+
+/-- **Hero sets are unbiased**: each rotated lane covers the whole range uniformly. -/
+theorem hero_unbiased (n : ℕ) (hn : 0 < n) (F : ℝ → ℝ)
+    (hF : ∀ a b : ℝ, IntervalIntegrable (fun x => F (Int.fract x)) volume a b) :
+    ∫ u in (0:ℝ)..1, heroMean n F u = ∫ u in (0:ℝ)..1, F (Int.fract u) := by
+  have hper : Function.Periodic (fun x : ℝ => F (Int.fract x)) 1 := fun x => by simp
+  have lane (c : ℝ) : ∫ u in (0:ℝ)..1, F (Int.fract (u + c)) = ∫ u in (0:ℝ)..1, F (Int.fract u) := by
+    rw [intervalIntegral.integral_comp_add_right (fun x => F (Int.fract x)) c]
+    have h := hper.intervalIntegral_add_eq c 0
+    simpa [add_comm] using h
+  have hint (c : ℝ) : IntervalIntegrable (fun u => F (Int.fract (u + c))) volume 0 1 := by
+    simpa using (hF (0 + c) (1 + c)).comp_add_right c
+  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+  simp only [heroMean]
+  rw [intervalIntegral.integral_div, intervalIntegral.integral_finsetSum (fun j _ => hint _)]
+  simp only [lane, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  field_simp
+
+/-- **Dispersive collapse**: keeping lane 0 with `n` times its throughput has the same expectation
+as the full set. The kernel scales only the throughput: light gathered before keeps its lanes. -/
+theorem hero_collapse (n : ℕ) (hn : 0 < n) (F : ℝ → ℝ)
+    (hF : ∀ a b : ℝ, IntervalIntegrable (fun x => F (Int.fract x)) volume a b) :
+    ∫ u in (0:ℝ)..1, (n * F (Int.fract u)) / n = ∫ u in (0:ℝ)..1, heroMean n F u := by
+  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+  rw [hero_unbiased n hn F hF]
+  exact intervalIntegral.integral_congr fun u _ => by field_simp
+
+/-- Dropping the light `G` gathered before the collapse from lanes `1 … n-1` without rescaling
+lane 0, as mtlxrender did, keeps only `1/n` of it. -/
+theorem dropped_lanes_bias (n : ℕ) (hn : 0 < n) (G : ℝ) :
+    (∑ j ∈ Finset.range n, if j = 0 then G else 0) / n = G / n := by
+  simp [hn.ne']
+
+/-! ### LightBSDF surfaces -/
+
+/-- SPEC: LightRT spt_kernel.h spt_lb_draw — probabilities of the mirror, of the wave lobes and of
+the remaining sampler when the wave proposal has probability `t`. -/
+theorem pick_total (t : ℝ) : t / 2 + t / 2 + (1 - t) = 1 := by ring
+
+/-- **The surface estimator is unbiased.** `l` is the light sampler's density, `p` the bounce's
+continuous density (its probability of not choosing the mirror included), `f` the scattered light
+of the continuous part and `m` that of the mirror, chosen with probability `q`. Light sampling and
+bounce carry power-heuristic weights, the mirror none. Either density may miss a direction, as
+long as the other covers it. -/
+theorem surface_estimator {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (l p f : Ω → ℝ)
+    (m q : ℝ) (hq : q ≠ 0) (cover : ∀ x, l x = 0 → p x = 0 → f x = 0) (hf : Integrable f μ)
+    (hl : Integrable (fun x => powerWeight (l x) (p x) * f x) μ) :
+    ∫ x, l x * (powerWeight (l x) (p x) * f x / l x) ∂μ
+      + ∫ x, p x * (powerWeight (p x) (l x) * f x / p x) ∂μ + q * (m / q) = ∫ x, f x ∂μ + m := by
+  have cancel (a b c : ℝ) : a * (powerWeight a b * c / a) = powerWeight a b * c := by
+    by_cases h : a = 0
+    · simp [h, powerWeight]
+    · field_simp
+  have other (x : Ω) : powerWeight (p x) (l x) * f x = f x - powerWeight (l x) (p x) * f x := by
+    by_cases h : l x = 0 ∧ p x = 0
+    · simp [cover x h.1 h.2]
+    · have := powerWeight_sum (l x) (p x) (by tauto)
+      linear_combination f x * this
+  simp only [cancel]
+  simp only [other]
+  rw [integral_sub hf hl, mul_div_cancel₀ m hq]
+  ring
+
 /-! ### Random dimensions -/
 
 /-- The branches of one `spt_k_shade` step. -/
 inductive Step
   | scatter | insideReflect (rough : Bool) | exit (rough : Bool)
-  | reflect (rough : Bool) | enter (rough : Bool) | backscatter | diffuse
+  | reflect (rough : Bool) | enter (rough : Bool) | backscatter | diffuse | lightBsdf
   deriving DecidableEq
 
 /-- Next-event estimation: strategy, then the light sample (area and sky use dimension 0 too). -/
@@ -284,11 +356,12 @@ def stepDims (micro : List ℕ) : Step → List ℕ
   | .enter r => [9, 8, 0, 7, 10] ++ if r then [3, 4] else []
   | .backscatter => [9, 8] ++ neeDims ++ bounceDims
   | .diffuse => neeDims ++ bounceDims
+  | .lightBsdf => neeDims ++ [13, 14] ++ bounceDims
 
 /-- **No step uses a random number twice**, so its choices are independent. Steps have distinct
 depths, which the hash also takes. -/
 theorem stepDims_nodup (s : Step) : (stepDims [11, 12] s).Nodup := by
-  rcases s with _ | r | r | r | r | _ | _ <;> (try cases r) <;> decide
+  rcases s with _ | r | r | r | r | _ | _ | _ <;> (try cases r) <;> decide
 
 /-- Before the fix the internal microfacet used 3 and 4, which the exit bounce reads again. -/
 theorem old_exit_reuses : ¬ (stepDims [3, 4] (.exit true)).Nodup := by decide

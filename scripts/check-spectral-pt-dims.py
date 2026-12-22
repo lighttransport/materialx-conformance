@@ -11,7 +11,8 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 pt = Path(os.environ.get('LIGHTRT_ROOT', root.parent/'lightrt'))/'examples/spectral_pt'
 steps = [('scatter', '.scatter')] + [(f'{n} {r}', f'.{n} {r}') for n in ('insideReflect', 'exit', 'reflect', 'enter')
-                                     for r in ('false', 'true')] + [('backscatter', '.backscatter'), ('diffuse', '.diffuse')]
+                                     for r in ('false', 'true')] + [('backscatter', '.backscatter'), ('diffuse', '.diffuse'),
+                                                     ('lightBsdf', '.lightBsdf')]
 
 def lean():
     src = 'import MtlxSpec.Extension.SpectralTransport\nopen MtlxSpec.SpectralTransport\n'
@@ -29,7 +30,7 @@ def run(kernel):
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
         (d/'spt_kernel.h').write_text(kernel.replace(old, 'return spt_hook(dim, '+old[7:-1]+');'))
-        subprocess.run(['cc', '-O2', '-w', '-I', d, root/'tests/spectral_pt_dims.c', '-o', d/'t', '-lm'], check=True)
+        subprocess.run(['cc', '-O2', '-w', '-I', d, '-I', pt, root/'tests/spectral_pt_dims.c', '-o', d/'t', '-lm'], check=True)
         p = subprocess.run([d/'t'], capture_output=True, text=True)
     rows = {}
     for line in p.stdout.splitlines():

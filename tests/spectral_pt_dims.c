@@ -20,9 +20,9 @@ static float spt_hook(unsigned dim, float u) {
 #include "spt_kernel.h"
 
 typedef struct { SptPath p; SptRay r, sr; SptShadow sh; } Out;
-enum { N = 20000, NB = 11 };
+enum { N = 20000, NB = 12 };
 static const char *names[NB] = {"scatter","insideReflect false","insideReflect true","exit false","exit true",
-    "reflect false","reflect true","enter false","enter true","backscatter","diffuse"};
+    "reflect false","reflect true","enter false","enter true","backscatter","diffuse","lightBsdf"};
 static unsigned long count[NB];
 static unsigned used[NB];
 static int bad;
@@ -42,11 +42,15 @@ static void step(const SptKScene *s, unsigned i, int medium, int hit, unsigned t
 int main(void) {
     static const float verts[27] = {-1,-1,0, 3,-1,0, -1,3,0,   -1,-1,2, -1,3,2, 3,-1,2,
                                     -1,-1,0, 3,-1,0, -1,3,0};
-    static float uvs[18], nrm[27], tex[8*SPT_NB+2*SPT_GGX_NE], cmf[3*SPT_NB];
+    static float uvs[18], nrm[27], tex[8*SPT_NB+2*SPT_GGX_NE+SPT_LB_N], cmf[3*SPT_NB];
     static const uint32_t mat[3] = {0,1,2}, lights[1] = {1};
     static const float one[1] = {1}, tri_light[3] = {-1,0,-1}, cdf[3] = {0,.5f,1};
     for (int i=0;i<SPT_NB;i++) for (int k=0;k<8;k++) tex[k*SPT_NB+i] = k == 5 ? 0 : k == 4 ? .5f : 1;
     for (int i=0;i<SPT_GGX_NE;i++) { tex[8*SPT_NB+i] = .1f; tex[8*SPT_NB+SPT_GGX_NE+i] = .8f; }
+    float *lb = tex+8*SPT_NB+2*SPT_GGX_NE;  /* half a wave coat, so every lobe is drawn */
+    lb[SPT_LB_ROUGH] = .5f; lb[SPT_LB_SPEC] = 1; lb[SPT_LB_IOR] = 1.5f;
+    lb[SPT_LB_COAT] = 1; lb[SPT_LB_COAT_ROUGH] = .3f; lb[SPT_LB_COAT_IOR] = 1.6f;
+    lb[SPT_LB_WAVE+3] = .5f; lb[SPT_LB_WAVE+4] = 50; lb[SPT_LB_WAVE+5] = 2000; lb[SPT_LB_WAVE+6] = 1;
     for (int rough=0;rough<2;rough++) for (int back=0;back<2;back++) {
         SptMatK m[3];
         memset(m,0,sizeof m);
@@ -63,17 +67,18 @@ int main(void) {
         s.env_off = 6*SPT_NB; s.env_w = 1; s.env_h = 2; s.env_n = 2; s.env_cdf = cdf;
         s.has_sun = 1; s.sun_dir[2] = 1; s.sun_omc = 1e-3f; s.sun_off = 7*SPT_NB;
         s.p_sun = s.p_env = s.p_light = 1.f/3; s.eps = 1e-4f; s.spp = 1; s.max_depth = 8;
-        for (int mode=0;mode<4;mode++) for (unsigned i=0;i<N;i++) {
+        for (int mode=0;mode<5;mode++) for (unsigned i=0;i<N;i++) {
             Out o, q;
             unsigned d[64], n, from = 0, set = 0;
-            step(&s,i,mode < 2,mode > 0,mode == 3 ? 2 : 0,&o);
+            m[2].lb = mode == 4 ? 8*SPT_NB+2*SPT_GGX_NE : 0;
+            step(&s,i,mode < 2,mode > 0,mode >= 3 ? 2 : 0,&o);
             n = nlog; memcpy(d,log_dim,sizeof d);
             if (mode < 2 && n < 2) continue;    /* roulette ended the path first */
             int saw8 = 0, b;
             for (unsigned k=0;k<n;k++) saw8 |= d[k] == 8;
             if (mode == 0) b = 0;
             else if (mode == 1) b = (o.p.medium ? 1 : 3)+rough;
-            else if (mode == 3) b = 10;
+            else if (mode >= 3) b = mode+7;
             else b = o.p.medium ? 7+rough : saw8 ? 9 : 5+rough;
             if (b == 3 || b == 4) {
                 /* the flight drawn before leaving must have no effect; then drop it */

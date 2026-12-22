@@ -329,8 +329,8 @@ with the kernel's. For `0 < abs g < 1e-3` the kernel samples isotropically, an a
 LightRT's checks 14 and 15 test the exit direction and the reciprocity numerically.
 
 **LightBSDF surfaces.** The tracer also renders opaque spectral LightBSDF materials (metal, diffuse,
-coat, dispersion, EXT-006 diffraction) from `lb_*` keys in the `.mtl` file; glass, fluorescence, skin
-diffusion and textures other than the base colour are not supported. Measured (LightRT checks 16-18):
+coat, dispersion, EXT-006 diffraction) from `lb_*` keys in the `.mtl` file or from a MaterialX
+document; glass, fluorescence and skin diffusion are not supported. Measured (LightRT checks 16-18):
 
 | Check | Result |
 |---|---|
@@ -343,6 +343,26 @@ diffusion and textures other than the base colour are not supported. Measured (L
 `mtlxrender` shares the BSDF headers, so the image comparison tests transport and sampling, not the
 BSDF. It found a bias in `mtlxrender`: at a dispersive surface it dropped lanes 1 and 2 of the light
 gathered before the collapse (`dropped_lanes_bias`), 0.44% of this test image. Fixed in LightRT.
+
+**Material graphs.** The tracer compiles a MaterialX graph to a value graph (each value an operation on
+earlier values), then to a program on 32 vec4 registers, which one interpreter runs on CPU, CUDA and
+Vulkan at every hit. `MtlxSpec/Extension/GraphProgram.lean` models the last two forms and a checker:
+
+| Statement | Theorem |
+|---|---|
+| A program that passes `check` writes what its value graph says, in the same order, for any meaning of the operations, any hit and textures, and any initial registers | `check_sound` |
+| So the record of surface parameters is the same | `check_record` |
+| A clobbered register and a missing output are rejected | `clobbered_rejected`, `missing_output_rejected` |
+
+`scripts/check-spectral-pt-graphs.py` runs the compiled checker on the compiler's output: 1305 programs
+(1266 node vectors, 39 example materials; 6780 instructions) all pass, and 32117 programs with one
+corrupted instruction are all rejected. It checks these programs, not the compiler for every graph.
+
+Tested, not proved: the step from MaterialX nodes to values, constant folding, rounding, and the C and
+GLSL code of the operations, including how many operands each reads (`arity` is transcribed). For those,
+LightRT runs the node vectors generated here on each backend (its check 19: 1266 of 1485 run without
+folding, none fails), and compares whole graphs at random points with `mtlxrender`'s evaluator (check
+20: at most 2e-7 on the CPU, 3e-7 on CUDA, 7e-6 on Vulkan).
 
 ## Skin subsurface
 

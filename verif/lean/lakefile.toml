@@ -274,3 +274,7 @@ root = "HairSpec.Test"
 [[lean_exe]]
 name = "mtlxspec-hair-reference"
 root = "HairSpec.Reference"
+
+[[lean_exe]]
+name = "mtlxspec-graph-program"
+root = "Check.GraphProgram"

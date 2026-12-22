@@ -326,6 +326,9 @@ estimators have a real-arithmetic model in `MtlxSpec/Extension/SpectralTransport
 | A textured lamp chosen by an estimate of its emission and evaluated at the sampled point: any estimate has the same mean | `textured_light` |
 | BSDF graphs: a mixture of layers is one sum of layer stacks, and drawing one stack per hit, scaled by the sum of the weights, has that sum as its mean | `layer_stacks`, `pick_unbiased` |
 | Sheen of albedo estimate E over a base: the sum exceeds one by at most E times the relative error of the estimate, and not at all for an exact one | `sheen_layer`, `sheen_layer_unit` |
+| A mix of two whole surfaces drawn by one number, which is stretched and used again inside the chosen one: the mean of independent draws | `mix_surface` |
+| Anisotropic metal with compensation: white never returns more than it receives if the albedo table is nowhere too low, and exactly everything for an exact table | `aniso_compensation`, `aniso_colour` |
+| The four lobes of hair share at most all of the light, and exactly all if the fibre absorbs nothing | `hair_attenuation` |
 | No step uses a random dimension twice, nor the one that drew its layer stack; the assignment before the fix did | `stepDims_nodup`, `graphDim_fresh`, `old_exit_reuses` |
 
 Not covered: rounding, geometry, the hash behind the random numbers, and the whole path as one
@@ -354,9 +357,13 @@ gathered before the collapse (`dropped_lanes_bias`), 0.44% of this test image. F
 `layer` over BSDF nodes to stacks of a body, a dielectric highlight and a coat. Six graphs with one
 stack equal the same `open_pbr_surface` bit for bit, on CPU, CUDA and Vulkan. Four mixtures equal
 the weighted sum of their parts (8x8 blocks within 0.4% at 4096 samples, mean within 0.01%).
-Nodes that a document defines itself are expanded in place. Translucent, sheen (both modes) and
-anisotropic metal lobes follow MaterialX's formulas; at one vertex their light-sampled and bounced
-parts match direct integration within 0.06%. Sheen weights what lies below by 1 - E(view), MaterialX's
+Nodes that a document defines itself are expanded in place. Translucent, sheen (both modes),
+anisotropic metal and hair lobes follow MaterialX's formulas; at one vertex their light-sampled and bounced
+parts match direct integration within 0.15%. The metal also gets the light that single scattering
+loses (up to 43%) by a reciprocal term over a table of albedos; white then returns 99.1% on
+average over 40000 random widths and views, never more than 100%, and 91% at worst (a near-mirror seen edge-on). That the table is nowhere too low, which the proof assumes, is measured, not proved.
+Hair leaves out the 1/pi that MaterialX's GLSL marks as a deviation from the specification.
+Whole surfaces can be mixed (8x8 blocks within 0.5% of the weighted sum), and USD's texture nodes are supported. Sheen weights what lies below by 1 - E(view), MaterialX's
 rule, which is not reciprocal; the Conty-Kulla E is a fit up to 6% too low in the tested cases.
 Energy is shared between the other layers by LightBSDF's rule, not MaterialX's albedo scaling. A lamp with a checkered emission graph
 equals a lamp built from plain tiles within the noise (mean within 0.1%).

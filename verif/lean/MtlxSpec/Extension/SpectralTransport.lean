@@ -20,7 +20,9 @@ Real-arithmetic models of `spt_kernel.h`, each with the identity that makes it u
   (`glass_beer`) and the index curve of an Abbe number (`abbe_fit`);
 * a textured lamp, sampled with an estimate of its emission (`textured_light`);
 * BSDF graphs: one layer stack drawn per hit (`pick_unbiased`, `layer_stacks`),
-  and the energy of a sheen over a base (`sheen_layer`);
+  the energy of a sheen over a base (`sheen_layer`), and a mix of whole surfaces (`mix_surface`);
+* the energy of an anisotropic metal with multiple scattering (`aniso_compensation`) and of hair
+  (`hair_attenuation`);
 * the random dimensions each branch uses (`stepDims_nodup`, `graphDim_fresh`).
 
 Rounding, the geometry and the hash behind the random numbers are not modelled: the numbers of
@@ -577,6 +579,85 @@ theorem sheen_layer (w E A b : ℝ) (h1 : w * E ≤ 1) (hb : b ≤ 1) :
 theorem sheen_layer_unit (w E A b : ℝ) (h0 : 0 ≤ w * E) (h1 : w * E ≤ 1) (hA : A ≤ 1) (hb : b ≤ 1) :
     w * E * A + (1 - w * E) * b ≤ 1 := by
   nlinarith [sheen_layer w E A b h1 hb, mul_nonneg h0 (sub_nonneg.2 hA)]
+
+/-- SPEC: LightRT spt_graph.c mix_surface — one uniform number draws one of two surfaces and,
+stretched back to `[0, 1)`, draws again inside it. **The mean is that of two independent draws.** -/
+theorem mix_surface (t : ℝ) (h0 : 0 < t) (h1 : t < 1) (f g : ℝ → ℝ)
+    (hf : IntervalIntegrable f volume 0 1) (hg : IntervalIntegrable g volume 0 1) :
+    ∫ u in (0:ℝ)..1, (if u < t then f (u / t) else g ((u - t) / (1 - t)))
+      = t * (∫ u in (0:ℝ)..1, f u) + (1 - t) * ∫ u in (0:ℝ)..1, g u := by
+  have h2 : 0 < 1 - t := sub_pos.2 h1
+  have i1 : IntervalIntegrable (fun u => f (u / t)) volume 0 t := by
+    have := hf.comp_mul_right (c := t⁻¹)
+    simpa [div_eq_mul_inv] using this
+  have i2 : IntervalIntegrable (fun u => g ((u - t) / (1 - t))) volume t 1 := by
+    have := (hg.comp_mul_right (c := (1 - t)⁻¹)).comp_sub_right t
+    simpa [div_eq_mul_inv] using this
+  have c1 : Set.EqOn (fun u => f (u / t)) (fun u => if u < t then f (u / t) else g ((u - t) / (1 - t)))
+      (Set.uIoo 0 t) := fun u hu => by
+    rw [Set.uIoo_of_le h0.le] at hu; simp [hu.2]
+  have c2 : Set.EqOn (fun u => g ((u - t) / (1 - t)))
+      (fun u => if u < t then f (u / t) else g ((u - t) / (1 - t))) (Set.uIoo t 1) := fun u hu => by
+    rw [Set.uIoo_of_le h1.le] at hu; simp [not_lt.2 hu.1.le]
+  rw [← integral_add_adjacent_intervals (i1.congr_uIoo c1) (i2.congr_uIoo c2),
+    ← integral_congr_uIoo c1, ← integral_congr_uIoo c2, intervalIntegral.integral_comp_div f h0.ne',
+    intervalIntegral.integral_comp_sub_right (fun u => g (u / (1 - t))) t,
+    intervalIntegral.integral_comp_div g h2.ne']
+  simp [h0.ne', h2.ne']
+
+/-- SPEC: LightRT spt_kernel.h spt_lobe_eval — the anisotropic metal's compensation. `e` is the
+table of directional albedos, `m` its mean, `E` the true albedo of single scattering at `v`, and `μ`
+the cosine measure over the hemisphere. **If the table is nowhere too low at `v`, and `m` is no
+larger than the table's mean, white never returns more than it receives**; an exact table returns
+everything. The compensation is symmetric in the two directions by its form. -/
+theorem aniso_compensation {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (e : Ω → ℝ) (E ev m : ℝ)
+    (hE : E ≤ ev) (hev : ev ≤ 1) (hm : m < 1) (hmean : ∫ l, (1 - e l) ∂μ ≤ 1 - m) :
+    E + ∫ l, (1 - ev) * (1 - e l) / (1 - m) ∂μ ≤ 1 ∧
+      (E = ev → ∫ l, (1 - e l) ∂μ = 1 - m → E + ∫ l, (1 - ev) * (1 - e l) / (1 - m) ∂μ = 1) := by
+  have hp : 0 < 1 - m := sub_pos.2 hm
+  have key : ∫ l, (1 - ev) * (1 - e l) / (1 - m) ∂μ = (1 - ev) * ((∫ l, (1 - e l) ∂μ) / (1 - m)) := by
+    simp only [mul_div_assoc]
+    rw [MeasureTheory.integral_const_mul, MeasureTheory.integral_div]
+  rw [key]
+  constructor
+  · have := mul_le_mul_of_nonneg_left ((div_le_one hp).2 hmean) (sub_nonneg.2 hev)
+    linarith
+  · rintro rfl h
+    rw [h, div_self hp.ne']
+    ring
+
+/-- The colour of the compensation, for a mean Fresnel reflectance `f`: in `[0, 1]`, and one for
+white. -/
+theorem aniso_colour (f m : ℝ) (hf0 : 0 ≤ f) (hf : f ≤ 1) (hm0 : 0 < m) (hm : m ≤ 1) :
+    0 ≤ f ^ 2 * m / (1 - f * (1 - m)) ∧ f ^ 2 * m / (1 - f * (1 - m)) ≤ 1 ∧
+      1 ^ 2 * m / (1 - 1 * (1 - m)) = 1 := by
+  have hp : 0 < 1 - f * (1 - m) := by nlinarith [mul_le_mul_of_nonneg_right hf (sub_nonneg.2 hm)]
+  refine ⟨by positivity, (div_le_one hp).2 ?_, ?_⟩
+  · nlinarith [mul_nonneg hf0 (sub_nonneg.2 hf), mul_nonneg (mul_nonneg hf0 (sub_nonneg.2 hf)) hm0.le,
+      mul_nonneg (sub_nonneg.2 hf) hm0.le]
+  · rw [show 1 - 1 * (1 - m) = m by ring, one_pow, one_mul, div_self hm0.ne']
+
+/-- SPEC: LightRT spt_kernel.h spt_hair_init — the shares of hair's four lobes, for Fresnel
+reflectance `f` and transmission `T` along one crossing: **together at most one, and exactly one if
+the fibre absorbs nothing.** -/
+theorem hair_attenuation (f T : ℝ) (hf0 : 0 ≤ f) (hf : f < 1) (hT0 : 0 ≤ T) (hT : T ≤ 1) :
+    f + (1 - f) ^ 2 * T + (1 - f) ^ 2 * T * T * f + (1 - f) ^ 2 * T * T * f * T * f / (1 - T * f) ≤ 1 ∧
+      f + (1 - f) ^ 2 + (1 - f) ^ 2 * f + (1 - f) ^ 2 * f * f / (1 - f) = 1 := by
+  have h1 : 0 < 1 - f := sub_pos.2 hf
+  have hTf : T * f ≤ f := mul_le_of_le_one_left hf0 hT
+  have h2 : 0 < 1 - T * f := by linarith
+  constructor
+  · have e : f + (1 - f) ^ 2 * T + (1 - f) ^ 2 * T * T * f + (1 - f) ^ 2 * T * T * f * T * f / (1 - T * f)
+        = f + (1 - f) ^ 2 * T / (1 - T * f) := by
+      rw [add_assoc, add_assoc, add_right_inj, eq_div_iff h2.ne', add_mul, add_mul, div_mul_cancel₀ _ h2.ne']
+      ring
+    rw [e]
+    have : (1 - f) ^ 2 * T / (1 - T * f) ≤ 1 - f := by
+      rw [div_le_iff₀ h2]
+      nlinarith [mul_nonneg h1.le (sub_nonneg.2 hT)]
+    linarith
+  · field_simp
+    ring
 
 /-! ### Random dimensions -/
 

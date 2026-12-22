@@ -210,6 +210,33 @@ theorem waveCoat_all_orders_energy (hs : LightBsdfSkinResponse.StripCertificates
   nlinarith [mul_le_mul_of_nonneg_left hold (sub_nonneg.2 hm1),
     mul_le_mul_of_nonneg_left hwave hm0]
 
+/-! ### The runtime's power-free forms -/
+
+/-- SPEC: LightRT wave_lobes.h lbs_wl_disc — `D_j` for `n = 1`, with `x = (a R)²`. -/
+theorem discMass_one (a R : ℝ) :
+    discMass 1 a R = a^2 * R^2 / (1 + a^2 * R^2) := by
+  have : 1 + a^2 * R^2 ≠ 0 := by positivity
+  unfold discMass; field_simp; ring
+
+/-- SPEC: LightRT wave_lobes.h lbs_wl_disc — `D_j` for `n = 4`, with `d = x / (1 + x)`. -/
+theorem discMass_four (a R : ℝ) :
+    let d := a^2 * R^2 / (1 + a^2 * R^2)
+    discMass 4 a R = d * (2 - d) * (1 + (1 - d)^2) := by
+  have : 1 + a^2 * R^2 ≠ 0 := by positivity
+  intro d
+  have hd : 1 / (1 + a^2 * R^2) = 1 - d := by simp only [d]; field_simp; ring
+  unfold discMass
+  rw [← one_div_pow, hd]; ring
+
+/-- SPEC: LightRT wave_lobes.h lbs_wl_radius — for `n = 4` and `b⁴ = 1 - x`, the squared scaled
+radius `1/b - 1` without cancellation. -/
+theorem radius_four (x b : ℝ) (hb : 0 < b) (h : b^4 = 1 - x) :
+    x / ((1 + b^2) * (1 + b)) / b = 1 / b - 1 := by
+  have h1 : (1 + b) ≠ 0 := by positivity
+  have h2 : (1 + b^2) ≠ 0 := by positivity
+  have hx : x = 1 - b^4 := by linarith
+  subst hx; field_simp; ring
+
 /-- Every reachable offset is within `1 + sin θ` of the mirror: `q = p + v` with `|p| ≤ 1`. -/
 theorem reachable_subset_disc (v : ℝ × ℝ) (t : ℝ) (ht : 0 ≤ t) (hv : v.1^2 + v.2^2 = t^2) :
     {q : ℝ × ℝ | (q.1 - v.1)^2 + (q.2 - v.2)^2 ≤ 1} ⊆ disc (1 + t) := by

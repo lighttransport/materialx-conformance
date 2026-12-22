@@ -111,7 +111,7 @@ leave this implicit. Historical archives duplicate the internal diffuse estimate
 both incidence columns and store zero radius. New flatland sweeps expose only
 `diffuse` and support the paper's 10 nm, million-packet resolution.
 
-The scoped Lean audit covers 6753 theorems in 267 modules; the full extension audit covers 13544 theorems in 599 modules, standard axioms only. `scaledAbs_volume`,
+The scoped Lean audit covers 6753 theorems in 267 modules; the full extension audit covers 13547 theorems in 599 modules, standard axioms only. `scaledAbs_volume`,
 `epi_minor_delta` and `derm_minor_delta` give the exact change for a supplied rational
 conversion factor. `derm_v3_delta` includes packaging as an input. The comparison
 checks 144 values across both conventions (maximum relative difference 4.4e-16).

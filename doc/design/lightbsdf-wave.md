@@ -67,33 +67,45 @@ fraction of the incident light:
 
 | Transform albedo | F0 | cases | first order, mean / max | all orders, mean / max | worse by > 0.02 | better by > 0.02 |
 |---|---:|---:|---:|---:|---:|---:|
-| ≤ 1 | 0.04 | 426 | 0.025 / 0.526 | 0.004 / 0.182 | 2 | 123 |
-| ≤ 1 | 0.9 | 375 | 0.311 / 1.695 | 0.038 / 0.543 | 2 | 198 |
+| ≤ 1 | 0.04 | 426 | 0.025 / 0.526 | 0.004 / 0.181 | 2 | 123 |
+| ≤ 1 | 0.9 | 375 | 0.311 / 1.695 | 0.038 / 0.542 | 2 | 198 |
 | > 1 | 0.04 | 6 | 0.160 / 0.299 | 0.181 / 0.343 | 2 | 0 |
-| > 1 | 0.9 | 57 | 0.150 / 0.540 | 0.156 / 0.572 | 7 | 0 |
+| > 1 | 0.9 | 57 | 0.150 / 0.540 | 0.156 / 0.571 | 6 | 0 |
 
 The transform itself exceeds unit albedo near grazing, where no conserving model can
-match it; there all orders is slightly worse. The largest regression is 0.088 (σ 280 nm,
+match it; there all orders is slightly worse. The largest regression is 0.087 (σ 280 nm,
 L 10 µm, 400 nm, 85°). Over the sweep the largest albedo was 0.995 and the binary32
 reciprocity error 4.7e-5. Six sampled means agreed with quadrature or, for the one case
 off the grid, have no quadrature to compare with. The renderer regression covers mixed
 weights, metal and KSkin coat, and the strip edges for both models.
 
-**Cost.** A direction's budgets β depend only on (cos θ, σ/λ, L/λ), so the renderer keeps the
-recent ones per thread (`LbsWaveCache`): the outgoing direction's serve every light sample
-and the bounce at a vertex, and equal lanes share one. Time for one vertex, four light
-evaluations plus a sample and its evaluation, single-threaded on a Ryzen host:
+**Cost.** Two things keep it down. The shares behind β come from a second generated table,
+(1−exp(−g)) times the share at four knots per octave of g; the bits of the float g index it
+directly, and D and the radius sampler are written with products and square roots only, so
+budgets use no logarithm or exponential. This table only steers accuracy: energy and
+reciprocity hold for any β. And a direction's budgets depend only on (cos θ, σ/λ, L/λ), so
+the renderer keeps recent ones per thread (`LbsWaveCache`). Time for one path vertex (four
+light evaluations, a sample and its evaluation), single-threaded on a Ryzen host at -O2:
 
-| Vertex | first order | all orders, uncached | all orders, cached |
-|---|---:|---:|---:|
-| metal, three wavelengths | 7.0 µs | 64.8 µs | 31.8 µs |
-| coat, three wavelengths | 9.5 µs | 67.3 µs | 34.2 µs |
-| metal, collapsed to one wavelength | 6.9 µs | 64.2 µs | 17.3 µs |
-| coat, collapsed to one wavelength | 9.5 µs | 66.8 µs | 19.5 µs |
+| Vertex | first order | all orders, original | + cache | + table |
+|---|---:|---:|---:|---:|
+| metal, three wavelengths | 7.0 µs | 64.8 µs | 31.8 µs | 19.4 µs |
+| coat, three wavelengths | 9.5 µs | 67.3 µs | 34.2 µs | 21.8 µs |
+| metal, collapsed to one wavelength | 6.9 µs | 64.2 µs | 17.3 µs | 12.6 µs |
+| coat, collapsed to one wavelength | 9.5 µs | 66.8 µs | 19.5 µs | 14.8 µs |
 
-Values, PDFs and samples are bit-identical with and without the cache (80,000 random
-vertices). What remains is mostly the budgets of the incoming directions, which are new at
-every light sample. CPU only.
+The cache is bit-identical (80,000 random vertices). The table is not: the
+errors in the sweep above, measured with it, moved by at most 0.001, and the sampled albedos
+by at most 0.007 (σ 280 nm, L 100 µm, 45°: 0.843 to 0.849).
+
+**GPU.** The C headers compile for CUDA, and LightRT `vk/shaders/lightbsdf_wave.glsl` is the
+Vulkan port, for first and all orders, metal and coat. On 65,536 random rows (half of them
+near the mirror; dispersive and skin-coated ones included) evaluation, pdf, sampled direction
+and weight agree with the CPU within 1e-3 (relative, with a floor of 0.01), worst 7.6e-4 on
+CUDA and 9.3e-4 on Vulkan, with no sample-branch flips (RTX 3070;
+`lightbsdf_wave_kernel_test.cu`, `lightbsdf_wave_vk_test`). An evaluation plus a sample takes
+0.28 µs per row on Vulkan. The driver needs about 7.5 s to compile the test shader the first time. No GPU
+renderer calls the port yet: LightRT has no GPU path tracer for the spectral LightBSDF.
 
 **Recommendation.** Prefer all orders when g(θ=0) = (4πσ/λ)² is above about 0.3. Both
 models stay opt-in: neither has been compared with measured surfaces.
@@ -101,7 +113,8 @@ models stay opt-in: neither has been compared with measured surfaces.
 **Proofs** (`LightBsdfWaveLobes`, real arithmetic, standard axioms): `lobe_disc_mass`
 gives D exactly, `reachable_subset_disc` gives R, `lobes_energy` bounds the mix by the
 residual budget for any table and any incoming budgets, `lobeAmplitude_swap` gives
-reciprocity, `truncated_sampler` inverts the CDF, and `lobeShare_sum` shows by evaluation
+reciprocity, `truncated_sampler` inverts the CDF,
+`discMass_one`, `discMass_four` and `radius_four` justify the power-free forms, and `lobeShare_sum` shows by evaluation
 of the committed table that interpolated shares sum to one. `waveCoat_all_orders_energy`
 composes the result with the KSkin coat. The accuracy of the fit is measured, not proved.
 

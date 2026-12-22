@@ -21,7 +21,7 @@ Discarded energy is lost. Never renormalize just one side of the BRDF.
 ## CPU contract
 
 Load the experimental node with EXT-004. The LightRT CPU spectral path tracer
-binds its seven inputs and supports cosine-8 and adaptive curve spectra. Direct
+binds its ten inputs and supports cosine-8 and adaptive curve spectra. Direct
 kernel users may pass the same inputs as LbsWave to lbs_wave_eval and
 lbs_wave_sample in LightRT examples/mtlxrender/lightbsdf_wave.h.
 Use normalized exterior directions, 380–780 nm and uniform draws in [0,1).
@@ -152,11 +152,55 @@ authors derive from the BRDF, averaged over azimuth and scaled to unit mass:
 every prediction from the maps, theirs included, is about 1.4 to 1.6 times wider than the
 optical measurement. The maps do not settle that difference, and neither does this model.
 The archive holds one wavelength and no BRDF near grazing, so the grazing improvement above
-is checked against the transform only. Its other four samples are brushed, which an isotropic
-model cannot represent.
+is checked against the transform only. Its other four samples are brushed (next section).
 
-**Recommendation.** Prefer all orders when g(θ=0) = (4πσ/λ)² is above about 0.3. Both
-models stay opt-in: one isotropic surface at one wavelength is not a validation.
+## Brushed surfaces
+
+`correlation_length_v_nm` and `coat_correlation_length_v_nm` give a surface a second correlation
+length, across the first; `wave_rotation` turns the pair in the surface. With s_x = 2πL_x/λ and
+s_y = 2πL_y/λ, lobe (n, c) becomes n a b / (π (1 + (a q_x)² + (b q_y)²)^(n+1)), a = s_x/c, b = s_y/c. A length of
+0, or equal lengths, takes the isotropic code path unchanged.
+
+**Energy.** The mass of a stretched lobe above the horizon has no closed form. The budgets divide
+by an upper bound instead, the least of
+
+- the exact mass of the round lobe with the longer length, around the offset shrunk to match, and
+- the masses of three strips that contain the unit disc of directions, across x, y and the
+  direction of view. A strip's mass is elementary: u/2 for n = 1 and 35/32 (u − u³ + 3u⁵/5 − u⁷/7)
+  for n = 4, between u = x/√(1 + x²) at its edges.
+
+An upper bound can only lose light. With the isotropic rule for the shares β, the exact mass and
+the bound lose 0.041 and 0.051 of the light at (s_x, s_y) = (100, 10), 0.035 and 0.036 at (200, 4),
+0.023 and 0.025 at (20, 2) (means over heights of 150 to 600 nm and incidence 0 to 85°). The shares
+of a brushed lobe also look at partner directions at 0.25 and 2 times the usual distance.
+Without that, grazing light across the scratches kept 0.04 of 0.33; with it 0.26.
+
+**Measured surfaces.** `scripts/compare-lightbsdf-wave-brushed-surface.py` fits the height and both
+lengths of LightRT's compiled kernel to the normal distributions of the four brushed samples of
+Dong et al. (550 nm, normal incidence; L1 error as above):
+
+| Sample | Height, nm | Lengths, µm | L1, two lengths | L1, best single length |
+|---|---:|---:|---:|---:|
+| Al#4 | 272 | 342 × 4.0 | 0.126 | 1.604 |
+| Cu#4 | 223 | 397 × 3.5 | 0.140 | 1.722 |
+| S#3 | 213 | 336 × 3.5 | 0.177 | 1.724 |
+| S#4 | 116 | 195 × 4.2 | 0.256 | 1.569 |
+
+This is a fit to the reflected light, not a prediction. The height maps do not give these numbers:
+scratches are not a Gaussian surface, and the KC3 form misses the measured height differences by 89%
+rms or more. Height and lengths trade off, so other triples fit almost as well. One wavelength
+and one incidence are not a validation.
+
+**Proofs** (`LightBsdfWaveBrushed`): `brushed_mass` (unit mass, so the sampler draws from a density),
+`brushed_strip` and `brushed_circle` (both bounds), `unit_strip` (the strip formulas), and
+`brushed_lobes_energy`: any upper bounds M with Σ β M ≤ 1 keep the light within the budget. The
+Vulkan and CUDA ports agree with the CPU as in the isotropic case; in 65,536 rows, half of them
+brushed, one differs by more than 1e-3 (0.0029).
+
+## Recommendation and proofs
+
+Prefer all orders when g(θ=0) = (4πσ/λ)² is above about 0.3. Both
+models stay opt-in: one predicted surface and four fitted ones, at one wavelength, are not a validation.
 
 **Proofs** (`LightBsdfWaveVisible` and `LightBsdfWaveLobes`, real arithmetic, standard axioms):
 `lobe_visible_mass` gives M exactly for both shapes, from Poisson's integral and by

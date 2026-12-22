@@ -5,7 +5,7 @@ Microgeometry of Metal Surfaces", ACM TOG 35(1), 2015. The authors' archive (1.8
 https://www.cs.cornell.edu/projects/metalappearance/ and states no licence, so it is not
 copied here. Pass the unpacked QPanel_10x10 directory, or any directory with some of its
 Patches/*.txt, QPanelGonioNDF550.txt and QPanel_10X10_KirchhoffNDF.txt. The archive's other four samples are brushed;
-EXT-006 is isotropic and cannot represent them.
+see compare-lightbsdf-wave-brushed-surface.py.
 
 1. The structure function H(t) = <(z(x) - z(x+t))^2> of the height maps, in x and y.
 2. The model's height and correlation length from a fit of the KC3 form to H.

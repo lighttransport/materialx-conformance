@@ -55,6 +55,11 @@ c, vk = reads(kernel, 'spt_rnd'), reads(shader, 'rnd')
 calls = lambda s, f: len(re.findall(r'\b'+f+r'\(', s)) - 1      # less the definition
 assert len(c) == calls(kernel, 'spt_rnd') and len(vk) == calls(shader, 'rnd'), 'a read with a computed dimension'
 ok &= c == vk
+graph = [(pt/p).read_text() for p in ('spt_graph.h', 'vk/spt_graph.comp')]      # draws a layer stack
+fresh = reads(graph[0].replace('p->sample', 's').replace('p->depth + 1u', 'd'), 'spt_rnd') == [16] == reads(graph[1].replace('P[i].sample_', 's').replace('P[i].depth + 1u', 'd'), 'rnd')
+fresh &= 'spt_rnd(i, p->sample, p->depth + 1u, 16u, s->seed)' in graph[0] and 16 not in c
+ok &= fresh
+print('graph pass:', 'draws its stack with number 16, which no step reads' if fresh else 'FAIL')
 print('Vulkan shader:', 'same reads in the same order' if c == vk else f'FAIL {vk} against {c}')
 
 broken = kernel.replace('d1, 11u,', 'd1, 3u,').replace('d1, 12u,', 'd1, 4u,')

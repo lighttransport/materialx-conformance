@@ -18,7 +18,9 @@ Real-arithmetic models of `spt_kernel.h`, each with the identity that makes it u
 * a LightBSDF surface: light sampling, bounce and mirror together (`surface_estimator`);
 * glass: the microsurface walk with light sampling (`glass_estimator`), absorption inside
   (`glass_beer`) and the index curve of an Abbe number (`abbe_fit`);
-* the random dimensions each branch uses (`stepDims_nodup`).
+* a textured lamp, sampled with an estimate of its emission (`textured_light`);
+* BSDF graphs: one layer stack drawn per hit (`pick_unbiased`, `layer_stacks`);
+* the random dimensions each branch uses (`stepDims_nodup`, `graphDim_fresh`).
 
 Rounding, the geometry and the hash behind the random numbers are not modelled: the numbers of
 distinct dimensions are taken as independent.
@@ -479,6 +481,90 @@ theorem abbe_fit (n D F K M V : ℝ) (hn : 1 < n) (hM0 : 0 ≤ M) (hM : M < F) (
   have : n - 1 ≠ 0 := by linarith
   field_simp
 
+/-! ### Textured lamps -/
+
+/-- SPEC: LightRT spt_scene.c spt_scene_finish, spt_graph.h spt_k_emit — a lamp's emission is only
+estimated when lights are chosen, and evaluated at the sampled point. **Any estimate gives the same
+mean**, also one that is zero where the lamp shines, as long as bounces reach that part. -/
+theorem textured_light {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (l l' p f : Ω → ℝ)
+    (cover : ∀ x, p x = 0 → f x = 0) (hf : Integrable f μ)
+    (hl : Integrable (fun x => powerWeight (l x) (p x) * f x) μ)
+    (hl' : Integrable (fun x => powerWeight (l' x) (p x) * f x) μ) :
+    ∫ x, l x * (powerWeight (l x) (p x) * f x / l x) ∂μ
+      + ∫ x, p x * (powerWeight (p x) (l x) * f x / p x) ∂μ
+    = ∫ x, l' x * (powerWeight (l' x) (p x) * f x / l' x) ∂μ
+      + ∫ x, p x * (powerWeight (p x) (l' x) * f x / p x) ∂μ := by
+  have h := surface_estimator μ l p f 0 1 one_ne_zero (fun x _ => cover x) hf hl
+  have h' := surface_estimator μ l' p f 0 1 one_ne_zero (fun x _ => cover x) hf hl'
+  linarith
+
+/-! ### BSDF graphs -/
+
+/-- SPEC: LightRT spt_graph.c drawn — the value of the first stack whose cumulative weight exceeds
+`u`, from a list of weights and values. -/
+noncomputable def pick : List (ℝ × ℝ) → ℝ → ℝ
+  | [], _ => 0
+  | (w, a) :: l, u => if u < w then a else pick l (u - w)
+
+/-- The sum of the weights, which scales the path. -/
+def weightSum (l : List (ℝ × ℝ)) : ℝ := (l.map Prod.fst).sum
+
+theorem weightSum_nonneg (l : List (ℝ × ℝ)) (h : ∀ s ∈ l, 0 ≤ s.1) : 0 ≤ weightSum l :=
+  List.sum_nonneg fun x hx => by obtain ⟨s, hs, rfl⟩ := List.mem_map.1 hx; exact h s hs
+
+theorem pick_integral (l : List (ℝ × ℝ)) (h : ∀ s ∈ l, 0 ≤ s.1) :
+    IntervalIntegrable (pick l) volume 0 (weightSum l) ∧
+      ∫ u in (0:ℝ)..weightSum l, pick l u = (l.map fun s => s.1 * s.2).sum := by
+  induction l with
+  | nil => simp [weightSum]
+  | cons s l ih =>
+    obtain ⟨w, a⟩ := s
+    have hw : 0 ≤ w := h (w, a) (by simp)
+    have hl : ∀ s ∈ l, 0 ≤ s.1 := fun s hs => h s (by simp [hs])
+    obtain ⟨ii, ie⟩ := ih hl
+    have hS := weightSum_nonneg l hl
+    have total : weightSum ((w, a) :: l) = w + weightSum l := by simp [weightSum]
+    have e1 : Set.EqOn (fun _ => a) (pick ((w, a) :: l)) (Set.Ioo 0 w) := fun u hu => by
+      simp [pick, hu.2]
+    have e2 : Set.EqOn (fun u => pick l (u - w)) (pick ((w, a) :: l)) (Set.Ioo w (w + weightSum l)) :=
+      fun u hu => by simp [pick, not_lt.2 hu.1.le]
+    have i1 : IntervalIntegrable (pick ((w, a) :: l)) volume 0 w :=
+      (intervalIntegrable_const (c := a)).congr_uIoo (by rwa [Set.uIoo_of_le hw])
+    have i2 : IntervalIntegrable (pick ((w, a) :: l)) volume w (w + weightSum l) := by
+      have := ii.comp_sub_right w
+      rw [zero_add, add_comm (weightSum l) w] at this
+      exact this.congr_uIoo (by rwa [Set.uIoo_of_le (by linarith)])
+    refine ⟨by rw [total]; exact i1.trans i2, ?_⟩
+    have j1 := integral_congr_uIoo (μ := volume) (a := 0) (b := w) (by rwa [Set.uIoo_of_le hw])
+    have j2 := integral_congr_uIoo (μ := volume) (a := w) (b := w + weightSum l)
+      (by rwa [Set.uIoo_of_le (by linarith)])
+    rw [total, ← integral_add_adjacent_intervals i1 i2, ← j1, ← j2,
+      intervalIntegral.integral_comp_sub_right (fun u => pick l u) w]
+    simp [ie]
+
+/-- **One stack per hit is unbiased**: a uniform number, scaled by the sum `W` of the weights,
+draws a stack; `W` times its value has the weighted sum of all of them as its mean. -/
+theorem pick_unbiased (l : List (ℝ × ℝ)) (h : ∀ s ∈ l, 0 ≤ s.1) :
+    ∫ u in (0:ℝ)..1, weightSum l * pick l (weightSum l * u) = (l.map fun s => s.1 * s.2).sum := by
+  rw [← (pick_integral l h).2, intervalIntegral.integral_const_mul]
+  simp
+
+/-- SPEC: LightRT spt_graph.c stacks — `layer` over sums: with the weights missing from 1 going to
+the bare top and the bare base, a layer of two mixes is the mix of the layers. `C t b` is the
+response of the stack `t` over `b`, `T` and `B` those of the parts alone. The new weights add to
+`∑ v + (1 - ∑ v) ∑ w`, the coverage of the layer. -/
+theorem layer_stacks {ι κ : Type} [Fintype ι] [Fintype κ] (v : ι → ℝ) (w : κ → ℝ) (C : ι → κ → ℝ)
+    (T : ι → ℝ) (B : κ → ℝ) :
+    ∑ t, (∑ b, v t * w b * C t b + v t * (1 - ∑ b, w b) * T t) + ∑ b, (1 - ∑ t, v t) * w b * B b
+        = ∑ t, v t * (∑ b, w b * C t b + (1 - ∑ b, w b) * T t) + (1 - ∑ t, v t) * ∑ b, w b * B b ∧
+      ∑ t, (∑ b, v t * w b + v t * (1 - ∑ b, w b)) + ∑ b, (1 - ∑ t, v t) * w b
+        = ∑ t, v t + (1 - ∑ t, v t) * ∑ b, w b := by
+  constructor
+  · simp only [mul_add, Finset.mul_sum, mul_assoc]
+  · simp only [← Finset.mul_sum]
+    congr 1
+    exact Finset.sum_congr rfl fun t _ => by ring
+
 /-! ### Random dimensions -/
 
 /-- The branches of one `spt_k_shade` step. -/
@@ -510,6 +596,14 @@ def stepDims (micro : List ℕ) : Step → List ℕ
 /-- **No step uses a random number twice**, so its choices are independent. Steps have distinct
 depths, which the hash also takes. -/
 theorem stepDims_nodup (s : Step) : (stepDims [11, 12] s).Nodup := by
+  rcases s with _ | r | r | r | r | _ | _ | _ | _ <;> (try cases r) <;> decide
+
+/-- SPEC: LightRT spt_graph.h spt_k_graph — the number that draws a layer stack, read at the depth
+of the step that follows. -/
+def graphDim : ℕ := 16
+
+/-- No step reads the number that chose its layer stack. -/
+theorem graphDim_fresh (s : Step) : graphDim ∉ stepDims [11, 12] s := by
   rcases s with _ | r | r | r | r | _ | _ | _ | _ <;> (try cases r) <;> decide
 
 /-- Before the fix the internal microfacet used 3 and 4, which the exit bounce reads again. -/

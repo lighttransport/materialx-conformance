@@ -323,7 +323,9 @@ estimators have a real-arithmetic model in `MtlxSpec/Extension/SpectralTransport
 | Glass: the microsurface walk's single reflection and the other lobes share one MIS density, and what else the walk returns carries no weight | `glass_estimator` |
 | Absorption inside glass is Beer's law and passes between none and all of the light, also with the scattering correction | `glass_beer`, `glass_segment_unit` |
 | An Abbe number is met exactly by a one-term Sellmeier curve, and the resonance is unique | `abbe_fit`, `abbeSpread_strictMono` |
-| No step uses a random dimension twice; the assignment before the fix did | `stepDims_nodup`, `old_exit_reuses` |
+| A textured lamp chosen by an estimate of its emission and evaluated at the sampled point: any estimate has the same mean | `textured_light` |
+| BSDF graphs: a mixture of layers is one sum of layer stacks, and drawing one stack per hit, scaled by the sum of the weights, has that sum as its mean | `layer_stacks`, `pick_unbiased` |
+| No step uses a random dimension twice, nor the one that drew its layer stack; the assignment before the fix did | `stepDims_nodup`, `graphDim_fresh`, `old_exit_reuses` |
 
 Not covered: rounding, geometry, the hash behind the random numbers, and the whole path as one
 estimator. The dimension lists are transcribed by hand; `scripts/check-spectral-pt-dims.py` runs the kernel
@@ -346,6 +348,13 @@ document; fluorescence and skin diffusion are not supported. Measured (LightRT c
 `mtlxrender` shares the BSDF headers, so the image comparison tests transport and sampling, not the
 BSDF. It found a bias in `mtlxrender`: at a dispersive surface it dropped lanes 1 and 2 of the light
 gathered before the collapse (`dropped_lanes_bias`), 0.44% of this test image. Fixed in LightRT.
+
+**BSDF graphs and textured lamps.** `spectral_pt` compiles MaterialX's `mix`, `add`, `multiply` and
+`layer` over BSDF nodes to stacks of a body, a dielectric highlight and a coat. Six graphs with one
+stack equal the same `open_pbr_surface` bit for bit, on CPU, CUDA and Vulkan. Four mixtures equal
+the weighted sum of their parts (8x8 blocks within 0.4% at 4096 samples, mean within 0.01%).
+Energy is shared between layers by LightBSDF's rule, not MaterialX's albedo scaling. A lamp with a checkered emission graph
+equals a lamp built from plain tiles within the noise (mean within 0.1%).
 
 **Glass.** Thick glass always uses the microsurface walk; thin walls are evaluated on both sides.
 Measured (LightRT checks 22 and 23):

@@ -321,8 +321,9 @@ estimators have a real-arithmetic model in `MtlxSpec/Extension/SpectralTransport
 | No step uses a random dimension twice; the assignment before the fix did | `stepDims_nodup`, `old_exit_reuses` |
 
 Not covered: rounding, geometry, the hash behind the random numbers, and the whole path as one
-estimator. The dimension lists are transcribed from the kernel by hand, so a later kernel change
-must update them. For `0 < abs g < 1e-3` the kernel samples isotropically, an approximation.
+estimator. The dimension lists are transcribed by hand; `scripts/check-spectral-pt-dims.py` runs the kernel
+branch by branch with its reads logged and compares them with Lean, and the Vulkan shader's reads
+with the kernel's. For `0 < abs g < 1e-3` the kernel samples isotropically, an approximation.
 LightRT's checks 14 and 15 test the exit direction and the reciprocity numerically.
 
 ## Skin subsurface

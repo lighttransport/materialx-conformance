@@ -62,6 +62,22 @@ ok &= fresh
 print('graph pass:', 'draws its stack with number 16, which no step reads' if fresh else 'FAIL')
 print('Vulkan shader:', 'same reads in the same order' if c == vk else f'FAIL {vk} against {c}')
 
+# particles from the lamps: every number read is one of Lean's, once per branch, in the same order on Vulkan
+light, glsl = (pt/'spt_light.h').read_text(), (pt/'vk/spt_light.glsl').read_text()
+src = 'import MtlxSpec.Extension.SpectralTransport\nopen MtlxSpec.SpectralTransport\n#eval lightStartDims\n#eval lightStepDims\n'
+out = subprocess.run(['lake', 'env', 'lean', '--stdin'], cwd=root/'verif/lean', input=src, text=True, capture_output=True).stdout
+want = [list(map(int, r.split(','))) for r in re.findall(r'\[([\d, ]+)\]', out)]
+assert len(want) == 2, out
+for part, (a, b), (va, vb), dims in zip(('start', 'step'), (('spt_light_start(', 'spt_k_light_start('), ('spt_k_light_shade(', 'spt_k_light_resolve(')),
+                                        (('void light_start(', 'void light_resolve('), ('void light_shade(', None)), want):
+    c = reads(light.split('SPT_FN void '+a)[1].split(b)[0], 'spt_rnd')
+    vk = reads(glsl.split(va)[1].split(vb)[0] if vb else glsl.split(va)[1], 'rnd')
+    twice = {d for d in c if c.count(d) > 1}      # 15: thick and thin glass are separate branches
+    good = sorted(set(c)) == dims == sorted(set(vk)) and twice <= {15}
+    ok &= good
+    print(f'particle {part}:', c, 'as in Lean, the same set on Vulkan' if good else f'FAIL: Lean has {dims}, Vulkan {vk}')
+assert light.count('spt_rnd(') == len(re.findall(r'spt_rnd\(i, pass, (0u|d1), \d+u', light)), 'a read with a computed dimension'
+
 broken = kernel.replace('d1, 11u,', 'd1, 3u,').replace('d1, 12u,', 'd1, 4u,')
 assert broken != kernel
 code, text, _ = run(broken)

@@ -329,7 +329,11 @@ estimators have a real-arithmetic model in `MtlxSpec/Extension/SpectralTransport
 | A mix of two whole surfaces drawn by one number, which is stretched and used again inside the chosen one: the mean of independent draws | `mix_surface` |
 | Anisotropic metal with compensation: white never returns more than it receives if the albedo table is nowhere too low, and exactly everything for an exact table | `aniso_compensation`, `aniso_colour` |
 | The four lobes of hair share at most all of the light, and exactly all if the fibre absorbs nothing | `hair_attenuation` |
+| Caustics: paths drawn from the lamps and paths drawn from the camera, each path from one end only, add up to all light | `caustic_split` |
+| A particle's start: a point of the glass or a cosine-distributed direction, divided by the density of the mixture | `mixture_unbiased` |
+| Glass passed from the lamp's side carries the camera path's weight, **if the walk is reciprocal**; the index factors of a closed piece cancel; trying one of two normals keeps the mean | `walk_adjoint`, `walk_index_cancel`, `normal_choice` |
 | No step uses a random dimension twice, nor the one that drew its layer stack; the assignment before the fix did | `stepDims_nodup`, `graphDim_fresh`, `old_exit_reuses` |
+| Neither does a particle, and particles share no number with camera paths | `lightDims_nodup`, `lightPass_fresh` |
 
 Not covered: rounding, geometry, the hash behind the random numbers, and the whole path as one
 estimator. The dimension lists are transcribed by hand; `scripts/check-spectral-pt-dims.py` runs the kernel
@@ -378,7 +382,15 @@ Measured (LightRT checks 22 and 23):
 | Dispersive prism against Snell's law | within 0.03 degrees |
 | Images against `mtlxrender --spectral --energy-mode conservative`, 7 glasses and the MaterialX chess set, 256 samples | RMS 0.52-0.93%, mean within 0.05% |
 
-Not covered: that the walk itself is unbiased or reciprocal (open), nested glass, and caustic noise.
+Not covered: that the walk itself is unbiased or reciprocal (open), and nested glass.
+
+**Caustics.** With `--caustics K`, K particles per pixel leave the lamps and the sun through thick glass,
+and each surface they reach is connected to the camera. The particles need the walk to be reciprocal,
+which is measured, not proved: in nine scenes at 8192 samples and 10 seeds the mean differs from path
+tracing by at most 0.034% (LightRT check 28 repeats this with fewer samples on
+CPU, CUDA and Vulkan). In a scene with a small lamp, 512 samples and K = 16 lower the noise of the
+brightest block from 28.7% to 5.1%. A caustic seen through glass or in a mirror, light that meets skin, and
+lamps with an emission graph are still found by chance.
 The chess set exposed a bug in LightRT's glTF loader, which transformed normals by the inverse
 instead of the inverse transpose, so normals of rotated nodes were wrong. Fixed in LightRT.
 

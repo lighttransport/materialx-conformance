@@ -23,7 +23,10 @@ Real-arithmetic models of `spt_kernel.h`, each with the identity that makes it u
   the energy of a sheen over a base (`sheen_layer`), and a mix of whole surfaces (`mix_surface`);
 * the energy of an anisotropic metal with multiple scattering (`aniso_compensation`) and of hair
   (`hair_attenuation`);
-* the random dimensions each branch uses (`stepDims_nodup`, `graphDim_fresh`).
+* caustics drawn from the lamps (spt_light.h): the split of paths between the two ends
+  (`caustic_split`), a particle's start (`mixture_unbiased`) and glass passed backwards
+  (`walk_adjoint`, `normal_choice`);
+* the random dimensions each branch uses (`stepDims_nodup`, `graphDim_fresh`, `lightDims_nodup`).
 
 Rounding, the geometry and the hash behind the random numbers are not modelled: the numbers of
 distinct dimensions are taken as independent.
@@ -659,6 +662,78 @@ theorem hair_attenuation (f T : ℝ) (hf0 : 0 ≤ f) (hf : f < 1) (hT0 : 0 ≤ T
   · field_simp
     ring
 
+/-! ### Caustics from the lamps (spt_light.h) -/
+
+/-- SPEC: LightRT spt_light.h — **each path is drawn from one end only.** `C` holds the paths left to
+the particles. Camera paths of density `p` count nothing on `C`, particles of density `q` nothing
+off it; together they estimate all light, if each end can draw the lit paths it is given. -/
+theorem caustic_split {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (C : Set Ω) [DecidablePred (· ∈ C)]
+    (hC : MeasurableSet C) (p q f : Ω → ℝ) (hf : Integrable f μ)
+    (hp : ∀ x, x ∉ C → p x = 0 → f x = 0) (hq : ∀ x, x ∈ C → q x = 0 → f x = 0) :
+    ∫ x, p x * (if x ∈ C then 0 else f x / p x) ∂μ + ∫ x, q x * (if x ∈ C then f x / q x else 0) ∂μ
+      = ∫ x, f x ∂μ := by
+  have e1 : (fun x => p x * (if x ∈ C then 0 else f x / p x)) = Cᶜ.indicator f := by
+    funext x
+    by_cases h : x ∈ C
+    · simp [h]
+    · by_cases h0 : p x = 0
+      · simp [h, h0, hp x h h0]
+      · simp [h, mul_div_cancel₀ _ h0]
+  have e2 : (fun x => q x * (if x ∈ C then f x / q x else 0)) = C.indicator f := by
+    funext x
+    by_cases h : x ∈ C
+    · by_cases h0 : q x = 0
+      · simp [h, h0, hq x h h0]
+      · simp [h, mul_div_cancel₀ _ h0]
+    · simp [h]
+  rw [e1, e2, MeasureTheory.integral_indicator hC.compl, MeasureTheory.integral_indicator hC, add_comm]
+  exact integral_add_compl hC hf
+
+/-- SPEC: LightRT spt_light.h spt_light_start — a particle aims at a point of the glass (density `a`)
+with probability `1 - t`, else it takes a cosine-distributed direction (density `b`), and is divided
+by the density of the mixture: unbiased where the first strategy alone reaches all light. -/
+theorem mixture_unbiased {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (a b f : Ω → ℝ) (t : ℝ)
+    (h0 : 0 ≤ t) (h1 : t < 1) (ha : ∀ x, 0 ≤ a x) (hb : ∀ x, 0 ≤ b x) (cover : ∀ x, a x = 0 → f x = 0)
+    (ia : Integrable (fun x => a x * (f x / ((1 - t) * a x + t * b x))) μ)
+    (ib : Integrable (fun x => b x * (f x / ((1 - t) * a x + t * b x))) μ) :
+    (1 - t) * ∫ x, a x * (f x / ((1 - t) * a x + t * b x)) ∂μ
+      + t * ∫ x, b x * (f x / ((1 - t) * a x + t * b x)) ∂μ = ∫ x, f x ∂μ := by
+  rw [← MeasureTheory.integral_const_mul, ← MeasureTheory.integral_const_mul,
+    ← integral_add (ia.const_mul _) (ib.const_mul _)]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+  by_cases h : a x = 0
+  · simp [cover x h]
+  · have : 0 < (1 - t) * a x + t * b x := add_pos_of_pos_of_nonneg
+      (mul_pos (sub_pos.2 h1) (lt_of_le_of_ne (ha x) (Ne.symm h))) (mul_nonneg h0 (hb x))
+    field_simp
+
+/-- SPEC: LightRT spt_light.h spt_k_light_shade, thick glass — `pvl` is the walk's density of a camera
+path from `v` to `l`, `plv` that of the reverse; `cv cl` their cosines with the shading normal, `gv gl`
+with the geometric one, `nv nl` the indices on their sides. **If the walk is reciprocal** (`sym`: not
+proved for the code, only tested) a particle from `l` that draws `v` with density `plv` carries this
+weight to count what the camera path would. -/
+theorem walk_adjoint (pvl plv cv cl gv gl nv nl : ℝ) (hc : cv ≠ 0) (hg : gl ≠ 0)
+    (hv : nv ≠ 0) (hl : nl ≠ 0) (sym : cv * pvl / nl ^ 2 = cl * plv / nv ^ 2) :
+    plv * (cl * gv / (gl * cv) * (nl ^ 2 / nv ^ 2)) = pvl * (gv / gl) := by
+  have h : cv * pvl * nv ^ 2 = cl * plv * nl ^ 2 := by
+    rwa [div_eq_div_iff (pow_ne_zero 2 hl) (pow_ne_zero 2 hv)] at sym
+  rw [div_mul_div_comm, mul_div_assoc', mul_div_assoc', div_eq_div_iff (by positivity) hg]
+  linear_combination (-(gv * gl)) * h
+
+/-- A closed piece of glass is entered and left, and the factors of the indices cancel. -/
+theorem walk_index_cancel (n m : ℝ) (hn : n ≠ 0) (hm : m ≠ 0) : n ^ 2 / m ^ 2 * (m ^ 2 / n ^ 2) = 1 := by
+  field_simp
+
+/-- SPEC: LightRT spt_light.h spt_k_light_shade — a camera path takes the shading normal where it faces
+the viewer (`good`), else the geometric one. A particle learns the viewer only by drawing it, so it
+tries one normal, keeps the draw if it was the right one, and divides by the chance `q` of the try. -/
+theorem normal_choice (q A B : ℝ) (h0 : 0 < q) (h1 : q < 1) (good : Bool) :
+    (1 - q) * ((if good then A else 0) / (1 - q)) + q * ((if good then 0 else B) / q)
+      = if good then A else B := by
+  have h2 : 1 - q ≠ 0 := (sub_pos.2 h1).ne'
+  rw [mul_div_cancel₀ _ h2, mul_div_cancel₀ _ h0.ne']
+  cases good <;> simp
+
 /-! ### Random dimensions -/
 
 /-- The branches of one `spt_k_shade` step. -/
@@ -699,6 +774,22 @@ def graphDim : ℕ := 16
 /-- No step reads the number that chose its layer stack. -/
 theorem graphDim_fresh (s : Step) : graphDim ∉ stepDims [11, 12] s := by
   rcases s with _ | r | r | r | r | _ | _ | _ | _ <;> (try cases r) <;> decide
+
+/-- SPEC: LightRT spt_light.h spt_light_start — wavelengths, sun or lamp, the point of the glass, the
+lamp's triangle and point, and which of the two starts. -/
+def lightStartDims : List ℕ := [0, 1, 2, 3, 4, 5, 6, 7, 8]
+
+/-- SPEC: LightRT spt_light.h spt_k_light_shade — the bounce, the normal tried, the walk's seed and
+the roulette. -/
+def lightStepDims : List ℕ := [3, 4, 5, 11, 13, 14, 15]
+
+/-- No particle uses a number twice, nor the one that chose its layer stack. -/
+theorem lightDims_nodup : lightStartDims.Nodup ∧ lightStepDims.Nodup ∧ graphDim ∉ lightStepDims := by
+  decide
+
+/-- SPEC: LightRT spt_light.h SPT_LIGHT_PASS — particle `k` of a pixel hashes `2 ^ 31 + k` where a camera
+path hashes its sample number: they share no number below `2 ^ 31` samples. -/
+theorem lightPass_fresh (sample k : ℕ) (h : sample < 2 ^ 31) : sample ≠ 2 ^ 31 + k := by omega
 
 /-- Before the fix the internal microfacet used 3 and 4, which the exit bounce reads again. -/
 theorem old_exit_reuses : ¬ (stepDims [3, 4] (.exit true)).Nodup := by decide

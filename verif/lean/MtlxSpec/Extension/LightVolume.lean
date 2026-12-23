@@ -299,6 +299,61 @@ theorem hg_sample (g u : ℝ) (h0 : g ≠ 0) (h1 : |g| < 1) (hu0 : 0 ≤ u) (hu1
 theorem phase_mix (w a b : ℝ) (ha : a = 1) (hb : b = 1) : (1 - w) * a + w * b = 1 := by
   rw [ha, hb]; ring
 
+/-- SPEC: LightRT light_volume.h lv_free_path — an optical depth drawn once and spent across cells.
+**What is left of it at a face is distributed like a new one**: beyond the depth `a` already spent,
+its mass above `a + x` is the share `exp (-x)` of its mass above `a`, whatever the majorants of the
+cells before were. -/
+theorem free_path_carry (a x : ℝ) :
+    Real.exp (-(a + x)) / Real.exp (-a) = Real.exp (-x) := by
+  rw [← Real.exp_sub]
+  congr 1
+  ring
+
+/-! ### Flames as lamps -/
+
+/-- SPEC: LightRT light_volume.h lv_flame_sample — what a flame sample contributes, times its
+density: `D` is the density per distance and solid angle (`P · dens · r²`), `F` the light of the
+point as it arrives times the surface's or medium's response, `p` the density of the direction by
+path tracing and `k` the reference rate both sides use. The lamp has radiance `F / k` and density
+`D / k`. -/
+noncomputable def flameLamp (F D p k : ℝ) : ℝ :=
+  D * (F / k / (D / k)) * ((D / k) ^ 2 / ((D / k) ^ 2 + p ^ 2))
+
+/-- SPEC: LightRT light_volume.h lv_flame_weight — the light that a ray drawn with density `p`
+collects at the same point, times that density. -/
+noncomputable def flamePath (F D p k : ℝ) : ℝ := p * (F / p) * (1 / (1 + (D / (k * p)) ^ 2))
+
+/-- **Both together are the light of the point**, for any reference rate `k`, wherever at least one
+of the two can find it. A cell left out of the table (`D = 0`) is found by rays alone. -/
+theorem flame_split_point (F D p k : ℝ) (hk : 0 < k) (hD : 0 ≤ D) (hp : 0 ≤ p)
+    (h : 0 < D ∨ 0 < p) : flameLamp F D p k + flamePath F D p k = F := by
+  unfold flameLamp flamePath
+  rcases hD.eq_or_lt with rfl | hD'
+  · have hp' : 0 < p := h.resolve_left (lt_irrefl _)
+    field_simp
+    simp
+    ring
+  rcases hp.eq_or_lt with rfl | hp'
+  · field_simp
+    simp
+    ring
+  have h1 : 0 < D ^ 2 + k ^ 2 * p ^ 2 := by positivity
+  have h2 : 0 < k ^ 2 * p ^ 2 + D ^ 2 := by positivity
+  field_simp
+  ring
+
+/-- **Sampling flames as lamps is unbiased:** over all points of all rays, the expected values of
+the lamp samples and of what rays collect add up to the light that arrives, even if the reference
+rate and the table differ from point to point. -/
+theorem flame_split {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) (F D p k : Ω → ℝ)
+    (hk : ∀ x, 0 < k x) (hD : ∀ x, 0 ≤ D x) (hp : ∀ x, 0 ≤ p x) (h : ∀ x, 0 < D x ∨ 0 < p x)
+    (hl : Integrable (fun x => flameLamp (F x) (D x) (p x) (k x)) μ)
+    (hb : Integrable (fun x => flamePath (F x) (D x) (p x) (k x)) μ) :
+    ∫ x, flameLamp (F x) (D x) (p x) (k x) ∂μ + ∫ x, flamePath (F x) (D x) (p x) (k x) ∂μ =
+      ∫ x, F x ∂μ := by
+  rw [← integral_add hl hb]
+  exact integral_congr_ae (.of_forall fun x => flame_split_point _ _ _ _ (hk x) (hD x) (hp x) (h x))
+
 /-! ### Random numbers -/
 
 /-- SPEC: LightRT spt_volume.h spt_vol_rng — the two numbers that seed the generator of the medium's

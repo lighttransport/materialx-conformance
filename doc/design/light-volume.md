@@ -44,7 +44,7 @@ A renderer may require that the uniform inputs are constants. Overlapping volume
 
 ## Reference implementation
 
-LightRT's `examples/mtlxrender/light_volume.h` is one kernel for its CPU and CUDA path tracers and
+LightRT's `examples/mtlxrender/light_volume.h` is one kernel for its CPU and CUDA path tracers (with a GLSL port for Vulkan) and
 for LightUSD's `lusdrender`. A field is a sparse tree: a table of 128³ nodes, their 16³ children and
 bricks of 9³ values, each with its largest value; empty space costs one step per node. On a stretch
 with majorant M the ray collides at rate M. With T the weights of the path's three wavelengths,
@@ -79,7 +79,7 @@ grid; between voxels it is interpolated, not evaluated again. Values may be stor
 | `white_weight` | in a white medium all weights stay 1 |
 | `volumeDims_fresh` | the volume's random numbers are not shared with any other step |
 
-Not proved: rounding, the walk through the tree, the random number generator, and the C and CUDA
+Not proved: rounding, the walk through the tree, the random number generator, and the C, CUDA and GLSL
 code itself. `null_collision` assumes a continuous extinction along the ray, which trilinear
 fields have inside a grid; a grid's edge splits the ray into two stretches.
 
@@ -91,11 +91,15 @@ With OpenVDB's sample files (not in this repository), by LightRT's `tests/volume
 
 - white furnace: 1 within 0.02 %;
 - single scattering against fine ray marching: 0.1 to 0.3 % on blocks of pixels;
-- the CPU and CUDA renderers against each other and against `mtlxrender`: within 2 % on blocks,
+- the CPU, CUDA and Vulkan renderers against each other and against `mtlxrender`: within 2 % on blocks,
   at the noise of the images compared;
 - a step in the extinction spectrum against grey volumes, band by band: within 1 %.
 
 ## Not covered
 
 Level sets, motion blur, refraction by hot air, polarization, fluorescence, and volumes inside
-glass. The flames are not sampled as lamps: a small bright fire lights its surroundings noisily.
+glass.
+
+Flames are sampled as lamps: a table over cells of 2³ voxels or more holds each cell's light, reduced by what
+the volumes absorb around it, and the light that rays collect by themselves is weighted against it
+(`flame_split`: the two add up exactly). The part of a flame hidden in dense soot stays noisy.

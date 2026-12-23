@@ -28,6 +28,7 @@ Real-arithmetic models of `spt_kernel.h`, each with the identity that makes it u
   (`caustic_split`), a particle's start (`mixture_unbiased`) and glass passed backwards
   (`walk_adjoint`, `normal_choice`); those seen in glass and mirrors, gathered at the end of a view
   path (`gather_average`, `gather_bias`, `iteration_unbiased`, `gather_mono`, `view_coin`);
+  polished surfaces, where every bounce is judged by itself (`polished_symm`, `polish_mass`);
 * the random dimensions each branch uses (`stepDims_nodup`, `graphDim_fresh`, `lightDims_nodup`).
 
 Rounding, the geometry and the hash behind the random numbers are not modelled: the numbers of
@@ -790,9 +791,74 @@ three. If it happened to the view path and to the particle, which share their wa
 still counts three times, not nine. -/
 theorem gather_mono (v p : ℝ) : 3 * v * (3 * p) / 3 = 3 * (v * p) := by ring
 
-/-- SPEC: LightRT spt_light.h spt_k_light_shade — at a surface with a mirror lobe a view path ends or goes on by
-that lobe, each with probability one half and twice the weight. -/
-theorem view_coin (here on : ℝ) : 1 / 2 * (2 * here) + 1 / 2 * (2 * on) = here + on := by ring
+/-- SPEC: LightRT spt_light.h spt_k_light_shade — at a surface with a mirror or a sharp lobe a view path ends
+with probability `p` or goes on by that lobe, each divided by its probability. -/
+theorem view_coin (p here on : ℝ) (h0 : p ≠ 0) (h1 : p ≠ 1) :
+    p * (here / p) + (1 - p) * (on / (1 - p)) = here + on := by
+  have : 1 - p ≠ 0 := sub_ne_zero.2 h1.symm
+  field_simp
+
+/-- SPEC: LightRT spt_kernel.h spt_polished — a bounce at a polished surface counts as one by a mirror if its
+half vector has `tan² < T α²`; written without the division, for the unnormalized `v + l`. -/
+def polished (T α : ℝ) (v l : ℝ × ℝ × ℝ) : Prop :=
+  (v.1 + l.1) ^ 2 + (v.2.1 + l.2.1) ^ 2 < T * α ^ 2 * (v.2.2 + l.2.2) ^ 2
+
+/-- **Both ends of a path judge a bounce alike**, so `caustic_split` applies to polished surfaces too:
+which end draws a path depends only on the path. -/
+theorem polished_symm (T α : ℝ) (v l : ℝ × ℝ × ℝ) : polished T α v l ↔ polished T α l v := by
+  simp only [polished, add_comm]
+
+/-- SPEC: LightRT spt_kernel.h spt_polish_draw — `s = tan² / α²` of a GGX half vector, cut off at `q`, from a
+uniform `x`. -/
+noncomputable def polishDraw (q x : ℝ) : ℝ := x * (q / (1 + q)) / (1 - x * (q / (1 + q)))
+
+/-- The draw stays within the cut and inverts the distribution `(s / (1 + s)) / (q / (1 + q))`. -/
+theorem polish_inverse (q x : ℝ) (hq : 0 < q) (h0 : 0 ≤ x) (h1 : x ≤ 1) :
+    0 ≤ polishDraw q x ∧ polishDraw q x ≤ q ∧
+      polishDraw q x / (1 + polishDraw q x) / (q / (1 + q)) = x := by
+  have hc : 0 < q / (1 + q) := by positivity
+  have hc1 : q / (1 + q) < 1 := (div_lt_one (by linarith)).2 (by linarith)
+  have he : x * (q / (1 + q)) ≤ q / (1 + q) := by nlinarith
+  have hd : 0 < 1 - x * (q / (1 + q)) := by linarith
+  refine ⟨div_nonneg (by positivity) hd.le, ?_, ?_⟩
+  · rw [polishDraw, div_le_iff₀ hd]
+    have : q / (1 + q) * (1 + q) = q := div_mul_cancel₀ _ (by linarith)
+    nlinarith
+  · have : 1 + polishDraw q x = 1 / (1 - x * (q / (1 + q))) := by
+      rw [polishDraw, eq_div_iff hd.ne', add_mul, div_mul_cancel₀ _ hd.ne']; ring
+    have key : polishDraw q x / (1 + polishDraw q x) = x * (q / (1 + q)) := by
+      rw [this, polishDraw, div_div_div_cancel_right₀ hd.ne', div_one]
+    rw [key, mul_div_cancel_right₀ _ hc.ne']
+
+/-- **The cut lobe has unit mass** with the factor `(1 + q) / q` of `spt_polish_draw`. -/
+theorem polish_mass (q : ℝ) (hq : 0 < q) : ∫ s in (0:ℝ)..q, (1 + q) / q / (1 + s) ^ 2 = 1 := by
+  have h : ∀ s ∈ Set.uIcc 0 q, HasDerivAt (fun s => (1 + q) / q * (s / (1 + s))) ((1 + q) / q / (1 + s) ^ 2) s := by
+    intro s hs
+    rw [Set.uIcc_of_le hq.le] at hs
+    have h1 : 1 + s ≠ 0 := by linarith [hs.1]
+    refine (((hasDerivAt_id' s).div ((hasDerivAt_id' s).const_add 1) h1).const_mul ((1 + q) / q)).congr_deriv ?_
+    rw [one_mul, mul_one, add_sub_cancel_right, mul_one_div]
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt h]
+  · have : 1 + q ≠ 0 := by linarith
+    field_simp
+    simp
+  · apply ContinuousOn.intervalIntegrable
+    apply ContinuousOn.div continuousOn_const (by fun_prop)
+    intro s hs
+    rw [Set.uIcc_of_le hq.le] at hs
+    have : 0 < 1 + s := by linarith [hs.1]
+    positivity
+
+/-- SPEC: LightRT spt_host.c host_caustics — polished surfaces of area `P` count `c = min 1 (G / (3 P))` of it
+beside glass and mirrors of area `G`: they get at most a quarter of the aimed particles. -/
+theorem polish_share (G P : ℝ) (hG : 0 < G) (hP : 0 < P) :
+    min 1 (G / (3 * P)) * P / (G + min 1 (G / (3 * P)) * P) ≤ 1 / 4 := by
+  have h : min 1 (G / (3 * P)) * P ≤ G / 3 := by
+    calc min 1 (G / (3 * P)) * P ≤ G / (3 * P) * P := by gcongr; exact min_le_right _ _
+      _ = G / 3 := by field_simp
+  have h0 : 0 < min 1 (G / (3 * P)) := lt_min one_pos (by positivity)
+  rw [div_le_iff₀ (by positivity)]
+  linarith
 
 /-! ### Random dimensions -/
 

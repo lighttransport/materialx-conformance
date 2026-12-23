@@ -10,6 +10,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 pt = Path(os.environ.get('LIGHTRT_ROOT', root.parent/'lightrt'))/'examples/spectral_pt'
+tiny = Path(os.environ.get('TINYVDB_SRC', pt.parent/'mtlxrender/deps/tinyvdb'))      # vendor_deps.sh
 steps = [('scatter', '.scatter')] + [(f'{n} {r}', f'.{n} {r}') for n in ('insideReflect', 'exit', 'reflect', 'enter')
                                      for r in ('false', 'true')] + [('backscatter', '.backscatter'), ('diffuse', '.diffuse'),
                                                      ('lightBsdf', '.lightBsdf'), ('glass', '.glass')]
@@ -30,7 +31,7 @@ def run(kernel):
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
         (d/'spt_kernel.h').write_text(kernel.replace(old, 'return spt_hook(dim, '+old[7:-1]+');'))
-        subprocess.run(['cc', '-O2', '-w', '-I', d, '-I', pt, root/'tests/spectral_pt_dims.c', '-o', d/'t', '-lm'], check=True)
+        subprocess.run(['cc', '-O2', '-w', '-I', d, '-I', pt, '-I', tiny, root/'tests/spectral_pt_dims.c', '-o', d/'t', '-lm'], check=True)
         p = subprocess.run([d/'t'], capture_output=True, text=True)
     rows = {}
     for line in p.stdout.splitlines():
@@ -76,6 +77,18 @@ for part, (a, b), (va, vb), dims in zip(('start', 'step'), (('spt_light_start(',
     good = sorted(set(c)) == dims == sorted(set(vk)) and twice <= {11, 15}
     ok &= good
     print(f'particle {part}:', c, 'as in Lean, the same set on Vulkan' if good else f'FAIL: Lean has {dims}, Vulkan {vk}')
+
+# volumes: two generators seeded with two numbers each, which nothing else reads
+vol = (pt/'spt_volume.h').read_text()
+src = 'import MtlxSpec.Extension.LightVolume\n#eval MtlxSpec.LightVolume.volumeDims\n'
+out = subprocess.run(['lake', 'env', 'lean', '--stdin'], cwd=root/'verif/lean', input=src, text=True, capture_output=True).stdout
+want = [int(x) for x in re.findall(r'\d+', out.split('[')[1].split(']')[0])]
+seeds = [int(x) for x in re.findall(r'spt_vol_rng\(s, i, [^;]*?, (\d+)u, &g\);', vol)]
+two = 'spt_hash4(i, pass ^ (s->seed << 16), d1, dim), spt_hash4(i, pass ^ (s->seed << 16), d1, dim + 1u)' in vol
+apart = two and vol.count('spt_vol_rng(') == len(seeds) + 1 and 'spt_rnd(' not in vol and sorted(d + k for d in seeds for k in (0, 1)) == want
+apart &= not set(want) & set(reads(kernel, 'spt_rnd') + reads(light, 'spt_rnd') + [16])
+ok &= apart
+print('volumes:', f'seeded with {want}, which no other step reads' if apart else f'FAIL: {seeds}, Lean has {want}')
 def block(text, head):
     """The braces after the only `head`."""
     assert text.count(head) == 1, head

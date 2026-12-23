@@ -1,0 +1,181 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <!--
+    Authored extension library (NOT upstream MaterialX). See PROVENANCE.md.
+
+    LightVolume, version 1.0 (EXT-007, draft). Normative semantics: doc/design/light-volume.md.
+    One absorbing, scattering and emitting medium: smoke or cloud (density times spectral
+    coefficients) and hot soot, which absorbs and emits as a black body.
+
+    density, soot and temperature may vary in space; a volume's fields (an OpenVDB grid, a
+    UsdVol field) are read with the standard geompropvalue node, by the field's name. All
+    other inputs are constant over the volume.
+
+      sigma_t(x, l) = density(x) extinction extinction_color(l) + sigma_soot(x, l)
+      sigma_s(x, l) = density(x) extinction extinction_color(l) scattering_albedo(l)
+      sigma_soot(x, l) = clamp(soot(x), 0, 1) soot_absorption (560 nm / l)^soot_exponent
+      emitted radiance per length =
+          density(x) emission emission_color(l)
+        + sigma_soot(x, l) blackbody_intensity planck(l, temperature(x)) / Y(planck(2000 K))
+      phase function = (1 - anisotropy_mix) HG(anisotropy) + anisotropy_mix HG(anisotropy2)
+  -->
+
+  <nodedef name="ND_light_volume_volumeshader" node="light_volume" nodegroup="pbr" version="1.0" isdefaultversion="true"
+           doc="Smoke, clouds and fire: a density with coloured extinction and albedo, two Henyey-Greenstein lobes, and soot glowing as a black body.">
+    <input name="density" type="float" value="1.0" uimin="0.0" uisoftmax="1.0" uiname="Density" uifolder="Density" />
+    <input name="extinction" type="float" value="1.0" uimin="0.0" uisoftmax="10.0" uiname="Extinction" uifolder="Density"
+           doc="Extinction per scene unit where density is 1." />
+    <input name="extinction_color" type="color3" value="1, 1, 1" uimin="0, 0, 0" uiname="Extinction Color" uifolder="Density" />
+    <input name="scattering_albedo" type="color3" value="0.9, 0.9, 0.9" uimin="0, 0, 0" uimax="1, 1, 1" uiname="Scattering Albedo" uifolder="Density"
+           doc="Share of the extinction that scatters." />
+    <input name="anisotropy" type="float" value="0.0" uimin="-0.99" uimax="0.99" uiname="Anisotropy" uifolder="Phase Function" />
+    <input name="anisotropy2" type="float" value="0.0" uimin="-0.99" uimax="0.99" uiname="Second Anisotropy" uifolder="Phase Function" />
+    <input name="anisotropy_mix" type="float" value="0.0" uimin="0.0" uimax="1.0" uiname="Second Lobe" uifolder="Phase Function" />
+    <input name="soot" type="float" value="0.0" uimin="0.0" uimax="1.0" uiname="Soot" uifolder="Fire"
+           doc="Amount of hot soot; clamped to [0, 1]." />
+    <input name="soot_absorption" type="float" value="1.0" uimin="0.0" uisoftmax="10.0" uiname="Soot Absorption" uifolder="Fire"
+           doc="Absorption per scene unit at 560 nm where soot is 1." />
+    <input name="soot_exponent" type="float" value="1.0" uisoftmin="0.0" uisoftmax="2.0" uiname="Soot Exponent" uifolder="Fire"
+           doc="Soot absorbs as wavelength to the power of minus this: about 1 for small particles, 0 for grey." />
+    <input name="temperature" type="float" value="2000.0" uimin="0.0" uisoftmax="6000.0" unittype="temperature" unit="kelvin" uiname="Temperature" uifolder="Fire" />
+    <input name="blackbody_intensity" type="float" value="1.0" uimin="0.0" uisoftmax="10.0" uiname="Black Body Intensity" uifolder="Fire"
+           doc="At 1, a black body of 2000 K has luminance 1." />
+    <input name="emission" type="float" value="0.0" uimin="0.0" uisoftmax="10.0" uiname="Emission" uifolder="Emission"
+           doc="Radiance per scene unit where density is 1, besides the soot's." />
+    <input name="emission_color" type="color3" value="1, 1, 1" uimin="0, 0, 0" uiname="Emission Color" uifolder="Emission" />
+    <output name="out" type="volumeshader" />
+  </nodedef>
+
+  <nodedef name="ND_light_volume_spectral_volumeshader" node="light_volume_spectral" nodegroup="pbr" version="1.0" isdefaultversion="true"
+           doc="light_volume with spectra in place of colours (spectrum8 or spectrum_curve, see lightbsdf_spectral.mtlx).">
+    <input name="density" type="float" value="1.0" uimin="0.0" uisoftmax="1.0" />
+    <input name="extinction" type="float" value="1.0" uimin="0.0" uisoftmax="10.0" />
+    <input name="extinction_color" type="spectrum8" value="1" doc="Relative extinction; at least 0, not limited to 1." />
+    <input name="scattering_albedo" type="spectrum8" value="0.9" />
+    <input name="anisotropy" type="float" value="0.0" uimin="-0.99" uimax="0.99" />
+    <input name="anisotropy2" type="float" value="0.0" uimin="-0.99" uimax="0.99" />
+    <input name="anisotropy_mix" type="float" value="0.0" uimin="0.0" uimax="1.0" />
+    <input name="soot" type="float" value="0.0" uimin="0.0" uimax="1.0" />
+    <input name="soot_absorption" type="float" value="1.0" uimin="0.0" uisoftmax="10.0" />
+    <input name="soot_exponent" type="float" value="1.0" uisoftmin="0.0" uisoftmax="2.0" />
+    <input name="temperature" type="float" value="2000.0" uimin="0.0" uisoftmax="6000.0" unittype="temperature" unit="kelvin" />
+    <input name="blackbody_intensity" type="float" value="1.0" uimin="0.0" uisoftmax="10.0" />
+    <input name="emission" type="float" value="0.0" uimin="0.0" uisoftmax="10.0" />
+    <input name="emission_color" type="spectrum8" value="1" doc="Spectral radiance, on the scale where a constant 1 has luminance 1." />
+    <output name="out" type="volumeshader" />
+  </nodedef>
+
+  <!--
+    Fallback for renderers without light_volume, from stock nodes. Exact for the density part.
+    Fire is approximate: three channels at 610, 550 and 465 nm, and the brightness of the
+    normalized blackbody node follows Wien's law at 560 nm.
+  -->
+  <nodegraph name="NG_light_volume_volumeshader" nodedef="ND_light_volume_volumeshader">
+    <multiply name="amount" type="float">
+      <input name="in1" type="float" interfacename="density" />
+      <input name="in2" type="float" interfacename="extinction" />
+    </multiply>
+    <multiply name="sigma_t" type="color3">
+      <input name="in1" type="color3" interfacename="extinction_color" />
+      <input name="in2" type="float" nodename="amount" />
+    </multiply>
+    <multiply name="sigma_s" type="color3">
+      <input name="in1" type="color3" nodename="sigma_t" />
+      <input name="in2" type="color3" interfacename="scattering_albedo" />
+    </multiply>
+    <subtract name="sigma_a" type="color3">
+      <input name="in1" type="color3" nodename="sigma_t" />
+      <input name="in2" type="color3" nodename="sigma_s" />
+    </subtract>
+    <clamp name="soot_amount" type="float">
+      <input name="in" type="float" interfacename="soot" />
+    </clamp>
+    <multiply name="soot_560" type="float">
+      <input name="in1" type="float" nodename="soot_amount" />
+      <input name="in2" type="float" interfacename="soot_absorption" />
+    </multiply>
+    <power name="soot_color" type="color3">
+      <input name="in1" type="color3" value="0.918033, 1.018182, 1.204301" />
+      <input name="in2" type="float" interfacename="soot_exponent" />
+    </power>
+    <multiply name="sigma_soot" type="color3">
+      <input name="in1" type="color3" nodename="soot_color" />
+      <input name="in2" type="float" nodename="soot_560" />
+    </multiply>
+    <add name="absorption" type="color3">
+      <input name="in1" type="color3" nodename="sigma_a" />
+      <input name="in2" type="color3" nodename="sigma_soot" />
+    </add>
+    <convert name="absorption_v" type="vector3">
+      <input name="in" type="color3" nodename="absorption" />
+    </convert>
+    <convert name="scattering_v" type="vector3">
+      <input name="in" type="color3" nodename="sigma_s" />
+    </convert>
+    <anisotropic_vdf name="first" type="VDF">
+      <input name="absorption" type="vector3" nodename="absorption_v" />
+      <input name="scattering" type="vector3" nodename="scattering_v" />
+      <input name="anisotropy" type="float" interfacename="anisotropy" />
+    </anisotropic_vdf>
+    <anisotropic_vdf name="second" type="VDF">
+      <input name="absorption" type="vector3" nodename="absorption_v" />
+      <input name="scattering" type="vector3" nodename="scattering_v" />
+      <input name="anisotropy" type="float" interfacename="anisotropy2" />
+    </anisotropic_vdf>
+    <mix name="lobes" type="VDF">
+      <input name="bg" type="VDF" nodename="first" />
+      <input name="fg" type="VDF" nodename="second" />
+      <input name="mix" type="float" interfacename="anisotropy_mix" />
+    </mix>
+    <max name="kelvin" type="float">
+      <input name="in1" type="float" interfacename="temperature" />
+      <input name="in2" type="float" value="800.0" />
+    </max>
+    <blackbody name="hue" type="color3">
+      <input name="temperature" type="float" nodename="kelvin" />
+    </blackbody>
+    <divide name="wien" type="float">
+      <input name="in1" type="float" value="-25692.4" />
+      <input name="in2" type="float" nodename="kelvin" />
+    </divide>
+    <add name="wien_2000" type="float">
+      <input name="in1" type="float" nodename="wien" />
+      <input name="in2" type="float" value="12.8462" />
+    </add>
+    <exp name="brightness" type="float">
+      <input name="in" type="float" nodename="wien_2000" />
+    </exp>
+    <multiply name="bb_scale" type="float">
+      <input name="in1" type="float" nodename="brightness" />
+      <input name="in2" type="float" interfacename="blackbody_intensity" />
+    </multiply>
+    <multiply name="bb" type="color3">
+      <input name="in1" type="color3" nodename="hue" />
+      <input name="in2" type="float" nodename="bb_scale" />
+    </multiply>
+    <multiply name="fire" type="color3">
+      <input name="in1" type="color3" nodename="bb" />
+      <input name="in2" type="color3" nodename="sigma_soot" />
+    </multiply>
+    <multiply name="glow_amount" type="float">
+      <input name="in1" type="float" interfacename="density" />
+      <input name="in2" type="float" interfacename="emission" />
+    </multiply>
+    <multiply name="glow" type="color3">
+      <input name="in1" type="color3" interfacename="emission_color" />
+      <input name="in2" type="float" nodename="glow_amount" />
+    </multiply>
+    <add name="light" type="color3">
+      <input name="in1" type="color3" nodename="fire" />
+      <input name="in2" type="color3" nodename="glow" />
+    </add>
+    <uniform_edf name="edf" type="EDF">
+      <input name="color" type="color3" nodename="light" />
+    </uniform_edf>
+    <volume name="shader" type="volumeshader">
+      <input name="vdf" type="VDF" nodename="lobes" />
+      <input name="edf" type="EDF" nodename="edf" />
+    </volume>
+    <output name="out" type="volumeshader" nodename="shader" />
+  </nodegraph>
+</materialx>

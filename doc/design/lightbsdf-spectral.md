@@ -332,6 +332,7 @@ estimators have a real-arithmetic model in `MtlxSpec/Extension/SpectralTransport
 | Caustics: paths drawn from the lamps and paths drawn from the camera, each path from one end only, add up to all light | `caustic_split` |
 | A particle's start: a point of the glass or a cosine-distributed direction, divided by the density of the mixture | `mixture_unbiased` |
 | Glass passed from the lamp's side carries the camera path's weight, **if the walk is reciprocal**; the index factors of a closed piece cancel; trying one of two normals keeps the mean | `walk_adjoint`, `walk_index_cancel`, `normal_choice` |
+| Caustics seen in mirrors and glass are collected in a disc: the mean is the average over the disc, off by at most the light's variation within it; the wavelengths shared by all pixels, a wavelength drawn on either path and the choice at a mirror lobe keep the mean | `gather_average`, `gather_bias`, `iteration_unbiased`, `gather_mono`, `view_coin` |
 | No step uses a random dimension twice, nor the one that drew its layer stack; the assignment before the fix did | `stepDims_nodup`, `graphDim_fresh`, `old_exit_reuses` |
 | Neither does a particle, and particles share no number with camera paths | `lightDims_nodup`, `lightPass_fresh` |
 
@@ -389,8 +390,13 @@ and each surface they reach is connected to the camera. The particles need the w
 which is measured, not proved: in nine scenes at 8192 samples and 10 seeds the mean differs from path
 tracing by at most 0.034% (LightRT check 28 repeats this with fewer samples on
 CPU, CUDA and Vulkan). In a scene with a small lamp, 512 samples and K = 16 lower the noise of the
-brightest block from 28.7% to 5.1%. A caustic seen through glass or in a mirror, light that meets skin, and
-lamps with an emission graph are still found by chance.
+brightest block from 28.7% to 5.1%. Particles also aim at mirrors. A caustic seen through glass or in a
+mirror is collected around the point where the camera's path ends, in a disc that shrinks as
+K^(-1/6); in a 160x120 scene with a mirror and a pane, 512 samples and K = 16, the median noise of 8x8 blocks falls from
+5.6% to 1.4%. This part is therefore slightly blurred and loses light at edges: in a 64x48 test image the mean differs
+from path tracing by -0.12% +- 0.18% at a blur of one pixel and by -0.50% +- 0.19% at four. The edge loss
+is outside the model, which takes the disc to lie on the surface. Polished floors that are no pure
+mirrors, light that meets skin, and lamps with an emission graph are still found by chance.
 The chess set exposed a bug in LightRT's glTF loader, which transformed normals by the inverse
 instead of the inverse transpose, so normals of rotated nodes were wrong. Fixed in LightRT.
 

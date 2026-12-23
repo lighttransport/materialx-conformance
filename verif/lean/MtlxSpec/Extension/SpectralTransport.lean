@@ -1,3 +1,4 @@
+import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -25,7 +26,8 @@ Real-arithmetic models of `spt_kernel.h`, each with the identity that makes it u
   (`hair_attenuation`);
 * caustics drawn from the lamps (spt_light.h): the split of paths between the two ends
   (`caustic_split`), a particle's start (`mixture_unbiased`) and glass passed backwards
-  (`walk_adjoint`, `normal_choice`);
+  (`walk_adjoint`, `normal_choice`); those seen in glass and mirrors, gathered at the end of a view
+  path (`gather_average`, `gather_bias`, `iteration_unbiased`, `gather_mono`, `view_coin`);
 * the random dimensions each branch uses (`stepDims_nodup`, `graphDim_fresh`, `lightDims_nodup`).
 
 Rounding, the geometry and the hash behind the random numbers are not modelled: the numbers of
@@ -734,6 +736,64 @@ theorem normal_choice (q A B : ℝ) (h0 : 0 < q) (h1 : q < 1) (good : Bool) :
   rw [mul_div_cancel₀ _ h2, mul_div_cancel₀ _ h0.ne']
   cases good <;> simp
 
+/-- SPEC: LightRT spt_light.h spt_light_gather — a particle of density `q` that lands at `y` in the disc
+`D` around a view point adds `f y / q y` over the disc's area: the mean is the average over `D` of the
+light that arrives, not its value at the point. -/
+theorem gather_average {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (D : Set Ω) [DecidablePred (· ∈ D)]
+    (hD : MeasurableSet D) (q f : Ω → ℝ) (cover : ∀ y ∈ D, q y = 0 → f y = 0) :
+    ∫ y, q y * (if y ∈ D then f y / q y / μ.real D else 0) ∂μ = ⨍ y in D, f y ∂μ := by
+  have e : (fun y => q y * (if y ∈ D then f y / q y / μ.real D else 0))
+      = D.indicator fun y => (μ.real D)⁻¹ * f y := by
+    funext y
+    by_cases h : y ∈ D
+    · by_cases h0 : q y = 0
+      · simp [h, h0, cover y h h0]
+      · rw [if_pos h, Set.indicator_of_mem h]
+        field_simp
+    · simp [h]
+  rw [e, MeasureTheory.integral_indicator hD, MeasureTheory.integral_const_mul, setAverage_eq, smul_eq_mul]
+
+/-- **The blur errs by at most what the light varies within the disc**, so the error goes to zero with
+the radius wherever the light is continuous. -/
+theorem gather_bias {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (D : Set Ω) (hD : MeasurableSet D)
+    (h0 : μ D ≠ 0) (h1 : μ D ≠ ⊤) (f : Ω → ℝ) (hf : IntegrableOn f D μ) (L ε : ℝ)
+    (h : ∀ y ∈ D, |f y - L| ≤ ε) : |(⨍ y in D, f y ∂μ) - L| ≤ ε := by
+  have hm : ⨍ y in D, f y ∂μ ∈ Set.Icc (L - ε) (L + ε) :=
+    (convex_Icc _ _).set_average_mem isClosed_Icc h0 h1
+      ((ae_restrict_iff' hD).2 (Filter.Eventually.of_forall fun y hy => by
+        have := abs_le.1 (h y hy); constructor <;> linarith)) hf
+  exact abs_le.2 ⟨by linarith [hm.1], by linarith [hm.2]⟩
+
+/-- SPEC: LightRT spt_light.h spt_light_iteration — view paths and particles need the same wavelengths, so
+iteration `i` of `n` gives all pixels those of `(i + u) / n`. Over the iterations every wavelength still
+has the same share: the mean over `u` is that of independent draws. -/
+theorem iteration_unbiased (n : ℕ) (hn : 0 < n) (F : ℝ → ℝ) (hF : ∀ a b : ℝ, IntervalIntegrable F volume a b) :
+    ∫ u in (0:ℝ)..1, (∑ i ∈ Finset.range n, F ((i + u) / n)) / n = ∫ x in (0:ℝ)..1, F x := by
+  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+  have piece (i : ℕ) : ∫ u in (0:ℝ)..1, F ((i + u) / n) = n * ∫ x in ((i:ℝ) / n)..(((i + 1 : ℕ) : ℝ) / n), F x := by
+    have := intervalIntegral.integral_comp_add_left (a := 0) (b := 1) (fun x => F (x / n)) (i : ℝ)
+    rw [this, intervalIntegral.integral_comp_div F hn', smul_eq_mul]
+    push_cast
+    simp
+  have hint (i : ℕ) : IntervalIntegrable (fun u : ℝ => F ((i + u) / n)) volume 0 1 := by
+    have h1 := (hF ((i:ℝ) / n) (((i:ℝ) + 1) / n)).comp_mul_right (c := (n:ℝ)⁻¹)
+    have h2 : IntervalIntegrable (fun x : ℝ => F (x / n)) volume (i + 0) (i + 1) := by
+      simpa [div_eq_mul_inv, hn'] using h1
+    simpa [add_comm] using h2.comp_add_left (i : ℝ)
+  rw [intervalIntegral.integral_div, intervalIntegral.integral_finsetSum fun i _ => hint i]
+  simp only [piece]
+  rw [← Finset.mul_sum, intervalIntegral.sum_integral_adjacent_intervals fun k _ => hF _ _, mul_div_cancel_left₀ _ hn']
+  simp [div_self hn']
+
+/-- SPEC: LightRT spt_light.h spt_light_gather — a dispersive surface leaves one of three wavelengths, times
+three. If it happened to the view path and to the particle, which share their wavelengths, the pair
+still counts three times, not nine. -/
+theorem gather_mono (v p : ℝ) : 3 * v * (3 * p) / 3 = 3 * (v * p) := by ring
+
+/-- SPEC: LightRT spt_light.h spt_k_light_shade — at a surface with a mirror lobe a view path ends or goes on by
+that lobe, each with probability one half and twice the weight. -/
+theorem view_coin (here on : ℝ) : 1 / 2 * (2 * here) + 1 / 2 * (2 * on) = here + on := by ring
+
 /-! ### Random dimensions -/
 
 /-- The branches of one `spt_k_shade` step. -/
@@ -787,9 +847,11 @@ def lightStepDims : List ℕ := [3, 4, 5, 11, 13, 14, 15]
 theorem lightDims_nodup : lightStartDims.Nodup ∧ lightStepDims.Nodup ∧ graphDim ∉ lightStepDims := by
   decide
 
-/-- SPEC: LightRT spt_light.h SPT_LIGHT_PASS — particle `k` of a pixel hashes `2 ^ 31 + k` where a camera
-path hashes its sample number: they share no number below `2 ^ 31` samples. -/
-theorem lightPass_fresh (sample k : ℕ) (h : sample < 2 ^ 31) : sample ≠ 2 ^ 31 + k := by omega
+/-- SPEC: LightRT spt_light.h SPT_LIGHT_PASS, SPT_VIEW_PASS — where a camera path hashes its sample number,
+particle `k` of a pixel hashes `2 ^ 31 + k` and view path `v` hashes `2 ^ 30 + v`: the three share no
+number below `2 ^ 30` samples. -/
+theorem lightPass_fresh (sample v k : ℕ) (h : sample < 2 ^ 30) (hv : v < 2 ^ 30) :
+    sample ≠ 2 ^ 30 + v ∧ sample ≠ 2 ^ 31 + k ∧ 2 ^ 30 + v ≠ 2 ^ 31 + k := by omega
 
 /-- Before the fix the internal microfacet used 3 and 4, which the exit bounce reads again. -/
 theorem old_exit_reuses : ¬ (stepDims [3, 4] (.exit true)).Nodup := by decide

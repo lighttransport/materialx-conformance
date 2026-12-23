@@ -72,11 +72,30 @@ for part, (a, b), (va, vb), dims in zip(('start', 'step'), (('spt_light_start(',
                                         (('void light_start(', 'void light_resolve('), ('void light_shade(', None)), want):
     c = reads(light.split('SPT_FN void '+a)[1].split(b)[0], 'spt_rnd')
     vk = reads(glsl.split(va)[1].split(vb)[0] if vb else glsl.split(va)[1], 'rnd')
-    twice = {d for d in c if c.count(d) > 1}      # 15: thick and thin glass are separate branches
-    good = sorted(set(c)) == dims == sorted(set(vk)) and twice <= {15}
+    twice = {d for d in c if c.count(d) > 1}      # 15: thick and thin glass are separate branches; 11: see below
+    good = sorted(set(c)) == dims == sorted(set(vk)) and twice <= {11, 15}
     ok &= good
     print(f'particle {part}:', c, 'as in Lean, the same set on Vulkan' if good else f'FAIL: Lean has {dims}, Vulkan {vk}')
-assert light.count('spt_rnd(') == len(re.findall(r'spt_rnd\(i, pass, (0u|d1), \d+u', light)), 'a read with a computed dimension'
+def block(text, head):
+    """The braces after the only `head`."""
+    assert text.count(head) == 1, head
+    i = j = text.index(head) + len(head)
+    n = 1
+    while n:
+        n += {'{': 1, '}': -1}.get(text[j], 0)
+        j += 1
+    return text[i:j]
+
+
+# number 11 is read where a view path meets an ordinary surface and in thick glass: no surface is both
+for text, rnd, spec in ((light, 'spt_rnd(i, pass, d1, 11u', 'const int spec = thick ||'), (glsl, 'rnd(i, pass_, d1, 11u', 'const bool spec = thick ||')):
+    step = text.split('light_shade(')[1]
+    a, b = block(step, 'if (view && !spec) {'), block(step, 'if (thick) {')
+    apart = spec in step and a.count(rnd) == b.count(rnd) == 1 and step.count(rnd) == 2
+    ok &= apart
+    print('particle step: the two reads of 11', 'exclude each other' if apart else 'FAIL: may both happen')
+shared = 'spt_rnd(0u, SPT_VIEW_PASS, 0u, 0u, k->seed)'      # the wavelengths of all iterations; a view path does not use its own
+assert light.count(shared) == 1 and light.count('spt_rnd(') - 1 == len(re.findall(r'spt_rnd\(i, pass, (0u|d1), \d+u', light)), 'a read with a computed dimension'
 
 broken = kernel.replace('d1, 11u,', 'd1, 3u,').replace('d1, 12u,', 'd1, 4u,')
 assert broken != kernel

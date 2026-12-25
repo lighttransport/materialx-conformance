@@ -497,8 +497,14 @@ telescope to the cosines and indices at the two ends, so one path satisfies `n_o
 bounces, it gives `n_b^2 f(-b, -a) = n_a^2 f(a, b)`, with refraction
 (`LightBsdfWalkSumRefract.lean`: `bsdf_reciprocal`, `total_reciprocal`; `LightBsdfWalkSum.lean` is
 the reflection-only case). The kernel is assumed symmetric, `K(-y, -x) = K(x, y)`, which is the form
-`reflect_vertex` and `refract_vertex` derive. Open: that the walk samples this BSDF, which for collisions seen from below the horizon needs a visible-normal result that
-`LightBsdfHalfDensity.lean` does not give (it assumes a view above); the 32-bounce cap (it is
+`reflect_vertex` and `refract_vertex` derive.
+
+**Sampling, so far.** The collision heights of `lb_walk` have the density `rate * attn / u` the path
+integral uses (`upCollision_eq`, `downCollision_eq` in `LightBsdfWalkHeightDensity.lean`), and the
+sampled half-vector follows the GGX visible normals also for views below the horizon
+(`vndf_law_any` in `LightBsdfHalfBelow.lean`). Open: the density of the direction after the Fresnel
+choice, as a push-forward of the half-vector for any view; composing the steps into the statement
+that the walk samples this BSDF; the 32-bounce cap (it is
 termwise, `bsdf_reciprocal` at each count); rounding; and the shortcuts for near-vertical and
 near-horizontal rays. LightRT's walk was also tested in both directions: in five settings of 40
 million walks each the two differ by sampling noise, and dropping the `n^2` factor is detected.

@@ -136,7 +136,9 @@ import MtlxSpec.Extension.SkinAliaga2022
 import MtlxSpec.Extension.LightBsdfCompensation
 import MtlxSpec.Extension.LightBsdfWalk
 import MtlxSpec.Extension.LightBsdfWalkStep
+import MtlxSpec.Extension.LightBsdfWalkPath
 import MtlxSpec.Extension.LightBsdfWalkReverse
+import MtlxSpec.Extension.LightBsdfWalkSum
 import MtlxSpec.Extension.LightBsdfPowLogRel
 import MtlxSpec.Extension.LightBsdfPow
 import MtlxSpec.Extension.LightBsdfTurnSinCos

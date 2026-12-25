@@ -384,7 +384,9 @@ Measured (LightRT checks 22 and 23):
 | Dispersive prism against Snell's law | within 0.03 degrees |
 | Images against `mtlxrender --spectral --energy-mode conservative`, 7 glasses and the MaterialX chess set, 256 samples | RMS 0.52-0.93%, mean within 0.05% |
 
-Not covered: that the walk itself is unbiased or reciprocal (open), and nested glass.
+Reciprocity of the walk in exact arithmetic is proved for single paths and, summed over bounces, for
+reflection ([lightbsdf.md](lightbsdf.md)). Not covered: the sum with refraction, that the walk is
+unbiased, and nested glass.
 
 **Caustics.** With `--caustics K`, K particles per pixel leave the lamps and the sun through thick glass,
 and each surface they reach is connected to the camera. The particles need the walk to be reciprocal,

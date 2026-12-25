@@ -487,7 +487,20 @@ with step factors at most one, has expected weight at most one for every step li
 (`walkAlbedo_le_one`); that the stack with such a walk as its thick lobe conserves energy
 (`surfaceWithWalk_energy`); and that a binary32 product of factors in [0,1] stays in [0,1]
 (`walkWeight_unit`). No certificates are needed. These results do not show that the walk is
-unbiased or reciprocal, or that the C and GLSL code realize the kernels.
+unbiased, or that the C and GLSL code realize the kernels.
+
+**Reciprocity, in exact arithmetic.** With `t = ln u`, the height density of a path read backwards
+equals the forward one at every choice of heights, across refractions too
+(`LightBsdfWalkReverse.lean`: `reflect_reverse`, `runs_reverse_closed`). The direction factors
+telescope to the cosines and indices at the two ends, so one path satisfies `n_o^2 f' = n_i^2 f`
+(`path_reciprocal` in `LightBsdfWalkPath.lean`). Summed over directions, heights and every number of
+bounces, this is proved for reflection paths (`bsdf_reciprocal`, `total_reciprocal` in
+`LightBsdfWalkSum.lean`). Open: the integral with refraction; that the walk samples this BSDF, which
+for collisions seen from below the horizon needs a visible-normal result that
+`LightBsdfHalfDensity.lean` does not give (it assumes a view above); the 32-bounce cap (it is
+termwise, `bsdf_reciprocal` at each count); rounding; and the shortcuts for near-vertical and
+near-horizontal rays. LightRT's walk was also tested in both directions: in five settings of 40
+million walks each the two differ by sampling noise, and dropping the `n^2` factor is detected.
 
 `LightBsdfWalkStep.lean` models the height step of the walk (`upHeight`, `downHeight`, the
 escape probability `u^Λ`). It proves that a collision never leaves `[u, 1]` upward or `[0, u]`

@@ -506,8 +506,12 @@ sampled half-vector follows the GGX visible normals also for views below the hor
 view from either side, the density `F D / (4 P)` when reflected and `(1 - F) D (v.n) sqrt(k) / (P m^2)`
 when refracted, `P = (W + v_z) / 2` (`reflect_up`, `reflect_down`, `reflect_total`,
 `refract_direction` in `LightBsdfWalkDirection.lean`; refractions exactly onto the horizon are not
-shown to be a null set). These are the factors of `reflect_vertex` and `refract_vertex`. Open:
-composing the steps into the statement that the walk samples this BSDF; the 32-bounce cap (it is
+shown to be a null set). These are the factors of `reflect_vertex` and `refract_vertex`. The steps
+compose: the walk, drawing its own heights and taking any next-direction density of that form,
+leaves after `m + 1` collisions with density `z(b) f_m(a, b)` (`walk_samples` in
+`LightBsdfWalkLaw.lean`), where `f_m` is the sum proved reciprocal. Open: putting the four
+hemisphere densities into one direction space so that they satisfy that hypothesis (with the null
+set on the horizon and total internal reflection); the 32-bounce cap (it is
 termwise, `bsdf_reciprocal` at each count); rounding; and the shortcuts for near-vertical and
 near-horizontal rays. LightRT's walk was also tested in both directions: in five settings of 40
 million walks each the two differ by sampling noise, and dropping the `n^2` factor is detected.

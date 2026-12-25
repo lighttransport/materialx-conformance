@@ -156,6 +156,7 @@ import MtlxSpec.Extension.LightBsdfHalfCap
 import MtlxSpec.Extension.LightBsdfHalfDensity
 import MtlxSpec.Extension.LightBsdfHalfStretch
 import MtlxSpec.Extension.LightBsdfHalfVndf
+import MtlxSpec.Extension.LightBsdfHalfBelow
 import MtlxSpec.Extension.LightBsdfHalfSupport
 import MtlxSpec.Extension.LightBsdfScatterBalance
 import MtlxSpec.Extension.LightBsdfSmithFirst

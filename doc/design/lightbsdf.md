@@ -502,9 +502,12 @@ the reflection-only case). The kernel is assumed symmetric, `K(-y, -x) = K(x, y)
 **Sampling, so far.** The collision heights of `lb_walk` have the density `rate * attn / u` the path
 integral uses (`upCollision_eq`, `downCollision_eq` in `LightBsdfWalkHeightDensity.lean`), and the
 sampled half-vector follows the GGX visible normals also for views below the horizon
-(`vndf_law_any` in `LightBsdfHalfBelow.lean`). Open: the density of the direction after the Fresnel
-choice, as a push-forward of the half-vector for any view; composing the steps into the statement
-that the walk samples this BSDF; the 32-bounce cap (it is
+(`vndf_law_any` in `LightBsdfHalfBelow.lean`). The outgoing direction has, per solid angle and for a
+view from either side, the density `F D / (4 P)` when reflected and `(1 - F) D (v.n) sqrt(k) / (P m^2)`
+when refracted, `P = (W + v_z) / 2` (`reflect_up`, `reflect_down`, `reflect_total`,
+`refract_direction` in `LightBsdfWalkDirection.lean`; refractions exactly onto the horizon are not
+shown to be a null set). These are the factors of `reflect_vertex` and `refract_vertex`. Open:
+composing the steps into the statement that the walk samples this BSDF; the 32-bounce cap (it is
 termwise, `bsdf_reciprocal` at each count); rounding; and the shortcuts for near-vertical and
 near-horizontal rays. LightRT's walk was also tested in both directions: in five settings of 40
 million walks each the two differ by sampling noise, and dropping the `n^2` factor is detected.

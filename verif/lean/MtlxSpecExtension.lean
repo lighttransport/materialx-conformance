@@ -139,6 +139,7 @@ import MtlxSpec.Extension.LightBsdfWalkStep
 import MtlxSpec.Extension.LightBsdfWalkPath
 import MtlxSpec.Extension.LightBsdfWalkReverse
 import MtlxSpec.Extension.LightBsdfWalkSum
+import MtlxSpec.Extension.LightBsdfWalkSumRefract
 import MtlxSpec.Extension.LightBsdfPowLogRel
 import MtlxSpec.Extension.LightBsdfPow
 import MtlxSpec.Extension.LightBsdfTurnSinCos

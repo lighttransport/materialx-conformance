@@ -136,13 +136,47 @@ theorem neg_preserving : MeasurePreserving negE μ μ := by
     rw [e, Measure.count_singleton, Measure.count_singleton]
   exact (MeasurePreserving.id (Measure.count : Measure Bool)).prod (hc.prod dm_preserving)
 
-/-- Roughness and the refractive index of each side. -/
+/-- Roughness, the refractive index of each side, and the reflectance `R s c` at the interface for a
+ray arriving on side `s` with incidence cosine `c`. The walk needs no more of `R` than these: it is a
+probability, the same from both sides along the refracted ray, and total under total internal
+reflection. `Surf.fresnel` is `lb_walk`'s bare interface; `LightBsdfWalkFilm` has the thin film. -/
 structure Surf where
   a : ℝ
   n : Bool → ℝ
+  R : Bool → ℝ → ℝ
   ha : 0 < a
   hn : ∀ s, 0 < n s
   hne : n true ≠ n false
+  R_nonneg : ∀ s c, 0 ≤ R s c
+  R_le : ∀ s c, R s c ≤ 1
+  R_meas : ∀ s, Measurable (R s)
+  R_tir : ∀ s c, 1 - (n s / n (!s)) ^ 2 * (1 - c ^ 2) ≤ 0 → R s c = 1
+  R_recip : ∀ s c, 0 < c → 0 < 1 - (n s / n (!s)) ^ 2 * (1 - c ^ 2) →
+    R (!s) (Real.sqrt (1 - (n s / n (!s)) ^ 2 * (1 - c ^ 2))) = R s c
+
+/-- The bare dielectric interface. -/
+noncomputable def Surf.fresnel (a : ℝ) (n : Bool → ℝ) (ha : 0 < a) (hn : ∀ s, 0 < n s)
+    (hne : n true ≠ n false) : Surf where
+  a := a
+  n := n
+  R s c := min (lbFresnel (n s / n (!s)) c) 1
+  ha := ha
+  hn := hn
+  hne := hne
+  R_nonneg s c := by
+    refine le_min ?_ zero_le_one
+    unfold lbFresnel
+    split_ifs <;> positivity
+  R_le _ _ := min_le_right _ _
+  R_meas s := by
+    unfold lbFresnel
+    refine Measurable.min (Measurable.ite ?_ measurable_const ?_) measurable_const
+    · exact measurableSet_le (by fun_prop) measurable_const
+    · fun_prop
+  R_tir s c h := by simp only [lbFresnel, if_pos h, min_self]
+  R_recip s c hc hk := by
+    have e : n (!s) / n (!!s) = 1 / (n s / n (!s)) := by rw [Bool.not_not, one_div_div]
+    rw [e, MtlxSpec.LightBsdf.Transmit.lbFresnel_reciprocal (div_pos (hn _) (hn _)) hc hk]
 
 variable (S : Surf)
 
@@ -162,22 +196,15 @@ theorem eta_ne (s : Bool) : eta S s ≠ 1 := by
 theorem eta_not (s : Bool) : eta S (!s) = 1 / eta S s := by
   unfold eta; rw [Bool.not_not, one_div_div]
 
-/-- The Fresnel value the coin uses. -/
-noncomputable def Fr (s : Bool) (c : ℝ) : ℝ := min (lbFresnel (eta S s) c) 1
+/-- The reflectance the coin uses. -/
+noncomputable def Fr (s : Bool) (c : ℝ) : ℝ := S.R s c
 
-theorem Fr_le (s : Bool) (c : ℝ) : Fr S s c ≤ 1 := min_le_right _ _
+theorem Fr_le (s : Bool) (c : ℝ) : Fr S s c ≤ 1 := S.R_le s c
 
-theorem Fr_nonneg (s : Bool) (c : ℝ) : 0 ≤ Fr S s c := by
-  refine le_min ?_ zero_le_one
-  unfold lbFresnel
-  split_ifs <;> positivity
+theorem Fr_nonneg (s : Bool) (c : ℝ) : 0 ≤ Fr S s c := S.R_nonneg s c
 
 theorem measurable_Fr {β : Type*} [MeasurableSpace β] (s : Bool) {f : β → ℝ} (hf : Measurable f) :
-    Measurable fun b => Fr S s (f b) := by
-  unfold Fr lbFresnel
-  refine Measurable.min (Measurable.ite ?_ measurable_const ?_) measurable_const
-  · exact measurableSet_le (by fun_prop) measurable_const
-  · fun_prop
+    Measurable fun b => Fr S s (f b) := (S.R_meas s).comp hf
 
 /-- SPEC: MaterialX.PBRSpec.md L319-330. Kernel of a reflection on side `s`, from the two
 directions. -/
@@ -332,11 +359,10 @@ private theorem Kt_neg (s : Bool) {x y z x' y' z' : ℝ} (hw : x * x + y * y + z
       linear_combination h1 - lam ^ 2 * hm - η ^ 2 * hw - 2 * lam * η * hmw
     rw [hct']; linear_combination -h2
   have hF : Fr S (!s) ct = Fr S s c := by
-    unfold Fr
     have hkpos : 0 < 1 - η ^ 2 * (1 - c ^ 2) := by rw [hk]; exact pow_pos hct0 2
-    have := MtlxSpec.LightBsdf.Transmit.lbFresnel_reciprocal (eta_pos S s) hc0 hkpos
-    rw [← hη, hk, Real.sqrt_sq hct0.le] at this
-    rw [eta_not, ← hη, this]
+    have := S.R_recip s c hc0 (by rw [show S.n s / S.n (!s) = η from hη.symm]; exact hkpos)
+    rw [show S.n s / S.n (!s) = η from hη.symm, hk, Real.sqrt_sq hct0.le] at this
+    exact this
   have hD : MtlxSpec.ggxD S.a S.a (-m1) (-m2) m3 = MtlxSpec.ggxD S.a S.a m1 m2 m3 := by
     unfold MtlxSpec.ggxD; rw [neg_div, neg_div, neg_sq, neg_sq]
   rw [hF, hD]
@@ -1241,9 +1267,8 @@ theorem step_law {w : D3} (hw : Good w.2.2) (g : D3 → ℝ≥0∞) (hg : Measur
       · exact hU (Or.inl ⟨hS.1, ht, hk, by linarith⟩)
       · exact hU (Or.inr ⟨hS.1, ht, hk, by linarith⟩)
     · have h1 : Fr S w.1 (cosv w m) = 1 := by
-        unfold Fr lbFresnel
         have : 1 - η ^ 2 * (1 - cosv w m ^ 2) ≤ 0 := not_lt.1 hk
-        rw [← hη, if_pos this, min_self]
+        exact S.R_tir w.1 _ (by rw [show S.n w.1 / S.n (!w.1) = η from hη.symm]; exact this)
       rw [h1, sub_self, ENNReal.ofReal_zero, zero_mul, mul_zero]
   have lhs : ∫⁻ m in Sv vx vy vz, V m * (ENNReal.ofReal (Fr S w.1 (cosv w m)) * g (reflOf w m) +
         ENNReal.ofReal (1 - Fr S w.1 (cosv w m)) * g (refrOf S w m)) =
@@ -1383,7 +1408,7 @@ theorem walk_reciprocal (a b : D3) :
     (dir_neg S) (fun _ => rfl) (fun x y => K_neg S x y) (fun _ => rfl) zed_neg a b
 
 /-- SPEC: MaterialX.PBRSpec.md L375-389. The statements are not empty: glass in air. -/
-noncomputable example : Surf := ⟨1 / 2, fun s => if s then 1 else 3 / 2, by norm_num,
-  fun s => by split_ifs <;> norm_num, by norm_num⟩
+noncomputable example : Surf := Surf.fresnel (1 / 2) (fun s => if s then 1 else 3 / 2) (by norm_num)
+  (fun s => by split_ifs <;> norm_num) (by norm_num)
 
 end MtlxSpec.LightBsdf.WalkDielectric

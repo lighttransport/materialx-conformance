@@ -1172,8 +1172,14 @@ the film alone (a soap bubble).
 [0, 1] (`filmR_mem`, `iface_mem`), equals `lb_fresnel` without thickness (`filmR_zero`), is the same
 from both sides (`filmR_swap`), and that the reflect-or-transmit choice is unbiased at each
 wavelength (`branch_unbiased`). Not proved: that the formula solves Maxwell's equations (compared
-with a characteristic-matrix computation, 337960 cases, worst difference 9e-6), its rounding, and
-the walk's reciprocity and energy theorems with a film.
+with a characteristic-matrix computation, 337960 cases, worst difference 9e-6) or its rounding.
+
+The walk's theorems ask of the interface's reflectance only that it is a probability, the same from
+both sides along the refracted ray and total under total internal reflection (`Surf` in
+`LightBsdfWalkDielectric.lean`). `Surf.film` shows the film is such a reflectance (`Surf.film_R`: at
+the cosines used it is `lb_iface`), so with a film the walk still samples a reciprocal BSDF
+(`walk_reciprocal`) that keeps all the energy (`bsdf_albedo_one`), under the same assumptions as
+before. The thin wall does not walk and is not covered by them.
 
 ## Not in this extension
 

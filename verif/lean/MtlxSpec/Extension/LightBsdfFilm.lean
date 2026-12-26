@@ -12,8 +12,8 @@ both sides of the interface.
 
 Not proved here: that the two-face formula is the solution of Maxwell's equations (LightRT's
 `lightbsdf_film_test.c` compares it with a characteristic-matrix computation), the C code's rounding,
-its guard at a denominator of `1e-12`, and the walk's reciprocity and energy theorems with a film,
-which are stated for `lbFresnel`.
+and its guard at a denominator of `1e-12`. The walk's reciprocity and energy theorems with a film
+are in `LightBsdfWalkFilm`.
 -/
 
 namespace MtlxSpec.Extension.LightBsdfFilm

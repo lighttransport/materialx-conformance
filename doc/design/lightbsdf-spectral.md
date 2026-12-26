@@ -1181,6 +1181,22 @@ the cosines used it is `lb_iface`), so with a film the walk still samples a reci
 (`walk_reciprocal`) that keeps all the energy (`bsdf_albedo_one`), under the same assumptions as
 before. The thin wall does not walk and is not covered by them.
 
+## Nested glass
+
+A path keeps the media it is inside (up to four). At a thick glass surface the index ratio is the
+surface's over that of the medium on the other side, `outer_ior`; a step of zero is passed straight
+through, and so is a surface inside a medium of higher priority (Schmidt and Budge). Radiance over
+the squared index is what refraction preserves, so light is multiplied by
+(n of the camera's medium / n where it was found)² when a camera path meets it. Particles carry
+flux: the squared ratios at their refractions already give radiance for a camera in air, and only
+the camera's own n² remains.
+
+The walk's reciprocity and energy theorems already take any two indices on the two sides
+(`Surf`, `n : Bool → ℝ`), so they cover an interface between two glasses. Not proved: the media
+stack, priorities and the path-level scaling. These are tested against closed-form results
+(LightRT `scripts/check_nested.py`: a constant sky, flat layers against the reflection series,
+n² inside a sphere) and particles against camera paths.
+
 ## Not in this extension
 
 Polarisation, thin film on metals, coats and opaque surfaces, wavelengths outside 380-780 nm, and

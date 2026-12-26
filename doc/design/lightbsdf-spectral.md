@@ -821,7 +821,10 @@ replays.
 1. *GPU copies.* The GLSL and CUDA kernels are checked only by whole-kernel replay (3 Vulkan
    tests; CUDA at `--fmad=false`, 2048 rows, worst relative difference 1.4e-6). A proof needs
    the GPU rounding rules: Vulkan division within 2.5 ULP and contraction allowed, and CUDA's
-   default `--fmad=true`, which no replay has covered yet.
+   default `--fmad=true`. One replay of the fused CUDA build (1500 rows): 46 % of the model words
+   and 23 % of the walk words differ by at most 3.4e-6 with no walk on another path; the worst
+   relative difference of the spectral rows is 1e-4 (limit 2e-4), and the wave and hair replays
+   pass.
 2. *Contraction-tolerant model.* The bounds model one rounding per operation, so a fused build
    is outside them; LightRT therefore builds `pathtrace_spec.c` with `-ffp-contract=off`.
    Re-proving under the per-operation model `x (1 + δ)`, which also holds for a fused
@@ -1157,9 +1160,24 @@ Limits:
   and the non-skin lobes stay at the hit. The RGB renderer ignores skin inputs.
 - Not modelled: bilirubin, carotene, dermal melanin, hair, lateral heterogeneity.
 
+## Thin films on glass
+
+`lb_iface` replaces the plain Fresnel reflectance of the glass interface with the Airy reflectance
+of a lossless film, per wavelength and averaged over the two polarisations, mixed by the film's
+weight; transmission is one minus it, in evaluation, sampling and the walk. A film material traces
+one wavelength per path. A thin wall is one interface and carries the film, so a wall of index 1 is
+the film alone (a soap bubble).
+
+`MtlxSpec/Extension/LightBsdfFilm.lean` proves, in exact arithmetic, that the reflectance lies in
+[0, 1] (`filmR_mem`, `iface_mem`), equals `lb_fresnel` without thickness (`filmR_zero`), is the same
+from both sides (`filmR_swap`), and that the reflect-or-transmit choice is unbiased at each
+wavelength (`branch_unbiased`). Not proved: that the formula solves Maxwell's equations (compared
+with a characteristic-matrix computation, 337960 cases, worst difference 9e-6), its rounding, and
+the walk's reciprocity and energy theorems with a film.
+
 ## Not in this extension
 
-Polarisation, thin film (still removed from EXT-003), wavelengths outside 380-780 nm, and
+Polarisation, thin film on metals, coats and opaque surfaces, wavelengths outside 380-780 nm, and
 spectral volume scattering beyond the per-primary radius interpolation.
 
 ## Reference implementation and measurements

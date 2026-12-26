@@ -509,12 +509,16 @@ when refracted, `P = (W + v_z) / 2` (`reflect_up`, `reflect_down`, `reflect_tota
 shown to be a null set). These are the factors of `reflect_vertex` and `refract_vertex`. The steps
 compose: the walk, drawing its own heights and taking any next-direction density of that form,
 leaves after `m + 1` collisions with density `z(b) f_m(a, b)` (`walk_samples` in
-`LightBsdfWalkLaw.lean`), where `f_m` is the sum proved reciprocal. Open: putting the four
-hemisphere densities into one direction space so that they satisfy that hypothesis (with the null
-set on the horizon and total internal reflection); the 32-bounce cap (it is
-termwise, `bsdf_reciprocal` at each count); rounding; and the shortcuts for near-vertical and
-near-horizontal rays. LightRT's walk was also tested in both directions: in five settings of 40
-million walks each the two differ by sampling noise, and dropping the `n^2` factor is detected.
+`LightBsdfWalkLaw.lean`), where `f_m` is the sum proved reciprocal. `LightBsdfWalkDielectric.lean` puts both sides and hemispheres into one direction space and meets
+that hypothesis: `walk_samples_bsdf` says the walk (height, visible normal, Fresnel coin, `u -> 1 -
+u` on refraction) leaves after `m + 1` collisions with density `cos . f_m`, and `walk_reciprocal`
+that `n_b^2 f(-b, -a) = n_a^2 f(a, b)`. The walk there draws the normal from its visible-normal
+density, which `vndf_support_any` shows is the law of `lb_half`. It assumes isotropic roughness, two
+different indices, exact arithmetic and a starting direction that is not exactly vertical or
+horizontal. Open: the 32-bounce cap (it is termwise, `bsdf_reciprocal` at each count), rounding,
+anisotropy, and the walk's shortcuts for near-vertical and near-horizontal rays. LightRT's walk was
+also tested in both directions: in five settings of 40 million walks each the two differ by sampling
+noise, and dropping the `n^2` factor is detected.
 
 `LightBsdfWalkStep.lean` models the height step of the walk (`upHeight`, `downHeight`, the
 escape probability `u^Λ`). It proves that a collision never leaves `[u, 1]` upward or `[0, u]`

@@ -385,9 +385,9 @@ Measured (LightRT checks 22 and 23):
 | Images against `mtlxrender --spectral --energy-mode conservative`, 7 glasses and the MaterialX chess set, 256 samples | RMS 0.52-0.93%, mean within 0.05% |
 
 Reciprocity of the walk in exact arithmetic is proved, summed over every number of bounces and with
-refraction ([lightbsdf.md](lightbsdf.md)). That the walk samples that BSDF is proved given the form of its
-direction density; the concrete densities are not yet assembled into that form. Not covered either:
-rounding and nested glass.
+refraction ([lightbsdf.md](lightbsdf.md)). The walk is also proved to sample that BSDF (`walk_samples_bsdf`),
+for isotropic roughness in exact arithmetic. Not covered: anisotropy, the walk's numerical
+shortcuts, the bounce cap, rounding and nested glass.
 
 **Caustics.** With `--caustics K`, K particles per pixel leave the lamps and the sun through thick glass,
 and each surface they reach is connected to the camera. The particles need the walk to be reciprocal,

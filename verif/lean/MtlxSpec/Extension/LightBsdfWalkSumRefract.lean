@@ -19,8 +19,8 @@ continues at `1 - u`. Read backwards, a refracting collision has height `1 - u` 
 one of `LightBsdfWalkPath`: a kernel with `K (-y) (-x) = K x y`, `n²` for every direction after the
 first, over all cosines. The direction measure is any σ-finite one that `w ↦ -w` preserves.
 
-Not here: that the sampler has these densities, a bounce cap beyond the termwise statement,
-rounding. -/
+Not here: that the sampler has these densities (`LightBsdfWalkDielectric`), a bounce cap beyond
+the termwise statement, rounding. -/
 
 namespace MtlxSpec.LightBsdf.WalkSumRefract
 open MeasureTheory Real Set WalkReverse

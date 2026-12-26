@@ -12,8 +12,8 @@ starting direction `a` and every exit test function `g`.
 
 The density `q` is assumed to satisfy `rate(w) q(w, w') = K(w, w') n(w')² / z(w)`. That is the form
 of `reflect_up` and `refract_direction` (`LightBsdfWalkDirection`), which give it in the disk
-coordinates of one side; carrying those into one direction space with its measure is not done
-here. -/
+coordinates of one side; `LightBsdfWalkDielectric` carries those into one direction space with its
+measure and discharges the assumption. -/
 
 namespace MtlxSpec.LightBsdf.WalkLaw
 open MeasureTheory Set Real Walk WalkReverse WalkSumRefract WalkHeightDensity
@@ -332,6 +332,32 @@ private theorem exits_eq_flat (D : Data α) (μ : Measure α) [SigmaFinite μ] {
     unfold step
     rw [ENNReal.ofReal_mul hr, ENNReal.ofReal_mul hr]
     ring
+
+/-- The directions of a walk after `m` collisions, as a function of the starting direction. -/
+theorem exits_measurable (D : Data α) (μ : Measure α) [SigmaFinite μ] {g : α → ℝ≥0∞}
+    (hg : Measurable g) (m : ℕ) {u : ℝ} (hu : 0 < u) (hu1 : u ≤ 1) :
+    Measurable fun w => exits D μ g m w u := by
+  have e : (fun w => exits D μ g m w u) = fun w => flat D μ g m (log u) w :=
+    funext fun w => exits_eq_flat D μ hg m w u hu hu1
+  rw [e]
+  have h : Measurable fun r : (α × (Fin m → α)) × (Fin m → ℝ) =>
+      W D g (log u) (r.1.1 :: List.ofFn r.1.2) (List.ofFn r.2) :=
+    meas_W D hg m measurable_const measurable_fst.fst measurable_fst.snd measurable_snd
+  exact Measurable.lintegral_prod_right' (f := fun r : α × (Fin m → α) =>
+    ∫⁻ us : Fin m → ℝ, W D g (log u) (r.1 :: List.ofFn r.2) (List.ofFn us)
+      ∂Measure.pi fun _ => base) (Measurable.lintegral_prod_right' h)
+
+/-- The height draws stay in `(0, 1)`. -/
+theorem coll_mem (D : Data α) (w : α) {u : ℝ} (hu : 0 < u) (hu1 : u ≤ 1) :
+    ∀ᵐ x ∂coll D w u, x ∈ Ioo (0 : ℝ) 1 := by
+  have hb : ∀ᵐ x ∂base, x ∈ Ioo (0 : ℝ) 1 := ae_restrict_mem measurableSet_Ioo
+  have h0 := lintegral_coll D w hu hu1 ((Ioo (0 : ℝ) 1)ᶜ.indicator 1)
+    (measurable_one.indicator measurableSet_Ioo.compl)
+  rw [lintegral_indicator_one measurableSet_Ioo.compl] at h0
+  rw [ae_iff]
+  refine h0.trans (lintegral_eq_zero_of_ae_eq_zero ?_)
+  filter_upwards [hb] with x hx
+  simp [hx]
 
 /-- A product of measures with densities. -/
 private theorem lintegral_pi_withDensity (n : ℕ) :

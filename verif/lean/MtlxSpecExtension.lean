@@ -138,6 +138,7 @@ import MtlxSpec.Extension.LightBsdfWalk
 import MtlxSpec.Extension.LightBsdfWalkStep
 import MtlxSpec.Extension.LightBsdfWalkPath
 import MtlxSpec.Extension.LightBsdfWalkHeightDensity
+import MtlxSpec.Extension.LightBsdfWalkDielectric
 import MtlxSpec.Extension.LightBsdfWalkDirection
 import MtlxSpec.Extension.LightBsdfWalkLaw
 import MtlxSpec.Extension.LightBsdfWalkReverse

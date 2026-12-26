@@ -26,7 +26,7 @@ open MtlxSpec.LightBsdf.HalfDensity MtlxSpec.LightBsdf.HalfPush MtlxSpec.LightBs
 open MtlxSpec.LightBsdf.HalfVndf MtlxSpec.LightBsdf.HalfSupport MtlxSpec.LightBsdf.HalfBelow
 open MtlxSpec.LightBsdf.RefractJacobian MtlxSpec.LightBsdf.RefractPush
 
-private theorem Wv_pos_any {a vx vy vz : ℝ} (hz : 0 < Wv a vx vy vz + vz) : 0 < Wv a vx vy vz := by
+theorem Wv_pos_any {a vx vy vz : ℝ} (hz : 0 < Wv a vx vy vz + vz) : 0 < Wv a vx vy vz := by
   have habs : |vz| ≤ Wv a vx vy vz := by
     unfold Wv
     rw [← Real.sqrt_mul_self_eq_abs]
@@ -35,7 +35,7 @@ private theorem Wv_pos_any {a vx vy vz : ℝ} (hz : 0 < Wv a vx vy vz + vz) : 0 
   linarith [le_abs_self vz]
 
 /-- The set `{c_z = 0, n·s > 0}` is null for every `s_z`. -/
-private theorem cz_null (A B C : ℝ) :
+theorem cz_null (A B C : ℝ) :
     volume {p : ℝ × ℝ | 0 < 1 - p.1 * p.1 - p.2 * p.2 ∧ cZ A B C p.1 p.2 = 0 ∧
       0 < tdot A B C p.1 p.2} = 0 := by
   rcases lt_or_ge 0 C with h | h
@@ -258,7 +258,7 @@ def Se (e η a b c₀ : ℝ) : Set (ℝ × ℝ) :=
   {p | 0 < 1 - p.1 * p.1 - p.2 * p.2 ∧ 0 < tdot a b c₀ p.1 p.2 ∧ 0 < kk η a b c₀ p.1 p.2 ∧
     0 < e * tZ η a b c₀ p.1 p.2}
 
-private theorem measurableSet_Se (e η a b c₀ : ℝ) : MeasurableSet (Se e η a b c₀) := by
+theorem measurableSet_Se (e η a b c₀ : ℝ) : MeasurableSet (Se e η a b c₀) := by
   have h1 : Measurable fun p : ℝ × ℝ => 1 - p.1 * p.1 - p.2 * p.2 := by fun_prop
   have ht : Measurable fun p : ℝ × ℝ => tdot a b c₀ p.1 p.2 := measurable_tdot a b c₀
   have hk : Measurable fun p : ℝ × ℝ => kk η a b c₀ p.1 p.2 := by unfold kk tdot Nz; fun_prop
@@ -267,7 +267,7 @@ private theorem measurableSet_Se (e η a b c₀ : ℝ) : MeasurableSet (Se e η 
   exact (measurableSet_lt measurable_const h1).inter ((measurableSet_lt measurable_const ht).inter
     ((measurableSet_lt measurable_const hk).inter (measurableSet_lt measurable_const hz)))
 
-private theorem injOn_Se {e η a b c₀ : ℝ} (he : e ^ 2 = 1) (hη : 0 < η) (hη1 : η ≠ 1)
+theorem injOn_Se {e η a b c₀ : ℝ} (he : e ^ 2 = 1) (hη : 0 < η) (hη1 : η ≠ 1)
     (hs : a * a + b * b + c₀ * c₀ = 1) : InjOn (refractMap η a b c₀) (Se e η a b c₀) := by
   rintro ⟨x, y⟩ ⟨hd, ht, hk, hz⟩ ⟨x', y'⟩ ⟨hd', ht', hk', hz'⟩ h
   simp only [] at hd ht hk hz hd' ht' hk' hz'

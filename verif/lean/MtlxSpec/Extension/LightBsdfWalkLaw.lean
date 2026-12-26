@@ -118,9 +118,9 @@ private theorem meas_W (D : Data α) {g : α → ℝ≥0∞} (hg : Measurable g)
       (Measurable.of_eval fun i => (measurable_pi_apply i.succ).comp hus))
 
 /-- Heights in `du` on `(0, 1)`. -/
-private noncomputable def base : Measure ℝ := volume.restrict (Ioo 0 1)
+noncomputable def base : Measure ℝ := volume.restrict (Ioo 0 1)
 
-private instance : SigmaFinite base := by unfold base; infer_instance
+instance : SigmaFinite base := by unfold base; infer_instance
 
 /-- The path integral from `w` at log-height `a` with `n` collisions. -/
 private noncomputable def flat (D : Data α) (μ : Measure α) (g : α → ℝ≥0∞) (n : ℕ) (a : ℝ)
@@ -213,7 +213,7 @@ private theorem flat_succ (D : Data α) (μ : Measure α) [SigmaFinite μ] {g : 
     hflat).aemeasurable
 
 /-- The height draw is `rate · attn / x dx` on `(0, 1)`. -/
-private theorem lintegral_coll (D : Data α) (w : α) {u : ℝ} (hu : 0 < u) (hu1 : u ≤ 1)
+theorem lintegral_coll (D : Data α) (w : α) {u : ℝ} (hu : 0 < u) (hu1 : u ≤ 1)
     (f : ℝ → ℝ≥0∞) (hf : Measurable f) :
     ∫⁻ x, f x ∂coll D w u =
       ∫⁻ x, ENNReal.ofReal (rate (D.dir w) * (attn (D.dir w) (log u) (log x) * x⁻¹)) * f x ∂base := by
@@ -358,6 +358,20 @@ theorem coll_mem (D : Data α) (w : α) {u : ℝ} (hu : 0 < u) (hu1 : u ≤ 1) :
   refine h0.trans (lintegral_eq_zero_of_ae_eq_zero ?_)
   filter_upwards [hb] with x hx
   simp [hx]
+
+/-- The walk is jointly measurable in its direction and height, on the heights it uses. -/
+theorem exits_joint (D : Data α) (μ : Measure α) [SigmaFinite μ] {g : α → ℝ≥0∞}
+    (hg : Measurable g) : ∃ F : ℕ → α → ℝ → ℝ≥0∞,
+      (∀ m, Measurable fun p : α × ℝ => F m p.1 p.2) ∧
+        ∀ m w u, 0 < u → u ≤ 1 → exits D μ g m w u = F m w u := by
+  refine ⟨fun m w u => flat D μ g m (log u) w, fun m => ?_,
+    fun m w u hu hu1 => exits_eq_flat D μ hg m w u hu hu1⟩
+  have h : Measurable fun r : ((α × ℝ) × (Fin m → α)) × (Fin m → ℝ) =>
+      W D g (log r.1.1.2) (r.1.1.1 :: List.ofFn r.1.2) (List.ofFn r.2) :=
+    meas_W D hg m measurable_fst.fst.snd.log measurable_fst.fst.fst measurable_fst.snd measurable_snd
+  exact Measurable.lintegral_prod_right' (f := fun r : (α × ℝ) × (Fin m → α) =>
+    ∫⁻ us : Fin m → ℝ, W D g (log r.1.2) (r.1.1 :: List.ofFn r.2) (List.ofFn us)
+      ∂Measure.pi fun _ => base) (Measurable.lintegral_prod_right' h)
 
 /-- A product of measures with densities. -/
 private theorem lintegral_pi_withDensity (n : ℕ) :

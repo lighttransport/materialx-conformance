@@ -523,8 +523,12 @@ noise, and dropping the `n^2` factor is detected.
 `LightBsdfWalkEnergy.lean` proves that this walk creates no energy: summed over every number of
 collisions it leaves with probability at most one (`walk_energy`), so the reciprocal BSDF has
 directional albedo at most one, reflection and transmission together (`bsdf_albedo`, stated as the
-sum over orders of each order's integral). That it is exactly one is open: it needs the walk to
-leave almost surely.
+sum over orders of each order's integral). It is exactly one for almost every direction entering
+from above, on either side (`walk_lossless`, `bsdf_albedo_one`), so rough glass passes the furnace
+test. The argument is a balance of collision states: `n^2 P du dmu`, with `P` the projected area, is
+preserved by detailed balance, it is finite, and its only shortfall is the light entering from
+outside, so none of that light can stay for ever. This holds for the walk without a bounce cap; with
+the 32-bounce cap some light is lost, and how much is not bounded here.
 
 `LightBsdfWalkStep.lean` models the height step of the walk (`upHeight`, `downHeight`, the
 escape probability `u^Λ`). It proves that a collision never leaves `[u, 1]` upward or `[0, u]`

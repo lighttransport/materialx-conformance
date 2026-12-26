@@ -237,7 +237,7 @@ theorem K_nonneg (w w' : D3) : 0 ≤ K S w w' := by
            (ggx_nonneg S _ _ _)) h.2.1.le) h.2.2.le) (sq_nonneg _))
   · exact le_rfl
 
-private theorem unit_w {w : D3} (h : Good w.2.2) :
+theorem unit_w {w : D3} (h : Good w.2.2) :
     w.2.2.1 * w.2.2.1 + w.2.2.2 * w.2.2.2 + wz w * wz w = 1 := by
   have hN : Nz w.2.2.1 w.2.2.2 * Nz w.2.2.1 w.2.2.2 = 1 - w.2.2.1 * w.2.2.1 - w.2.2.2 * w.2.2.2 :=
     Real.mul_self_sqrt h.1.le
@@ -416,7 +416,7 @@ theorem rate_dir_pos (w : D3) : 0 < rate (dir S w) := by
   split_ifs <;> simp only [] <;> linarith
 
 /-- The projected area `P = rate · z`. -/
-private theorem rate_zed {w : D3} (h : Good w.2.2) :
+theorem rate_zed {w : D3} (h : Good w.2.2) :
     rate (dir S w) * zed w = (len S w - wz w) / 2 := by
   have hN : 0 < Nz w.2.2.1 w.2.2.2 := Real.sqrt_pos.2 h.1
   have hz : wz w ≠ 0 := fun h0 => by

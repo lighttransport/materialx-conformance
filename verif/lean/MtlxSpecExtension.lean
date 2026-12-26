@@ -201,6 +201,7 @@ import MtlxSpec.Extension.LightBsdfWaveLobes
 import MtlxSpec.Extension.LightBsdfWaveVisible
 import MtlxSpec.Extension.LightBsdfWaveBrushed
 import MtlxSpec.Extension.LightBsdfWaveTwoScale
+import MtlxSpec.Extension.LightBsdfFilm
 import MtlxSpec.Extension.SpectralTransport
 import MtlxSpec.Extension.GraphProgram
 import MtlxSpec.Extension.LightVolume

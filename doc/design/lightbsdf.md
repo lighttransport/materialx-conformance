@@ -520,6 +520,12 @@ anisotropy, and the walk's shortcuts for near-vertical and near-horizontal rays.
 also tested in both directions: in five settings of 40 million walks each the two differ by sampling
 noise, and dropping the `n^2` factor is detected.
 
+`LightBsdfWalkEnergy.lean` proves that this walk creates no energy: summed over every number of
+collisions it leaves with probability at most one (`walk_energy`), so the reciprocal BSDF has
+directional albedo at most one, reflection and transmission together (`bsdf_albedo`, stated as the
+sum over orders of each order's integral). That it is exactly one is open: it needs the walk to
+leave almost surely.
+
 `LightBsdfWalkStep.lean` models the height step of the walk (`upHeight`, `downHeight`, the
 escape probability `u^Λ`). It proves that a collision never leaves `[u, 1]` upward or `[0, u]`
 downward, that the collision height has the Smith free-path distribution (`upCollision_Iic`:

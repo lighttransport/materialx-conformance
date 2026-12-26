@@ -701,7 +701,7 @@ private theorem good_of {p : ℝ × ℝ} (h : 0 < 1 - p.1 * p.1 - p.2 * p.2) (h0
   have b : p.2 * p.2 = 0 := le_antisymm (by nlinarith [mul_self_nonneg p.1]) (mul_self_nonneg _)
   exact h0 (Prod.ext (mul_self_eq_zero.1 a) (mul_self_eq_zero.1 b))
 
-private theorem view {w : D3} (hw : Good w.2.2) :
+theorem view {w : D3} (hw : Good w.2.2) :
     (-w.2.2.1) * (-w.2.2.1) + (-w.2.2.2) * (-w.2.2.2) + (-wz w) * (-wz w) = 1 ∧
       Wv S.a (-w.2.2.1) (-w.2.2.2) (-wz w) = len S w ∧ 0 < len S w + -wz w := by
   refine ⟨by simp only [neg_mul_neg]; exact unit_w hw, ?_, ?_⟩
@@ -1268,7 +1268,7 @@ noncomputable def walk (g : D3 → ℝ≥0∞) : ℕ → D3 → ℝ → ℝ≥0�
       ∂coll (data S) w u
 
 /-- Directions on the pole or horizon are not reached. -/
-private theorem good_ae : ∀ᵐ w ∂μ, Good w.2.2 := by
+theorem good_ae : ∀ᵐ w ∂μ, Good w.2.2 := by
   have h : ∀ᵐ p ∂dm, Good p := by
     unfold dm
     refine (withDensity_absolutelyContinuous _ _).ae_le ?_

@@ -528,7 +528,11 @@ from above, on either side (`walk_lossless`, `bsdf_albedo_one`), so rough glass 
 test. The argument is a balance of collision states: `n^2 P du dmu`, with `P` the projected area, is
 preserved by detailed balance, it is finite, and its only shortfall is the light entering from
 outside, so none of that light can stay for ever. This holds for the walk without a bounce cap; with
-the 32-bounce cap some light is lost, and how much is not bounded here.
+the 32-bounce cap some light is lost, and how much is not bounded here. Measured on LightRT's
+`lb_walk` (commit 9cfeddc) with the cap raised, two million walks per setting: for alpha 0.1 to 1,
+index 1.1, 1.5 and 2.4, both sides and three view angles, no walk needed more than 26 collisions; at
+index 1.05, the lowest the renderer allows, and grazing views, the longest took 39 and at most
+4.5e-6 of the walks needed more than 32. This is a measurement, not a bound.
 
 `LightBsdfWalkStep.lean` models the height step of the walk (`upHeight`, `downHeight`, the
 escape probability `u^Λ`). It proves that a collision never leaves `[u, 1]` upward or `[0, u]`

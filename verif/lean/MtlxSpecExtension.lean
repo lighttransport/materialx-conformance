@@ -206,3 +206,4 @@ import MtlxSpec.Extension.LightBsdfWalkFilm
 import MtlxSpec.Extension.SpectralTransport
 import MtlxSpec.Extension.GraphProgram
 import MtlxSpec.Extension.LightVolume
+import MtlxSpec.Extension.NestedMedia

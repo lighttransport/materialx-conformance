@@ -1194,10 +1194,35 @@ start with the media around it, found at load, and with flux over n²; camera pa
 more, since they meet the lamp with that medium on top.
 
 The walk's reciprocity and energy theorems already take any two indices on the two sides
-(`Surf`, `n : Bool → ℝ`), so they cover an interface between two glasses. Not proved: the media
-stack, priorities and the path-level scaling. These are tested against closed-form results
-(LightRT `scripts/check_nested.py`: a constant sky, flat layers against the reflection series,
-n² inside a sphere) and particles against camera paths.
+(`Surf`, `n : Bool → ℝ`), so they cover an interface between two glasses.
+
+`MtlxSpec/Extension/NestedMedia.lean` models the bookkeeping, with a mesh as a count of how many
+times it contains the point.
+
+Proved:
+- the stack holds exactly the media the point is inside (`run_count`);
+- for meshes that never cross, it is the open media in entry order, and the top is the innermost
+  (`run_nested`, `top_nested`);
+- the top is the entry of highest priority, the latest entered (`topIdx_spec`), and entering or
+  leaving a medium of lower priority changes nothing (`topEntry_hidden`);
+- at a surface that is not hidden, the two indices are those of the media on its two sides
+  (`enter_indices`, `leave_indices`, `left_is_top`);
+- the squared index ratios telescope, and particle and camera weights agree (`ratios_telescope`,
+  `particle_weight`).
+
+Two hypotheses are needed, each with a counterexample. At most four media at once
+(`overflow_witness`): past that, leaving an unrecorded medium can remove an outer one of the same
+material; the renderer reports the pixels where a fifth was met. No crossing meshes of equal
+priority (`crossing_witness`): such a surface refracts although the medium is the same on both
+sides. Giving the two materials different priorities avoids it.
+
+Replayed: `spt_med_surface`, `spt_med_pass` and `spt_med_top` decide and leave what the model says
+on 7000 generated events, on CPU and CUDA (`spectral_pt --check-glass cpu media`).
+
+Only tested: the GLSL copy, the rays that find the camera's and the lamps' starting media,
+rounding, and the particle paths' flags. The tests are closed-form results (LightRT
+`scripts/check_nested.py`: a constant sky, flat layers against the reflection series, n² inside a
+sphere) and particles against camera paths.
 
 ## Not in this extension
 

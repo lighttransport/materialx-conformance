@@ -554,6 +554,46 @@ theorem crossing_witness :
   · simp [outerIor, leftOf, latestOf, topIdx, scan]
   · simp [Hidden]
 
+/-! ## The surface event, as run -/
+
+/-- What the kernel decides at a surface of material `m`: the entry left, `outer_ior` if set, and
+whether the path goes straight through. -/
+structure Surface where
+  left : Option Nat
+  outer : Option Rat
+  through : Bool
+
+def surface (prio : Nat → Nat) (s : Stack) (x : Entry) (inside : Bool) : Surface :=
+  let left := leftOf s x.mat inside
+  let top := (topIdx prio s left).bind (s[·]?)
+  if inside ∧ left = none then ⟨left, none, false⟩ else
+    match top with
+    | none => ⟨left, none, false⟩
+    | some e => ⟨left, some e.ior,
+        decide (|x.ior - e.ior| < 1 / 10000) || decide (prio x.mat < prio e.mat)⟩
+
+/-- The stack after the surface: crossed if passed through or if the sample was transmitted. -/
+def after (prio : Nat → Nat) (s : Stack) (x : Entry) (inside transmitted : Bool) : Stack :=
+  if (surface prio s x inside).through || transmitted then cross s x inside else s
+
+theorem surface_outer (prio : Nat → Nat) (s : Stack) (x : Entry) (inside : Bool) :
+    (surface prio s x inside).outer.getD 1 = outerIor prio s x.mat inside := by
+  unfold surface outerIor
+  by_cases h : inside = true ∧ leftOf s x.mat inside = none
+  · obtain ⟨hi, hl⟩ := h
+    subst hi
+    simp [hl]
+  · simp only [if_neg h]
+    cases (topIdx prio s (leftOf s x.mat inside)).bind (s[·]?) <;> simp
+
+/-- A hidden surface is passed through. -/
+theorem surface_hidden (prio : Nat → Nat) (s : Stack) (x : Entry) (inside : Bool)
+    (hl : ¬(inside = true ∧ leftOf s x.mat inside = none)) (h : Hidden prio s x.mat inside) :
+    (surface prio s x inside).through = true := by
+  obtain ⟨e, he, hp⟩ := h
+  simp only [surface, if_neg hl, he]
+  simp [hp]
+
 /-! ## Scaling by the squared index -/
 
 /-- The squared index ratios a path picks up at its refractions, going from `n` through `ns`. -/

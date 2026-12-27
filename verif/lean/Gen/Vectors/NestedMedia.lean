@@ -6,7 +6,7 @@ Replay vectors of `MtlxSpec/Extension/NestedMedia.lean` for LightRT's `spt_med_*
 priorities, each with what the model says the kernel decides and holds afterwards.
 
 `MED_SEQ(first, count, p0, p1, p2)`: the events of one path and the materials' priorities.
-`MED_EV(mat, inside, sent, left, outer, through, stack, top)`: `left` is -1 for none, `outer` and
+`MED_EV(mat, inside, sent, left, outer, through, crossed, stack, top)`: `left` is -1 for none, `outer` and
 `top` are indices times 8 (`outer` 0 when unset), `sent` a sampled transmission, `stack` the
 materials afterwards as base-4 digits `mat + 1`, the oldest lowest.
 -/
@@ -48,7 +48,7 @@ def step (prio : Nat → Nat) (st : St) : St :=
   let left := match r.left with | some k => toString k | none => "-1"
   let outer := match r.outer with | some o => times8 o | none => 0
   let b (v : Bool) := if v then "1" else "0"
-  let line := s!"MED_EV({m},{b inside},{b sent},{left},{outer},{b r.through},{digits s'},\
+  let line := s!"MED_EV({m},{b inside},{b sent},{left},{outer},{b r.through},{b r.crossed},{digits s'},\
     {times8 (mediumIor prio s')})"
   { s := s', x := x4, lines := line :: st.lines }
 

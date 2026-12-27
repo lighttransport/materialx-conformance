@@ -1214,9 +1214,12 @@ Two hypotheses are needed, each with a counterexample. At most four media at onc
 (`overflow_witness`): past that, leaving an unrecorded medium can remove an outer one of the same
 material; the renderer reports the pixels where a fifth was met. No crossing meshes of equal
 priority (`crossing_witness`): such a surface refracts although the medium is the same on both
-sides. Giving the two materials different priorities avoids it.
+sides. Giving the two materials different priorities avoids it, and the renderer reports the pixels
+where it happens: a surface that is left, not skipped, while another entry is on top. Where it
+reports nothing the indices are right (`uncrossed_indices`), materials of different priority are
+never reported (`crossed_needs_equal`), and the counterexample is (`crossing_noted`).
 
-Replayed: `spt_med_surface`, `spt_med_pass` and `spt_med_top` decide and leave what the model says
+Replayed: `spt_med_surface`, `spt_med_pass` and `spt_med_top` decide, flag and leave what the model says
 on 7000 generated events, on CPU and CUDA (`spectral_pt --check-glass cpu media`).
 
 Only tested: the GLSL copy, the rays that find the camera's and the lamps' starting media,

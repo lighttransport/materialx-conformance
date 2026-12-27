@@ -21,7 +21,9 @@ Proved here:
   `particle_weight`).
 
 Hypotheses the code needs, with counterexamples: at most `cap` media at once (`overflow_witness`),
-and no crossing meshes of equal priority (`crossing_witness`).
+and no crossing meshes of equal priority (`crossing_witness`; the renderer notes them, and where
+it does not the indices are right: `uncrossed_indices`, `crossed_needs_equal`,
+`crossing_noted`).
 
 Not modelled: the GLSL copy, the rays that find the starting media, rounding.
 -/
@@ -556,21 +558,24 @@ theorem crossing_witness :
 
 /-! ## The surface event, as run -/
 
-/-- What the kernel decides at a surface of material `m`: the entry left, `outer_ior` if set, and
-whether the path goes straight through. -/
+/-- What the kernel decides at a surface of material `m`: the entry left, `outer_ior` if set,
+whether the path goes straight through, and whether the renderer notes a crossing. -/
 structure Surface where
   left : Option Nat
   outer : Option Rat
   through : Bool
+  crossed : Bool := false
 
 def surface (prio : Nat → Nat) (s : Stack) (x : Entry) (inside : Bool) : Surface :=
   let left := leftOf s x.mat inside
   let top := (topIdx prio s left).bind (s[·]?)
-  if inside ∧ left = none then ⟨left, none, false⟩ else
+  if inside ∧ left = none then ⟨left, none, false, false⟩ else
     match top with
-    | none => ⟨left, none, false⟩
-    | some e => ⟨left, some e.ior,
-        decide (|x.ior - e.ior| < 1 / 10000) || decide (prio x.mat < prio e.mat)⟩
+    | none => ⟨left, none, false, false⟩
+    | some e =>
+      let through := decide (|x.ior - e.ior| < 1 / 10000) || decide (prio x.mat < prio e.mat)
+      ⟨left, some e.ior, through,
+        !through && left.isSome && decide (topIdx prio s none ≠ left)⟩
 
 /-- The stack after the surface: crossed if passed through or if the sample was transmitted. -/
 def after (prio : Nat → Nat) (s : Stack) (x : Entry) (inside transmitted : Bool) : Stack :=
@@ -593,6 +598,65 @@ theorem surface_hidden (prio : Nat → Nat) (s : Stack) (x : Entry) (inside : Bo
   obtain ⟨e, he, hp⟩ := h
   simp only [surface, if_neg hl, he]
   simp [hp]
+
+/-- **No note, right indices.** A surface that is left, not skipped and not noted, has on its two
+sides the indices used. -/
+theorem uncrossed_indices (prio : Nat → Nat) (s : Stack) (x : Entry) (k : Nat)
+    (hk : latestOf s x.mat = some k) (ht : (surface prio s x true).through = false)
+    (hc : (surface prio s x true).crossed = false)
+    (hior : ∀ e ∈ s, e.mat = x.mat → e.ior = x.ior) :
+    mediumIor prio s = x.ior ∧ outerIor prio s x.mat true = mediumIor prio (cross s x true) := by
+  refine leave_indices prio s x k hk ?_ hior
+  by_contra hne
+  have hl : leftOf s x.mat true = some k := by simp [leftOf, hk]
+  cases htop : (topIdx prio s (some k)).bind (s[·]?) with
+  | none =>
+    -- nothing but the entry being left: it is the top
+    apply hne
+    obtain ⟨a, e, b, hab, hal, _, _⟩ := latestOf_some hk
+    have hek : s[k]? = some e := by rw [hab, ← hal]; simp
+    have hs := topIdx_spec prio s (some k)
+    have only : ∀ j f, s[j]? = some f → j = k := by
+      intro j f hj
+      cases hi : topIdx prio s (some k) with
+      | none => rw [hi] at hs; simpa using hs j f hj
+      | some i =>
+        rw [hi] at hs htop
+        obtain ⟨_, g, hg, _⟩ := hs
+        simp [hg] at htop
+    have hs' := topIdx_spec prio s none
+    cases hn : topIdx prio s none with
+    | none => rw [hn] at hs'; exact absurd (hs' k e hek) (by simp)
+    | some i =>
+      rw [hn] at hs'
+      obtain ⟨_, f, hf, _⟩ := hs'
+      rw [only i f hf]
+  | some g =>
+    simp [surface, hl, htop] at ht hc
+    exact hne (hc ht.1 ht.2)
+
+/-- **No false note** between materials of different priority. -/
+theorem crossed_needs_equal (prio : Nat → Nat) (s : Stack) (x : Entry) (k : Nat)
+    (hk : latestOf s x.mat = some k) (hd : ∀ e ∈ s, e.mat ≠ x.mat → prio e.mat ≠ prio x.mat)
+    (ht : (surface prio s x true).through = false) : (surface prio s x true).crossed = false := by
+  have hl : leftOf s x.mat true = some k := by simp [leftOf, hk]
+  have hn : ¬Hidden prio s x.mat true := by
+    intro h
+    have := surface_hidden prio s x true (by simp [hl]) h
+    rw [ht] at this
+    exact absurd this (by simp)
+  have htop := left_is_top prio s x.mat k hk hd hn
+  cases hc : (surface prio s x true).crossed with
+  | false => rfl
+  | true =>
+    cases hg : (topIdx prio s (some k)).bind (s[·]?) with
+    | none => simp [surface, hl, hg] at hc
+    | some g => simp [surface, hl, hg, htop] at hc
+
+/-- The crossing of `crossing_witness` is noted. -/
+theorem crossing_noted :
+    (surface (fun _ => 0) [⟨0, 3 / 2⟩, ⟨1, 4 / 3⟩] ⟨0, 3 / 2⟩ true).crossed = true := by
+  norm_num [surface, leftOf, latestOf, topIdx, scan, abs_of_nonneg]
 
 /-! ## Scaling by the squared index -/
 

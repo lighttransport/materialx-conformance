@@ -13,9 +13,15 @@ Proved here:
 * for meshes that never cross, in entry order (`run_nested`), and the top is the innermost
   (`top_nested`);
 * `top` has the highest priority and, among equals, was entered last (`topIdx_spec`);
-* entering or leaving a medium of lower priority than another changes nothing (`topEntry_hidden`).
+* entering or leaving a medium of lower priority than another changes nothing (`topEntry_hidden`);
+* at a surface that is not hidden, the two indices used are those of the media on its two sides
+  (`enter_indices`, `leave_indices`, given that the entry left is the top: `top_nested`,
+  `left_is_top`);
+* the squared index ratios telescope, and camera and particle weights agree (`ratios_telescope`,
+  `particle_weight`).
 
-A hypothesis the code needs: at most `cap` media at once (`overflow_witness`).
+Hypotheses the code needs, with counterexamples: at most `cap` media at once (`overflow_witness`),
+and no crossing meshes of equal priority (`crossing_witness`).
 
 Not modelled: the GLSL copy, the rays that find the starting media, rounding.
 -/
@@ -379,5 +385,210 @@ theorem topEntry_hidden (prio : Nat → Nat) (a b : Stack) (x : Entry)
       rw [ht'] at hs'
       rw [isTop_unique hs' htop] at ht'
       simp [topEntry, ht, ht', hg, hg']
+
+/-! ## The indices at a surface -/
+
+/-- The index of the medium a path is in; air is 1. -/
+def mediumIor (prio : Nat → Nat) (s : Stack) : Rat := ((topEntry prio s).map Entry.ior).getD 1
+
+/-- The entry being left. -/
+def leftOf (s : Stack) (m : Nat) (inside : Bool) : Option Nat := if inside then latestOf s m else none
+
+/-- `outer_ior` of the kernel's surface event, 1 where it leaves it unset. -/
+def outerIor (prio : Nat → Nat) (s : Stack) (m : Nat) (inside : Bool) : Rat :=
+  if inside ∧ leftOf s m inside = none then 1 else
+    (((topIdx prio s (leftOf s m inside)).bind (s[·]?)).map Entry.ior).getD 1
+
+/-- The surface is passed through for its priority. -/
+def Hidden (prio : Nat → Nat) (s : Stack) (m : Nat) (inside : Bool) : Prop :=
+  ∃ e, (topIdx prio s (leftOf s m inside)).bind (s[·]?) = some e ∧ prio m < prio e.mat
+
+theorem topEntry_of_isTop {prio : Nat → Nat} {s : Stack} {k : Nat} (h : IsTop prio s none k) :
+    topEntry prio s = s[k]? := by
+  have hs := topIdx_spec prio s none
+  cases ht : topIdx prio s none with
+  | none =>
+    rw [ht] at hs
+    obtain ⟨_, e, he, _⟩ := h
+    exact absurd (hs k e he) (by simp)
+  | some j =>
+    rw [ht] at hs
+    simp [topEntry, ht, isTop_unique hs h]
+
+/-- **Entering.** Outside a surface that is not hidden is the medium the path is in; behind it, the
+surface's own. -/
+theorem enter_indices (prio : Nat → Nat) (s : Stack) (x : Entry) (hn : s.length < cap)
+    (h : ¬Hidden prio s x.mat false) :
+    outerIor prio s x.mat false = mediumIor prio s ∧
+      mediumIor prio (cross s x false) = x.ior := by
+  refine ⟨by simp [outerIor, leftOf, mediumIor, topEntry], ?_⟩
+  have hc : cross s x false = s ++ [x] := by simp [cross, enter, hn]
+  have htop : IsTop prio (s ++ [x]) none s.length := by
+    refine ⟨by simp, x, by simp, fun j f hj _ => ?_⟩
+    have hjl := (List.getElem?_eq_some_iff.mp hj).1
+    simp at hjl
+    refine ⟨?_, fun _ => by omega⟩
+    rcases lt_or_eq_of_le (show j ≤ s.length by omega) with hlt | rfl
+    · rw [List.getElem?_append_left hlt] at hj
+      have hs := topIdx_spec prio s none
+      cases ht : topIdx prio s none with
+      | none =>
+        rw [ht] at hs
+        exact absurd (hs j f hj) (by simp)
+      | some k =>
+        rw [ht] at hs
+        obtain ⟨_, g, hg, hmax⟩ := hs
+        have hfg := (hmax j f hj (by simp)).1
+        have : ¬prio x.mat < prio g.mat := fun hlt' =>
+          h ⟨g, by simp [leftOf, ht, hg], hlt'⟩
+        omega
+    · simp at hj; subst hj; exact le_refl _
+  simp [mediumIor, hc, topEntry_of_isTop htop]
+
+/-- The top of the stack without entry `k` is the top of the stack skipping it. -/
+theorem topEntry_eraseIdx (prio : Nat → Nat) (a b : Stack) (x : Entry) :
+    topEntry prio (a ++ b) = (topIdx prio (a ++ x :: b) (some a.length)).bind ((a ++ x :: b)[·]?) := by
+  have hs := topIdx_spec prio (a ++ x :: b) (some a.length)
+  have get : ∀ j, (a ++ b)[j]? = (a ++ x :: b)[if j < a.length then j else j + 1]? := by
+    intro j
+    split_ifs with hj
+    · rw [List.getElem?_append_left hj, List.getElem?_append_left hj]
+    · rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega),
+        show j + 1 - a.length = (j - a.length) + 1 by omega, List.getElem?_cons_succ]
+  cases ht : topIdx prio (a ++ x :: b) (some a.length) with
+  | none =>
+    rw [ht] at hs
+    have hnil : a ++ b = [] := by
+      apply List.eq_nil_iff_forall_not_mem.mpr
+      intro f hf
+      obtain ⟨j, hj⟩ := List.mem_iff_getElem?.mp hf
+      rw [get j] at hj
+      have := hs _ f hj
+      simp at this
+      split_ifs at this <;> omega
+    simp [hnil, topEntry, topIdx, scan]
+  | some k =>
+    rw [ht] at hs
+    obtain ⟨hk, g, hg, hmax⟩ := hs
+    have hk : k ≠ a.length := by simpa using hk
+    set k' := if k < a.length then k else k - 1 with hk'
+    have hkk : (if k' < a.length then k' else k' + 1) = k := by
+      split_ifs at hk' ⊢ <;> omega
+    have htop : IsTop prio (a ++ b) none k' := by
+      refine ⟨by simp, g, by rw [get, hkk]; exact hg, fun j f hj _ => ?_⟩
+      rw [get] at hj
+      have := hmax _ f hj (by simp; split_ifs <;> omega)
+      refine ⟨this.1, fun hlt => this.2 ?_⟩
+      split_ifs at hk' ⊢ <;> omega
+    rw [topEntry_of_isTop htop, get, hkk]
+    simp
+
+/-- **Leaving.** If the entry being left is the one that is there, behind the surface is the
+medium the path is in, and outside it the medium it is in afterwards. -/
+theorem leave_indices (prio : Nat → Nat) (s : Stack) (x : Entry) (k : Nat)
+    (hk : latestOf s x.mat = some k) (htop : topIdx prio s none = some k)
+    (hior : ∀ e ∈ s, e.mat = x.mat → e.ior = x.ior) :
+    mediumIor prio s = x.ior ∧ outerIor prio s x.mat true = mediumIor prio (cross s x true) := by
+  obtain ⟨a, e, b, hab, hal, he, _⟩ := latestOf_some hk
+  have hek : s[k]? = some e := by rw [hab, ← hal]; simp
+  refine ⟨?_, ?_⟩
+  · simp [mediumIor, topEntry, htop, hek, hior e (by simp [hab]) he]
+  · have hc : cross s x true = a ++ b := by
+      simp only [cross, hk, if_true]
+      rw [hab, ← hal, eraseIdx_split]
+    rw [hc, mediumIor, topEntry_eraseIdx prio a b e, hal, ← hab]
+    simp [outerIor, leftOf, hk]
+
+/-- With distinct priorities between materials, a surface that is not hidden is left at the top,
+as `leave_indices` asks (for meshes that never cross, `top_nested` gives it). -/
+theorem left_is_top (prio : Nat → Nat) (s : Stack) (m k : Nat) (hk : latestOf s m = some k)
+    (hd : ∀ e ∈ s, e.mat ≠ m → prio e.mat ≠ prio m) (h : ¬Hidden prio s m true) :
+    topIdx prio s none = some k := by
+  obtain ⟨a, e, b, hab, hal, he, hb⟩ := latestOf_some hk
+  have hek : s[k]? = some e := by rw [hab, ← hal]; simp
+  have hle : ∀ j f, s[j]? = some f → j ≠ k → prio f.mat ≤ prio m := by
+    intro j f hj hjk
+    have hs := topIdx_spec prio s (some k)
+    cases ht : topIdx prio s (some k) with
+    | none =>
+      rw [ht] at hs
+      exact absurd (hs j f hj) (by simpa using hjk)
+    | some t =>
+      rw [ht] at hs
+      obtain ⟨_, g, hg, hmax⟩ := hs
+      have := (hmax j f hj (by simpa using hjk)).1
+      have : ¬prio m < prio g.mat := fun hlt => h ⟨g, by simp [leftOf, hk, ht, hg], hlt⟩
+      omega
+  have htop : IsTop prio s none k := by
+    refine ⟨by simp, e, hek, fun j f hj _ => ?_⟩
+    rcases eq_or_ne j k with rfl | hjk
+    · rw [hek] at hj; cases hj; exact ⟨le_refl _, fun h => by omega⟩
+    have h1 := hle j f hj hjk
+    refine ⟨by rw [he]; exact h1, fun hlt => ?_⟩
+    rw [he]
+    refine lt_of_le_of_ne h1 (hd f (List.mem_of_getElem? hj) (fun hm => ?_))
+    have : f ∈ b := by
+      rw [hab, List.getElem?_append_right (by omega),
+        show j - a.length = (j - a.length - 1) + 1 by omega, List.getElem?_cons_succ] at hj
+      exact List.mem_of_getElem? hj
+    have h0 : m ∉ b.map Entry.mat := List.count_eq_zero.mp hb
+    exact h0 (List.mem_map.mpr ⟨f, this, hm⟩)
+  have hs := topIdx_spec prio s none
+  cases ht : topIdx prio s none with
+  | none =>
+    rw [ht] at hs
+    exact absurd (hs k e hek) (by simp)
+  | some t =>
+    rw [ht] at hs
+    rw [isTop_unique hs htop]
+
+/-- Meshes of **equal priority** that cross break `leave_indices`: leaving medium 0 while inside
+medium 1, the medium is 1 on both sides, yet the surface refracts between 3/2 and 4/3. -/
+theorem crossing_witness :
+    let s : Stack := [⟨0, 3 / 2⟩, ⟨1, 4 / 3⟩]
+    mediumIor (fun _ => 0) s = 4 / 3 ∧ mediumIor (fun _ => 0) (cross s ⟨0, 3 / 2⟩ true) = 4 / 3 ∧
+      outerIor (fun _ => 0) s 0 true = 4 / 3 ∧ ¬Hidden (fun _ => 0) s 0 true := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp [mediumIor, topEntry, topIdx, scan]
+  · simp [cross, latestOf, mediumIor, topEntry, topIdx, scan]
+  · simp [outerIor, leftOf, latestOf, topIdx, scan]
+  · simp [Hidden]
+
+/-! ## Scaling by the squared index -/
+
+/-- The squared index ratios a path picks up at its refractions, going from `n` through `ns`. -/
+def ratios : Rat → List Rat → Rat
+  | _, [] => 1
+  | n, m :: ns => (n / m) ^ 2 * ratios m ns
+
+/-- **Telescoping.** Only the first and the last medium remain. -/
+theorem ratios_telescope (n : Rat) (ns : List Rat) (hn : n ≠ 0) (h : ∀ m ∈ ns, m ≠ 0) :
+    ratios n ns = (n / (n :: ns).getLast (by simp)) ^ 2 := by
+  induction ns generalizing n with
+  | nil => simp [ratios, hn]
+  | cons m ns ih =>
+    have hm := h m (by simp)
+    have hl : (m :: ns).getLast (by simp) ≠ 0 := by
+      rcases List.mem_cons.mp (List.getLast_mem (l := m :: ns) (by simp)) with hc | hc
+      · rw [hc]; exact hm
+      · exact h _ (List.mem_cons_of_mem _ hc)
+    rw [ratios, ih m hm (fun x hx => h x (List.mem_cons_of_mem _ hx)),
+      List.getLast_cons (List.cons_ne_nil m ns)]
+    field_simp
+
+/-- A path that ends in a medium of the index it began in needs no scaling. -/
+theorem ratios_closed (n : Rat) (ns : List Rat) (hn : n ≠ 0) (h : ∀ m ∈ ns, m ≠ 0)
+    (hl : (n :: ns).getLast (by simp) = n) : ratios n ns = 1 := by
+  rw [ratios_telescope n ns hn h, hl, div_self hn, one_pow]
+
+/-- **Particles and the camera agree.** A particle leaves a lamp in index `nl` with flux `Φ` as
+weight `Φ / nl²` and picks up the ratios on its way; times the camera's `ncam²` this is the flux
+scaled by `(ncam / n)²` for the medium `n` it is found in, which is how camera paths scale what
+they find there. -/
+theorem particle_weight (Φ ncam nl : Rat) (ns : List Rat) (hn : nl ≠ 0) (h : ∀ m ∈ ns, m ≠ 0) :
+    Φ / nl ^ 2 * ratios nl ns * ncam ^ 2 =
+      Φ * (ncam / (nl :: ns).getLast (by simp)) ^ 2 := by
+  rw [ratios_telescope nl ns hn h]
+  field_simp
 
 end MtlxSpec.Extension.NestedMedia

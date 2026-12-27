@@ -1189,7 +1189,9 @@ through, and so is a surface inside a medium of higher priority (Schmidt and Bud
 the squared index is what refraction preserves, so light is multiplied by
 (n of the camera's medium / n where it was found)² when a camera path meets it. Particles carry
 flux: the squared ratios at their refractions already give radiance for a camera in air, and only
-the camera's own n² remains.
+the camera's own n² remains. A lamp inside glass has its radiance in that glass, so its particles
+start with the media around it, found at load, and with flux over n²; camera paths need nothing
+more, since they meet the lamp with that medium on top.
 
 The walk's reciprocity and energy theorems already take any two indices on the two sides
 (`Surf`, `n : Bool → ℝ`), so they cover an interface between two glasses. Not proved: the media

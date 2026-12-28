@@ -1227,6 +1227,27 @@ rounding, and the particle paths' flags. The tests are closed-form results (Ligh
 `scripts/check_nested.py`: a constant sky, flat layers against the reflection series, n² inside a
 sphere) and particles against camera paths.
 
+### Absorption of a textured tint, once per stretch
+
+A camera or lamp inside glass whose tint varies holds an estimate of it until the path meets that
+glass. `MtlxSpec/Extension/MediaAbsorb.lean` models the two places that absorb a stretch, the
+flight step and the surface step, and proves that exactly one applies (`once`), with the surface's
+colour when the stretch ends on the inside of the glass on top. The rule at LightRT `3e4c7e4` let
+both apply where two glasses overlap (`old_twice`); a render of that case was 10.6 % too dark, and
+`check_nested.py` now has it. Not covered: the estimate's accuracy, lobe materials, emission by the
+surface the stretch ends on, rounding, and the correspondence of the C and GLSL with the model,
+which only tests give.
+
+### Where the sun's particles aim
+
+`MtlxSpec/Extension/SunAim.lean`, over the reals: a face that some direction of the sun's disc
+meets from the front has positive weight in `host_sun_cdf`'s table, two sided faces likewise
+(`oneSided_pos`, `twoSided_pos`); with that support the particle estimator is unbiased
+(`estimator`); and the binary search picks entry `k + 1` with its share of the table
+(`find_spec`, `find_measure`). Not covered: binary32, where a face whose share is below the
+spacing of the entries gets probability zero (as in the lamps' table), the closedness check that
+selects one sided weights, and the rays.
+
 ## Not in this extension
 
 Polarisation, thin film on metals, coats and opaque surfaces, wavelengths outside 380-780 nm, and

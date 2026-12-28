@@ -207,3 +207,5 @@ import MtlxSpec.Extension.SpectralTransport
 import MtlxSpec.Extension.GraphProgram
 import MtlxSpec.Extension.LightVolume
 import MtlxSpec.Extension.NestedMedia
+import MtlxSpec.Extension.MediaAbsorb
+import MtlxSpec.Extension.SunAim

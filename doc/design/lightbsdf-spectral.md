@@ -1260,12 +1260,14 @@ wavelength by the balance heuristic. `MtlxSpec/Extension/ScatterFlight.lean`, ov
 step's expected value is the medium's integral at every wavelength (`unbiased`), and with the
 absorption multiplied in afterwards the radiance obeys the equation of transfer (`transfer`);
 glass that only scatters is invisible in uniform light (`furnace`); no weight exceeds the number
-of wavelengths (`factor_le`); OpenPBR's shift leaves no negative absorption (`absorb_nonneg`); a
+of wavelengths (`factor_le`); OpenPBR's shift leaves no negative absorption (`absorb_nonneg`); the
+share of a view point's ball that lies inside the glass is a spherical cap's volume
+(`ballInside_volume`); a
 stretch that ends in a scattering is absorbed once (`scattered_once`); and no other step reads
 the two random numbers (`scatterDims_fresh`). There are no replay vectors: the weight is an
 exponential, so it is tested against closed forms instead (LightRT `scripts/check_scatter.py`:
 uniform light, Chandrasekhar's half space behind a Fresnel surface, the subsurface random walk).
-Not covered: Russian roulette, the split between particles and camera paths, the mean that stands
+Not covered: Russian roulette, the split between particles and camera paths, the blur of a view point, the mean that stands
 for a textured coefficient, the GLSL copy (tests only), and rounding.
 
 ## Not in this extension

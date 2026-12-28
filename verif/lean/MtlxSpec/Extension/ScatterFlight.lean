@@ -13,11 +13,12 @@ on to the surface. Its weight at every wavelength is the balance heuristic over 
 Proved, over the reals: at every wavelength the expected value of the step is the integral the
 medium asks for (`unbiased`), also with the absorption multiplied in afterwards (`transfer`); a
 medium that does not absorb loses nothing (`furnace`); no weight exceeds `n` (`factor_le`); the
-absorption left by OpenPBR's shift is not negative (`absorb_nonneg`); a stretch that ends in a
+absorption left by OpenPBR's shift is not negative (`absorb_nonneg`); the share of a view
+point's ball inside the glass is a spherical cap's (`ballInside_volume`); a stretch that ends in a
 scattering is absorbed once (`scattered_once`); and the two random numbers are the step's own.
 
 Not covered: the phase function (`LightVolume.hg_mass`, `hg_sample`), the ray cast, Russian
-roulette, what the particles leave to the camera paths, the mean that stands for a textured
+roulette, what the particles leave to the camera paths, the blur of a view point, the mean that stands for a textured
 coefficient, the GLSL copy, and rounding.
 -/
 
@@ -128,6 +129,41 @@ theorem furnace {ss : Fin n → ℝ} (h : ∀ k, 0 ≤ ss k) (j : Fin n) (D c : 
   have := transfer h j 0 D (fun _ => c) (fun _ => c) continuous_const
     fun t => (hasDerivAt_const t c).congr_deriv (by ring)
   simpa using this
+
+/-! ### View points inside the glass -/
+
+/-- SPEC: LightRT spt_scatter.h spt_ball_inside — the share of a ball of radius `r` on the inner
+side of a plane at distance `h` inside. -/
+noncomputable def ballInside (h r : ℝ) : ℝ :=
+  1 / 4 * (2 + min (h / r) 1 * (3 - min (h / r) 1 * min (h / r) 1))
+
+/-- **It is the volume of the discs up to the plane over that of the ball.** -/
+theorem ballInside_volume (h r : ℝ) (hr : 0 < r) (hh : h ≤ r) :
+    ballInside h r * (4 / 3 * Real.pi * r ^ 3) =
+      ∫ z in (-r)..h, Real.pi * (r ^ 2 - z ^ 2) := by
+  have hx : min (h / r) 1 = h / r := min_eq_left ((div_le_one hr).2 hh)
+  have hd : ∀ z : ℝ, HasDerivAt (fun z => Real.pi * (r ^ 2 * z - z ^ 3 / 3))
+      (Real.pi * (r ^ 2 - z ^ 2)) z := by
+    intro z
+    exact ((((hasDerivAt_id z).const_mul (r ^ 2)).sub
+      ((hasDerivAt_pow 3 z).div_const 3)).const_mul Real.pi).congr_deriv (by simp)
+  rw [integral_eq_sub_of_hasDerivAt (fun z _ => hd z)
+    ((by fun_prop : Continuous fun z : ℝ => Real.pi * (r ^ 2 - z ^ 2)).intervalIntegrable _ _),
+    ballInside, hx]
+  field_simp
+  ring
+
+/-- Beyond the ball the plane takes nothing. -/
+theorem ballInside_far (h r : ℝ) (hr : 0 < r) (hh : r ≤ h) : ballInside h r = 1 := by
+  rw [ballInside, min_eq_right ((one_le_div hr).2 hh)]
+  norm_num
+
+/-- The share is at least a half, so no view point's weight more than doubles at one surface. -/
+theorem half_le_ballInside (h r : ℝ) (hr : 0 < r) (hh : 0 ≤ h) : 1 / 2 ≤ ballInside h r := by
+  have h0 : 0 ≤ min (h / r) 1 := le_min (by positivity) zero_le_one
+  have h1 : min (h / r) 1 ≤ 1 := min_le_right _ _
+  unfold ballInside
+  nlinarith [mul_nonneg h0 (sub_nonneg.2 h1), mul_nonneg h0 h0]
 
 /-! ### The coefficients -/
 

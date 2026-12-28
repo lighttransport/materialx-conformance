@@ -1220,9 +1220,10 @@ reports nothing the indices are right (`uncrossed_indices`), materials of differ
 never reported (`crossed_needs_equal`), and the counterexample is (`crossing_noted`).
 
 Replayed: `spt_med_surface`, `spt_med_pass` and `spt_med_top` decide, flag and leave what the model says
-on 7000 generated events, on CPU and CUDA (`spectral_pt --check-glass cpu media`).
+on 7000 generated events, on CPU, CUDA and Vulkan (`spectral_pt --check-glass cpu media`); on Vulkan
+through `spt_media.glsl`, the file the renderer's shaders include.
 
-Only tested: the GLSL copy, the rays that find the camera's and the lamps' starting media,
+Only tested: the rays that find the camera's and the lamps' starting media,
 rounding, and the particle paths' flags. The tests are closed-form results (LightRT
 `scripts/check_nested.py`: a constant sky, flat layers against the reflection series, n² inside a
 sphere) and particles against camera paths.
@@ -1237,8 +1238,8 @@ both apply where two glasses overlap (`old_twice`); a render of that case was 10
 `check_nested.py` now has it.
 
 Replayed: `spt_med_leaving`, `spt_med_flight` and `spt_med_learn`, which the camera and particle
-paths call, absorb and keep what the model says on 5000 generated stretches, on CPU and CUDA
-(`spectral_pt --check-glass cpu media`). Not covered: the GLSL copy (tests only), the estimate's
+paths call, absorb and keep what the model says on 5000 generated stretches, on CPU,
+CUDA and Vulkan (`spectral_pt --check-glass cpu media`). Not covered: the estimate's
 accuracy, lobe materials, emission by the surface the stretch ends on, and rounding.
 
 ### Where the sun's particles aim
@@ -1265,7 +1266,7 @@ the two random numbers (`scatterDims_fresh`). There are no replay vectors: the w
 exponential, so it is tested against closed forms instead (LightRT `scripts/check_scatter.py`:
 uniform light, Chandrasekhar's half space behind a Fresnel surface, the subsurface random walk).
 Not covered: Russian roulette, the split between particles and camera paths, the mean that stands
-for a textured coefficient, the GLSL copy, and rounding.
+for a textured coefficient, the GLSL copy (tests only), and rounding.
 
 ## Not in this extension
 

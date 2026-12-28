@@ -25,7 +25,7 @@ and no crossing meshes of equal priority (`crossing_witness`; the renderer notes
 it does not the indices are right: `uncrossed_indices`, `crossed_needs_equal`,
 `crossing_noted`).
 
-Not modelled: the GLSL copy, the rays that find the starting media, rounding.
+Not modelled: the rays that find the starting media, rounding.
 -/
 
 namespace MtlxSpec.Extension.NestedMedia

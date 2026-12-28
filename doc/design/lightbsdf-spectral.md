@@ -1251,10 +1251,27 @@ meets from the front has positive weight in `host_sun_cdf`'s table, two sided fa
 spacing of the entries gets probability zero (as in the lamps' table), the closedness check that
 selects one sided weights, and the rays.
 
+### Scattering inside glass
+
+LightRT's `spt_scatter.h` draws the distance to the next scattering from the scattering
+coefficient at one of the path's three wavelengths, or goes on to the surface, and weights every
+wavelength by the balance heuristic. `MtlxSpec/Extension/ScatterFlight.lean`, over the reals: the
+step's expected value is the medium's integral at every wavelength (`unbiased`), and with the
+absorption multiplied in afterwards the radiance obeys the equation of transfer (`transfer`);
+glass that only scatters is invisible in uniform light (`furnace`); no weight exceeds the number
+of wavelengths (`factor_le`); OpenPBR's shift leaves no negative absorption (`absorb_nonneg`); a
+stretch that ends in a scattering is absorbed once (`scattered_once`); and no other step reads
+the two random numbers (`scatterDims_fresh`). There are no replay vectors: the weight is an
+exponential, so it is tested against closed forms instead (LightRT `scripts/check_scatter.py`:
+uniform light, Chandrasekhar's half space behind a Fresnel surface, the subsurface random walk).
+Not covered: Russian roulette, the split between particles and camera paths, the mean that stands
+for a textured coefficient, the GLSL copy, and rounding.
+
 ## Not in this extension
 
 Polarisation, thin film on metals, coats and opaque surfaces, wavelengths outside 380-780 nm, and
-spectral volume scattering beyond the per-primary radius interpolation.
+spectral volume scattering beyond the per-primary radius interpolation (the renderer's glass and
+skin media are spectral).
 
 ## Reference implementation and measurements
 

@@ -72,6 +72,13 @@ theorem once (prio : Nat → Nat) (s : List Med) (hit : Nat) (inside : Bool) (co
   · simp
   · simp [leaving_left h]
 
+/-- What the surface step keeps (`spt_med_learn`): the entry left, if it had no colour, now has
+the surface's. -/
+def learnt (s : List Med) (hit : Nat) (inside : Bool) (colour : Rat) : List Med :=
+  match leftOf (mats s) hit inside with
+  | some k => s.modify k fun m => if m.known then m else { m with known := true, sigma := colour }
+  | none => s
+
 /-- The surface step before: whenever the entry left had no colour. -/
 def oldApplied (prio : Nat → Nat) (s : List Med) (hit : Nat) (inside : Bool) (colour : Rat) :
     List Rat :=

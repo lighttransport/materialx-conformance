@@ -1234,9 +1234,12 @@ glass. `MtlxSpec/Extension/MediaAbsorb.lean` models the two places that absorb a
 flight step and the surface step, and proves that exactly one applies (`once`), with the surface's
 colour when the stretch ends on the inside of the glass on top. The rule at LightRT `3e4c7e4` let
 both apply where two glasses overlap (`old_twice`); a render of that case was 10.6 % too dark, and
-`check_nested.py` now has it. Not covered: the estimate's accuracy, lobe materials, emission by the
-surface the stretch ends on, rounding, and the correspondence of the C and GLSL with the model,
-which only tests give.
+`check_nested.py` now has it.
+
+Replayed: `spt_med_leaving`, `spt_med_flight` and `spt_med_learn`, which the camera and particle
+paths call, absorb and keep what the model says on 5000 generated stretches, on CPU and CUDA
+(`spectral_pt --check-glass cpu media`). Not covered: the GLSL copy (tests only), the estimate's
+accuracy, lobe materials, emission by the surface the stretch ends on, and rounding.
 
 ### Where the sun's particles aim
 

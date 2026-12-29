@@ -204,6 +204,7 @@ import MtlxSpec.Extension.LightBsdfWaveBrushed
 import MtlxSpec.Extension.LightBsdfWaveMass
 import MtlxSpec.Extension.LightBsdfWaveTwoScale
 import MtlxSpec.Extension.LightBsdfFilm
+import MtlxSpec.Extension.LightBsdfFilmMetal
 import MtlxSpec.Extension.LightBsdfWalkFilm
 import MtlxSpec.Extension.SpectralTransport
 import MtlxSpec.Extension.GraphProgram

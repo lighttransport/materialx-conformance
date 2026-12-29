@@ -52,17 +52,21 @@ theorem B.covers.sub (ha : a.covers x) (hb : b.covers y) : (a.sub b).covers (x-y
   rw [sub_sub_sub_comm]
   exact (abs_sub _ _).trans (add_le_add ha hb)
 
-theorem B.covers.mul (ha : a.covers x) (hb : b.covers y) : (a.mul b).covers (x*y) := by
-  apply rnd_covers
-  push_cast
+theorem product_error (ha : a.covers x) (hb : b.covers y) :
+    |(a.v:ℝ)*b.v-x*y| ≤ |(a.v:ℝ)| * b.e + a.e*(|(b.v:ℝ)|+b.e) := by
   rw [show (a.v:ℝ)*b.v-x*y = a.v*((b.v:ℝ)-y)+((a.v:ℝ)-x)*y by ring]
   refine (abs_add_le _ _).trans ?_
   rw [abs_mul,abs_mul]
   have hy : |y| ≤ |(b.v:ℝ)|+b.e := by
-    unfold covers at hb
+    unfold B.covers at hb
     linarith [abs_sub_abs_le_abs_sub y (b.v:ℝ), abs_sub_comm y (b.v:ℝ)]
   exact add_le_add (mul_le_mul_of_nonneg_left hb (abs_nonneg _))
     (mul_le_mul ha hy (abs_nonneg _) ((abs_nonneg _).trans ha))
+
+theorem B.covers.mul (ha : a.covers x) (hb : b.covers y) : (a.mul b).covers (x*y) := by
+  apply rnd_covers
+  push_cast
+  exact product_error ha hb
 
 theorem B.covers.upper (ha : a.covers x) (hb : b.covers y) :
     (a.upper b).covers (max x y) := by

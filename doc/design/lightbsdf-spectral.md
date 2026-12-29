@@ -1280,6 +1280,16 @@ and phase generation are upstream inputs requiring their own enclosures. Compile
 contraction, GPU transcendental implementations and rounding of the final BSDF
 sum are outside this certificate. Agreement with measured metals is empirical.
 
+`LightBsdfFilmInputs.lean` supplies separate bounds for preparing these inputs.
+For a positive returned square root $r$ and an input $v$ with radius $e$,
+`rootAt_covers` bounds the error by $(|r^2-v|+e)/r$. A zero result uses a
+coarse upper bound that avoids division. `root32_covers` instantiates this
+for a finite, nonnegative binary32 input word. `quotient32_covers` bounds
+both components of the passive complex ratio used for p polarization when
+the real and computed squared denominators are positive. `B.covers.fma`
+covers one fused operation. These local results do not yet establish the
+rounding schedule of a compiled shader.
+
 ## Nested glass
 
 A path keeps the media it is inside (up to four). At a thick glass surface the index ratio is the

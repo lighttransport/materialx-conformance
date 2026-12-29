@@ -5,7 +5,12 @@ cd "$(dirname "$0")/.."
 source scripts/lean-resources.sh
 mkdir -p build
 work=$(mktemp -d "$PWD/build/lightbsdf-replay.XXXXXXXX")
-trap 'rm -f "$work/replay" "$work/words" "$work/prepare" "$work/layers" "$work/weight" "$work/fresnel" "$work/reflection"; rmdir "$work"' EXIT
+trap 'rm -f "$work/replay" "$work/words" "$work/prepare" "$work/layers" "$work/weight" "$work/fresnel" "$work/reflection" "$work/film"; rmdir "$work"' EXIT
+if [[ -n "${LIGHTRT_ROOT:-}" ]]; then
+  "${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
+    -I"$LIGHTRT_ROOT/examples/mtlxrender" tests/lightbsdf_film.c -lm -o "$work/film"
+  "$work/film"
+fi
 "${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
   tests/lightbsdf_binary32.c -lm -o "$work/replay"
 "${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
@@ -19,6 +24,7 @@ trap 'rm -f "$work/replay" "$work/words" "$work/prepare" "$work/layers" "$work/w
 "${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
   tests/lightbsdf_reflection.c -lm -o "$work/reflection"
 cd verif/lean
+"${LEAN_RUN[@]}" lake build MtlxSpec.Extension.LightBsdfFilmGrazing MtlxSpec.Extension.LightBsdfFilmStack32
 "${LEAN_RUN[@]}" lake build MtlxSpec.Extension.LightBsdfBinary32Surface MtlxSpec.Extension.LightBsdfPrepare MtlxSpec.Extension.LightBsdfRoundedLayers MtlxSpec.Extension.LightBsdfRoundedWeight MtlxSpec.Extension.LightBsdfRoundedFresnel MtlxSpec.Extension.LightBsdfRoundedReflection
 "${LEAN_RUN[@]}" lake env lean --run Check/LightBsdfBinary32.lean > "$work/words"
 "$work/replay" < "$work/words"

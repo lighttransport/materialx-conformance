@@ -1324,6 +1324,21 @@ The unit-interval power bound then allows an absolute error of one for a
 finite clipped result. No tighter uniform end-to-end error or compiled
 GPU arithmetic equivalence is claimed.
 
+`LightBsdfFilmGrazing.lean` uses the exact Airy power deficit to sharpen
+the guard bound. For front amplitude r and rear amplitude z, the deficit
+is zero on the fallback branch and at most
+10¹² (1 − r²)(1 − |z|²) on the division branch. `tightAiry` takes the
+smaller of the original error radius and this upper bound plus the
+distance from the rounded answer to one. The rounded value is unchanged.
+The exact grazing example reduces the radius from one to zero.
+
+The unit error is attainable for independent passive inputs.
+`guard_jump` uses x = 1 − 501/10⁹, front amplitude −x, rear amplitude x
+and zero phase. The numerator vanishes. The exact denominator exceeds
+10⁻¹², but after rounding x to 1 − 2⁻²¹ the denominator falls below the
+binary32 guard. The answer changes from zero to one. Whether the coupled
+interface calculations of a realizable film produce this pair is open.
+
 ## Dielectric stacks
 
 LightRT's MTL inputs `lb_film_stack` and `lb_coat_film_stack` specify up to
@@ -1333,13 +1348,26 @@ and imaginary off-diagonal entries. Scaling by a common nonzero factor
 preserves the ratio of reflected to incident power. For p polarization the
 dual admittance is the normal wave number divided by the squared index.
 
-`LightBsdfFilmStack.lean` proves determinant multiplication, nonnegative
-determinant under composition, and the power bound for positive real
-terminal admittances and a nonzero denominator. Exchanging the diagonal
+`LightBsdfFilmStack.lean` proves determinant multiplication and preservation
+of nonnegative determinant across normalized traversal. It covers the
+propagating and scaled evanescent layer formulas and the small-turn
+approximation for absolute phase at most one radian. For incident
+admittance u and substrate admittance v + iw, the denominator minus the
+numerator equals 4uv times the matrix determinant. Thus power stays in
+[0,1] for nonnegative u and v, including the zero-denominator fallback.
+The p polarization has nonnegative v under the passive root identities.
+For real terminals, exchanging the diagonal
 entries and reversing the terminal admittances preserves the numerator
-and denominator. These real results exclude complex terminations, finite
-precision and the stack-specific Schlick cap. Independent numerical tests
-cover absorbing gold, glass, and a separate coat film.
+and denominator.
+
+`LightBsdfFilmStack32.lean` implements a separate-rounding certificate
+for the final evaluation given enclosures of the normalized matrix and
+terminal admittances. A quarter-wave layer of index 2 over 1 + i at
+normal incidence gives 5/13 in real arithmetic. Both binary32 polarization
+results are 12905551/33554432 with certified radii below 10⁻⁶. This
+certificate excludes upstream matrix rounding and the stack Schlick cap.
+Run `LIGHTRT_ROOT=../lightrt bash scripts/check-lightbsdf-binary32.sh`
+from the repository root for the native guard and stack replay.
 
 ## Nested glass
 

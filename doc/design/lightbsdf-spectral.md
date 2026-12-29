@@ -1320,8 +1320,18 @@ GPU arithmetic equivalence is claimed.
 ## Nested glass
 
 A path keeps the media it is inside (up to four). At a thick glass surface the index ratio is the
-surface's over that of the medium on the other side, `outer_ior`; a step of zero is passed straight
-through, and so is a surface inside a medium of higher priority (Schmidt and Budge). Radiance over
+surface's over that of the medium on the other side, `outer_ior`. A bare matched
+boundary is passed straight through, and so is a surface inside a medium of higher priority
+(Schmidt and Budge). An active film can reflect between matched media.
+Both path directions divide the film index by the smaller bulk index and
+multiply its thickness by the same scale. For a lower-index layer a scaled
+characteristic matrix includes evanescent transmission and the finite limit
+at the critical angle. An evanescent exit still gives total reflection.
+`LightBsdfFilmNested.lean` proves the scaling identities and reciprocity
+of the real matrix power. Its passivity proof assumes nonnegative terminal
+admittances and a nonnegative scaled matrix determinant. The small-phase
+approximation and floating-point exponential are tested numerically.
+Radiance over
 the squared index is what refraction preserves, so light is multiplied by
 (n of the camera's medium / n where it was found)² when a camera path meets it. Particles carry
 flux: the squared ratios at their refractions already give radiance for a camera in air, and only

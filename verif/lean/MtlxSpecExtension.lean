@@ -211,6 +211,7 @@ import MtlxSpec.Extension.LightBsdfFilmInputs
 import MtlxSpec.Extension.LightBsdfFilmPhase
 import MtlxSpec.Extension.LightBsdfFilmIndex
 import MtlxSpec.Extension.LightBsdfFilmBounds
+import MtlxSpec.Extension.LightBsdfFilmNested
 import MtlxSpec.Extension.LightBsdfFilmCaustics
 import MtlxSpec.Extension.LightBsdfWalkFilm
 import MtlxSpec.Extension.SpectralTransport

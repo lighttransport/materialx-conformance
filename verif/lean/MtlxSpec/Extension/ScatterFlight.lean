@@ -79,6 +79,19 @@ theorem density_mul_factor {ss : Fin n → ℝ} (h : ∀ k, 0 ≤ ss k) (j : Fin
     · exact absurd h5 (by positivity)
     · rw [h5, mul_zero]
 
+/-- SPEC: LightRT spt_scatter.h spt_k_scatter — conditional on a uniformly selected hero,
+the single-lane flight with tripled throughput recovers the sum over the packet in expectation.
+This includes zero scattering coefficients and both types of endpoint. The choice to collapse
+must be independent of which of the three wavelengths is first. -/
+theorem hero_flight (ss T : Fin 3 → ℝ) (h : ∀ j, 0 ≤ ss j) (t : ℝ) (b : Bool) :
+    (∑ j, (1 / 3 : ℝ) * (3 * T j) *
+      (density (fun _ : Fin 1 => ss j) t b * factor (fun _ : Fin 1 => ss j) 0 t b)) =
+      ∑ j, T j * want (ss j) t b := by
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [density_mul_factor (ss := fun _ : Fin 1 => ss j) (fun _ => h j)]
+  ring
+
 /-- SPEC: LightRT spt_scatter.h spt_k_scatter — the distance drawn at coefficient `s` with the
 random number `u` is below `t` with the chance `1 - exp (-s t)`: the law whose density is
 `want s · true`, and whose mass beyond the surface is `want s D false`. -/

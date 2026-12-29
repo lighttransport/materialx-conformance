@@ -1440,11 +1440,37 @@ uniform light, Chandrasekhar's half space behind a Fresnel surface, the subsurfa
 Not covered: Russian roulette, the split between particles and camera paths, the blur of a view point, the mean that stands
 for a textured coefficient, the GLSL copy (tests only), and rounding.
 
+### Direct spectral coefficients in LightRT
+
+Thick glass accepts independent nonnegative absorption and scattering coefficients
+in inverse scene units on the 81-point grid from 380 to 780 nm. These are renderer
+inputs on `lightbsdf_spectral_surface` or the corresponding MTL properties
+`lb_absorption_coefficient` and `lb_scattering_coefficient`. Each defaults to zero
+when the other is given. Omit transmission tint and depth. The active medium
+supplies both spectra, so an embedded clear solid displaces both. A flight of
+length d absorbs by exp(−σₐd) once. Its scatter density is σₛ exp(−σₛd),
+with remaining mass exp(−σₛd) at the surface.
+
+If max σₛ > 4 min σₛ across the table, the first flight in that medium collapses
+a three-wavelength path to its first wavelength with triple throughput. The
+threshold is a variance heuristic chosen independently of lane order.
+`ScatterFlight.hero_flight` proves the real packet sum in expectation given
+a uniform hero, including zero coefficients. It does not prove the random
+number generator or bound the variance of a multi-bounce render.
+
+The renderer also accepts `absorption_coefficient` and `scattering_coefficient`
+on `light_volume_spectral` in place of extinction and albedo. Both scale with
+the same local density and density multiplier. Soot remains separate. This
+uses LightRT's existing volume tracker. These inputs are renderer extensions
+outside the published node definitions. The heterogeneous comparison in
+`check_volumes.py` tests equivalent parameterizations against an absorbing
+control. The homogeneous checks in `check_coefficients.py` use Beer attenuation,
+medium displacement, two white furnaces and equivalent MaterialX and MTL slabs.
+
 ## Not in this extension
 
-Polarised transport, wavelengths outside 380-780 nm, and
-spectral volume scattering beyond the per-primary radius interpolation (the renderer's glass and
-skin media are spectral).
+Polarised transport, wavelengths outside 380-780 nm, independent spatial
+grids per wavelength, and a proof of heterogeneous tracking in the renderer.
 
 ## Reference implementation and measurements
 

@@ -1201,13 +1201,14 @@ are already included. It does not model the random-number generator or the spati
 
 The CPU, CUDA and Vulkan implementations put the film below the coat. A purely opaque film changes
 the spectral response without choosing a new ray direction, so it keeps three wavelengths
-unless dispersion has selected one. Vulkan evaluates the same per-lane stack. A zero weight or
-thickness leaves the original Schlick evaluation and budgets in place. Skin and diffraction
-do not use the opaque film.
+unless dispersion has selected one. Film weight, thickness and index may come from textures
+and are evaluated at the hit. A zero weight or thickness selects the bare substrate.
+Skin and diffraction do not use the opaque film.
 
 ### Absorbing substrate
 
-At each wavelength, clamp metal reflectance $r$ to $[0,0.999]$. Colour alone does not
+Without measured data, clamp metal reflectance $r$ to $[0,0.999]$ at each wavelength.
+The bare metal uses Schlick's approximation. Colour alone does not
 identify a complex index. The implementation chooses an edge parameter of $13/20$ and uses
 
 $$
@@ -1219,13 +1220,20 @@ $$
 recovers the clamped reflectance at normal incidence. This is a fitted family of substrates.
 There is no guarantee it recovers a particular measured metal away from normal incidence.
 
+With `lb_metal_nk` in MTL or `metal_nk` on `lightbsdf_spectral_surface`, the renderer
+instead interpolates measured $n,k$ onto a 5 nm grid covering 380–780 nm and then
+at each sampled wavelength. Bare and coated metal use the same complex substrate.
+The scattering compensation uses its normal reflectance $((n-1)^2+k^2)/((n+1)^2+k^2)$.
+LightRT's `check_film_optics.py` compares the resulting spectra with a transfer matrix
+evaluated directly from the Johnson and Christy gold measurements.
+
 For real entrance amplitude $a$ and phase-rotated complex exit amplitude $z$, the squared
 denominator minus the squared numerator is $(1-a^2)(1-|z|^2)$. The passive normal wave
 and p admittance give $|z|\le 1$ for both polarizations. The round-trip phase preserves
 that norm. The power therefore lies in $[0,1]$, including the fallback to one for a squared
 denominator at most $10^{-12}$. At zero phase the amplitudes telescope to the bare
 interface. The power identity in `metalPower_zero` requires regular interfaces above the
-guard. The renderer bypasses this optical calculation at zero thickness.
+guard. The measured bare response uses the zero-phase calculation with air as the layer.
 
 ### Energy available below the highlight
 
@@ -1247,6 +1255,7 @@ corresponding nonnegative term.
 
 These are real-arithmetic statements. The separate C regression compares binary32 with
 a double complex characteristic matrix through 2000 nm and checks range at 100000 nm.
+
 ### Binary32 certificates
 
 `LightBsdfFilmBinary32.lean` computes rational error intervals for the C evaluation

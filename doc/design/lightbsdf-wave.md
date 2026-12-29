@@ -59,7 +59,9 @@ x = (A−m)/S, y = (A+m)/S and w = 1−x², a lobe's mass there is
     M = (1−x)/2                                                            for n = 1
     M = (1−x)/2 + w (y/2 + x/4 − w (y/16 + (1−m)(3x/8 + y/8 − 5wy/32)))    for n = 4
 
-A direction with residual budget r = B−d spreads it as β_j ≥ 0 with Σ β_j M_j = 1.
+A direction with residual budget r = B−d spreads it as β_j ≥ 0 with Σ β_j M_j ≤ 1.
+In real arithmetic the sum is one for positive need and exact masses. LightRT
+uses upper bounds on M to allow for rounding (see below).
 Lobe j gets min(raw_j, r_o β_j(o), r_i β_j(i)): symmetric, and at most r_o in total for
 any table. β_j follows the largest share lobe j needs for partners up to half its width
 from the mirror. Offsets reach at most R = 1 + sin θ, where a lobe has mass
@@ -125,10 +127,12 @@ by at most 0.007 (σ 280 nm, L 100 µm, 45°: 0.843 to 0.849).
 
 **GPU.** The C headers compile for CUDA, and LightRT `vk/shaders/lightbsdf_wave.glsl` is the
 Vulkan port, for first and all orders, metal and coat. On 65,536 random rows (half of them
-near the mirror; dispersive and skin-coated ones included) evaluation, pdf, sampled direction
-and weight agree with the CPU within 1e-3 (relative, with a floor of 0.01), worst 7.6e-4 on
-CUDA and 9.3e-4 on Vulkan, with no sample-branch flips (RTX 3070;
-`lightbsdf_wave_kernel_test.cu`, `lightbsdf_wave_vk_test`). An evaluation plus a sample takes
+near the mirror, including dispersive and skin-coated rows), CUDA agreed
+with the CPU within 1e-3 (relative, with a floor of 0.01), worst 7.6e-4.
+Vulkan exceeded this threshold once, by a relative difference of 2.9e-3
+in the sampled PDF on first-order row 37877. The same row gave the same
+difference before the mass change. Neither backend changed sample branches
+(RTX 3070, `lightbsdf_wave_kernel_test.cu`, `lightbsdf_wave_vk_test`). An evaluation plus a sample takes
 0.28 µs per row on Vulkan. The driver needs about 7.5 s to compile the test shader the first time. LightRT's
 `examples/spectral_pt` renders with it on CPU, CUDA and Vulkan ([validation](lightbsdf-spectral.md#transport-estimators-of-spectral_pt)).
 
@@ -367,14 +371,42 @@ It requires nonnegative measurable shares and incoming weights, positive
 scales, and a valid mass bound for each lobe. These conditions leave the
 choice of interpolation table open.
 
-For equal scales and orders 1 and 4, `round_visible_bound` supplies the
-exact mass from the view tangent. Brushed lobes can use the circle and strip
-bounds above. The exact round formula uses 1 − |v.xy|². Substituting a
-floored or rounded view cosine squared still requires a conservative mass
-bound. The renderer test checks normalization against LightRT's own mass
-values across 80 round and brushed budgets, including zero height. The
-largest absolute error in the sum was 1.75e-7 (limit 1e-6). This check
-does not establish conservativeness of the floating-point mass values.
+**Visible mass in binary32.** The exact formula takes m = 1 − |v.xy|².
+At grazing, substituting the prepared v.z² can underestimate the mass.
+For example, take v.x one float below 1, v.y = 0, v.z = 1e-4, s = 2500,
+n = 4 and c = 2. The old formula gave 0.49994436 against 0.50001899.
+Both round and brushed cache entries now include the tangent coordinates.
+
+`LightBsdfWaveMass` proves that M increases with m up to 1 for both lobe
+orders. For the round disc LightRT adds 2⁻²⁰ to the computed m before
+clamping. For the brushed enclosing circle it adds 2⁻¹⁸ after scaling
+the tangent. Each strip expands both half widths. The strip along the
+view is omitted when its computed tangent length is at most 2⁻²⁰.
+`guarded_circle` and `guarded_strip` transfer these one-sided changes
+and an evaluation error bound to a mass bound. The minimum of upper
+bounds remains an upper bound. `visible_le_one` justifies clipping at one
+and using one outside the analyzed scale interval.
+
+Run `python3 scripts/check-wave-mass-rounding.py` to check the error
+allowances with exact fractions. The script uses |v.xy| ≤ 1.001, stored
+axis scales L/λ in [2⁻¹⁶, 4096], and the table's power-of-two c values.
+It assumes finite binary32 arithmetic in the written order with relative
+error at most 2⁻²³ for addition, subtraction and multiplication and 2⁻²¹
+for division and square root. It includes an absolute allowance for tiny
+components. Contraction may omit a rounding. Reassociation is excluded.
+For the circle, H = min(1,4(s/c)²) bounds 1−x². For a strip, L is its
+inverse width k capped at one. The error including the final addition
+is below 3.58e-5 H and 2.59e-5 L respectively. The renderer adds 2⁻¹⁴
+times the corresponding computed factor, leaving at least 6.10e-5
+times the exact factor available. The script checks the arithmetic
+inequalities separately from the Lean proofs. Compiler compliance and
+the subsequent floating-point normalization are outside the proof.
+
+The CPU regression compares 45,360 mass bounds against long-double circle
+and strip formulas without tolerance, including both sides of the scale
+limits and grazing views. All were conservative. Across 80 round and
+brushed budgets, including zero height, the largest absolute normalization
+error was 1.70e-7 (limit 1e-6).
 
 The renderer regression also starts from spectral parameters and calls
 `lbs_lane_params` and `lb_prepare`. Across 14,580 view and incoming endpoint

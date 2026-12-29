@@ -3,7 +3,7 @@ import Mathlib.Analysis.Complex.Harmonic.Poisson
 import Mathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
-EXT-SUPPORT: EXT-006 — lobe mass above the horizon (LightRT wave_lobes.h lbs_wl_visible).
+EXT-SUPPORT: EXT-006 — lobe mass above the horizon (LightRT wave_lobes.h lbs_wl_circle).
 
 The directions above the horizon are the offsets in the unit disc at distance `sin θ` from the
 mirror. With `A = (c / s)²` and `m = cos² θ`, a lobe's mass over that disc has a closed form.
@@ -232,7 +232,7 @@ noncomputable def visS (m A : ℝ) : ℝ := Real.sqrt ((A - m)^2 + 4 * A)
 noncomputable def visX (m A : ℝ) : ℝ := (A - m) / visS m A
 noncomputable def visY (m A : ℝ) : ℝ := (A + m) / visS m A
 
-/-- SPEC: LightRT wave_lobes.h lbs_wl_visible — `M` for `n = 1`. -/
+/-- SPEC: LightRT wave_lobes.h lbs_wl_circle — `M` for `n = 1`. -/
 noncomputable def visibleOne (m A : ℝ) : ℝ := (1 - visX m A) / 2
 
 theorem visibleInt_one (v : ℝ × ℝ) (A : ℝ) (hA : 0 < A) :
@@ -324,7 +324,7 @@ theorem visS_sq (m A : ℝ) (hA : 0 < A) : visS m A ^ 2 = (A - m)^2 + 4 * A :=
   Real.sq_sqrt (by positivity)
 theorem visS_pos (m A : ℝ) (hA : 0 < A) : 0 < visS m A := Real.sqrt_pos.2 (by positivity)
 
-/-- SPEC: LightRT wave_lobes.h lbs_wl_visible — `w = 1 - x²` as computed, `4 A / S²`. -/
+/-- SPEC: LightRT wave_lobes.h lbs_wl_circle — `w = 1 - x²` as computed, `4 A / S²`. -/
 theorem visW (m A : ℝ) (hA : 0 < A) : 4 * A / visS m A ^ 2 = 1 - visX m A ^ 2 := by
   have h := visS_sq m A hA
   have hS := (visS_pos m A hA).ne'
@@ -383,7 +383,7 @@ theorem visible_step (v : ℝ × ℝ) (n : ℕ) (hn : 0 < n) (f f' : ℝ → ℝ
   field_simp at h3 ⊢
   linear_combination -h3
 
-/-- SPEC: LightRT wave_lobes.h lbs_wl_visible — `M` for `n = 4`. -/
+/-- SPEC: LightRT wave_lobes.h lbs_wl_circle — `M` for `n = 4`. -/
 noncomputable def visibleFour (m A : ℝ) : ℝ :=
   let x := visX m A; let y := visY m A; let w := 1 - x^2
   (1 - x) / 2 + w * (y / 2 + x / 4 -
@@ -440,7 +440,7 @@ theorem visibleInt_four (v : ℝ × ℝ) (A : ℝ) (hA : 0 < A) :
   unfold visibleFour
   linear_combination Real.pi * (visX m A * (1 - visX m A ^ 2) / 8) * visY_sq m A hA
 
-/-- SPEC: LightRT wave_lobes.h lbs_wl_visible — the mass of lobe `n ∈ {1, 4}`. -/
+/-- SPEC: LightRT wave_lobes.h lbs_wl_circle — the mass of lobe `n ∈ {1, 4}`. -/
 noncomputable def visibleMass (n : ℕ) (m A : ℝ) : ℝ :=
   if n = 4 then visibleFour m A else visibleOne m A
 

@@ -201,6 +201,7 @@ import MtlxSpec.Extension.LightBsdfWaveLobes
 import MtlxSpec.Extension.LightBsdfWavePrepared
 import MtlxSpec.Extension.LightBsdfWaveVisible
 import MtlxSpec.Extension.LightBsdfWaveBrushed
+import MtlxSpec.Extension.LightBsdfWaveMass
 import MtlxSpec.Extension.LightBsdfWaveTwoScale
 import MtlxSpec.Extension.LightBsdfFilm
 import MtlxSpec.Extension.LightBsdfWalkFilm

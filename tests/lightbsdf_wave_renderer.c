@@ -189,6 +189,65 @@ static void prepared_coat(void) {
     printf("prepared coat: %d endpoints, max absolute error %.3g\n",count,worst);
 }
 
+/* Independent real-arithmetic references using the stored view tangent.
+ * Compare without an epsilon. Each computed mass must be an upper bound. */
+static long double circle_ref(int j,long double scale,long double x,long double y) {
+    long double m=1-x*x-y*y, a=lbs_wl_c[j]/scale;
+    a*=a;
+    long double s=hypotl(a-m,2*sqrtl(a)), u=(a-m)/s, v=(a+m)/s, w=4*a/(s*s);
+    long double h=u>0 ? w/(2*(1+u)) : (1-u)/2;
+    return lbs_wl_n[j]==1 ? h :
+        h+w*(v/2+u/4-w*(v/16+(1-m)*(3*u/8+v/8-5*w*v/32)));
+}
+
+static long double half_ref(int j,long double x) {
+    long double u=x/hypotl(1,x);
+    return lbs_wl_n[j]==1 ? u/2 :
+        (35*u-35*powl(u,3)+21*powl(u,5)-5*powl(u,7))/32;
+}
+
+static long double strip_ref(int j,long double s,long double offset) {
+    long double k=s/lbs_wl_c[j];
+    return half_ref(j,k*(1-offset))+half_ref(j,k*(1+offset));
+}
+
+static void visible_mass_bounds(void) {
+    const float scale[]={0x1p-17f,0x1p-16f,.01f,.25f,1,16,2500,4096,4097};
+    const float radius[]={0,0x1p-22f,0x1p-20f,.8f,.9999f,nextafterf(1,0),1,nextafterf(1,2)};
+    int count=0;
+    for (int x=0;x<9;x++) for (int y=0;y<9;y++)
+    for (int r=0;r<8;r++) for (int d=0;d<5;d++) {
+        float sx=scale[x], sy=scale[y], sm=fmaxf(sx,sy);
+        LbV v=lb_v(radius[r]*cosf(d*1.17f),radius[r]*sinf(d*1.17f),1e-4f);
+        float st=sqrtf(v.x*v.x+v.y*v.y);
+        float wx=(st>0?v.x/st:1)/sx, wy=(st>0?v.y/st:0)/sy;
+        float se=1/sqrtf(wx*wx+wy*wy);
+        long double tx=v.x, ty=v.y, t=hypotl(tx,ty);
+        for (int j=0;j<LBS_WL_N;j++) {
+            long double ref=circle_ref(j,sm,tx*sx/sm,ty*sy/sm);
+            double got;
+            if (x==y) {
+                got=lbs_wl_circle(j,sx,lbs_wl_m(v.x,v.y,0x1p-20f));
+            } else {
+                ref=fminl(ref,strip_ref(j,sx,fabsl(tx)));
+                ref=fminl(ref,strip_ref(j,sy,fabsl(ty)));
+                if (t>0) ref=fminl(ref,strip_ref(j,t/hypotl(tx/sx,ty/sy),t));
+                got=lbs_wl_visible2(j,sx,sy,v,st,se);
+            }
+            assert(got>=fminl(1,ref) && got<=1);
+            if (sx<0x1p-16f || sy<0x1p-16f || sm>4096) assert(got==1);
+            count++;
+        }
+    }
+    /* Same cosine, different rounded tangent. The old cache key aliased them. */
+    LbsWlSet cache={0};
+    LbV a=lb_v(1,0,1e-4f), b=lb_v(nextafterf(1,0),0,1e-4f);
+    const LbsWlBudget *first=lbs_wl_cached2(&cache,a,1,2500,2500);
+    const LbsWlBudget *second=lbs_wl_cached2(&cache,b,1,2500,2500);
+    assert(first!=second && first->beta[0]!=second->beta[0]);
+    printf("visible mass: %d one-sided comparisons passed\n",count);
+}
+
 /* Recompute the normalized sum using the renderer's visible mass bounds.
  * At zero height all needs vanish and the continuous budget must be zero. */
 static void normalized_lobes(void) {
@@ -202,12 +261,12 @@ static void normalized_lobes(void) {
         LbV v=lb_v(.6f*t,.8f*t,mu[e]);
         LbsWlSet cache={0};
         const LbsWlBudget *o=lbs_wl_cached2(&cache,v,k[h],sx,sy);
-        float st=fminf(1,sqrtf(v.x*v.x+v.y*v.y));
+        float st=sqrtf(v.x*v.x+v.y*v.y);
         float x=(st>0?v.x/st:1)/sx, y=(st>0?v.y/st:0)/sy;
         float se=1/sqrtf(x*x+y*y);
         double sum=0;
         for (int j=0;j<LBS_WL_N;j++) {
-            double mass=sx==sy ? lbs_wl_visible(j,sx,v.z) : lbs_wl_visible2(j,sx,sy,v,st,se);
+            double mass=sx==sy ? lbs_wl_circle(j,sx,lbs_wl_m(v.x,v.y,0x1p-20f)) : lbs_wl_visible2(j,sx,sy,v,st,se);
             assert(isfinite(mass) && mass>=0);
             assert(isfinite(o->beta[j]) && o->beta[j]>=0);
             if (k[h]==0) assert(o->beta[j]==0);
@@ -273,6 +332,7 @@ int main(void) {
     float32_reference();
     coat_through_branches();
     prepared_coat();
+    visible_mass_bounds();
     normalized_lobes();
     v3 N = v3_make(0,0,1), wo = v3_make(.6f,0,.8f);
     for (int orders=0; orders<2; ++orders)

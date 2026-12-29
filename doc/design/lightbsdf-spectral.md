@@ -1240,10 +1240,17 @@ guard. The measured bare response uses the zero-phase calculation with air as th
 `LightBsdfFilmOpaque.lean` uses the effective index $(1+\sqrt{F_0})/(1-\sqrt{F_0})$
 of the weighted dielectric highlight. At normal incidence both numerator and denominator
 of the real Airy power are affine in the squared sine of phase. The denominator stays
-positive, so the larger endpoint $E$ bounds the whole interval. Reserve $E+(1-E)/50$
+positive, so the larger endpoint $E$ bounds the whole interval. Reserve
+$E+(1-E)(1/50+\max(0,1-25F_0)/8)$
 for the filmed portion. At oblique angles the implementation explicitly caps this portion
 at the corresponding Schlick curve. Affinity in $F_0$ bounds the weighted mixture by
 the Schlick response at the blended budget.
+
+LightRT's 162000-case grazing sweep compares against a double characteristic
+matrix. The low-index reserve reduces peak absolute error from 0.1370 to
+0.0686 and RMS from 0.00980 to 0.00270. The tradeoff is less light available
+to diffuse and subsurface layers, by up to 0.115 in the sampled white
+furnace cases. The reserve above $F_0=0.04$ is unchanged.
 
 `filmAlbedo_le` integrates this comparison over the visible-normal sampler using the
 nonnegative white GGX response as its mask. `plastic_albedo` uses the existing split-sum

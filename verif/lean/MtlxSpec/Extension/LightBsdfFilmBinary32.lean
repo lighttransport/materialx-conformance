@@ -163,19 +163,21 @@ theorem airy32_covers {r u v cs sn : B} {R U V C S : ℝ}
 
 theorem one : (point 1).covers 1 := by simp [point,B.covers]
 
-def reserve32 (a b : B) : B :=
+def reserve32 (f a b : B) : B :=
   let ab := a.mul b
   let u := (a.add b).ratio ((point 1).add ab)
   let v := (a.sub b).ratio ((point 1).sub ab)
   let e := (u.mul u).upper (v.mul v)
-  e.add ((rnd (1/50) 0).mul ((point 1).sub e))
+  let low := (point 0).upper ((point 1).sub ((point 25).mul f))
+  let m := (rnd (1/50) 0).add ((point (1/8)).mul low)
+  e.add (m.mul ((point 1).sub e))
 
-def budget32 (f w a b : B) := f.add (w.mul ((reserve32 a b).sub f))
+def budget32 (f w a b : B) := f.add (w.mul ((reserve32 f a b).sub f))
 
-theorem reserve32_covers (ha : a.covers x) (hb : b.covers y) (hx : x^2 < 1) (hy : y^2 < 1)
+theorem reserve32_covers {f : B} {r : ℝ} (hf : f.covers r) (ha : a.covers x) (hb : b.covers y) (hx : x^2 < 1) (hy : y^2 < 1)
     (h0 : ((point 1).add (a.mul b)).v ≠ 0)
     (h1 : ((point 1).sub (a.mul b)).v ≠ 0) :
-    (reserve32 a b).covers (envelope x y + (1-envelope x y)/50) := by
+    (reserve32 f a b).covers (envelope x y + margin r * (1-envelope x y)) := by
   have he := (envelope_bounds hx hy (le_refl (0:ℝ)) zero_le_one).2
   rw [envelope,max_le_iff] at he
   have hd : (x*y)^2 < 1 := by
@@ -192,8 +194,11 @@ theorem reserve32_covers (ha : a.covers x) (hb : b.covers y) (hx : x^2 < 1) (hy 
   have hu' := (hu.mul hu).upper (hv.mul hv)
   simp only [← sq] at hu'
   have hc : (rnd (1/50) 0).covers (1/50) := by apply rnd_covers; norm_num
-  rw [show (1-envelope x y)/50 = 1/50*(1-envelope x y) by ring]
-  exact hu'.add (hc.mul (one.sub hu'))
+  have hl := (show (point 0).covers 0 by simpa using point_covers 0).upper
+    (one.sub ((show (point 25).covers 25 by simpa using point_covers 25).mul hf))
+  have hm := hc.add ((show (point (1/8)).covers (1/8) by simpa using point_covers (1/8)).mul hl)
+  rw [show margin r = 1/50 + 1/8 * max 0 (1-25*r) by unfold margin; ring]
+  exact hu'.add (hm.mul (one.sub hu'))
 
 def amp32 (a b : B) := (a.sub b).ratio (a.add b)
 
@@ -213,7 +218,7 @@ theorem budget32_covers {f w : B} {r k nf : ℝ} (hf : f.covers r) (hw : w.cover
   have ht : Real.sqrt r < 1 := by nlinarith [Real.sq_sqrt hr]
   have hd := sub_pos.mpr ht
   have hi : 0 < indexOfF0 r := by unfold indexOfF0; positivity
-  have he := reserve32_covers ha hb (amp_strict zero_lt_one hn) (amp_strict hn hi) h0 h1
+  have he := reserve32_covers hf ha hb (amp_strict zero_lt_one hn) (amp_strict hn hi) h0 h1
   exact hf.add (hw.mul (he.sub hf))
 
 def through32 (α μ f : ℚ) := max 0 (round32 (1-albedoUpper32 α f μ))

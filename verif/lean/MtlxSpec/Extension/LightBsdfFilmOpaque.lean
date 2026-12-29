@@ -42,7 +42,8 @@ theorem envelope_bounds {a b s : ℝ} (ha : a^2 < 1) (hb : b^2 < 1)
 
 def indexOfF0 (r : ℝ) := (1+Real.sqrt r)/(1-Real.sqrt r)
 def normalMax (r nf : ℝ) := envelope (amp 1 nf) (amp nf (indexOfF0 r))
-def reserve (r nf : ℝ) := normalMax r nf + (1-normalMax r nf)/50
+def margin (r : ℝ) := 1/50 + max 0 (1-25*r)/8
+def reserve (r nf : ℝ) := normalMax r nf + margin r * (1-normalMax r nf)
 def budget (r nf w : ℝ) := r + w*(reserve r nf-r)
 def highlight (r c : ℝ) := r + (1-r)*(1-c)^5
 def blend (w x y : ℝ) := (1-w)*x+w*y
@@ -60,8 +61,13 @@ theorem reserve_bounds {r nf : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) (hn : 0 < nf) :
     ring
   rw [airy_zero zero_lt_one hn hi, hx, neg_sq, Real.sq_sqrt hr] at h
   change r ≤ normalMax r nf ∧ normalMax r nf ≤ 1 at h
+  have hm : 0 ≤ margin r ∧ margin r ≤ 1 := by
+    unfold margin
+    cases max_choice (0:ℝ) (1-25*r) <;> constructor <;> linarith [le_max_left (0:ℝ) (1-25*r)]
   unfold reserve
-  constructor <;> linarith [h.1,h.2]
+  constructor
+  · linarith [h.1, mul_nonneg hm.1 (sub_nonneg.mpr h.2)]
+  · linarith [mul_le_of_le_one_left (sub_nonneg.mpr h.2) hm.2]
 
 theorem budget_bounds {r nf w : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) (hn : 0 < nf)
     (hw : 0 ≤ w) (hw1 : w ≤ 1) : r ≤ budget r nf w ∧ budget r nf w ≤ 1 := by

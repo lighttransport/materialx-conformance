@@ -342,6 +342,29 @@ arithmetic. The link to binary32 is a differential test: 2,160 inputs at and one
 float on either side of μ = 1/16384, 1/64, 1/32, 11/128 and α = 5/64 agree with
 the Lean definition to 9.3e-8 absolute (`tests/lightbsdf_wave_renderer.c`).
 
+For spectral KSkin inputs, use `LightBsdfWavePrepared`. After successful
+`lb_prepare`, `prepareCoat` takes the signed normalized view cosine z with
+|z| ≤ 1 and uses max(|z|, 1/10000) for the view alone. For a film-disabled
+coat, `SpecParams.lane` evaluates the index at the hero wavelength and the
+tint colour at each lane's wavelength. Either specular or coat dispersion
+selects the hero wavelength for all colours. `prepareCoat_bounds` derives
+the ranges of the cosine, squared and floored roughness, F0, weight and tint.
+
+`waveCoat_prepared_energy` applies the first-order bound with positive scale
+and the independent incoming residual cap. `waveCoat_prepared_all_orders_energy`
+requires the continuous lobe integral to fit the residual after coherent
+reflection. Both clamp the wave mix and assume the two certificate families
+and skin albedo at most one. These real-arithmetic results concern the
+selected coat branch. Material dispatch and binary32 rounding remain outside
+the proofs.
+
+The renderer regression also starts from spectral parameters and calls
+`lbs_lane_params` and `lb_prepare`. Across 14,580 view and incoming endpoint
+cases, the largest absolute error against double precision was 8.52e-8
+(limit 1e-6). The sweep varies dispersion, index, weight and roughness,
+including clamp saturation. It checks the prepared view cosine separately
+before using it to select the reference branch near grazing thresholds.
+
 `tests/lightbsdf_wave_renderer.c` compares LightRT's compiled float32 evaluator
 and PDF against the real formula for 3,456 off-mirror direction/configuration
 pairs at 450, 550, and 650 nm. It covers σ={0.5,27,138,800} nm,

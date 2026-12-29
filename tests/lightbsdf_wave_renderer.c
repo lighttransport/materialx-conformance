@@ -108,13 +108,14 @@ static void float32_reference(void) {
 }
 
 /* Lean LightBsdfWaveCoat.coatSkinThrough in double, branch for branch. */
-static double lean_coat_through(double a,double f0,double w,double tint,double mu) {
+static double lean_coat_through(double a,double f0,double w,double tint,double mu,double *bound) {
     double t=fmax(0,a-7.0/25), m1=1-mu;
     double up_a=1-113.0/100*(mu/(mu+31.0/50))*(t*t/(t+3.0/40));
     double up_b=17.0/1000+44.0/1000*m1+122.0/1000*m1*m1
                 +116.0/100*pow(m1,5)/(1+(74.0/100*a+77.0/10*a*a)/(mu+87.0/1000));
     double raw=f0*up_a+(1-f0)*up_b;
     double upper=fmin(1,fmax(fmax(0,fmin(1,2-64*mu)),raw));
+    if (bound) *bound=upper;
     int ext=a<5.0/64 && mu<=11.0/128;
     if (mu<1.0/16384 || (!ext && mu>=1.0/32)) return tint*fmax(0,1-w*upper);
     double strip=(1-f0)*(4*a/(1+4*a)), previous=fmax(0,1-fmax(9-512*mu,raw)), pass;
@@ -122,6 +123,70 @@ static double lean_coat_through(double a,double f0,double w,double tint,double m
     else if (ext) pass=fmax(previous,strip);
     else pass=fmax(previous,fmin(2-64*mu,strip));
     return tint*((1-w)+w*pass);
+}
+
+static double unit(double x) { return fmin(1,fmax(0,x)); }
+
+static void check_prepared(double got,double ref,double *worst) {
+    double err=fabs(got-ref);
+    if (!(err<1e-6)) fprintf(stderr,"prepared coat got=%.10g ref=%.10g\n",got,ref);
+    assert(err<1e-6);
+    *worst=fmax(*worst,err);
+}
+
+/* Start from spectral inputs. The two nonconstant spectrum8 coefficients
+ * exercise lane selection and both ends of the reflectance clamp. */
+static void prepared_coat(void) {
+    const float nm[]={400,555,755};
+    const float rough[]={-.2f,.125f,.27f,.29f,1.2f}, weights[]={-.1f,.4f,1.2f};
+    const float indices[]={.8f,1.5f,4};
+    const float edges[]={1.f/16384,1e-4f,1.f/64,1.f/32,11.f/128,.5f};
+    double worst=0;
+    int count=0;
+    for (int disp=0;disp<3;disp++) for (int r=0;r<5;r++)
+    for (int w=0;w<3;w++) for (int j=0;j<3;j++) {
+        LbsParams p={0};
+        p.base_weight=1; p.specular_ior=1.5f; p.subsurface_weight=1;
+        lbs_skin_defaults(&p.skin); p.skin.weight=1;
+        p.coat_weight=weights[w]; p.coat_roughness=rough[r]; p.coat_ior=indices[j];
+        p.coat_color[0]=.5f; p.coat_color[1]=.65f; p.coat_color[3]=.05f;
+        if (disp==1) { p.coat_b[0]=1.2f; p.coat_c[0]=.01f; }
+        if (disp==2) { p.specular_b[0]=1.2f; p.specular_c[0]=.01f; }
+        lbs_prepare(&p);
+        LbParams q; lbs_lane_params(&p,nm,&q);
+        double l2=pow(nm[0]/1000.,2);
+        double n=disp==1 ? sqrt(1+p.coat_b[0]*l2/(l2-p.coat_c[0])) : indices[j];
+        n=fmax(1.05,fmin(3,n));
+        double f0=pow((n-1)/(n+1),2), a=fmax(1./64,pow(unit(rough[r]),2));
+        double cw=unit(weights[w]);
+        for (int e=0;e<6;e++) for (int side=-1;side<=1;side++) {
+            float z=side ? nextafterf(edges[e],side<0?0:1) : edges[e];
+            LbV v=lb_v(sqrtf(1-z*z),0,z);
+            LbState s; assert(lb_prepare(&q,v,&s));
+            check_prepared(s.ac,a,&worst);
+            check_prepared(s.f0c,f0,&worst);
+            check_prepared(s.v.z,fmax(1e-4,z/hypot(v.x,z)),&worst);
+            for (int i=0;i<3;i++) {
+                double x=M_PI*(nm[disp?0:i]-380.)/400.;
+                double color=unit(.5+p.coat_color[1]*cos(x)+p.coat_color[3]*cos(3*x));
+                double tint=1-cw*(1-color);
+                check_prepared(s.p.coat_color[i],color,&worst);
+                check_prepared(1-lb_clamp01(s.p.coat_weight)*(1-lb_clamp01(s.p.coat_color[i])),
+                               tint,&worst);
+                /* Use the checked prepared view cosine for branch selection.
+                 * The incoming direction retains its original cosine. */
+                for (int view=0;view<2;view++) {
+                    float mu=view?s.v.z:z;
+                    double upper, through=lean_coat_through(a,f0,cw,tint,mu,&upper);
+                    check_prepared(lb_albedo_upper(s.ac,s.f0c,mu),upper,&worst);
+                    check_prepared(lbs_coat_skin_through(&s,mu,i),through,&worst);
+                    check_prepared(lbs_wave_budget(&s,mu,i),unit(fmin(cw*upper,1-through)),&worst);
+                    count++;
+                }
+            }
+        }
+    }
+    printf("prepared coat: %d endpoints, max absolute error %.3g\n",count,worst);
 }
 
 /* Both sides of every branch threshold of lbs_coat_skin_through and
@@ -137,7 +202,7 @@ static void coat_through_branches(void) {
         LbState s; memset(&s,0,sizeof s);
         s.ac=alphas[a]; s.f0c=f0s[f]; s.p.coat_weight=ws[c]; s.p.coat_color[0]=tints[t];
         double tint=1-(double)ws[c]*(1-(double)tints[t]);
-        double ref=lean_coat_through(alphas[a],f0s[f],ws[c],tint,mu);
+        double ref=lean_coat_through(alphas[a],f0s[f],ws[c],tint,mu,NULL);
         double got=lbs_coat_skin_through(&s,mu,0), err=fabs(got-ref);
         if (!(err<1e-6)) fprintf(stderr,"coat-through mu=%.9g a=%.9g f0=%g w=%g got=%.9g ref=%.9g\n",
                                  mu,alphas[a],f0s[f],ws[c],got,ref);
@@ -175,6 +240,7 @@ int main(void) {
     float nm[3] = {450, 550, 650};
     float32_reference();
     coat_through_branches();
+    prepared_coat();
     v3 N = v3_make(0,0,1), wo = v3_make(.6f,0,.8f);
     for (int orders=0; orders<2; ++orders)
     for (int skin=0; skin<2; ++skin) for (int m=0; m<3; ++m) {

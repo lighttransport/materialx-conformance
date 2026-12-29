@@ -1324,6 +1324,23 @@ The unit-interval power bound then allows an absolute error of one for a
 finite clipped result. No tighter uniform end-to-end error or compiled
 GPU arithmetic equivalence is claimed.
 
+## Dielectric stacks
+
+LightRT's MTL inputs `lb_film_stack` and `lb_coat_film_stack` specify up to
+four exterior-to-substrate layers each. The stacks are coherent internally
+and independent of one another. Propagation uses matrices with real diagonal
+and imaginary off-diagonal entries. Scaling by a common nonzero factor
+preserves the ratio of reflected to incident power. For p polarization the
+dual admittance is the normal wave number divided by the squared index.
+
+`LightBsdfFilmStack.lean` proves determinant multiplication, nonnegative
+determinant under composition, and the power bound for positive real
+terminal admittances and a nonzero denominator. Exchanging the diagonal
+entries and reversing the terminal admittances preserves the numerator
+and denominator. These real results exclude complex terminations, finite
+precision and the stack-specific Schlick cap. Independent numerical tests
+cover absorbing gold, glass, and a separate coat film.
+
 ## Nested glass
 
 A path keeps the media it is inside (up to four). At a thick glass surface the index ratio is the
@@ -1425,7 +1442,7 @@ for a textured coefficient, the GLSL copy (tests only), and rounding.
 
 ## Not in this extension
 
-Polarised transport, a separate film on the coat, wavelengths outside 380-780 nm, and
+Polarised transport, wavelengths outside 380-780 nm, and
 spectral volume scattering beyond the per-primary radius interpolation (the renderer's glass and
 skin media are spectral).
 

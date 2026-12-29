@@ -1290,6 +1290,33 @@ the real and computed squared denominators are positive. `B.covers.fma`
 covers one fused operation. These local results do not yet establish the
 rounding schedule of a compiled shader.
 
+`LightBsdfFilmPhase.lean` propagates path-length error through integer turn
+removal, quadrant selection and the double-angle operations of the Airy
+evaluation. Periodicity permits the exact and rounded turns to straddle
+an integer. Either nearest quadrant is admissible at a tie. For prepared
+inputs with film index up to 3, thickness through 100000 nm, cosine in
+[0,1] and wavelength at least 380 nm, `LightBsdfFilmBounds.lean` proves
+absolute errors of at most 1/6000 turn and 1/700 for the corresponding
+one-way sine and cosine. These bounds assume nearest-even multiplication
+and division and the verified turn polynomial. LightRT replays 106920
+samples per backend, with limits of 0.00025 turn and 0.002 per component
+including rounding the double reference to binary32.
+
+`LightBsdfFilmIndex.lean` propagates the fit from the clamped reflectance
+through both index components when the denominator intervals stay positive.
+For the complex normal wave, `waveCheck` tests the squared residual of
+the returned pair against the fourth power of the requested radius.
+Both roots lie in the closed first quadrant, so the distance between them
+is bounded by the magnitude of their sum. This works even when rounding
+changes the branch used to compute the smaller component.
+
+The uniform phase bound starts at the prepared cosine. The index and Airy
+bounds depend on the input intervals. At grazing incidence a denominator
+interval may contain zero and the local division certificate can fail.
+The unit-interval power bound then allows an absolute error of one for a
+finite clipped result. No tighter uniform end-to-end error or compiled
+GPU arithmetic equivalence is claimed.
+
 ## Nested glass
 
 A path keeps the media it is inside (up to four). At a thick glass surface the index ratio is the

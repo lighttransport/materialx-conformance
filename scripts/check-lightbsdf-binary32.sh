@@ -24,7 +24,7 @@ fi
 "${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
   tests/lightbsdf_reflection.c -lm -o "$work/reflection"
 cd verif/lean
-"${LEAN_RUN[@]}" lake build MtlxSpec.Extension.LightBsdfFilmGrazing MtlxSpec.Extension.LightBsdfFilmStack32
+"${LEAN_RUN[@]}" lake build MtlxSpec.Extension.LightBsdfFilmCoupled MtlxSpec.Extension.LightBsdfFilmWalk32
 "${LEAN_RUN[@]}" lake build MtlxSpec.Extension.LightBsdfBinary32Surface MtlxSpec.Extension.LightBsdfPrepare MtlxSpec.Extension.LightBsdfRoundedLayers MtlxSpec.Extension.LightBsdfRoundedWeight MtlxSpec.Extension.LightBsdfRoundedFresnel MtlxSpec.Extension.LightBsdfRoundedReflection
 "${LEAN_RUN[@]}" lake env lean --run Check/LightBsdfBinary32.lean > "$work/words"
 "$work/replay" < "$work/words"

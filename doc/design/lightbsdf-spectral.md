@@ -1336,8 +1336,20 @@ The unit error is attainable for independent passive inputs.
 `guard_jump` uses x = 1 − 501/10⁹, front amplitude −x, rear amplitude x
 and zero phase. The numerator vanishes. The exact denominator exceeds
 10⁻¹², but after rounding x to 1 − 2⁻²¹ the denominator falls below the
-binary32 guard. The answer changes from zero to one. Whether the coupled
-interface calculations of a realizable film produce this pair is open.
+binary32 guard. The answer changes from zero to one.
+
+`LightBsdfFilmCoupled.lean` proves a full jump in the opposite direction
+with physically coupled interfaces. At 600 nm a layer of index 17/8
+between index-one media has normal wave number q satisfying
+q² = (15/8)² + c². Choose t = 1/8001000, c = (15/8) 2t/(1−t²),
+q = (15/8) (1+t²)/(1−t²) and thickness 600/q nm. Both calculations
+give one turn. In real arithmetic the s amplitudes cancel, the denominator
+is positive but below the guard, and the guarded result is one.
+Separate binary32 rounding puts the denominator above the guard and
+returns zero, which agrees with the unguarded optical power. The example
+uses the lossless limit n=1, k=0 of the metal kernel. It establishes a
+discontinuity of the guarded reference, without assuming a strictly
+absorbing metal or any particular distribution of viewing angles.
 
 ## Dielectric stacks
 
@@ -1365,7 +1377,19 @@ for the final evaluation given enclosures of the normalized matrix and
 terminal admittances. A quarter-wave layer of index 2 over 1 + i at
 normal incidence gives 5/13 in real arithmetic. Both binary32 polarization
 results are 12905551/33554432 with certified radii below 10⁻⁶. This
-certificate excludes upstream matrix rounding and the stack Schlick cap.
+terminal certificate takes the matrix entries as inputs.
+
+`LightBsdfFilmWalk32.lean` propagates those enclosures from the individual
+layer matrices. `trace32_covers` compares the normalized rounded walk with
+the unscaled real product. Each step divides the reference by the same
+computed maximum as the renderer. The common scale passes through the
+remaining products and cancels from reflectance, even when rounding
+changes which entry is largest. A zero computed scale returns one with
+unit error radius. A kernel-checked two-layer example gives an s power
+within 10⁻⁴ of 305/881 for two quarter waves of indices 2 and 3/2 over
+1+i. The native replay checks both orders. Enclosures for layer
+preparation, terminal admittances and the stack Schlick cap remain
+outside this walk proof.
 Run `LIGHTRT_ROOT=../lightrt bash scripts/check-lightbsdf-binary32.sh`
 from the repository root for the native guard and stack replay.
 

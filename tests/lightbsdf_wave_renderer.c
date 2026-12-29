@@ -189,6 +189,38 @@ static void prepared_coat(void) {
     printf("prepared coat: %d endpoints, max absolute error %.3g\n",count,worst);
 }
 
+/* Recompute the normalized sum using the renderer's visible mass bounds.
+ * At zero height all needs vanish and the continuous budget must be zero. */
+static void normalized_lobes(void) {
+    const float mu[]={1e-4f,1.f/64,.35f,.9f,1};
+    const float k[]={0,.01f,1,80};
+    const float scale[][2]={{.25f,.25f},{16,16},{.25f,16},{16,.25f}};
+    double worst=0;
+    int count=0;
+    for (int e=0;e<5;e++) for (int h=0;h<4;h++) for (int r=0;r<4;r++) {
+        float t=sqrtf(1-mu[e]*mu[e]), sx=scale[r][0], sy=scale[r][1];
+        LbV v=lb_v(.6f*t,.8f*t,mu[e]);
+        LbsWlSet cache={0};
+        const LbsWlBudget *o=lbs_wl_cached2(&cache,v,k[h],sx,sy);
+        float st=fminf(1,sqrtf(v.x*v.x+v.y*v.y));
+        float x=(st>0?v.x/st:1)/sx, y=(st>0?v.y/st:0)/sy;
+        float se=1/sqrtf(x*x+y*y);
+        double sum=0;
+        for (int j=0;j<LBS_WL_N;j++) {
+            double mass=sx==sy ? lbs_wl_visible(j,sx,v.z) : lbs_wl_visible2(j,sx,sy,v,st,se);
+            assert(isfinite(mass) && mass>=0);
+            assert(isfinite(o->beta[j]) && o->beta[j]>=0);
+            if (k[h]==0) assert(o->beta[j]==0);
+            sum+=mass*o->beta[j];
+        }
+        double err=fabs(sum-(k[h]>0 ? 1 : 0));
+        assert(err<1e-6);
+        worst=fmax(worst,err);
+        count++;
+    }
+    printf("normalized lobes: %d budgets, max absolute error %.3g\n",count,worst);
+}
+
 /* Both sides of every branch threshold of lbs_coat_skin_through and
  * lbs_strip_pass, one float apart, against the Lean definition. */
 static void coat_through_branches(void) {
@@ -241,6 +273,7 @@ int main(void) {
     float32_reference();
     coat_through_branches();
     prepared_coat();
+    normalized_lobes();
     v3 N = v3_make(0,0,1), wo = v3_make(.6f,0,.8f);
     for (int orders=0; orders<2; ++orders)
     for (int skin=0; skin<2; ++skin) for (int m=0; m<3; ++m) {

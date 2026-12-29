@@ -1,5 +1,5 @@
 import MtlxSpec.Extension.LightBsdfSpectral
-import MtlxSpec.Extension.LightBsdfWaveLobes
+import MtlxSpec.Extension.LightBsdfWaveBrushed
 
 /-!
 EXT-SUPPORT: EXT-006 — spectral KSkin coat energy after successful preparation.
@@ -73,5 +73,89 @@ theorem waveCoat_prepared_all_orders_energy (hs : StripCertificates) (h : ReflBo
   exact waveCoat_all_orders_energy hs h _ _ _ _ _ κ (clamp01 mix) skin C
     hm.1 hm.2 hr.1 hr.2 hf.1 hf.2 hw.1 hw.2 ht.1 ht.2
     (clamp01_nonneg _) (clamp01_le_one _) ha hC
+
+/-- SPEC: LightRT wave_lobes.h lbs_wl_budget and lbs_wl_budget2.
+Normalize the outgoing needs by their mass above the horizon, or return zero. -/
+noncomputable def normalizedNeed {ι : Type} (J : Finset ι) (u M : ι → ℝ) (j : ι) : ℝ :=
+  let total := ∑ k ∈ J, u k * M k
+  if 0 < total then u j / total else 0
+
+theorem normalizedNeed_budget {ι : Type} (J : Finset ι) (u M : ι → ℝ) :
+    ∑ j ∈ J, normalizedNeed J u M j * M j ≤ 1 := by
+  by_cases h : 0 < ∑ k ∈ J, u k * M k
+  · simpa [normalizedNeed, h] using (normalized_budget J u M h).le
+  · simp [normalizedNeed, h]
+
+/-- SPEC: LightRT lightbsdf_wave.h lbs_wave_terms_prepared — the endpoint's budget
+after the coherent reflection. Only the outgoing cosine has the preparation floor. -/
+noncomputable def PreparedCoat.residual (c : PreparedCoat) (κ μ : ℝ) : ℝ :=
+  let b := coatWaveBudgetC c.α c.f0 c.weight c.tint μ
+  b - coherentMass b c.weight c.f0 κ μ
+
+theorem PreparedCoat.residual_nonneg (c : PreparedCoat) (κ μ : ℝ) :
+    0 ≤ c.residual κ μ := sub_nonneg.2 (coherentMass_le _ _ _ _ _)
+
+theorem PreparedCoat.measurable_residual (c : PreparedCoat) (κ : ℝ) :
+    Measurable (c.residual κ) := by
+  have hB : Measurable (coatWaveBudgetC c.α c.f0 c.weight c.tint) := by
+    have hU := measurable_albedoUpper c.α c.f0
+    have hT := measurable_coatSkinThrough c.α c.f0 c.weight c.tint
+    unfold coatWaveBudgetC runtimeCoatWaveBudget
+    exact measurable_clamp01.comp (by fun_prop)
+  unfold residual coherentMass schlickR
+  fun_prop
+
+/-- Round lobes admit the exact visible mass for the supplied view tangent. -/
+theorem round_visible_bound (v : ℝ × ℝ) (n : ℕ) (hn : n = 1 ∨ n = 4) (a : ℝ) (ha : 0 < a) :
+    ∫ q in visible v, brushedDensity n a a q ≤
+      visibleMass n (1 - (v.1^2 + v.2^2)) (1 / a^2) := by
+  simpa only [brushedDensity_round] using (lobe_visible_mass n hn a ha v).le
+
+/-- All orders with normalized needs, on the visible disc. The incoming weights
+and interpolated shares need only be nonnegative and measurable. For equal
+scales use round_visible_bound, otherwise supply a brushed visible mass bound.
+No integrated response or normalized budget is assumed. -/
+theorem waveCoat_prepared_lobes_energy (hs : StripCertificates) (h : ReflBoundCertificates)
+    (p : SpecParams) (nm : Fin 3 → ℝ) (i : Fin 3) (z : ℝ) (hz : |z| ≤ 1)
+    (κ mix skin : ℝ) (ha : skin ≤ 1) (v : ℝ × ℝ)
+    {ι : Type} (J : Finset ι) (n : ι → ℕ) (a b u M : ι → ℝ)
+    (share βi : ι → ℝ × ℝ → ℝ)
+    (hx : ∀ j ∈ J, 0 < a j) (hy : ∀ j ∈ J, 0 < b j) (hu : ∀ j ∈ J, 0 ≤ u j)
+    (hM : ∀ j ∈ J, ∫ q in visible v, brushedDensity (n j) (a j) (b j) q ≤ M j)
+    (hshare : ∀ j ∈ J, Measurable (share j) ∧ ∀ q, 0 ≤ share j q)
+    (hi : ∀ j ∈ J, Measurable (βi j) ∧ ∀ q, 0 ≤ βi j q) :
+    let c := prepareCoat p nm i z
+    c.energy κ mix skin (∫ q in visible v, ∑ j ∈ J, brushedDensity (n j) (a j) (b j) q *
+      lobeAmplitude (rawTerm c.weight c.f0 κ c.μ v (q - v) * share j q)
+        (c.residual κ c.μ) (normalizedNeed J u M j)
+        (c.residual κ (tangentCos (q - v))) (βi j q)) ≤ 1 := by
+  let c := prepareCoat p nm i z
+  have hβ : ∀ j ∈ J, 0 ≤ normalizedNeed J u M j := by
+    intro j hj
+    unfold normalizedNeed
+    dsimp only
+    split
+    · exact div_nonneg (hu j hj) (le_of_lt (by assumption))
+    · exact le_rfl
+  refine waveCoat_prepared_all_orders_energy hs h p nm i z hz κ mix skin _ ha ?_
+  refine brushed_lobes_energy J n a b (normalizedNeed J u M) M
+    (fun j q => rawTerm c.weight c.f0 κ c.μ v (q - v) * share j q)
+    (fun _ q => c.residual κ (tangentCos (q - v))) βi v (c.residual κ c.μ)
+    hx hy (c.residual_nonneg _ _) hβ hM (normalizedNeed_budget J u M) ?_ ?_
+  · intro j hj q
+    obtain ⟨hm, _, hf, hw, _⟩ := prepareCoat_bounds p nm i z hz
+    have hr := (waveAmplitude_unit c.α c.f0 c.weight c.tint κ c.μ v (q - v)
+      hf.1 hf.2 hw.1 hm.2).1.trans (min_le_left _ _)
+    exact le_min (mul_nonneg hr ((hshare j hj).2 q))
+      (le_min (mul_nonneg (c.residual_nonneg _ _) (hβ j hj))
+        (mul_nonneg (c.residual_nonneg _ _) ((hi j hj).2 q)))
+  · intro j hj
+    have hc : Measurable tangentCos := by unfold tangentCos; fun_prop
+    have hr := c.measurable_residual κ
+    have hcl := measurable_clamp01
+    have hs' := (hshare j hj).1
+    have hi' := (hi j hj).1
+    unfold lobeAmplitude rawTerm schlickR
+    fun_prop
 
 end MtlxSpec.LightBsdfWave

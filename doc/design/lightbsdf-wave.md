@@ -358,6 +358,24 @@ and skin albedo at most one. These real-arithmetic results concern the
 selected coat branch. Material dispatch and binary32 rounding remain outside
 the proofs.
 
+`waveCoat_prepared_lobes_energy` derives the all-order integral bound for a
+finite lobe mixture. Given nonnegative outgoing needs u and visible mass
+bounds M, `normalizedNeed` divides each need by ∑ uⱼ Mⱼ when positive and
+returns zero otherwise. Hence ∑ βⱼ Mⱼ ≤ 1 even at zero height. The proof
+uses the raw coat term times the lobe share and caps it at both endpoints.
+It requires nonnegative measurable shares and incoming weights, positive
+scales, and a valid mass bound for each lobe. These conditions leave the
+choice of interpolation table open.
+
+For equal scales and orders 1 and 4, `round_visible_bound` supplies the
+exact mass from the view tangent. Brushed lobes can use the circle and strip
+bounds above. The exact round formula uses 1 − |v.xy|². Substituting a
+floored or rounded view cosine squared still requires a conservative mass
+bound. The renderer test checks normalization against LightRT's own mass
+values across 80 round and brushed budgets, including zero height. The
+largest absolute error in the sum was 1.75e-7 (limit 1e-6). This check
+does not establish conservativeness of the floating-point mass values.
+
 The renderer regression also starts from spectral parameters and calls
 `lbs_lane_params` and `lb_prepare`. Across 14,580 view and incoming endpoint
 cases, the largest absolute error against double precision was 8.52e-8

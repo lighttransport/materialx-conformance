@@ -206,6 +206,7 @@ import MtlxSpec.Extension.LightBsdfWaveTwoScale
 import MtlxSpec.Extension.LightBsdfFilm
 import MtlxSpec.Extension.LightBsdfFilmMetal
 import MtlxSpec.Extension.LightBsdfFilmOpaque
+import MtlxSpec.Extension.LightBsdfFilmBinary32
 import MtlxSpec.Extension.LightBsdfFilmCaustics
 import MtlxSpec.Extension.LightBsdfWalkFilm
 import MtlxSpec.Extension.SpectralTransport

@@ -1199,9 +1199,9 @@ are already included. It does not model the random-number generator or the spati
 
 ## Thin films on opaque bases
 
-The CPU and CUDA implementations put the film below the coat. A purely opaque film changes
+The CPU, CUDA and Vulkan implementations put the film below the coat. A purely opaque film changes
 the spectral response without choosing a new ray direction, so it keeps three wavelengths
-unless dispersion has selected one. Vulkan supports the glass part only. A zero weight or
+unless dispersion has selected one. Vulkan evaluates the same per-lane stack. A zero weight or
 thickness leaves the original Schlick evaluation and budgets in place. Skin and diffraction
 do not use the opaque film.
 
@@ -1247,7 +1247,29 @@ corresponding nonnegative term.
 
 These are real-arithmetic statements. The separate C regression compares binary32 with
 a double complex characteristic matrix through 2000 nm and checks range at 100000 nm.
-Neither phase rounding nor the fitted substrate's agreement with measured data is certified.
+### Binary32 certificates
+
+`LightBsdfFilmBinary32.lean` computes rational error intervals for the C evaluation
+order with separate multiply and add instructions and nearest-even rounding. Each
+input supplies a binary32 value and an absolute error covering the corresponding
+real component. `airy32_covers` propagates these through phase rotation, the
+numerator and denominator, and the guarded division. In the regular branch
+the ratio error before final rounding is at most the sum of the two absolute
+errors divided by the computed denominator, since the ideal power is at most
+one. A guard overlap includes the alternative result of one.
+`unpolarized32_covers` averages the powers and clips to the unit interval.
+
+For a dielectric, `amp32_covers`, `reserve32_covers` and `budget32_covers`
+bound the normal amplitudes, the two endpoint powers, the reserve and its
+weighted mixture. `through_error` uses the actual rounded albedo residual at
+the prepared budget plus the budget radius times the absolute difference of
+the two split-sum endpoints. `film_energy32` bounds the possible energy excess
+from this rounded throughput when the upper lobe obeys its ideal bound.
+
+The model assumes finite intermediate values. Index reconstruction, square roots
+and phase generation are upstream inputs requiring their own enclosures. Compiler
+contraction, GPU transcendental implementations and rounding of the final BSDF
+sum are outside this certificate. Agreement with measured metals is empirical.
 
 ## Nested glass
 

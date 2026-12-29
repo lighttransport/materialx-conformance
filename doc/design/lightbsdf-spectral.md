@@ -1387,9 +1387,41 @@ remaining products and cancels from reflectance, even when rounding
 changes which entry is largest. A zero computed scale returns one with
 unit error radius. A kernel-checked two-layer example gives an s power
 within 10⁻⁴ of 305/881 for two quarter waves of indices 2 and 3/2 over
-1+i. The native replay checks both orders. Enclosures for layer
-preparation, terminal admittances and the stack Schlick cap remain
-outside this walk proof.
+1+i. The native replay checks both orders.
+
+`LightBsdfFilmPrepare.lean` constructs enclosures for the tangential
+wave number squared, the layer root, phase and matrix entries for both
+polarizations. For a complex terminal, `wave32_ok` checks the squared
+residual of the computed root and `dual32_ok` propagates its component
+errors through division by the complex permittivity. At 1+2i and normal
+incidence the certified dual components are within 0.001 of 1/5 and
+−2/5. Swapping the root components fails the residual check.
+
+For evanescent layers `LightBsdfFilmDecay.lean` bounds exp(−d) at the
+endpoints of the nonnegative optical depth interval. It divides each
+endpoint by 16, applies a 16-term Taylor bound, then raises the bounds
+to the sixteenth power. Beyond depth 16 it uses [0, exp(−16)] with
+the same upper enclosure. `decayAt` accepts an observed exponential
+value. The replay at one eighth of a turn covers three adjacent float
+values within 10⁻⁶ and detects a one-percent perturbation. This is a
+sample certificate. It makes no general accuracy assumption about libm.
+
+`LightBsdfFilmCap.lean` accumulates the interface magnitudes from the
+substrate outwards. Each update maps a and b to (a+b)/(1+ab). The
+invariant N(1−a) ≤ n(1+a) for substrate index N and current index n
+implies that the final reserve lies between the bare F0 and one.
+`stackCap32_ok` propagates rounding through the reserve and
+`stack_energy` bounds the clipped response plus lower-layer throughput
+by one plus the certified budget error. This uses a measurable nonnegative
+film response, the reflection albedo certificates and the renderer's
+Schlick clipping. It does not bound the unclipped angular response.
+
+These results require finite, separately rounded operations, matching
+optical branches, valid root checks and the indicated nonzero or positive
+denominator checks. The small-turn certificate targets the implemented
+linear approximation. Transitions across the small-turn threshold and
+total reflection guard are outside the preparation proof.
+
 Run `LIGHTRT_ROOT=../lightrt bash scripts/check-lightbsdf-binary32.sh`
 from the repository root for the native guard and stack replay.
 

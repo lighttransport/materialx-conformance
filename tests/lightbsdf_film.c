@@ -30,9 +30,37 @@ static int coupled_guard(void) {
     return failed;
 }
 
+// Symmetric terminals. At critical incidence the scaled sine tends to
+// the vacuum phase. Below it the scaled layer uses a hyperbolic tangent.
+static int low_index(float n) {
+    LbStack s = {{1}, {100}};
+    double c = 0.6, q2 = 1 - n*n*(1-c*c);
+    double phase = 2 * acos(-1.0) * 100 / 600;
+    double v = n == 1.25f ? phase : tanh(phase*sqrt(-q2))/sqrt(-q2);
+    double want = 0;
+    for (int p = 0; p < 2; ++p) {
+        double a = p ? c/n : c*n;
+        double x = (a*a-q2)*v, y = (a*a+q2)*v;
+        want += 0.5*x*x/(4*a*a+y*y);
+    }
+    float got = lb_stack_power(s, 0, n, n, 0, (float)c, 600);
+    if (fabs(got-want) <= 1e-6) return 0;
+    fprintf(stderr, "low index n=%g returned %a, expected %.12g\n", n, got, want);
+    return 1;
+}
+
 int main(void) {
     int failed = check("grazing", lb_airy_c(-1, 1, 0, 1, 0), 1);
     failed |= coupled_guard();
+    failed |= low_index(1.25f);
+    failed |= low_index(1.5f);
+    // decay_sample checks all three neighboring binary32 results.
+    volatile float turn = 0.125f;
+    float decay = expf(-4.0f * LB_PI * turn);
+    if (!(fabsf(decay - 13950562.0f/67108864.0f) <= 0x1p-26f)) {
+        fprintf(stderr, "expf outside certified triplet: %a\n", decay);
+        failed = 1;
+    }
     // guard_jump proves zero in real arithmetic before rounding the inputs.
     float rounded = (float)(1.0 - 501.0 / 1e9);
     failed |= check("guard input", rounded, 1.0f - 0x1p-21f);
@@ -49,9 +77,13 @@ int main(void) {
                     12905551.0f / 33554432.0f);
     stack.d[0] = 0;
     failed |= check("bare substrate", lb_stack_power(stack, 0, 1, 1, 1, 1, 500), 0.2f);
+    failed |= check("complex terminal", lb_stack_power(stack, 0, 1, 1, 2, 1, 500), 0.5f);
     // Two quarter waves at 600 nm. Reversing the layers with fixed
     // terminals inverts the squared index ratio from 9/16 to 16/9.
     LbStack pair = {{2, 1.5f}, {75, 100}};
+    failed |= check("stack cap", lb_stack_cap(pair, 0.04f), 14930337.0f/67108864.0f);
+    LbStack single = {{1.5f}, {100}};
+    failed |= check("matched substrate cap", lb_stack_cap(single, 0.04f), 0x1.e4f768p-5f);
     for (int rev = 0; rev <= 1; ++rev) {
         float got = lb_stack_power(pair, rev, 1, 1, 1, 1, 600);
         double want = rev ? 130.0/706 : 305.0/881;

@@ -198,6 +198,7 @@ import MtlxSpec.Extension.LightBsdfRoundedReflection
 import MtlxSpec.Extension.LightBsdfWave
 import MtlxSpec.Extension.LightBsdfWaveCoat
 import MtlxSpec.Extension.LightBsdfWaveLobes
+import MtlxSpec.Extension.LightBsdfWavePrepared
 import MtlxSpec.Extension.LightBsdfWaveVisible
 import MtlxSpec.Extension.LightBsdfWaveBrushed
 import MtlxSpec.Extension.LightBsdfWaveTwoScale

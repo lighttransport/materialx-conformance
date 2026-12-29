@@ -1164,7 +1164,7 @@ Limits:
 
 `lb_iface` replaces the plain Fresnel reflectance of the glass interface with the Airy reflectance
 of a lossless film, per wavelength and averaged over the two polarisations, mixed by the film's
-weight; transmission is one minus it, in evaluation, sampling and the walk. A film material traces
+weight. Transmission is one minus it, in evaluation, sampling and the walk. Film-coated glass traces
 one wavelength per path. A thin wall is one interface and carries the film, so a wall of index 1 is
 the film alone (a soap bubble).
 
@@ -1180,6 +1180,74 @@ both sides along the refracted ray and total under total internal reflection (`S
 the cosines used it is `lb_iface`), so with a film the walk still samples a reciprocal BSDF
 (`walk_reciprocal`) that keeps all the energy (`bsdf_albedo_one`), under the same assumptions as
 before. The thin wall does not walk and is not covered by them.
+
+### Wavelength selection on caustic paths
+
+The light and camera paths share the same wavelength selection rule. A nonzero Sellmeier
+coefficient on either index, or positive transmission with positive film weight and thickness,
+selects the first wavelength once. Its power and the reference power for roulette are tripled.
+The other lanes are zeroed. At a gather the two paths share a wavelength set. If both selected
+the hero, divide their product by three to remove one duplicate compensation.
+
+`LightBsdfFilmCaustics.lean` checks this transition, including re-entry, and all four pairings
+in `gather_normalization`. For a uniformly chosen first wavelength, `branch_expectation`
+recovers the finite mean of the wavelength-specific reflection and transmission contributions.
+Sharing one reflection decision while keeping all lanes can bias the result even if the first
+lane is uniform. For probabilities (0, 1, 1) and contributions (1, 0, 0), the desired reflected
+mean is zero and the shared decision gives 2/9. This calculation assumes the wavelength weights
+are already included. It does not model the random-number generator or the spatial gather filter.
+
+## Thin films on opaque bases
+
+The CPU and CUDA implementations put the film below the coat. A purely opaque film changes
+the spectral response without choosing a new ray direction, so it keeps three wavelengths
+unless dispersion has selected one. Vulkan supports the glass part only. A zero weight or
+thickness leaves the original Schlick evaluation and budgets in place. Skin and diffraction
+do not use the opaque film.
+
+### Absorbing substrate
+
+At each wavelength, clamp metal reflectance $r$ to $[0,0.999]$. Colour alone does not
+identify a complex index. The implementation chooses an edge parameter of $13/20$ and uses
+
+$$
+n = \frac{13}{20}\frac{1-r}{1+r} + \frac{7}{20}\frac{1+\sqrt r}{1-\sqrt r},
+\qquad k^2 = \frac{r(n+1)^2-(n-1)^2}{1-r}.
+$$
+
+`LightBsdfFilmMetal.lean` proves the radicand is nonnegative and the inferred index
+recovers the clamped reflectance at normal incidence. This is a fitted family of substrates.
+There is no guarantee it recovers a particular measured metal away from normal incidence.
+
+For real entrance amplitude $a$ and phase-rotated complex exit amplitude $z$, the squared
+denominator minus the squared numerator is $(1-a^2)(1-|z|^2)$. The passive normal wave
+and p admittance give $|z|\le 1$ for both polarizations. The round-trip phase preserves
+that norm. The power therefore lies in $[0,1]$, including the fallback to one for a squared
+denominator at most $10^{-12}$. At zero phase the amplitudes telescope to the bare
+interface. The power identity in `metalPower_zero` requires regular interfaces above the
+guard. The renderer bypasses this optical calculation at zero thickness.
+
+### Energy available below the highlight
+
+`LightBsdfFilmOpaque.lean` uses the effective index $(1+\sqrt{F_0})/(1-\sqrt{F_0})$
+of the weighted dielectric highlight. At normal incidence both numerator and denominator
+of the real Airy power are affine in the squared sine of phase. The denominator stays
+positive, so the larger endpoint $E$ bounds the whole interval. Reserve $E+(1-E)/50$
+for the filmed portion. At oblique angles the implementation explicitly caps this portion
+at the corresponding Schlick curve. Affinity in $F_0$ bounds the weighted mixture by
+the Schlick response at the blended budget.
+
+`filmAlbedo_le` integrates this comparison over the visible-normal sampler using the
+nonnegative white GGX response as its mask. `plastic_albedo` uses the existing split-sum
+certificate and `metal_albedo` uses the white bound. `prepared_energy` combines the
+two with compensation, diffuse, subsurface, coat tint and a transmission branch of energy
+at most one. It holds per prepared channel given `ReflBoundCertificates`. Taking the
+smaller of the two directional budgets for reciprocal attenuation can only reduce the
+corresponding nonnegative term.
+
+These are real-arithmetic statements. The separate C regression compares binary32 with
+a double complex characteristic matrix through 2000 nm and checks range at 100000 nm.
+Neither phase rounding nor the fitted substrate's agreement with measured data is certified.
 
 ## Nested glass
 
@@ -1272,7 +1340,7 @@ for a textured coefficient, the GLSL copy (tests only), and rounding.
 
 ## Not in this extension
 
-Polarisation, thin film on metals, coats and opaque surfaces, wavelengths outside 380-780 nm, and
+Polarised transport, a separate film on the coat, wavelengths outside 380-780 nm, and
 spectral volume scattering beyond the per-primary radius interpolation (the renderer's glass and
 skin media are spectral).
 

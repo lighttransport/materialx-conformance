@@ -55,7 +55,7 @@ theorem capWalk_bounds {a n base : ℝ} (hn : 0 < n) (ha : a ∈ Set.Icc (0:ℝ)
 
 noncomputable def stackReserve (r : ℝ) (ms : List ℝ) :=
   let a := capWalk 0 (indexOfF0 r) (ms ++ [1])
-  a*a + margin r * (1-a*a)
+  a*a + grazingMargin r (a*a) * (1-a*a)
 
 theorem stackReserve_bounds {r : ℝ} (hr : 0 ≤ r) (hu : r < 1)
     (ms : List ℝ) (hs : ∀ m ∈ ms, 0 < m) :
@@ -70,15 +70,14 @@ theorem stackReserve_bounds {r : ℝ} (hr : 0 ≤ r) (hu : r < 1)
   have hl : Real.sqrt r ≤ z := by linarith
   have he : r ≤ z*z := by nlinarith [Real.sq_sqrt hr,Real.sqrt_nonneg r]
   have hh : 0 ≤ 1-z*z := by nlinarith
-  have hm : 0 ≤ margin r ∧ margin r ≤ 1 := by
-    unfold margin
-    cases max_choice (0:ℝ) (1-25*r) <;> constructor <;> linarith [le_max_left (0:ℝ) (1-25*r)]
-  change r ≤ z*z + margin r * (1-z*z) ∧ _ ≤ _
+  have hm := grazingMargin_bounds hr (z*z)
+  have hle := hm.2.trans (by norm_num : (27:ℝ)/100 ≤ 1)
+  change r ≤ z*z + grazingMargin r (z*z) * (1-z*z) ∧ _ ≤ _
   unfold stackReserve
   constructor
   · linarith [mul_nonneg hm.1 hh]
-  · change z*z + margin r * (1-z*z) ≤ 1
-    linarith [mul_le_of_le_one_left hh hm.2]
+  · change z*z + grazingMargin r (z*z) * (1-z*z) ≤ 1
+    linarith [mul_le_of_le_one_left hh hle]
 
 theorem stack_highlight_bound (r w c film : ℝ) (hw : 0 ≤ w) (ms : List ℝ) :
     blend w (highlight r c) (min film (highlight (stackReserve r ms) c)) ≤
@@ -122,9 +121,8 @@ substrate. The exterior magnitude agrees with the signed C expression
 when the outermost prepared index is at least one. -/
 def stackCap32 (f : B) (xs : List B) :=
   let a := capWalk32 (point 0) (substrate32 f) (xs ++ [point 1])
-  let low := (point 0).upper ((point 1).sub ((point 25).mul f))
-  let m := (rnd (1/50) 0).add ((point (1/8)).mul low)
   let e := a.mul a
+  let m := margin32 f e
   clip (e.add (m.mul ((point 1).sub e)))
 
 private theorem withAir {xs : List B} {ms : List ℝ}
@@ -149,11 +147,8 @@ theorem stackCap32_ok {f : B} {r : ℝ} (hf : f.covers r) (hr : 0 ≤ r) (hu : r
   have hn : 0 < indexOfF0 r := by unfold indexOfF0; positivity
   have hz : (point 0).covers 0 := by simp [point,B.covers]
   have ha := capWalk32_ok (withAir hl) hz hi hn check
-  have hc : (rnd (1/50) 0).covers (1/50) := by apply rnd_covers; norm_num
-  have low := hz.upper (one.sub ((show (point 25).covers 25 by simpa using point_covers 25).mul hf))
-  have hm := hc.add ((show (point (1/8)).covers (1/8) by simpa using point_covers (1/8)).mul low)
-  rw [show (1:ℝ)/50 + 1/8 * max 0 (1-25*r) = margin r by unfold margin; ring] at hm
   have he := ha.mul ha
+  have hm := margin32_ok hf he
   obtain ⟨h1,h2⟩ := stackReserve_bounds hr hu ms hs
   exact clip_covers (he.add (hm.mul (one.sub he))) ⟨hr.trans h1,h2⟩
 

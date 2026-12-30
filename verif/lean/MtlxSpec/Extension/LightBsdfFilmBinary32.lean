@@ -163,13 +163,46 @@ theorem airy32_covers {r u v cs sn : B} {R U V C S : ℝ}
 
 theorem one : (point 1).covers 1 := by simp [point,B.covers]
 
+def B.lower (a b : B) : B := ⟨min a.v b.v,max a.e b.e⟩
+
+theorem B.covers.lower (ha : a.covers x) (hb : b.covers y) :
+    (a.lower b).covers (min x y) := by
+  unfold covers at *
+  simp only [B.lower,Rat.cast_min,Rat.cast_max]
+  rw [abs_le] at *
+  rcases ha with ⟨ha,ha'⟩
+  rcases hb with ⟨hb,hb'⟩
+  constructor <;> cases min_choice (a.v:ℝ) b.v <;> cases min_choice x y <;>
+    linarith [min_le_left (a.v:ℝ) b.v,min_le_right (a.v:ℝ) b.v,min_le_left x y,min_le_right x y,
+      le_max_left (a.e:ℝ) b.e,le_max_right (a.e:ℝ) b.e]
+
+def margin32 (f e : B) :=
+  let low := fun k => (point 0).upper ((point 1).sub ((point k).mul f))
+  let window := (point 0).upper ((point 1).lower
+    (((point 12).mul e).lower ((point 2).sub ((point 8).mul e))))
+  ((rnd (1/50) 0).add ((point (1/8)).mul (low 25))).add
+    (((point (1/8)).mul (low 250)).mul window)
+
+theorem margin32_ok {f e : B} {r E : ℝ} (hf : f.covers r) (he : e.covers E) :
+    (margin32 f e).covers (grazingMargin r E) := by
+  have hc : (rnd (1/50) 0).covers (1/50) := by apply rnd_covers; norm_num
+  have c (k : ℚ) := point_covers k
+  unfold grazingMargin margin
+  rw [div_eq_inv_mul (max _ _) 8,← one_div]
+  unfold margin32
+  dsimp only
+  have h := (hc.add ((c (1/8)).mul ((c 0).upper (one.sub ((c 25).mul hf))))).add
+    (((c (1/8)).mul ((c 0).upper (one.sub ((c 250).mul hf)))).mul
+      ((c 0).upper (one.lower (((c 12).mul he).lower ((c 2).sub ((c 8).mul he))))))
+  push_cast at h
+  exact h
+
 def reserve32 (f a b : B) : B :=
   let ab := a.mul b
   let u := (a.add b).ratio ((point 1).add ab)
   let v := (a.sub b).ratio ((point 1).sub ab)
   let e := (u.mul u).upper (v.mul v)
-  let low := (point 0).upper ((point 1).sub ((point 25).mul f))
-  let m := (rnd (1/50) 0).add ((point (1/8)).mul low)
+  let m := margin32 f e
   e.add (m.mul ((point 1).sub e))
 
 def budget32 (f w a b : B) := f.add (w.mul ((reserve32 f a b).sub f))
@@ -177,7 +210,7 @@ def budget32 (f w a b : B) := f.add (w.mul ((reserve32 f a b).sub f))
 theorem reserve32_covers {f : B} {r : ℝ} (hf : f.covers r) (ha : a.covers x) (hb : b.covers y) (hx : x^2 < 1) (hy : y^2 < 1)
     (h0 : ((point 1).add (a.mul b)).v ≠ 0)
     (h1 : ((point 1).sub (a.mul b)).v ≠ 0) :
-    (reserve32 f a b).covers (envelope x y + margin r * (1-envelope x y)) := by
+    (reserve32 f a b).covers (envelope x y + grazingMargin r (envelope x y) * (1-envelope x y)) := by
   have he := (envelope_bounds hx hy (le_refl (0:ℝ)) zero_le_one).2
   rw [envelope,max_le_iff] at he
   have hd : (x*y)^2 < 1 := by
@@ -193,11 +226,7 @@ theorem reserve32_covers {f : B} {r : ℝ} (hf : f.covers r) (ha : a.covers x) (
     (div_mul_cancel₀ _ hminus).symm
   have hu' := (hu.mul hu).upper (hv.mul hv)
   simp only [← sq] at hu'
-  have hc : (rnd (1/50) 0).covers (1/50) := by apply rnd_covers; norm_num
-  have hl := (show (point 0).covers 0 by simpa using point_covers 0).upper
-    (one.sub ((show (point 25).covers 25 by simpa using point_covers 25).mul hf))
-  have hm := hc.add ((show (point (1/8)).covers (1/8) by simpa using point_covers (1/8)).mul hl)
-  rw [show margin r = 1/50 + 1/8 * max 0 (1-25*r) by unfold margin; ring]
+  have hm := margin32_ok hf hu'
   exact hu'.add (hm.mul (one.sub hu'))
 
 def amp32 (a b : B) := (a.sub b).ratio (a.add b)

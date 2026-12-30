@@ -1,0 +1,222 @@
+import MtlxSpec.Extension.LightBsdfFilmExit
+import MtlxSpec.Extension.LightBsdfFilmDecay
+
+/-! EXT-SUPPORT: EXT-004 — contraction schedules and conditional stack bounds. -/
+namespace MtlxSpec.Extension.LightBsdfFilm.F32
+open Stack MtlxSpec.LightBsdf
+set_option autoImplicit false
+set_option maxHeartbeats 1500000
+set_option maxRecDepth 16000
+
+inductive Fuse where
+  | separate | first | second
+
+/-- SPEC: LightRT lightbsdf.h lb_stack_power. A sum of two products with
+either one carried into the final rounding. Negate an input to subtract. -/
+def dot32 (mode : Fuse) (a b c d : B) :=
+  match mode with
+  | .separate => (a.mul b).add (c.mul d)
+  | .first => a.fma b (c.mul d)
+  | .second => c.fma d (a.mul b)
+
+theorem dot32_ok {a b c d : B} {x y z w : ℝ} (ha : a.covers x) (hb : b.covers y)
+    (hc : c.covers z) (hd : d.covers w) (mode : Fuse) :
+    (dot32 mode a b c d).covers (x*y+z*w) := by
+  cases mode with
+  | separate => exact (ha.mul hb).add (hc.mul hd)
+  | first => exact ha.fma hb (hc.mul hd)
+  | second => rw [add_comm]; exact hc.fma hd (ha.mul hb)
+
+/-- SPEC: LightRT lightbsdf.h lb_stack_power. Tiny terminal components
+are divided by their shared peak before either norm is evaluated. -/
+def contractedRatio (fn fd : Fuse) (x y z w : B) : B :=
+  stackRatio (dot32 fn (x.sub z) (x.sub z) (y.sub w) (y.sub w)) (dot32 fd (x.add z) (x.add z) (y.add w) (y.add w))
+
+theorem contractedRatio_ok (fn fd : Fuse) {x y z w : B} {X Y Z W R : ℝ}
+    (hx : x.covers X) (hy : y.covers Y) (hz : z.covers Z) (hw : w.covers W)
+    (hr : R ∈ Set.Icc (0:ℝ) 1)
+    (he : (X-Z)^2+(Y-W)^2 = R*((X+Z)^2+(Y+W)^2))
+    (hf : (X+Z)^2+(Y+W)^2 ≤ 0 → R = 1) :
+    (contractedRatio fn fd x y z w).covers R := by
+  simp only [sq] at he hf
+  exact stackRatio_covers (dot32_ok (hx.sub hz) (hx.sub hz) (hy.sub hw) (hy.sub hw) fn)
+    (dot32_ok (hx.add hz) (hx.add hz) (hy.add hw) (hy.add hw) fd) hr he hf
+
+theorem scaled_contracted (fn fd : Fuse) {x y z w : B} {X Y Z W R : ℝ}
+    (hx : x.covers X) (hy : y.covers Y) (hz : z.covers Z) (hw : w.covers W)
+    (p : ℚ) (hp : 0 < p) (hr : R ∈ Set.Icc (0:ℝ) 1)
+    (he : (X-Z)^2+(Y-W)^2 = R*((X+Z)^2+(Y+W)^2))
+    (hf : (X+Z)^2+(Y+W)^2 ≤ 0 → R = 1) :
+    (contractedRatio fn fd (x.divide (point p)) (y.divide (point p))
+      (z.divide (point p)) (w.divide (point p))).covers R := by
+  have h : (point p).e < (point p).v := hp
+  have h0 : (0:ℝ) < p := by exact_mod_cast hp
+  apply contractedRatio_ok fn fd (hx.divide (point_covers p) h) (hy.divide (point_covers p) h)
+    (hz.divide (point_covers p) h) (hw.divide (point_covers p) h) hr
+  · simp only [← sub_div,← add_div,div_pow,← add_div,he,mul_div_assoc]
+  · simp only [← add_div,div_pow,div_le_iff₀ (show 0 < (p:ℝ)^2 by positivity),zero_mul]
+    exact hf
+
+def safeRatio (fn fd : Fuse) (x y z w : B) :=
+  let p := max (max |x.v| |y.v|) (max |z.v| |w.v|)
+  if 0 < p ∧ p < round32 (1/10^18) then
+    contractedRatio fn fd (x.divide (point p)) (y.divide (point p))
+      (z.divide (point p)) (w.divide (point p))
+  else contractedRatio fn fd x y z w
+
+theorem safeRatio_ok (fn fd : Fuse) {x y z w : B} {X Y Z W R : ℝ}
+    (hx : x.covers X) (hy : y.covers Y) (hz : z.covers Z) (hw : w.covers W)
+    (hr : R ∈ Set.Icc (0:ℝ) 1)
+    (he : (X-Z)^2+(Y-W)^2 = R*((X+Z)^2+(Y+W)^2))
+    (hf : (X+Z)^2+(Y+W)^2 ≤ 0 → R = 1) :
+    (safeRatio fn fd x y z w).covers R := by
+  unfold safeRatio
+  dsimp only
+  split
+  next hp => exact scaled_contracted fn fd hx hy hz hw _ hp.1 hr he hf
+  exact contractedRatio_ok fn fd hx hy hz hw hr he hf
+
+/-- SPEC: LightRT lightbsdf.h lb_stack_power. Independent choices for
+both inner products and both squared norms. -/
+def mixedTerminal32 (fx ft : Bool) (fn fd : Fuse) (a b c d u v w : B) : B :=
+  let x := u.mul (b.mac w a fx)
+  let y := (u.neg.mul b).mul v
+  let z := d.mul v
+  let t := d.mac w c.neg ft
+  safeRatio fn fd x y z t
+
+theorem mixedTerminal32_ok (fx ft : Bool) (fn fd : Fuse) {a b c d u v w : B} {m : Matrix} {U V W : ℝ}
+    (ha : a.covers m.a) (hb : b.covers m.b) (hc : c.covers m.c) (hd : d.covers m.d)
+    (hu : u.covers U) (hv : v.covers V) (hw : w.covers W)
+    (hm : 0 ≤ det m) (hU : 0 ≤ U) (hV : 0 ≤ V) :
+    (mixedTerminal32 fx ft fn fd a b c d u v w).covers (reflectance m U V W) := by
+  have hx := hu.mul (hb.mac hw ha fx)
+  have hy := (hu.neg.mul hb).mul hv
+  have hz := hd.mul hv
+  have ht := hd.mac hw hc.neg ft
+  rw [add_comm (m.b*W)] at hx
+  rw [← sub_eq_add_neg] at ht
+  apply safeRatio_ok fn fd hx hy hz ht (terminal_passive m U V W hm hU hV)
+  · have he : terminal m U V W (-1) = reflectance m U V W * terminal m U V W 1 := by
+        unfold reflectance
+        dsimp only
+        split
+        next h => exact (div_mul_cancel₀ _ h.ne').symm
+        have hn : 0 ≤ terminal m U V W (-1) := by unfold terminal; positivity
+        have hg : 0 ≤ 4*U*V*det m := by positivity
+        linarith [terminal_gap m U V W]
+    simpa only [terminal,neg_one_mul,one_mul,← sub_eq_add_neg] using he
+  · intro h
+    have ht' : terminal m U V W 1 ≤ 0 := by simpa only [terminal,one_mul] using h
+    simp [reflectance,not_lt.mpr ht']
+
+structure Schedule where
+  aa : Fuse
+  bb : Fuse
+  cc : Fuse
+  dd : Fuse
+
+def Mat32.contract (x y : Mat32) (p : Schedule) : Mat32 :=
+  ⟨dot32 p.aa x.a y.a x.b.neg y.c, dot32 p.bb x.a y.b x.b y.d,
+   dot32 p.cc x.c y.a x.d y.c, dot32 p.dd x.d y.d x.c.neg y.b⟩
+
+theorem Mat32.contract_ok {x y : Mat32} {m n : Matrix} (hx : x.encloses m)
+    (hy : y.encloses n) (p : Schedule) : (x.contract y p).encloses (product m n) := by
+  obtain ⟨a,b,c,d⟩ := hx
+  obtain ⟨e,f,g,h⟩ := hy
+  refine ⟨?_,dot32_ok a f b h _,dot32_ok c e d g _,?_⟩
+  · simpa only [contract,product,neg_mul,← sub_eq_add_neg] using dot32_ok a e b.neg g p.aa
+  · simpa only [contract,product,neg_mul,← sub_eq_add_neg] using dot32_ok d h c.neg f p.dd
+
+/-- SPEC: LightRT lightbsdf.h lb_stack_power. Each layer may use its own
+contraction choices. The terminal computation is supplied separately. -/
+def mixedTrace (finish : Mat32 → B) (x : Mat32) : List (Mat32 × Schedule) → B
+  | [] => finish x
+  | (y,p)::ys =>
+    let m := x.contract y p
+    if 0 < m.scale then mixedTrace finish (m.rescale m.scale) ys else ⟨1,1⟩
+
+theorem mixedTrace_ok {U V W : ℝ} (hU : 0 ≤ U) (hV : 0 ≤ V)
+    (finish : Mat32 → B)
+    (hf : ∀ x m, Mat32.encloses x m → 0 ≤ det m → (finish x).covers (reflectance m U V W))
+    {xs : List (Mat32 × Schedule)} {ms : List Matrix}
+    (h : List.Forall₂ (fun y n => y.1.encloses n) xs ms)
+    {x : Mat32} {m : Matrix} (hx : x.encloses m) (hd : 0 ≤ det (ms.foldl product m)) :
+    (mixedTrace finish x xs).covers (reflectance (ms.foldl product m) U V W) := by
+  induction h generalizing m x with
+  | nil => exact hf _ _ hx hd
+  | @cons y n ys ns hy _ ih =>
+    obtain ⟨y,p⟩ := y
+    simp only [mixedTrace,List.foldl_cons]
+    split
+    next hs =>
+      have he := Mat32.rescale_ok (Mat32.contract_ok hx hy p) hs
+      have hp : (0:ℝ) < (x.contract y p).scale := by exact_mod_cast hs
+      have hr := ih he (by
+        rw [fold_scale,normalize_det]
+        exact div_nonneg hd (sq_nonneg _))
+      rwa [fold_scale,normalize_power _ _ _ _ _ hp.ne'] at hr
+    have ht := terminal_passive _ _ _ W hd hU hV
+    simp only [B.covers,Rat.cast_one,abs_le]
+    change -1 ≤ 1 - reflectance (ns.foldl product (product m n)) U V W ∧ _
+    simp only [List.foldl_cons] at ht
+    constructor <;> linarith [ht.1,ht.2]
+
+/-- A separate contraction schedule may be used at every layer and
+at the terminal, including both squared norms after optional scaling. -/
+theorem mixedStack_ok {u v w : B} {U V W : ℝ}
+    (hu : u.covers U) (hv : v.covers V) (hw : w.covers W)
+    (hU : 0 ≤ U) (hV : 0 ≤ V) (fx ft : Bool) (fn fd : Fuse)
+    {xs : List (Mat32 × Schedule)} {ms : List Matrix}
+    (h : List.Forall₂ (fun y n => y.1.encloses n) xs ms)
+    {x : Mat32} {m : Matrix} (hx : x.encloses m) (hd : 0 ≤ det (ms.foldl product m)) :
+    (mixedTrace (fun z => mixedTerminal32 fx ft fn fd z.a z.b z.c z.d u v w) x xs).covers
+      (reflectance (ms.foldl product m) U V W) := by
+  refine mixedTrace_ok hU hV _ ?_ h hx hd
+  intro z a hz ha
+  obtain ⟨a,b,c,d⟩ := hz
+  exact mixedTerminal32_ok fx ft fn fd a b c d hu hv hw ha hU hV
+
+/-- A denominator floor turns local radii into a common bound independent
+of layer count. The floor applies to the computed, normalized denominator. -/
+theorem power_uniform {n d : B} {N D R : ℝ} {δ ε : ℚ} (hn : n.covers N)
+    (hd : d.covers D) (hr : R ∈ Set.Icc (0:ℝ) 1) (he : N = R*D)
+    (hp : 0 < δ) (hl : δ ≤ d.v) (heps : n.e+d.e ≤ ε*δ) :
+    |(n.v:ℝ)/d.v-R| ≤ (ε:ℝ) := by
+  have ht : (0:ℝ) < d.v := by exact_mod_cast hp.trans_le hl
+  have hn0 : 0 ≤ n.e := by exact_mod_cast (abs_nonneg _).trans hn
+  have hd0 : 0 ≤ d.e := by exact_mod_cast (abs_nonneg _).trans hd
+  have hε := nonneg_of_mul_nonneg_left ((add_nonneg hn0 hd0).trans heps) hp
+  rw [div_sub' ht.ne',abs_div,abs_of_pos ht,div_le_iff₀ ht]
+  have h : (n.e:ℝ)+d.e ≤ (ε:ℝ)*d.v := by
+    exact_mod_cast heps.trans (mul_le_mul_of_nonneg_left hl hε)
+  rw [show (n.v:ℝ)-d.v*R = (n.v-N)-R*(d.v-D) by rw [he]; ring]
+  refine (abs_sub _ _).trans ((add_le_add hn ?_).trans h)
+  rw [abs_mul,abs_of_nonneg hr.1]
+  exact (mul_le_of_le_one_left (abs_nonneg _) hr.2).trans hd
+
+/-- Independent real indices can collapse onto one prepared value. -/
+theorem collapsed_input :
+    let i : ℚ := 1+1/2^25
+    let c : ℚ := 1/2^14
+    round32 i = 1 ∧ 1-i*i*(1-c*c) < 0 ∧ 0 < 1-round32 i*round32 i*(1-c*c) := by
+  decide +kernel
+
+/-- A positive common scale protects the modulus of the complex
+radicand without changing its exact value. -/
+theorem wave_mod_scaled (x y m : ℝ) (hm : 0 < m) :
+    m * Real.sqrt ((x/m)^2+(y/m)^2) = Real.sqrt (x^2+y^2) := by
+  nth_rw 1 [← Real.sqrt_sq hm.le]
+  rw [← Real.sqrt_mul (sq_nonneg _)]
+  congr 1
+  field_simp
+
+/-- Strictly absorbing near a vanishing real radicand, a scaled 1+i
+root is checked by both component residuals. Swapping in zero must fail. -/
+theorem small_absorption :
+    let t : ℚ := 1/2^60
+    waveCheck (point 0) (point (2*t*t)) t t 0 ∧
+      ¬ waveCheck (point 0) (point (2*t*t)) 0 0 t := by
+  decide +kernel
+
+end MtlxSpec.Extension.LightBsdfFilm.F32

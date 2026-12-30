@@ -1230,8 +1230,9 @@ evaluated directly from the Johnson and Christy gold measurements.
 For real entrance amplitude $a$ and phase-rotated complex exit amplitude $z$, the squared
 denominator minus the squared numerator is $(1-a^2)(1-|z|^2)$. The passive normal wave
 and p admittance give $|z|\le 1$ for both polarizations. The round-trip phase preserves
-that norm. The power therefore lies in $[0,1]$, including the fallback to one for a squared
-denominator at most $10^{-12}$. At zero phase the amplitudes telescope to the bare
+that norm. The power therefore lies in $[0,1]$, including the historical fallback to one for a squared
+denominator at most $10^{-12}$. Current complex Airy evaluation uses the clipped
+ratio for every positive denominator and one at zero. At zero phase the amplitudes telescope to the bare
 interface. The power identity in `metalPower_zero` requires regular interfaces above the
 guard. The measured bare response uses the zero-phase calculation with air as the layer.
 
@@ -1241,16 +1242,20 @@ guard. The measured bare response uses the zero-phase calculation with air as th
 of the weighted dielectric highlight. At normal incidence both numerator and denominator
 of the real Airy power are affine in the squared sine of phase. The denominator stays
 positive, so the larger endpoint $E$ bounds the whole interval. Reserve
-$E+(1-E)(1/50+\max(0,1-25F_0)/8)$
+$E+(1-E)M$ where
+$M=1/50+\max(0,1-25F_0)/8+\max(0,1-250F_0)\max(0,\min(1,12E,2-8E))/8$
 for the filmed portion. At oblique angles the implementation explicitly caps this portion
 at the corresponding Schlick curve. Affinity in $F_0$ bounds the weighted mixture by
 the Schlick response at the blended budget.
 
 LightRT's 162000-case grazing sweep compares against a double characteristic
 matrix. The low-index reserve reduces peak absolute error from 0.1370 to
-0.0686 and RMS from 0.00980 to 0.00270. The tradeoff is less light available
-to diffuse and subsurface layers, by up to 0.115 in the sampled white
-furnace cases. The reserve above $F_0=0.04$ is unchanged.
+0.02424 and RMS from 0.00980 to 0.000858. The previous reserve gave
+0.0686 and 0.00270 respectively. The extra term vanishes for $F_0 ≥ 0.004$
+or $E$ outside (0, 0.25). The total margin is at most 0.27. White furnace
+response peaked at 0.91649. The largest sampled reduction in throughput
+available below the highlight rose from 0.115 to 0.16053 relative to the
+constant 2% margin. These measurements do not bound every grazing angle.
 
 `filmAlbedo_le` integrates this comparison over the visible-normal sampler using the
 nonnegative white GGX response as its mask. `plastic_albedo` uses the existing split-sum
@@ -1268,7 +1273,7 @@ a double complex characteristic matrix through 2000 nm and checks range at 10000
 `LightBsdfFilmBinary32.lean` computes rational error intervals for the C evaluation
 order with separate multiply and add instructions and nearest-even rounding. Each
 input supplies a binary32 value and an absolute error covering the corresponding
-real component. `airy32_covers` propagates these through phase rotation, the
+real component. For the historical guard, `airy32_covers` propagates these through phase rotation, the
 numerator and denominator, and the guarded division. In the regular branch
 the ratio error before final rounding is at most the sum of the two absolute
 errors divided by the computed denominator, since the ideal power is at most
@@ -1602,15 +1607,63 @@ every input on that branch. Bit zero denotes separate rounding.
 | RTX 3070 probe | Grazing mask | Tangent mask | Compiled evidence |
 | --- | --- | --- | --- |
 | CUDA `--fmad=false` | 0x1 | 0x1 | 0 FFMA instructions |
-| CUDA `--fmad=true` | 0x2 | 0x10 | 16 FFMA instructions |
-| Vulkan default | 0x2 | 0x10 | 0 NoContraction decorations |
-| Vulkan precise | 0x1 | 0x1 | 13 NoContraction decorations |
+| CUDA `--fmad=true` | 0x2 | 0x10 | 3 FFMA instructions |
+| Vulkan default | 0x2 | 0x10 | 35 NoContraction decorations |
+| Vulkan precise | 0x1 | 0x1 | 61 NoContraction decorations |
 
 The fused results matched contraction of the index difference product
 at grazing, and of both 1−c² and the n² subtraction on the other
-branch. The instruction counts cover the entire CUDA probe. SPIR-V
+branch. The instruction counts cover the raw CUDA estimate kernel. SPIR-V
 decorations constrain contraction but do not report driver instructions.
 The masks measure these isolated builds, not every renderer call site.
+
+### Exit, contraction and device coverage
+
+`transmitted_exit` in `LightBsdfFilmExit.lean` joins the
+prepared critical-sign result to the observed lossless square root and
+the p admittance. Direct square root avoids squaring an already small
+radicand. The synthetic $2^{-118}$ case exercises the reconstruction
+limit. No scene is known to attain that exact radicand. Matched media
+use the incident admittance directly. The empty-stack test at $c=2^{-100}$
+requires zero reflected power even though its unscaled denominator would
+round to zero. The plate renders use $c=0.00013$ and $2^{-14}$ with matched
+and contrasting indices.
+
+`observed_ok` charges deviations such as flushing a subnormal to the
+error radius. This requires an observed value for each affected operation.
+`collapsed_input` shows why the sign for prepared inputs cannot certify the
+original real indices. At $c=2^{-14}$, rounding $1+2^{-25}$ to one can
+reverse the sign. `resonant_ok` covers the zero-only complex Airy guard
+and `resonance_replay` checks the formerly opaque cancellation case.
+`prepared_phase` propagates index, cosine, thickness and wavelength
+enclosures through a supplied root and valid reduction quotient.
+`finish32_ok` combines prepared lobes for both evaluation orders.
+
+`LightBsdfFilmMixed.lean` proves `mixedStack_ok` for enclosed layers,
+admittances and a passive product. Each matrix entry can round separately
+or fuse either product. The terminal allows independent contraction and
+a common positive scale before squaring tiny amplitudes. `wave_mod_scaled`
+proves the exact modulus identity for absorbing exits. `small_absorption`
+checks a near-zero complex root and rejects a zero substitute.
+`power_uniform` bounds the pre-rounding quotient by ε when the computed
+denominator is at least δ > 0 and the two error radii sum to at most εδ.
+This condition excludes arbitrarily ill-conditioned resonances.
+
+The device probes compare empty-stack power with double Fresnel at the
+observed corrected radicand (absolute tolerance 0.000002). Even rows cycle
+through tiny matched terminals, the scaled complex modulus, a product
+near the smallest normal float, and a direct root near the synthetic
+limit. Of 1935 subnormal products CUDA preserved all, while Vulkan
+flushed all to zero in both modes. Precise multiplication alone cannot
+guarantee gradual underflow on this device. Odd rows check decay. For each of the
+four builds, 4096 depths $(2j+1)/64$ passed exact rational evaluation of
+the `decay_range` endpoints with maximum certified absolute error below
+$1.126 × 10^{-7}$. Above depth 16 the interval uses zero and an upper
+bound at 16. This is a sample check of device functions.
+Run `python3 scripts/check-lightbsdf-contraction.py production` to
+reassemble and validate all four shipped film SPIR-V modules and check
+their scaling and margin constants. Neither validation nor the isolated
+probes establish equivalence for every compiler transformation.
 
 ## Nested glass
 

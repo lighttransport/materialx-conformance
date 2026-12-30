@@ -60,6 +60,7 @@ int main(void) {
     }
 #ifdef FILM_GPU
     if (!dispatch(inputs,results,count)) return 2;
+    int flushed = 0, subnormal = 0;
     unsigned masks[] = {7,63};
 #endif
     int errors = 0, bypass = 0, fused = 0, total = 0;
@@ -70,6 +71,31 @@ int main(void) {
         int modes = estimates(i,n,c,v);
 #ifdef FILM_GPU
         unsigned matches = 0;
+        // Compare the production stack exit to independent double Fresnel
+        // using the device radicand, isolating terminal arithmetic.
+        double root = sqrt(fmax(0,results[j][1])), u = (double)i*c;
+        double rs = (u-root)/(u+root), a0 = (double)c/i, b0 = root/((double)n*n);
+        double rp = (a0-b0)/(a0+b0), expected = 0.5*(rs*rs+rp*rp);
+        float sample = results[j][3];
+        int ok;
+        switch (j%8) {
+        case 0: ok = sample == 0; break;
+        case 2: ok = fabs(sample/(5.0*i*0x1p-90)-1) < 1e-6; break;
+        case 4: {
+            float ref = (float)((double)i*i*0x1p-128);
+            if (ref < 0x1p-126f) ++subnormal;
+            if (sample == 0) ++flushed;
+            ok = sample == ref || (ref < 0x1p-126f && sample == 0);
+            break;
+        }
+        case 6: ok = fabs(sample/sqrt(i*0x1p-118)-1) < 1e-6; break;
+        default: ok = fabs(sample-exp(-(j%8192)/64.0)) < 2e-7;
+        }
+        if (!(fabs(results[j][2]-expected) < 2e-6) || !ok) {
+            fprintf(stderr,"terminal row %d got %a expected %a auxiliary %a\n",
+                    j,results[j][2],expected,sample);
+            return 1;
+        }
 #endif
         for (int m = 0; m < modes; ++m) {
             ++total;
@@ -96,6 +122,8 @@ int main(void) {
 #endif
     }
 #ifdef FILM_GPU
+    for (int j = 1; j < 8192; j += 2) printf("decay %a\n", results[j][3]);
+    printf("%d subnormal products, %d flushed\n",subnormal,flushed);
     printf("common GPU mode masks: grazing %#x tangent %#x\n",masks[0],masks[1]);
     if (argc > 1 && !(masks[0] & masks[1] & 1)) {
         fprintf(stderr,"expected separate rounding on both branches\n");

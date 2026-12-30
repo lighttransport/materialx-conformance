@@ -199,6 +199,8 @@ int main(void) {
     // Matched terminals. At 2^-14, 1-c*c rounds to one and triggers
     // the old guard. The matched normal wave must survive.
     LbStack empty = {0};
+    failed |= check("tiny modulus", lb_wave_mod(3*0x1p-90f, 4*0x1p-90f), 5*0x1p-90f);
+    failed |= check("tiny matched", lb_stack_power(empty, 0, 1, 1, 0, 0x1p-100f, 600), 0);
     failed |= check("rounded exit guard",
                     lb_stack_power(empty, 0, 1, 1, 0, 0x1p-14f, 600), 0);
     failed |= check("matched exit",
@@ -215,12 +217,12 @@ int main(void) {
     // guard_jump proves zero in real arithmetic before rounding the inputs.
     float rounded = (float)(1.0 - 501.0 / 1e9);
     failed |= check("guard input", rounded, 1.0f - 0x1p-21f);
-    failed |= check("guard jump", lb_airy_c(-rounded, rounded, 0, 1, 0), 1);
-    // Same vanishing numerator. Only the smaller denominator trips the guard.
+    failed |= check("transparent resonance", lb_airy_c(-rounded, rounded, 0, 1, 0), 0);
+    // Same vanishing numerator. Both sides of the historical guard transmit.
     for (int k = 20; k <= 21; ++k) {
         float x = 1.0f - ldexpf(1.0f, -k);
         failed |= check(k == 20 ? "above guard" : "below guard",
-                        lb_airy_c(-x, x, 0, 1, 0), k == 20 ? 0 : 1);
+                        lb_airy_c(-x, x, 0, 1, 0), 0);
     }
     // 2 * 62.5 / 500 = 1/4 turn. Removing the layer gives bare power 1/5.
     LbStack stack = {{2}, {62.5f}};

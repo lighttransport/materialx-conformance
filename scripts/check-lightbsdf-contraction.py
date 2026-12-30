@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Replay isolated LightRT stack estimates against the uncontracted C oracle."""
 import argparse
+from fractions import Fraction
+from math import factorial
 import os
 from pathlib import Path
 import re
@@ -21,6 +23,30 @@ def run(*args):
     subprocess.run(args, check=True)
 
 
+def replay(exe, separate):
+    # Evaluate LightBsdfFilmDecay.decay_range with exact rationals.
+    args = [exe, "--separate"] if separate else [exe]
+    rows = subprocess.check_output(args, text=True).splitlines()
+    tail = Fraction(17, factorial(16)*16)
+    worst = Fraction(0)
+    samples = 0
+    for line in rows:
+        if not line.startswith("decay "):
+            print(line)
+            continue
+        d = Fraction(2*samples+1, 64)
+        observed = Fraction(float.fromhex(line.split()[1]))
+        x = -min(d, 16)/16
+        poly = sum(x**i/factorial(i) for i in range(16))
+        lo = max(0, poly-tail)**16 if d <= 16 else 0
+        hi = (poly+tail)**16
+        worst = max(worst, observed-lo, hi-observed)
+        samples += 1
+    if samples != 4096 or worst >= Fraction(1, 5000000):
+        raise ValueError(f"{samples} decay samples, error bound {float(worst)}")
+    print(f"{samples} decay samples, absolute error bound {float(worst):.9g}")
+
+
 def cuda(root, work, arch):
     header = root / "examples/mtlxrender/lightbsdf.h"
     source = work / "probe.cu"
@@ -31,7 +57,21 @@ __global__ void probe(float4 *data) {
     int j = blockIdx.x*blockDim.x+threadIdx.x;
     float n0 = data[j].x, n = data[j].y, c = data[j].z;
 ''' + estimate(header.read_text()) + '''
-    data[j] = make_float4(exit2,lb_critical_q2(n0,n,c,exit2),0,0);
+    data[j].w = exit2;
+}
+__global__ void terminal(float4 *data) {
+    int j = blockIdx.x*blockDim.x+threadIdx.x;
+    float n0 = data[j].x, n = data[j].y, c = data[j].z, exit2 = data[j].w;
+    LbStack layers = {};
+    float power = lb_stack_power(layers,0,n0,n,0,c,600);
+    float tiny = lb_stack_power(layers,0,n0,n0,0,7.88860905221e-31f,600);
+    if (j%8 == 2) tiny = lb_wave_mod(3.0f*n0*8.077935669463161e-28f,4.0f*n0*8.077935669463161e-28f);
+    if (j%8 == 4) {
+        float t0 = n0*5.421010862427522e-20f;
+        tiny = t0*t0;
+    }
+    if (j%8 == 6) tiny = sqrtf(n0*3.009265538105056e-36f);
+    data[j] = make_float4(exit2,lb_critical_q2(n0,n,c,exit2),power,j%2 == 0 ? tiny : expf(-float(j%8192)/64.0f));
 }
 extern "C" int dispatch(const float in[][4], float out[][4], int rows) {
     float4 *data;
@@ -39,6 +79,7 @@ extern "C" int dispatch(const float in[][4], float out[][4], int rows) {
     if (rows%128 || cudaMalloc(&data,bytes) != cudaSuccess) return 0;
     if (cudaMemcpy(data,in,bytes,cudaMemcpyHostToDevice) != cudaSuccess) return 0;
     probe<<<rows/128,128>>>(data);
+    terminal<<<rows/128,128>>>(data);
     int ok = cudaMemcpy(out,data,bytes,cudaMemcpyDeviceToHost) == cudaSuccess;
     cudaFree(data);
     return ok;
@@ -49,10 +90,11 @@ extern "C" int dispatch(const float in[][4], float out[][4], int rows) {
         run("nvcc", "-O2", "-arch="+arch, "--fmad="+fuse, "-I"+str(header.parent),
             source, work / "oracle.o", "-o", exe)
         sass = subprocess.check_output(["cuobjdump", "--dump-sass", exe], text=True)
+        sass = next(block for block in sass.split("Function : ") if block.startswith("_Z5probe"))
         print("CUDA --fmad="+fuse, "FFMA instructions", sass.count("FFMA"), flush=True)
         if fuse == "false" and "FFMA" in sass:
             raise RuntimeError("unexpected FFMA in uncontracted CUDA probe")
-        run(exe, "--separate") if fuse == "false" else run(exe)
+        replay(exe, fuse == "false")
 
 
 def vulkan(root, work, cc):
@@ -80,14 +122,21 @@ int dispatch(const float in[][4], float out[][4], int rows) {
 }
 ''')
     src = (root / "vk/shaders/lightbsdf.glsl").read_text()
-    start = src.index("float lb_critical_q2(")
-    critical = src[start:src.index("\n}", start)+2]
+    def function(name):
+        start = src.index(name + "(")
+        return src[start:src.index("\n}", start)+2]
+    critical = "\n".join(
+        [line for line in src.splitlines() if line.startswith(
+            ("#define LB_PI ", "#define LB_EMPTY_STACK ", "struct LbStack ", "float lb_clamp01("))] +
+        [function("void lb_sincos_turn"), function("float lb_critical_q2"), function("float lb_wave_mod"), function("float lb_stack_power")])
     shader = work / "probe.comp"
     for precise in (False, True):
         expr = estimate(src)
+        production = critical
         if precise:
+            production = critical.replace("float exit2 =", "precise float exit2 =")
             expr = expr.replace("float exit2", "precise float exit2")
-        shader.write_text("#version 460\n" + critical + '''
+        shader.write_text("#version 460\n" + production + '''
 layout(local_size_x=64) in;
 layout(binding=0,std430) readonly buffer In { vec4 inputs[]; };
 layout(binding=1,std430) writeonly buffer Out { vec4 results[]; };
@@ -97,7 +146,15 @@ void main() {
     if (j >= pc.count) return;
     float n0 = inputs[j].x, n = inputs[j].y, c = inputs[j].z;
 ''' + expr + '''
-    results[j] = vec4(exit2,lb_critical_q2(n0,n,c,exit2),0,0);
+    float power = lb_stack_power(LB_EMPTY_STACK,0,n0,n,0.0,c,600.0);
+    float tiny = lb_stack_power(LB_EMPTY_STACK,0,n0,n0,0.0,7.88860905221e-31,600.0);
+    if (j%8 == 2) tiny = lb_wave_mod(3.0*n0*8.077935669463161e-28,4.0*n0*8.077935669463161e-28);
+    if (j%8 == 4) {
+        float t0 = n0*5.421010862427522e-20;
+        tiny = t0*t0;
+    }
+    if (j%8 == 6) tiny = sqrt(n0*3.009265538105056e-36);
+    results[j] = vec4(exit2,lb_critical_q2(n0,n,c,exit2),power,j%2 == 0 ? tiny : exp(-float(j%8192)/64.0));
 }
 ''')
         spv = work / "probe.spv"
@@ -105,8 +162,10 @@ void main() {
         asm = subprocess.check_output(["spirv-dis", spv], text=True)
         print("Vulkan precise", precise, "NoContraction decorations",
               asm.count("NoContraction"), flush=True)
-        if precise and "NoContraction" not in asm:
+        if precise and asm.count("NoContraction") <= baseline:
             raise RuntimeError("missing precise decorations")
+        if not precise:
+            baseline = asm.count("NoContraction")
         words = struct.iter_unpack("<I", spv.read_bytes())
         (work / "probe.h").write_text(
             "static const uint32_t lightbsdf_vk_test_spv[] = {" +
@@ -115,12 +174,33 @@ void main() {
         run(cc, "-O1", "-ffunction-sections", "-Wl,--gc-sections", "-I"+str(root),
             host, work / "oracle.o", root / "lightrt_vkew.c", root / "lightrt_c_tri.c",
             root / "lightrt_c_subd.c", "-lm", "-ldl", "-lvulkan", "-o", exe)
-        run(exe, "--separate") if precise else run(exe)
+        replay(exe, precise)
+
+
+def production(root, work):
+    """Validate the four split binaries that ship with spectral_pt."""
+    directory = root / "examples/spectral_pt/vk"
+    for stage in ("shade", "light"):
+        for surface in ("lb", "glass"):
+            name = f"spt_{stage}_{surface}.spv"
+            header = (directory / (name+".h")).read_text()
+            tail = (directory / (name+".inc")).read_text()
+            body = header.split("{", 1)[1].split("}", 1)[0]
+            body = body.replace(f'#include "{name}.inc"', tail)
+            body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
+            words = [int(x, 0) for x in body.split(",") if x.strip()]
+            path = work / name
+            path.write_bytes(struct.pack(f"<{len(words)}I", *words))
+            run("spirv-val", "--target-env", "vulkan1.1", path)
+            for value in (1e-18, 1e18, 250.0):
+                if struct.unpack("<I", struct.pack("<f", value))[0] not in words:
+                    raise ValueError(f"{name} missing constant {value}")
+            print(name, len(words), "words validated")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("backend", choices=["cuda", "vk"])
+    parser.add_argument("backend", choices=["cuda", "vk", "production"])
     parser.add_argument("--root", type=Path, default=os.getenv("LIGHTRT_ROOT", "../lightrt"))
     parser.add_argument("--arch", default="sm_86")
     args = parser.parse_args()
@@ -128,6 +208,8 @@ def main():
     root = args.root.resolve()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
+        if args.backend == "production":
+            return production(root, work)
         run(cc, "-std=c11", "-O2", "-ffp-contract=off", "-fno-fast-math", "-DFILM_GPU",
             "-I"+str(root / "examples/mtlxrender"), "-c", ORACLE, "-o", work / "oracle.o")
         if args.backend == "cuda":

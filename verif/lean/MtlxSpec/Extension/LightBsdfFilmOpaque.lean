@@ -43,7 +43,33 @@ theorem envelope_bounds {a b s : ℝ} (ha : a^2 < 1) (hb : b^2 < 1)
 def indexOfF0 (r : ℝ) := (1+Real.sqrt r)/(1-Real.sqrt r)
 def normalMax (r nf : ℝ) := envelope (amp 1 nf) (amp nf (indexOfF0 r))
 def margin (r : ℝ) := 1/50 + max 0 (1-25*r)/8
-def reserve (r nf : ℝ) := normalMax r nf + margin r * (1-normalMax r nf)
+/-- SPEC: LightRT lightbsdf.h lb_film_margin. Extra reserve for nearly
+matched bases, tapered by the maximum normal reflectance. -/
+def grazingMargin (r e : ℝ) :=
+  margin r + (1/8 * max 0 (1-250*r)) * max 0 (min 1 (min (12*e) (2-8*e)))
+
+theorem grazingMargin_bounds {r : ℝ} (hr : 0 ≤ r) (e : ℝ) :
+    0 ≤ grazingMargin r e ∧ grazingMargin r e ≤ 27/100 := by
+  have aux (k : ℝ) (hk : 0 ≤ k) : max 0 (1-k*r) ≤ 1 :=
+    max_le zero_le_one (by linarith [mul_nonneg hk hr])
+  have ht : max 0 (min 1 (min (12*e) (2-8*e))) ≤ 1 :=
+    max_le zero_le_one (min_le_left _ _)
+  unfold grazingMargin margin
+  constructor
+  · positivity
+  · have ha := mul_le_of_le_one_right
+      (show 0 ≤ (1:ℝ)/8 * max 0 (1-250*r) by positivity) ht
+    linarith [aux 25 (by norm_num),aux 250 (by norm_num)]
+
+theorem grazingMargin_off {r e : ℝ} (h : 1/250 ≤ r ∨ 1/4 ≤ e ∨ e ≤ 0) :
+    grazingMargin r e = margin r := by
+  unfold grazingMargin
+  rcases h with h|h|h
+  · rw [max_eq_left (by linarith : 1-250*r ≤ 0)]; ring
+  · rw [max_eq_left (le_trans (min_le_right _ _) (le_trans (min_le_right _ _) (by linarith : 2-8*e ≤ 0)))]; ring
+  · rw [max_eq_left (le_trans (min_le_right _ _) (le_trans (min_le_left _ _) (by linarith : 12*e ≤ 0)))]; ring
+
+def reserve (r nf : ℝ) := normalMax r nf + grazingMargin r (normalMax r nf) * (1-normalMax r nf)
 def budget (r nf w : ℝ) := r + w*(reserve r nf-r)
 def highlight (r c : ℝ) := r + (1-r)*(1-c)^5
 def blend (w x y : ℝ) := (1-w)*x+w*y
@@ -61,13 +87,12 @@ theorem reserve_bounds {r nf : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) (hn : 0 < nf) :
     ring
   rw [airy_zero zero_lt_one hn hi, hx, neg_sq, Real.sq_sqrt hr] at h
   change r ≤ normalMax r nf ∧ normalMax r nf ≤ 1 at h
-  have hm : 0 ≤ margin r ∧ margin r ≤ 1 := by
-    unfold margin
-    cases max_choice (0:ℝ) (1-25*r) <;> constructor <;> linarith [le_max_left (0:ℝ) (1-25*r)]
+  have hm := grazingMargin_bounds hr (normalMax r nf)
+  have hle := hm.2.trans (by norm_num : (27:ℝ)/100 ≤ 1)
   unfold reserve
   constructor
   · linarith [h.1, mul_nonneg hm.1 (sub_nonneg.mpr h.2)]
-  · linarith [mul_le_of_le_one_left (sub_nonneg.mpr h.2) hm.2]
+  · linarith [mul_le_of_le_one_left (sub_nonneg.mpr h.2) hle]
 
 theorem budget_bounds {r nf w : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) (hn : 0 < nf)
     (hw : 0 ≤ w) (hw1 : w ≤ 1) : r ≤ budget r nf w ∧ budget r nf w ≤ 1 := by

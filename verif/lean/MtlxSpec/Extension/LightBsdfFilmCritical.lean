@@ -68,7 +68,7 @@ theorem linearV_ok {v : B} {p : ℚ} {k q : ℝ} (hv : v.covers k)
     (sq_nonneg _) (by linarith)
 
 /-- SPEC: LightRT lightbsdf.h lb_stack_power. For positive incidence
-and zero extinction, compare the rounded squared index and tangent
+and zero extinction at unequal indices, compare the rounded squared index and tangent
 directly. An ambiguous comparison must also cover the other branch. -/
 def tir32 (n2 t power : B) : B :=
   if n2.v ≤ t.v then ⟨1, if n2.v+n2.e ≤ t.v-t.e then 0 else 1⟩
@@ -104,7 +104,7 @@ theorem tir32_ok {n t p : B} {N T R : ℝ} (hn : n.covers N) (ht : t.covers T)
     next h => exact le_max_of_le_left (hp (lt_of_not_ge h))
 
 /-- A matched stack at grazing can lose its positive exit radicand. -/
-theorem matched_guard :
+theorem legacy_matched_guard :
     let c : ℚ := 1/2^14
     let n := point 1
     let t := tangent32 n (point c)
@@ -126,5 +126,28 @@ theorem small_phase {turn : B} {T : ℝ} (ht : turn.covers T) (hp : 0 ≤ T)
   have hv : (turn.v:ℝ) ≤ 1/100000 := by simpa using (Rat.cast_le (K := ℝ)).2 (hs.trans hh)
   have hd : (turn.e:ℝ) ≤ 1/1000000 := by simpa using (Rat.cast_le (K := ℝ)).2 he
   linarith [(abs_le.mp ht).1, mul_le_mul_of_nonneg_right pi_lt_four.le hp]
+
+/-- SPEC: LightRT lightbsdf.h lb_stack_power. For equal prepared indices
+the lossless normal wave is the incident normal component. -/
+def matchedQ2 (n c : B) := (n.mul c).mul (n.mul c)
+
+theorem matchedQ2_ok {n c : B} {N C : ℝ} (hn : n.covers N) (hc : c.covers C) :
+    (matchedQ2 n c).covers (N*N-N*N*(1-C*C)) := by
+  rw [show N*N-N*N*(1-C*C) = N*C*(N*C) by ring]
+  exact (hn.mul hc).mul (hn.mul hc)
+
+theorem matchedRoot_ok {n c : B} {N C : ℝ} (hn : n.covers N) (hc : c.covers C)
+    (hp : 0 < N) (hv : 0 < C) :
+    0 < N*N-N*N*(1-C*C) ∧
+    (n.mul c).covers (Real.sqrt (N*N-N*N*(1-C*C))) := by
+  rw [show N*N-N*N*(1-C*C) = (N*C)^2 by ring, Real.sqrt_sq (by positivity)]
+  exact ⟨by positivity, hn.mul hc⟩
+
+theorem corrected_matched_guard :
+    let c := point (1/2^14)
+    let n := point 1
+    (matchedQ2 n c).v = 1/2^28 ∧
+    (stack32 n (point 0) (point 0) n (n.mul c) (n.mul c) (point 0)).v = 0 := by
+  decide +kernel
 
 end MtlxSpec.Extension.LightBsdfFilm.F32

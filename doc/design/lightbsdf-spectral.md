@@ -1427,14 +1427,25 @@ Replacing sin(x)/q or tanh(x)/q by k adds at most 6kx² to the absolute
 error radius. At q = 0 both continuous extensions equal k. These are
 layer coefficient bounds. The matrix walk propagates the resulting errors.
 
-For a lossless exit at positive incidence, `tir32_ok` covers either
+For a lossless exit with unequal prepared indices at positive incidence,
+`tir32_ok` covers either
 direction of a rounded total-reflection decision. An ambiguous early
 return can cost a full unit. In the bare matched example at cosine
-2⁻¹⁴, the exact power is zero but binary32 rounds 1−c² to one and
-returns one. The native replay also checks cosine 2⁻¹¹, where the
-exit radicand survives. This describes the stack kernel directly.
-Reachability through scene dispatch and branch changes between the
-propagating and evanescent formulas outside the linear regime remain open.
+2⁻¹⁴, the old guard returned one because binary32 rounds 1−c² to one.
+For equal lossless terminal indices the stack now uses n₀c directly.
+Layers matching the incident index use (n₀c)² for the radicand.
+`matchedRoot_ok` and `matchedQ2_ok` certify these substitutions for a
+common real index. `corrected_matched_guard` checks zero reflected power
+in the original example. Equal terminals can still reflect from intervening
+layers with different indices.
+
+The renderer regression uses a polished surface with n=1 and k=0, two
+50 nm layers and a view cosine near 0.00013. Under a unit sky, matching
+both layers reduced the CPU mean from 0.000062 to below 10⁻⁸ after the
+fix. Changing both layer indices to 1.5 gives about 0.923. The equality
+test uses the prepared indices without a tolerance. Rounding distinct
+real indices to the same float and changes between propagating and
+evanescent branches outside the linear regime remain open.
 
 Run `LIGHTRT_ROOT=../lightrt bash scripts/check-lightbsdf-binary32.sh`
 from the repository root for the native guard and stack replay.

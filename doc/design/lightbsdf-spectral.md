@@ -1470,13 +1470,35 @@ binary32 avoids rounding away the sign. A zero exit radicand selects
 total reflection and a zero layer radicand selects the linear limit.
 
 `LightBsdfFilmTransition.lean` proves the numerator identity, positive
-and zero tests, sign preservation through the carry loop, and a residual enclosure for an
-observed result. Given the convolution bounds, each biased carry fits
-in a signed 32-bit integer. For signed radicand z, both normalized diagonal limits
-are one. The off-diagonal factor tends to k from either side with error
+and zero tests, sign preservation through the carry loop, and a residual
+enclosure for an observed result. Given the convolution bounds, each
+biased carry fits in a signed 32-bit integer. For signed radicand z,
+both normalized diagonal limits are one. The off-diagonal factor tends to k from either side with error
 at most 6k³|z| for k√|z| ≤ 1/2 and k ≥ 0. These are exact layer limits.
 Intervals spanning the transition still need a branch allowance unless
 the prepared inputs resolve the sign.
+
+`LightBsdfFilmDigits.lean` starts with encoded integers satisfying
+0 ≤ N ≤ I ≤ 3·2²³ and 0 ≤ C < 2³⁶. It models each convolution as a sum
+of shifted rows. The first product occupies seven digits. Squaring it
+and subtracting the shifted difference of squares leaves fourteen
+coefficients. `signed_ok` proves that normalization preserves the
+numerator. `signed_neg` reads its sign from the high digit. `magnitude_ok`
+proves that the second carry pass recovers its absolute value without
+losing a high digit.
+
+The renderer adds digits from low to high and divides by 512 after
+each addition. With exact arithmetic the final factor of 256 gives
+256/512¹⁴ = 2⁻¹¹⁸ (`recovered`). For rounded additions, `recovered_error`
+bounds the absolute error by 8.35 × 10⁻⁷ times the absolute exact
+radicand. This preserves every nonzero sign and gives zero at equality.
+The proof assumes exact binary scaling and a rounding function that
+preserves zero, stays at or below 512 and has relative error at most
+2⁻²⁴ on [2⁻¹¹⁸, 512]. After j digits a nonzero accumulator is at least
+513⁻ʲ, so each nonzero sum lies in that interval for all fourteen steps.
+This model assumes exact input encoding and integer operations. It does
+not certify compiler behavior, flush-to-zero modes or the fallback
+selection threshold.
 
 The compiled digit loops were tested separately. On compilers supporting
 128-bit integers, `tests/lightbsdf_film.c` compares the rounded critical

@@ -50,14 +50,56 @@ def replay(exe, separate):
         raise ValueError(f"{samples} decay samples, error bound {float(worst)}")
     if deep >= Fraction(1, 2**126):
         raise ValueError(f"excess decay error at depth >= 88: {float(deep)}")
+    print("roulette: four thresholds over all 16777216 draw values passed")
     print(f"{samples} decay samples, absolute error bound {float(worst):.9g}, "
           f"depth >= 88: {float(deep):.9g}")
+
+
+def roulette_probe(root, cuda):
+    """Compile the renderer's actual decision body with a minimal lane packet."""
+    directory = root / "examples/spectral_pt"
+    if cuda:
+        src = (directory / "spt_kernel.h").read_text()
+        start = src.index("SPT_FN int spt_roulette(")
+        prefix = """#define SPT_FN static __device__ inline
+#define SPT_NLAMBDA 4
+struct SptPath { float T[4]; };
+"""
+        call = """SptPath p = {{0.5f*t,0,0,t}};
+            bool keep = spt_roulette(&p,u,0.95f);
+            float lane = p.T[0];"""
+    else:
+        src = (directory / "vk/spt_shade.comp").read_text()
+        start = src.index("bool roulette(")
+        prefix = ""
+        call = """vec4 p = vec4(0.5*t,0,0,t);
+            bool keep = roulette(p,u,0.95);
+            float lane = p.x;"""
+    function = src[start:src.index("\n}", start)+2]
+    qualifier = "SPT_FN " if cuda else ""
+    return prefix + function + "\n" + qualifier + """bool rouletteGrid(int first, int stride) {
+    for (int k = first; k < 16777216; k += stride) {
+        float u = float(k)/16777216.0f;
+        for (int test = 0; test < 4; ++test) {
+            float t = test == 0 ? 0.0f : test == 1 ? 3.0f/33554432.0f : test == 2 ? 0.75f : 1.0f;
+            int count = test == 0 ? 0 : test == 1 ? 2 : test == 2 ? 12582912 : 15938355;
+            """ + call + """
+            if (keep != (k < count)) return false;
+            if (keep) {
+                float want = test == 3 ? 0.5263157894736842f : 0.5f;
+                if (!(lane >= want-1e-7f && lane <= want+1e-7f)) return false;
+            }
+        }
+    }
+    return true;
+}
+"""
 
 
 def cuda(root, work, arch):
     header = root / "examples/mtlxrender/lightbsdf.h"
     source = work / "probe.cu"
-    source.write_text('''
+    source.write_text(roulette_probe(root, True) + '''
 #define LB_FN static __device__ inline
 #include "lightbsdf.h"
 __global__ void probe(float4 *data) {
@@ -86,6 +128,7 @@ __global__ void terminal(float4 *data) {
         LbStack pair = {{1,2},{150,75}};
         tiny = lb_stack_power(pair,(j/32)%2,1,1,0,1,600);
     }
+    if (!rouletteGrid(j,blockDim.x*gridDim.x)) power = -1.0f;
     data[j] = make_float4(exit2,lb_critical_q2(n0,n,c,exit2),power,j%2 == 0 ? tiny : expf(-float(j%8192)/64.0f));
 }
 extern "C" int dispatch(const float in[][4], float out[][4], int rows) {
@@ -151,7 +194,7 @@ int dispatch(const float in[][4], float out[][4], int rows) {
         if precise:
             production = critical.replace("float exit2 =", "precise float exit2 =")
             expr = expr.replace("float exit2", "precise float exit2")
-        shader.write_text("#version 460\n" + production + '''
+        shader.write_text("#version 460\n" + roulette_probe(root, False) + production + '''
 layout(local_size_x=64) in;
 layout(binding=0,std430) readonly buffer In { vec4 inputs[]; };
 layout(binding=1,std430) writeonly buffer Out { vec4 results[]; };
@@ -180,6 +223,7 @@ void main() {
         pair.d[0] = 150; pair.d[1] = 75;
         tiny = lb_stack_power(pair,int((j/32)%2),1,1,0,1,600);
     }
+    if (!rouletteGrid(int(j),int(pc.count))) power = -1.0;
     results[j] = vec4(exit2,lb_critical_q2(n0,n,c,exit2),power,j%2 == 0 ? tiny : exp(-float(j%8192)/64.0));
 }
 ''')

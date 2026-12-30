@@ -13,8 +13,13 @@ and the [Lean path certificates](../../verif/lean/MtlxSpec/Extension/LightBsdfFi
 | Device arithmetic | Multiply-add enclosures include optional contraction and subnormal flushing. | Four RTX 3070 builds distinguish separate, fused and flushed products. |
 | Phase and decay | Nearest-even quadrant reduction bounds phase for rational turns. At real optical depth ≥ 128, transmission is below 2⁻¹⁸⁰. | Each build checks 4,096 exponential samples against rational bounds. The largest bound was below 5.23 × 10⁻⁸. |
 | Pixel accumulation | Prepared BSDF terms propagate through continuous draws, environment weighting and repeated XYZ and band contributions. | A CPU replay compares two bounces, skipped lanes and adjacent bands with LightRT’s accumulator. |
+| Russian roulette | A four-lane bound covers threshold crossings. A reference weight correction preserves each keep decision on the 24-bit grid and removes finite-grid bias before rounding. | CPU, CUDA and Vulkan replays checked all 16,777,216 draws for each of four thresholds. Production weights are unchanged. |
 
-The pixel theorem assumes fixed sampling decisions, known band membership
+The [roulette analysis](../design/lightbsdf-spectral.md#roulette-on-the-24-bit-draw-grid)
+assumes a uniform grid for its mean calculation. The count of surviving
+draws holds independently of that assumption.
+
+The continuous pixel theorem assumes fixed sampling decisions, known band membership
 and positive lower bounds on the sampling densities. It bounds arithmetic
 error for that path. It leaves sampling noise, visibility changes and
 display conversion outside the claim. Device checks sample compiled code.
@@ -22,7 +27,7 @@ display conversion outside the claim. Device checks sample compiled code.
 The renderer regression run passed 32 CTests and 34 release checks,
 including CPU, CUDA and Vulkan volume, nested media and caustics tests.
 All 18 disabled-film comparisons were bitwise identical to the baseline.
-The extension audit covered 15,521 theorems in 648 modules.
+The extension audit covered 15,559 theorems in 649 modules.
 
 ## Environment
 

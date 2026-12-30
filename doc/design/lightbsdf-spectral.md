@@ -1748,13 +1748,62 @@ connects four parts of the calculation.
    The C replay exercises the production `spt_accum` with two prepared
    bounces, repeated lanes and adjacent bands.
 
-The path bound assumes a fixed sequence of sampling decisions and valid
-input enclosures. It does not bound differences in visibility, roulette
-survival, bin selection, Monte Carlo variance or final display conversion.
+The continuous path bound assumes fixed sampling decisions and valid
+input enclosures. The following section handles a roulette decision
+separately. Differences in visibility, bin selection, Monte Carlo variance
+and final display conversion remain outside these bounds.
 Outside the explicitly modelled multiply-add, the operations use the
 existing binary32 rounding model. Flushed or otherwise changed inputs
 need their own enclosures. A shader validation or sampled comparison
 does not establish universal equivalence to compiled device code.
+
+### Roulette on the 24-bit draw grid
+
+[LightBsdfFilmRoulette.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfFilmRoulette.lean)
+covers the continuous LightBSDF camera path that caps survival at 0.95.
+`packetQ_ok` encloses the maximum over all four lanes and accounts for the
+representation error of the cap. Given a common nonnegative draw,
+`roulette_pixel` bounds a lane’s future contribution to the environment
+and pixel. At a threshold crossing the certificate includes both zero
+and the surviving contribution. If the probability interval reaches
+zero, the maximum over the packet still bounds the surviving lane by
+the larger of one and its upper throughput divided by 19/20.
+
+The distinction matters at the cap itself. A draw of 15938355/2²⁴ equals
+the binary32 cap and kills the device path. Exact 19/20 is slightly larger
+and would keep it alive. The exact reference and the device can therefore
+take different branches for the same draw.
+
+A separate issue arises even when both calculations use exactly the same
+threshold q. The renderer takes the high 24 bits of a hash and scales
+them by 2⁻²⁴. Of N = 2²⁴ possible values, exactly ceil(Nq) satisfy u < q
+for q in [0,1]. Under a uniform draw, a surviving lane divided by q thus
+has mean contribution T × ceil(Nq)/(Nq) for positive q before division
+rounding. For positive T the excess is less than T/(Nq).
+
+| Largest lane | Surviving draws | Reason |
+| --- | --- | --- |
+| 0 | 0 | Equality kills |
+| 3 × 2⁻²⁵ | 2 | Both zero and 2⁻²⁴ are below the threshold |
+| 3/4 | 12,582,912 | Exactly on the grid |
+| 1 | 15,938,355 | Capped at binary32 0.95 |
+
+For T = q = 3 × 2⁻²⁵ the mean is 4T/3. This is an absolute excess of
+2⁻²⁵ in a single small lane. The example does not estimate image bias or
+establish uniformity of the hash. `gridQ_same` proves that using
+ceil(Nq)/N preserves every keep decision for a given packet and draw.
+`gridQ_exact` proves this probability is representable. Dividing by it on
+survival restores the exact uniform mean before rounding.
+`corrected_grid32` bounds the remaining division error for ratios up to
+1000 in magnitude. This correction is a reference calculation only.
+Changing the lane weights in production could affect later path decisions.
+
+The native replay runs LightRT's `spt_roulette` over all four rows and
+checks the candidate correction separately. The isolated CUDA and Vulkan
+probes compile the corresponding renderer function bodies and check
+the decisions for all draws in the table. The device comparisons use a
+minimal packet and check the first surviving lane to absolute tolerance
+10⁻⁷. They do not test every possible throughput vector.
 
 ## Nested glass
 

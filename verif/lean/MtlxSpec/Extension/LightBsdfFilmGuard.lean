@@ -241,6 +241,16 @@ private theorem Small.exact (q : ℚ) (h : Small q) : round32 q = q := by
     have hs : 0 < pow2 103 := by norm_num [pow2]
     rw [roundRat_value_positive _ hp (by linarith),nearestMagnitude_exact _ hk]
 
+/-- Every 24-bit draw, including the upper endpoint for a probability
+of one, is represented exactly after scaling by 2⁻²⁴. -/
+theorem draw_exact (k : ℕ) (hk : k ≤ 16777216) :
+    round32 ((k:ℚ)/16777216) = (k:ℚ)/16777216 := by
+  apply Small.exact
+  rcases hk.eq_or_lt with he|hl
+  · subst k
+    exact ⟨1,by decide,0,by decide,by decide,by norm_num [pow2]⟩
+  exact ⟨k,hl,-24,by decide,by decide,by norm_num [pow2]; ring⟩
+
 private theorem shift (m k : ℕ) (h : 114*8388608 ≤ m)
     (hu : m < (160-k)*8388608) (hk : k ≤ 23) : Small (magnitudeRat m * 2^k) := by
   refine ⟨8388608+m%8388608,by omega,((m/8388608:ℕ):ℤ)-150+k,by omega,by omega,?_⟩

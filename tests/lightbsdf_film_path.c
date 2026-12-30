@@ -4,7 +4,39 @@
 
 _Static_assert(SPT_NLAMBDA == 4 && SPT_NBANDS == 80, "spectral grid changed");
 
+// Replay the four-lane decision at every grid point produced by spt_rnd.
+static int roulette_grid(float largest, unsigned expected) {
+    // Reference-only correction. Leave production throughput untouched.
+    float cutoff = fminf(largest, 0.95f);
+    float probability = ceilf(cutoff*0x1p24f)*0x1p-24f;
+    if (probability != expected*0x1p-24f) return 1;
+    unsigned kept = 0;
+    for (unsigned k = 0; k < (1u << 24); ++k) {
+        SptPath p = {0};
+        p.T[0] = largest*0.5f;
+        p.T[3] = largest;
+        int alive = spt_roulette(&p, k*0x1p-24f, 0.95f);
+        if (alive != (k < expected) || alive != (k*0x1p-24f < probability)) {
+            fprintf(stderr, "roulette %a disagrees at grid index %u\n", largest, k);
+            return 1;
+        }
+        if (alive) {
+            float q = cutoff;
+            if (p.T[0] != (largest*0.5f)/q || p.T[3] != largest/q) return 1;
+            ++kept;
+        }
+    }
+    printf("roulette %a kept %u of 16777216 draws\n", largest, kept);
+    if (kept) {
+        double mean = (double)kept*0x1p-24*(largest/probability);
+        if (fabs(mean-largest) > 0x1p-24*largest + 0x1p-150) return 1;
+    }
+    return kept != expected;
+}
+
 int main(void) {
+    if (roulette_grid(0, 0) || roulette_grid(3*0x1p-25f, 2) ||
+        roulette_grid(0.75f, 12582912) || roulette_grid(1, 15938355)) return 1;
     float cmf[3*SPT_NB], xyz[3] = {0}, bands[SPT_NBANDS] = {0};
     for (int i = 0; i < 3*SPT_NB; ++i) cmf[i] = 0.5f;
     float wavelengths[4] = {502.5f, 502.5f, 502.5f, 502.5f};

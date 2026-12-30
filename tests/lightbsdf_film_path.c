@@ -101,8 +101,10 @@ static int third_wrap(void) {
             changed += nm != 380 + 400*(x-floorf(x));
         }
     }
+    if (changed != 2) return 1;
     printf("three-lane grid: %u corrected wavelengths\n", changed);
-    return changed != 2;
+    printf("thirds: %u sampled wavelengths passed\n", 3u * (1u << 24));
+    return 0;
 }
 
 int main(void) {

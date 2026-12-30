@@ -195,6 +195,72 @@ theorem power_uniform {n d : B} {N D R : ℝ} {δ ε : ℚ} (hn : n.covers N)
   rw [abs_mul,abs_of_nonneg hr.1]
   exact (mul_le_of_le_one_left (abs_nonneg _) hr.2).trans hd
 
+/-- Passivity prevents cancellation of both sums. The squared norm of
+each exact component is bounded by the incident denominator. -/
+theorem passive_component {X Y Z W R : ℝ}
+    (hr : R ≤ 1)
+    (he : (X-Z)^2+(Y-W)^2 = R*((X+Z)^2+(Y+W)^2)) :
+    X^2+Y^2+Z^2+W^2 ≤ (X+Z)^2+(Y+W)^2 := by
+  have h := mul_le_of_le_one_left (show 0 ≤ (X+Z)^2+(Y+W)^2 by positivity) hr
+  rw [← he] at h
+  linarith
+
+/-- Squared magnitude certified by an observed component and its radius. -/
+def componentFloor (a : B) := (max 0 (|a.v|-a.e))^2
+
+theorem component_floor {a : B} {A : ℝ} (ha : a.covers A) : (componentFloor a : ℝ) ≤ A^2 := by
+  have hl : ((max 0 (|a.v|-a.e) : ℚ):ℝ) ≤ |A| := by
+    push_cast
+    exact max_le (abs_nonneg _) (by linarith [abs_sub_abs_le_abs_sub (a.v:ℝ) A,
+      show |(a.v:ℝ)-A| ≤ a.e from ha])
+  have hp := pow_le_pow_left₀ (by positivity) hl 2
+  rw [sq_abs] at hp
+  unfold componentFloor
+  rwa [Rat.cast_pow]
+
+def terminalFloor (x y z w d : B) :=
+  componentFloor x + componentFloor y + componentFloor z + componentFloor w - d.e
+
+/-- Component enclosures replace the assumed denominator floor. Charge
+the denominator radius once, after summing all four lower bounds. -/
+theorem power_from_components {x y z w n d : B} {X Y Z W R : ℝ} {ε : ℚ}
+    (hx : x.covers X) (hy : y.covers Y) (hz : z.covers Z) (hw : w.covers W)
+    (hn : n.covers ((X-Z)^2+(Y-W)^2)) (hd : d.covers ((X+Z)^2+(Y+W)^2))
+    (hr : R ∈ Set.Icc (0:ℝ) 1)
+    (he : (X-Z)^2+(Y-W)^2 = R*((X+Z)^2+(Y+W)^2))
+    (hp : 0 < terminalFloor x y z w d)
+    (heps : n.e+d.e ≤ ε*terminalFloor x y z w d) :
+    0 < d.v ∧ |(n.v:ℝ)/d.v-R| ≤ (ε:ℝ) ∧
+    (B.mk (stackRatio n d).v (rnd (n.v/d.v) ε).e).covers R := by
+  have hl : terminalFloor x y z w d ≤ d.v := by
+    have h : (terminalFloor x y z w d : ℝ) ≤ d.v := by
+      unfold terminalFloor
+      push_cast
+      linarith [passive_component hr.2 he, component_floor hx, component_floor hy,
+        component_floor hz, component_floor hw, (abs_le.mp hd).1]
+    exact_mod_cast h
+  have hdv := hp.trans_le hl
+  have h := power_uniform hn hd hr he hp hl heps
+  refine ⟨hdv,h,?_⟩
+  rw [← Rat.cast_div] at h
+  unfold stackRatio
+  rw [ite_eq_left hdv]
+  exact clip_covers (rnd_covers h) hr
+
+/-- At a matched tiny exit the unscaled squared sums vanish. Scaling
+restores both a positive floor and the correct zero reflection. -/
+theorem tiny_terminal_replay :
+    let a := point (1/2^100)
+    let b := point 0
+    let x := a.divide a
+    let y := b.divide a
+    let d := dot32 .second (x.add x) (x.add x) (y.add y) (y.add y)
+    (terminal32 a b a b).v = 1 ∧
+    19/10 < terminalFloor x y x y d ∧
+    (safeRatio .first .second a b a b).v = 0 ∧
+    (safeRatio .first .second a b a b).e < 1/100000 := by
+  decide +kernel
+
 /-- Independent real indices can collapse onto one prepared value. -/
 theorem collapsed_input :
     let i : ℚ := 1+1/2^25

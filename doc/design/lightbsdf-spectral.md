@@ -1647,7 +1647,19 @@ proves the exact modulus identity for absorbing exits. `small_absorption`
 checks a near-zero complex root and rejects a zero substitute.
 `power_uniform` bounds the pre-rounding quotient by ε when the computed
 denominator is at least δ > 0 and the two error radii sum to at most εδ.
-This condition excludes arbitrarily ill-conditioned resonances.
+For passive stacks, `power_from_components` derives δ directly from the
+four terminal enclosures. The numerator N and denominator D satisfy
+N ≤ D and N + D = 2(X² + Y² + Z² + W²). Thus D is at least the sum of
+the four squared amplitudes. For each observed amplitude a with radius e,
+sum max(0, |a| − e)² and subtract the denominator radius once. A positive
+result certifies the division branch. The theorem also covers the clipped
+binary32 result with the final rounding error added to ε.
+
+In `tiny_terminal_replay`, matched amplitudes of 2⁻¹⁰⁰ give full reflection
+when their unscaled squares vanish. Common scaling certifies a denominator
+above 1.9 and zero reflected power with an error radius below 0.00001.
+If the component radii consume the whole lower bound, this test supplies
+no tight estimate and the guarded enclosure still applies.
 
 The device probes compare empty-stack power with double Fresnel at the
 observed corrected radicand (absolute tolerance 0.000002). Even rows cycle

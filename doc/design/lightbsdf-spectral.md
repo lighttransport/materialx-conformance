@@ -1659,7 +1659,22 @@ In `tiny_terminal_replay`, matched amplitudes of 2⁻¹⁰⁰ give full reflecti
 when their unscaled squares vanish. Common scaling certifies a denominator
 above 1.9 and zero reflected power with an error radius below 0.00001.
 If the component radii consume the whole lower bound, this test supplies
-no tight estimate and the guarded enclosure still applies.
+no tight estimate. A second check can still succeed.
+
+`stack_gap_check` uses the identity G = D − N = 4UV det(M) to bound the
+gap independently of the squared sums. For a candidate lower limit L,
+`gapCheck` verifies L times the upper gap bound is at most (1 − L) times
+the lower numerator bound. For an upper limit H below one it verifies
+(1 − H) times the upper numerator bound is at most H times the lower gap
+bound, and requires a strictly positive lower gap bound. This last
+condition protects the renderer’s full-reflection fallback at D = 0.
+
+The check accepts an observed power from either branch. With an exact
+zero gap, it certifies power one even when N could vanish. With N between
+zero and 2⁻¹⁰⁰ and G equal to 2⁻⁸⁰, it certifies power within 2⁻²⁰ of zero.
+`gap_replay` also rejects a near-zero prediction for zero gap and a
+near-one prediction when both intervals allow positive values and zero.
+When neither check succeeds the guarded enclosure still applies.
 
 The device probes compare empty-stack power with double Fresnel at the
 observed corrected radicand (absolute tolerance 0.000002). Even rows cycle

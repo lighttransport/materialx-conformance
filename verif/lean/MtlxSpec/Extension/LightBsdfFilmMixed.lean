@@ -285,4 +285,97 @@ theorem small_absorption :
       ¬ waveCheck (point 0) (point (2*t*t)) 0 0 t := by
   decide +kernel
 
+/-- SPEC: LightRT lightbsdf.h lb_stack_power. Check a returned power
+against bounds on N and the independent passive gap G = D - N.
+Cross products avoid division even when both intervals contain zero. -/
+def gapCheck (n g : B) (p ε : ℚ) : Prop :=
+  let l := p-ε
+  let h := p+ε
+  (l ≤ 0 ∨ (l ≤ 1 ∧ l*(g.v+g.e) ≤ (1-l)*(n.v-n.e))) ∧
+  (1 ≤ h ∨ (0 ≤ h ∧ 0 < g.v-g.e ∧ (1-h)*(n.v+n.e) ≤ h*(g.v-g.e)))
+
+instance (n g : B) (p ε : ℚ) : Decidable (gapCheck n g p ε) := by
+  unfold gapCheck
+  infer_instance
+
+theorem gapCheck_ok {n g : B} {p ε : ℚ} {N D R : ℝ}
+    (hn : n.covers N) (hg : g.covers (D-N)) (hr : R ∈ Set.Icc (0:ℝ) 1)
+    (he : N = R*D) (hf : D ≤ 0 → R = 1) (hc : gapCheck n g p ε) :
+    (B.mk p ε).covers R := by
+  obtain ⟨hl,hu⟩ := hc
+  obtain ⟨hnl,hnu⟩ := abs_le.mp hn
+  obtain ⟨hgl,hgu⟩ := abs_le.mp hg
+  simp only [B.covers, abs_le]
+  constructor
+  · rcases hu with h|⟨h,hg0,hm⟩
+    · have hh : (1:ℝ) ≤ p+ε := by exact_mod_cast h
+      linarith [hr.2]
+    have hh : (0:ℝ) ≤ p+ε := by exact_mod_cast h
+    have hp : (0:ℝ) < g.v-g.e := by exact_mod_cast hg0
+    have hb : (1-((p:ℝ)+ε))*(n.v+n.e) ≤ (p+ε)*(g.v-g.e) := by exact_mod_cast hm
+    by_cases ht : 1 ≤ (p:ℝ)+ε
+    · linarith [hr.2]
+    have hd : 0 < D := by
+      by_contra! h
+      rw [hf h,one_mul] at he
+      linarith
+    have hl := mul_le_mul_of_nonneg_left (show N ≤ (n.v:ℝ)+n.e by linarith)
+      (sub_nonneg.mpr (le_of_not_ge ht))
+    have hu' := mul_le_mul_of_nonneg_left (show (g.v:ℝ)-g.e ≤ D-N by linarith) hh
+    have : R ≤ (p:ℝ)+ε := by
+      apply le_of_mul_le_mul_right _ hd
+      linarith
+    linarith
+  · rcases hl with h|⟨h,hm⟩
+    · have hh : (p:ℝ)-ε ≤ 0 := by exact_mod_cast h
+      linarith [hr.1]
+    have hh : (p:ℝ)-ε ≤ 1 := by exact_mod_cast h
+    have hb : ((p:ℝ)-ε)*(g.v+g.e) ≤ (1-(p-ε))*(n.v-n.e) := by exact_mod_cast hm
+    by_cases ht : (p:ℝ)-ε ≤ 0
+    · linarith [hr.1]
+    by_cases hd : D ≤ 0
+    · linarith [hf hd]
+    have hl' := mul_le_mul_of_nonneg_left (show (n.v:ℝ)-n.e ≤ N by linarith)
+      (sub_nonneg.mpr hh)
+    have hu' := mul_le_mul_of_nonneg_left (show D-N ≤ (g.v:ℝ)+g.e by linarith)
+      (le_of_not_ge ht)
+    have : (p:ℝ)-ε ≤ R := by
+      apply le_of_mul_le_mul_right _ (lt_of_not_ge hd)
+      linarith
+    linarith
+
+/-- Use a determinant enclosure independent of the terminal squared
+sums. The returned power can come from either branch of the device guard. -/
+theorem stack_gap_check {m : Matrix} {U V W : ℝ} {u v detB n : B} {p ε : ℚ}
+    (hu : u.covers U) (hv : v.covers V) (hd : detB.covers (det m))
+    (hn : n.covers (terminal m U V W (-1))) (hm : 0 ≤ det m)
+    (hU : 0 ≤ U) (hV : 0 ≤ V)
+    (hc : gapCheck n ((((point 4).mul u).mul v).mul detB) p ε) :
+    (B.mk p ε).covers (reflectance m U V W) := by
+  have hg := (((point_covers 4).mul hu).mul hv).mul hd
+  norm_num at hg
+  rw [← terminal_gap m U V W] at hg
+  apply gapCheck_ok hn hg (terminal_passive m U V W hm hU hV) _ _ hc
+  · unfold reflectance
+    dsimp only
+    split
+    next h => exact (div_mul_cancel₀ _ h.ne').symm
+    have hn0 : 0 ≤ terminal m U V W (-1) := by unfold terminal; positivity
+    have hgap : 0 ≤ 4*U*V*det m := by positivity
+    linarith [terminal_gap m U V W]
+  · intro h
+    simp [reflectance,not_lt.mpr h]
+
+/-- A vanishing gap certifies full reflection even if the numerator
+interval contains zero. A positive gap instead resolves a small numerator.
+The last two checks protect the zero-denominator convention. -/
+theorem gap_replay :
+    let t : ℚ := 1/2^100
+    let n : B := ⟨0,t⟩
+    gapCheck n (point 0) 1 0 ∧
+    gapCheck n (point (2^20*t)) 0 (1/2^20) ∧
+    ¬ gapCheck n (point 0) 0 (1/2^20) ∧
+    ¬ gapCheck n n 1 (1/2^20) := by
+  decide +kernel
+
 end MtlxSpec.Extension.LightBsdfFilm.F32

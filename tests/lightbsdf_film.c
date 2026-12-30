@@ -199,6 +199,9 @@ int main(void) {
     // Matched terminals. At 2^-14, 1-c*c rounds to one and triggers
     // the old guard. The matched normal wave must survive.
     LbStack empty = {0};
+    LbStack scaled_pair = {{1,2},{150,75}};
+    for (int rev = 0; rev < 2; ++rev)
+        failed |= check("two quarter waves", lb_stack_power(scaled_pair, rev, 1, 1, 0, 1, 600), 9.0f/25.0f);
     failed |= check("tiny modulus", lb_wave_mod(3*0x1p-90f, 4*0x1p-90f), 5*0x1p-90f);
     failed |= check("tiny matched", lb_stack_power(empty, 0, 1, 1, 0, 0x1p-100f, 600), 0);
     failed |= check("rounded exit guard",

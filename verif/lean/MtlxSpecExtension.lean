@@ -225,6 +225,7 @@ import MtlxSpec.Extension.LightBsdfFilmInt32
 import MtlxSpec.Extension.LightBsdfFilmScale
 import MtlxSpec.Extension.LightBsdfFilmExit
 import MtlxSpec.Extension.LightBsdfFilmMixed
+import MtlxSpec.Extension.LightBsdfFilmPath
 import MtlxSpec.Extension.LightBsdfFilmDecay
 import MtlxSpec.Extension.LightBsdfFilmCap
 import MtlxSpec.Extension.LightBsdfFilmCoupled

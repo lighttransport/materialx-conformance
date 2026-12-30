@@ -2,7 +2,7 @@
 """Replay isolated LightRT stack estimates against the uncontracted C oracle."""
 import argparse
 from fractions import Fraction
-from math import factorial
+from math import ceil, factorial
 import os
 from pathlib import Path
 import re
@@ -24,11 +24,11 @@ def run(*args):
 
 
 def replay(exe, separate):
-    # Evaluate LightBsdfFilmDecay.decay_range with exact rationals.
+    # Evaluate LightBsdfFilmPath.decay_pieces with exact rationals.
     args = [exe, "--separate"] if separate else [exe]
     rows = subprocess.check_output(args, text=True).splitlines()
     tail = Fraction(17, factorial(16)*16)
-    worst = Fraction(0)
+    worst = deep = Fraction(0)
     samples = 0
     for line in rows:
         if not line.startswith("decay "):
@@ -36,15 +36,22 @@ def replay(exe, separate):
             continue
         d = Fraction(2*samples+1, 64)
         observed = Fraction(float.fromhex(line.split()[1]))
-        x = -min(d, 16)/16
+        k = ceil(d/16)
+        x = -d/(16*k)
         poly = sum(x**i/factorial(i) for i in range(16))
-        lo = max(0, poly-tail)**16 if d <= 16 else 0
-        hi = (poly+tail)**16
-        worst = max(worst, observed-lo, hi-observed)
+        lo = max(0, poly-tail)**(16*k)
+        hi = (poly+tail)**(16*k)
+        error = max(observed-lo, hi-observed)
+        worst = max(worst, error)
+        if d >= 88:
+            deep = max(deep, error)
         samples += 1
     if samples != 4096 or worst >= Fraction(1, 5000000):
         raise ValueError(f"{samples} decay samples, error bound {float(worst)}")
-    print(f"{samples} decay samples, absolute error bound {float(worst):.9g}")
+    if deep >= Fraction(1, 2**126):
+        raise ValueError(f"excess decay error at depth >= 88: {float(deep)}")
+    print(f"{samples} decay samples, absolute error bound {float(worst):.9g}, "
+          f"depth >= 88: {float(deep):.9g}")
 
 
 def cuda(root, work, arch):
@@ -71,6 +78,14 @@ __global__ void terminal(float4 *data) {
         tiny = t0*t0;
     }
     if (j%8 == 6) tiny = sqrtf(n0*3.009265538105056e-36f);
+    if (j%16 == 8) {
+        float t = n0*0x1p-65f;
+        tiny = t*t+0x1p-125f;
+    }
+    if (j%32 == 16) {
+        LbStack pair = {{1,2},{150,75}};
+        tiny = lb_stack_power(pair,(j/32)%2,1,1,0,1,600);
+    }
     data[j] = make_float4(exit2,lb_critical_q2(n0,n,c,exit2),power,j%2 == 0 ? tiny : expf(-float(j%8192)/64.0f));
 }
 extern "C" int dispatch(const float in[][4], float out[][4], int rows) {
@@ -154,9 +169,22 @@ void main() {
         tiny = t0*t0;
     }
     if (j%8 == 6) tiny = sqrt(n0*3.009265538105056e-36);
+    if (j%16 == 8) {
+        float t = n0*2.710505431213761e-20;
+        float macSum = t*t+2.350988701644575e-38;
+        tiny = macSum;
+    }
+    if (j%32 == 16) {
+        LbStack pair = LB_EMPTY_STACK;
+        pair.n[0] = 1; pair.n[1] = 2;
+        pair.d[0] = 150; pair.d[1] = 75;
+        tiny = lb_stack_power(pair,int((j/32)%2),1,1,0,1,600);
+    }
     results[j] = vec4(exit2,lb_critical_q2(n0,n,c,exit2),power,j%2 == 0 ? tiny : exp(-float(j%8192)/64.0));
 }
 ''')
+        if precise:
+            shader.write_text(shader.read_text().replace("float macSum =", "precise float macSum ="))
         spv = work / "probe.spv"
         run("glslangValidator", "-V", shader, "-o", spv)
         asm = subprocess.check_output(["spirv-dis", spv], text=True)

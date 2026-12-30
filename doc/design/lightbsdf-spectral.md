@@ -1609,7 +1609,7 @@ every input on that branch. Bit zero denotes separate rounding.
 | CUDA `--fmad=false` | 0x1 | 0x1 | 0 FFMA instructions |
 | CUDA `--fmad=true` | 0x2 | 0x10 | 3 FFMA instructions |
 | Vulkan default | 0x2 | 0x10 | 35 NoContraction decorations |
-| Vulkan precise | 0x1 | 0x1 | 61 NoContraction decorations |
+| Vulkan precise | 0x1 | 0x1 | 64 NoContraction decorations |
 
 The fused results matched contraction of the index difference product
 at grazing, and of both 1−c² and the n² subtraction on the other
@@ -1699,13 +1699,62 @@ limit. Of 1935 subnormal products CUDA preserved all, while Vulkan
 flushed all to zero in both modes. Precise multiplication alone cannot
 guarantee gradual underflow on this device. Odd rows check decay. For each of the
 four builds, 4096 depths $(2j+1)/64$ passed exact rational evaluation of
-the `decay_range` endpoints with maximum certified absolute error below
-$1.126 × 10^{-7}$. Above depth 16 the interval uses zero and an upper
-bound at 16. This is a sample check of device functions.
+the `decay_pieces` endpoints using the smallest positive number of
+equal pieces with depth at most 16. The maximum absolute error bound
+was below 4.83 × 10⁻⁸ on CUDA and 5.23 × 10⁻⁸ on Vulkan. For depths
+of at least 88 the bounds were below 9.18 × 10⁻⁴⁶ and 5.97 × 10⁻³⁹,
+respectively. This is a sample check of device functions.
 Run `python3 scripts/check-lightbsdf-contraction.py production` to
 reassemble and validate all four shipped film SPIR-V modules and check
 their scaling and margin constants. Neither validation nor the isolated
 probes establish equivalence for every compiler transformation.
+
+### From film power to a pixel
+
+[LightBsdfFilmPath.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfFilmPath.lean)
+connects four parts of the calculation.
+
+1. **Correlated layers.** `seriesCheck_ok` multiplies enclosed matrices
+   expressed in shared admittance units. It derives the numerator and
+   determinant enclosures needed by the gap test. The proof requires a
+   passive product and a positive scale. At normal incidence, layers with
+   indices 1 and 2 and thicknesses 150 and 75 nm both have a quarter turn
+   at 600 nm. Between matched unit media either order gives 9/25.
+   `pair_device_ok` proves that a result within one binary32 ULP of rounded
+   9/25 differs from exact power by at most 2⁻²⁴ for every positive common
+   scale. The CPU replay requires the rounded value. The GPU replay permits
+   one ULP because Vulkan returned the adjacent lower value.
+2. **Device modes.** `deviceMac_ok` tracks subnormal operand flushing,
+   result flushing and contraction separately. A fused operation has no
+   intermediate product to flush. The probe uses a subnormal square and
+   adds 2⁻¹²⁵, giving a normal sum. Across 2304 such rows per build, CUDA
+   with contraction off matched separate rounding. CUDA with contraction
+   on and default Vulkan matched fusion. Precise Vulkan matched a flushed
+   product. These observations apply to the tested RTX 3070 builds.
+3. **Phase and decay.** `phase_even` constructs a nearest quadrant with
+   ties to even for any rational turn and propagates the input radius.
+   The reduction uses the exact fractional part of that rational.
+   `decay_pieces` proves exponential bounds for any positive number of
+   equal depth intervals. `deep_decay` bounds the exact exponential below
+   2⁻¹⁸⁰ at every real depth of at least 128.
+4. **Path and pixel.** `film_pixel` starts at prepared reflected lobes,
+   divides by a positive sampling density and propagates throughput
+   through further continuous draws. It applies the prepared MIS weight,
+   environment and medium scale for an unclamped miss. The renderer
+   samples four wavelengths across 400 nm. One XYZ component receives
+   radiance times its colour matching value times 100. A selected 5 nm
+   band receives radiance times 20. `pixel_fold` covers repeated deposits
+   with known band membership and accounts for skipped nonpositive lanes.
+   The C replay exercises the production `spt_accum` with two prepared
+   bounces, repeated lanes and adjacent bands.
+
+The path bound assumes a fixed sequence of sampling decisions and valid
+input enclosures. It does not bound differences in visibility, roulette
+survival, bin selection, Monte Carlo variance or final display conversion.
+Outside the explicitly modelled multiply-add, the operations use the
+existing binary32 rounding model. Flushed or otherwise changed inputs
+need their own enclosures. A shader validation or sampled comparison
+does not establish universal equivalence to compiled device code.
 
 ## Nested glass
 

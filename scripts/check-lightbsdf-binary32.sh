@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 source scripts/lean-resources.sh
 mkdir -p build
 work=$(mktemp -d "$PWD/build/lightbsdf-replay.XXXXXXXX")
-trap 'rm -f "$work/replay" "$work/words" "$work/prepare" "$work/layers" "$work/weight" "$work/fresnel" "$work/reflection" "$work/film" "$work/contract"; rmdir "$work"' EXIT
+trap 'rm -f "$work/replay" "$work/words" "$work/prepare" "$work/layers" "$work/weight" "$work/fresnel" "$work/reflection" "$work/film" "$work/contract" "$work/path"; rmdir "$work"' EXIT
 if [[ -n "${LIGHTRT_ROOT:-}" ]]; then
   film_flags=(-std=c11 -O2 -ffp-contract=off -fno-fast-math)
   if [[ "${FILM_UBSAN:-0}" == 1 ]]; then
@@ -17,6 +17,14 @@ if [[ -n "${LIGHTRT_ROOT:-}" ]]; then
   "${CC:-cc}" "${film_flags[@]}" \
     -I"$LIGHTRT_ROOT/examples/mtlxrender" tests/lightbsdf_film_contract.c -lm -o "$work/contract"
   "$work/contract"
+  vdb="$LIGHTRT_ROOT/examples/mtlxrender/deps/tinyvdb"
+  if [[ -f "$vdb/tinyvdb_bricks_device.h" ]]; then
+    "${CC:-cc}" "${film_flags[@]}" -I"$LIGHTRT_ROOT/examples/spectral_pt" \
+      -I"$LIGHTRT_ROOT" -I"$vdb" tests/lightbsdf_film_path.c -lm -o "$work/path"
+    "$work/path"
+  else
+    echo "Skipping spt_accum replay (run LightRT examples/mtlxrender/vendor_deps.sh for TinyVDB)"
+  fi
 fi
 "${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
   tests/lightbsdf_binary32.c -lm -o "$work/replay"
@@ -31,7 +39,7 @@ fi
 "${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
   tests/lightbsdf_reflection.c -lm -o "$work/reflection"
 cd verif/lean
-"${LEAN_RUN[@]}" lake build MtlxSpec.Extension.LightBsdfFilmCoupled MtlxSpec.Extension.LightBsdfFilmCap MtlxSpec.Extension.LightBsdfFilmDecay MtlxSpec.Extension.LightBsdfFilmExit MtlxSpec.Extension.LightBsdfFilmMixed
+"${LEAN_RUN[@]}" lake build MtlxSpec.Extension.LightBsdfFilmCoupled MtlxSpec.Extension.LightBsdfFilmCap MtlxSpec.Extension.LightBsdfFilmDecay MtlxSpec.Extension.LightBsdfFilmExit MtlxSpec.Extension.LightBsdfFilmMixed MtlxSpec.Extension.LightBsdfFilmPath
 "${LEAN_RUN[@]}" lake build MtlxSpec.Extension.LightBsdfBinary32Surface MtlxSpec.Extension.LightBsdfPrepare MtlxSpec.Extension.LightBsdfRoundedLayers MtlxSpec.Extension.LightBsdfRoundedWeight MtlxSpec.Extension.LightBsdfRoundedFresnel MtlxSpec.Extension.LightBsdfRoundedReflection
 "${LEAN_RUN[@]}" lake env lean --run Check/LightBsdfBinary32.lean > "$work/words"
 "$work/replay" < "$work/words"

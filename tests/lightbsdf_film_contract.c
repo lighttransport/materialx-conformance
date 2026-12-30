@@ -61,7 +61,7 @@ int main(void) {
 #ifdef FILM_GPU
     if (!dispatch(inputs,results,count)) return 2;
     int flushed = 0, subnormal = 0;
-    unsigned masks[] = {7,63};
+    unsigned masks[] = {7,63}, mac_modes = 7;
 #endif
     int errors = 0, bypass = 0, fused = 0, total = 0;
     for (int j = 0; j < count; ++j) {
@@ -79,7 +79,20 @@ int main(void) {
         float sample = results[j][3];
         int ok;
         switch (j%8) {
-        case 0: ok = sample == 0; break;
+        case 0:
+            if (j%16 == 8) {
+                // The product is subnormal, but the sum is always normal.
+                float t = i*0x1p-65f, base = 0x1p-125f;
+                float product = t*t;
+                unsigned modes = (sample == product+base ? 1u : 0u) |
+                                 (sample == fmaf(t,t,base) ? 2u : 0u) |
+                                 (sample == base ? 4u : 0u);
+                mac_modes &= modes;
+                ok = modes != 0;
+            } else if (j%32 == 16) {
+                ok = fabsf(sample - 9.0f/25.0f) <= 0x1p-25f;
+            } else ok = sample == 0;
+            break;
         case 2: ok = fabs(sample/(5.0*i*0x1p-90)-1) < 1e-6; break;
         case 4: {
             float ref = (float)((double)i*i*0x1p-128);
@@ -123,6 +136,8 @@ int main(void) {
     }
 #ifdef FILM_GPU
     for (int j = 1; j < 8192; j += 2) printf("decay %a\n", results[j][3]);
+    printf("subnormal multiply-add mask %#x (1 separate, 2 fused, 4 flushed)\n",mac_modes);
+    if (!mac_modes || (argc > 1 && !(mac_modes & 5))) return 1;
     printf("%d subnormal products, %d flushed\n",subnormal,flushed);
     printf("common GPU mode masks: grazing %#x tangent %#x\n",masks[0],masks[1]);
     if (argc > 1 && !(masks[0] & masks[1] & 1)) {

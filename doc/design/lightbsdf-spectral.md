@@ -1447,6 +1447,20 @@ test uses the prepared indices without a tolerance. Rounding distinct
 real indices to the same float and changes between propagating and
 evanescent branches outside the linear regime remain open.
 
+For distinct prepared indices at a view cosine c ≤ 1/2, LightRT computes
+the exit and layer radicands as (n−n₀)(n+n₀) + (n₀c)². This preserves
+the small difference between nearby indices. For larger cosines the
+tangential form avoids cancellation when n is much smaller than n₀.
+`grazingExit_ok` covers the new lossless guard and `stackWave_ok` uses
+the computed radicand in the complex root residual check.
+
+With n₀ = 1 + 2⁻²³ and n = 1, the previous comparison rounded to equality
+at both c = 31/65536 and c = 33/65536. `adjacent_indices` proves strict
+opposite signs for the new enclosures. In the 320-case CPU sweep of
+adjacent indices the maximum absolute error against double Fresnel
+fell from 0.993 to 1.58 × 10⁻⁶. This measurement excludes exact critical
+incidence. Intervals containing zero still require the branch allowance.
+
 Run `LIGHTRT_ROOT=../lightrt bash scripts/check-lightbsdf-binary32.sh`
 from the repository root for the native guard and stack replay.
 

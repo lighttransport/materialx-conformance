@@ -49,7 +49,40 @@ static int low_index(float n) {
     return 1;
 }
 
+// Sweep both sides of critical incidence with adjacent binary32 indices.
+// Use double for the independent Snell and Fresnel reference.
+static int adjacent_indices(void) {
+    LbStack empty = {0};
+    const float indices[] = {0x1.000002p0f, 1.25f, 1.5f, 1.75f, 2.25f};
+    double worst = 0;
+    for (int i = 0; i < 5; ++i) {
+        double a = indices[i], b = nextafterf(indices[i], 0);
+        double critical = sqrt(1 - b*b/(a*a));
+        for (int j = -32; j <= 32; ++j) {
+            if (!j) continue;
+            double c = i == 0 ? (32+j/8.0)/65536 : (float)(critical*(1+j/256.0));
+            double q2 = b*b - a*a*(1-c*c), want = 1;
+            if (q2 > 0) {
+                double q = sqrt(q2);
+                double s = (a*c-q)/(a*c+q);
+                double p = (b*b*c-a*q)/(b*b*c+a*q);
+                want = (s*s+p*p)/2;
+            }
+            float got = lb_stack_power(empty, 0, (float)a, (float)b, 0, (float)c, 600);
+            if (!(fabs(got-want) < 2e-5)) {
+                fprintf(stderr, "near critical n0=%a n=%a c=%a got %.9g expected %.9g\n",
+                        a, b, c, got, want);
+                return 1;
+            }
+            worst = fmax(worst, fabs(got-want));
+        }
+    }
+    printf("320 near-critical samples, max absolute error %.3g\n", worst);
+    return 0;
+}
+
 int main(void) {
+    if (adjacent_indices()) return 1;
     int failed = check("grazing", lb_airy_c(-1, 1, 0, 1, 0), 1);
     failed |= coupled_guard();
     // Matched terminals. At 2^-14, 1-c*c rounds to one and triggers

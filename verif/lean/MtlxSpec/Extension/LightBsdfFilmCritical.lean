@@ -150,4 +150,64 @@ theorem corrected_matched_guard :
     (stack32 n (point 0) (point 0) n (n.mul c) (n.mul c) (point 0)).v = 0 := by
   decide +kernel
 
+/-- SPEC: LightRT lightbsdf.h lb_stack_power. Preserve the difference
+between nearby indices before adding the incident normal component. -/
+def grazingQ2 (n i c : B) :=
+  ((n.sub i).mul (n.add i)).add (matchedQ2 i c)
+
+theorem grazingQ2_ok {n i c : B} {N I C : ℝ}
+    (hn : n.covers N) (hi : i.covers I) (hc : c.covers C) :
+    (grazingQ2 n i c).covers (N*N-I*I*(1-C*C)) := by
+  rw [show N*N-I*I*(1-C*C) = (N-I)*(N+I)+(I*I-I*I*(1-C*C)) by ring]
+  exact ((hn.sub hi).mul (hn.add hi)).add (matchedQ2_ok hi hc)
+
+theorem grazingExit_ok {n i c p : B} {N I C R : ℝ}
+    (hn : n.covers N) (hi : i.covers I) (hc : c.covers C)
+    (hr : R ∈ Set.Icc (0:ℝ) 1) (hp : I*I*(1-C*C) < N*N → p.covers R) :
+    (tir32 (grazingQ2 n i c) (point 0) p).covers
+      (if N*N ≤ I*I*(1-C*C) then 1 else R) := by
+  have hz : (point 0).covers 0 := by simp [point,B.covers]
+  simpa only [sub_nonpos] using tir32_ok (grazingQ2_ok hn hi hc) hz hr
+    (fun h => hp (sub_pos.mp h))
+
+/-- Adjacent binary32 indices. The old comparison lost both signs.
+The new enclosures lie strictly on opposite sides of zero. -/
+theorem adjacent_indices :
+    let i := point (1+1/2^23)
+    let n := point 1
+    let lo := point (31/65536)
+    let hi := point (33/65536)
+    let x := grazingQ2 n i lo
+    let y := grazingQ2 n i hi
+    (tangent32 i lo).v = 1 ∧ (tangent32 i hi).v = 1 ∧
+      x.v+x.e < 0 ∧ 0 < y.v-y.e := by
+  decide +kernel
+
+/-- SPEC: LightRT lightbsdf.h lb_stack_power. Real part of the
+substrate radicand, preserving the operation order of both branches. -/
+def stackRe (n k i c : B) : B :=
+  if c.v ≤ 1/2 then (grazingQ2 n i c).sub (k.mul k)
+  else (er32 n k).sub (tangent32 i c)
+
+theorem stackRe_ok {n k i c : B} {N K I C : ℝ} (hn : n.covers N)
+    (hk : k.covers K) (hi : i.covers I) (hc : c.covers C) :
+    (stackRe n k i c).covers (N*N-K*K-I*I*(1-C*C)) := by
+  unfold stackRe
+  split
+  · rw [show N*N-K*K-I*I*(1-C*C) = N*N-I*I*(1-C*C)-K*K by ring]
+    exact (grazingQ2_ok hn hi hc).sub (hk.mul hk)
+  exact ((hn.mul hn).sub (hk.mul hk)).sub (tangent32_ok hi hc)
+
+theorem stackWave_ok {n k i c : B} {N K I C : ℝ} (hn : n.covers N)
+    (hk : k.covers K) (hi : i.covers I) (hc : c.covers C)
+    (pn : 0 ≤ N) (pk : 0 ≤ K) (e : ℚ)
+    (check : let a := stackRe n k i c
+             let b := ei32 n k
+             waveCheck a b (wave32 a b).1 (wave32 a b).2 e) :
+    let r := wave32 (stackRe n k i c) (ei32 n k)
+    let z := passiveNormalWave N K (I*I*(1-C*C))
+    (B.mk r.1 e).covers z.re ∧ (B.mk r.2 e).covers z.im := by
+  have h2 : (point 2).covers 2 := by norm_num [B.covers,point]
+  exact waveCheck_covers pn pk (stackRe_ok hn hk hi hc) ((h2.mul hn).mul hk) check
+
 end MtlxSpec.Extension.LightBsdfFilm.F32

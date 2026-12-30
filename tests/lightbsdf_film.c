@@ -81,6 +81,25 @@ static int adjacent_indices(void) {
     return 0;
 }
 
+// Supply a sentinel estimate to distinguish bypass from recomputation
+// at each open or closed boundary of the critical guard.
+static int critical_cutoffs(void) {
+    float i = nextafterf(1, 2), lo = 0x1p-13f, t = 0.00001f;
+    float below = nextafterf(lo, 0), inside = nextafterf(t, 0);
+    int failed = check("below cosine cutoff", lb_critical_q2(i,1,below,0), 0);
+    failed |= check("normal incidence", lb_critical_q2(i,1,1,0), 0);
+    for (int s = -1; s <= 1; s += 2) {
+        failed |= check("at estimate cutoff", lb_critical_q2(i,1,lo,s*t), s*t);
+        float got = lb_critical_q2(i,1,lo,s*inside);
+        double q = 1 - (double)i*i*(1-(double)lo*lo);
+        if (!(fabs(got-q) <= 3e-7*fabs(q))) {
+            fprintf(stderr, "critical cutoff got %a expected %a\n", got, q);
+            failed = 1;
+        }
+    }
+    return failed;
+}
+
 #if defined(__SIZEOF_INT128__)
 // Independent wide integer oracle. Sample the rounded critical cosine
 // and two neighbors on each side for both close and distant indices.
@@ -112,6 +131,7 @@ static int critical_signs(void) {
 #endif
 
 int main(void) {
+    if (critical_cutoffs()) return 1;
 #if defined(__SIZEOF_INT128__)
     if (critical_signs()) return 1;
 #endif

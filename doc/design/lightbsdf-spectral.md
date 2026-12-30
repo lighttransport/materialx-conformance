@@ -1496,9 +1496,29 @@ The proof assumes exact binary scaling and a rounding function that
 preserves zero, stays at or below 512 and has relative error at most
 2⁻²⁴ on [2⁻¹¹⁸, 512]. After j digits a nonzero accumulator is at least
 513⁻ʲ, so each nonzero sum lies in that interval for all fourteen steps.
-This model assumes exact input encoding and integer operations. It does
-not certify compiler behavior, flush-to-zero modes or the fallback
-selection threshold.
+`LightBsdfFilmGuard.lean` discharges the addition assumptions for the
+nearest-even `round32` model. It also proves exact index scaling and
+cosine extraction. Each of the four iterations multiplies the cosine
+remainder by 512, takes its integer part and subtracts it. Both float
+operations round exactly. The accumulated integer equals 2³⁶c.
+
+For 1 ≤ n < n₀ ≤ 3 and a clamped binary32 cosine, `corrected_sign`
+proves that the selected result and the exact radicand are both zero
+or have a strictly positive product. The proof covers three cases.
+
+- Both separately rounded estimates have absolute error at most 9 × 10⁻⁶.
+  This is strictly less than the binary32 value of 0.00001, so estimates
+  at or above that magnitude have the right sign.
+- Below 2⁻¹³ the index gap is at least 2⁻²³. The exact radicand is below
+  −10⁻⁷. For gaps up to 10⁻⁵ a tighter bound on the factored estimate
+  keeps it negative. For wider gaps the general error bound suffices.
+  At c = 1 the radicand is n² and the estimate stays positive.
+- For smaller estimates in the remaining cosine range, the fallback
+  uses the encoded integers and the relative reconstruction bound above.
+
+The result concerns the prepared binary32 inputs. It assumes exact integer
+operations and exact binary scaling during reconstruction. It does not
+certify fused contraction, flush-to-zero modes or compiler behavior.
 
 The compiled digit loops were tested separately. On compilers supporting
 128-bit integers, `tests/lightbsdf_film.c` compares the rounded critical

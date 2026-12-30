@@ -220,6 +220,7 @@ import MtlxSpec.Extension.LightBsdfFilmPrepare
 import MtlxSpec.Extension.LightBsdfFilmCritical
 import MtlxSpec.Extension.LightBsdfFilmTransition
 import MtlxSpec.Extension.LightBsdfFilmDigits
+import MtlxSpec.Extension.LightBsdfFilmGuard
 import MtlxSpec.Extension.LightBsdfFilmDecay
 import MtlxSpec.Extension.LightBsdfFilmCap
 import MtlxSpec.Extension.LightBsdfFilmCoupled

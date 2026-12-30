@@ -229,6 +229,7 @@ import MtlxSpec.Extension.LightBsdfFilmPath
 import MtlxSpec.Extension.LightBsdfFilmRoulette
 import MtlxSpec.Extension.LightBsdfFilmTransport
 import MtlxSpec.Extension.LightBsdfFilmOutput
+import MtlxSpec.Extension.LightBsdfFilmWrap
 import MtlxSpec.Extension.LightBsdfFilmDecay
 import MtlxSpec.Extension.LightBsdfFilmCap
 import MtlxSpec.Extension.LightBsdfFilmCoupled

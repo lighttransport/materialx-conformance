@@ -2,7 +2,7 @@
 
 ## Spectral optics
 
-The EXT-004 spectral optics work uses LightRT `e3c08c7`. All nine [LightRT CI jobs](https://github.com/lighttransport/lightrt/actions/runs/52782855830) passed, including macOS ARM64. The [CPU reference digests](spectral-baseline.json) pin this revision. The extension
+The EXT-004 spectral sampler targets LightRT `5d981cb`. The previous release baseline is `e3c08c7`. All nine [baseline LightRT CI jobs](https://github.com/lighttransport/lightrt/actions/runs/52782855830) passed, including macOS ARM64. The [CPU reference digests](spectral-baseline.json) pin the baseline. The extension
 audit runs separately from the core MaterialX audit. See the
 [optics model and limits](../design/lightbsdf-spectral.md#exit-contraction-and-device-coverage)
 and the [Lean path certificates](../../verif/lean/MtlxSpec/Extension/LightBsdfFilmPath.lean).
@@ -29,13 +29,20 @@ positive PDF floor for contributions between zero and their density.
 Amplifying weights still require a separate bound. Sampling noise,
 visibility changes and display encoding remain outside the claim.
 
-For four active lanes, Lean bounds wavelength error by 0.0002 nm across
-all 24-bit draws. Three-lane sampling requires accounting for changes in
-wrap count. At draw 11,184,810 the CPU replay confirmed the predicted
-wrap from just below 780 nm to 380 nm. The band proof covers both packet
-sizes and both fused and separate wavelength scaling.
+The [wrap correction](../design/lightbsdf-spectral.md#three-lane-wrap-correction)
+bounds the absolute wavelength error by 0.0002 nm for all 24-bit draws
+in three- and four-lane packets. CPU, CUDA and Vulkan checked all
+50,331,648 three-lane samples. Only two CPU values changed, both from
+380 to 780 nm. The shipped camera and particle SPIR-V helpers and the
+isolated CUDA PTX helper matched the reviewed arithmetic. The Lean proof
+covers the arithmetic model. Compiler and driver behavior remain outside
+that proof. All six CPU reference hashes and 18 disabled-film comparisons
+passed again with the corrected sampler. The 512-sample Vulkan caustic
+checks passed for 250 nm and textured 430 nm films, with mean shifts of
++0.075% and +0.058% respectively. Both matched the CPU mean at the
+reported precision in the same-seed comparison.
 
-The renderer regression run passed 32 CTests and 30 rendering groups,
+The `e3c08c7` renderer regression run passed 32 CTests and 30 rendering groups,
 including CPU, CUDA and Vulkan volume, nested media and caustics tests.
 All 33 caustics cases passed. All 18 disabled-film comparisons were
 bitwise identical to the corrected renderer with the film setting absent.
@@ -47,7 +54,7 @@ A control build restoring only the previous roulette divisor reproduced
 all 18 historical images exactly. The historical bitwise test remains
 strict and reports those three differences.
 
-The extension audit covered 15,636 theorems in 651 modules.
+The extension audit covered 15,667 theorems in 652 modules.
 
 ## Environment
 

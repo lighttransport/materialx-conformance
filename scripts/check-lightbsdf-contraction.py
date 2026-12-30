@@ -50,6 +50,7 @@ def replay(exe, separate):
         raise ValueError(f"{samples} decay samples, error bound {float(worst)}")
     if deep >= Fraction(1, 2**126):
         raise ValueError(f"excess decay error at depth >= 88: {float(deep)}")
+    print("thirds: 50331648 sampled wavelengths passed")
     print("bands: all binary32 wavelengths from 380 to 780 nm passed")
     print("roulette: four thresholds over all 16777216 draw values passed")
     print(f"{samples} decay samples, absolute error bound {float(worst):.9g}, "
@@ -98,6 +99,37 @@ struct SptPath { float T[4]; };
 """
 
 
+def third_helper(root, cuda):
+    directory = root / "examples/spectral_pt"
+    src = (directory / ("spt_kernel.h" if cuda else "vk/spt_shade.comp")).read_text()
+    qualifier = "SPT_FN " if cuda else ""
+    start = src.index(qualifier + "float spt_third_nm(")
+    helper = src[start:src.index("\n}", start)+2].replace("SPT_LAMBDA", "LAMBDA")
+    helper = helper.replace("LAMBDA0", "380.0f").replace("LAMBDA1", "780.0f")
+    return helper
+
+
+def thirds_probe(root, cuda):
+    qualifier = "SPT_FN " if cuda else ""
+    return third_helper(root, cuda) + "\n" + qualifier + """bool thirdGrid(int first, int stride) {
+    for (int k = first; k < 16777216; k += stride) {
+        for (int j = 0; j < 3; ++j) {
+            int phase = (3*k + j*16777216) % 50331648;
+            float nm = spt_third_nm(float(k)/16777216.0f, j);
+            // The device oracle also rounds its integer conversion and scaling.
+            float ref = 380.0f + float(phase)*(400.0f/50331648.0f);
+            float diff = nm-ref;
+            if (!(nm >= 380.0f && nm <= 780.0f && diff >= -0.0004f && diff <= 0.0004f))
+                return false;
+            if ((j == 1 && k == 11184810 || j == 2 && k == 5592405) && nm != 780.0f)
+                return false;
+        }
+    }
+    return true;
+}
+"""
+
+
 def band_probe(root, cuda):
     """Check both production index expressions on the whole [380,780] float grid."""
     directory = root / "examples/spectral_pt"
@@ -128,7 +160,7 @@ def band_probe(root, cuda):
 def cuda(root, work, arch):
     header = root / "examples/mtlxrender/lightbsdf.h"
     source = work / "probe.cu"
-    source.write_text(roulette_probe(root, True) + band_probe(root, True) + '''
+    source.write_text(roulette_probe(root, True) + thirds_probe(root, True) + band_probe(root, True) + '''
 #define LB_FN static __device__ inline
 #include "lightbsdf.h"
 __global__ void probe(float4 *data) {
@@ -157,6 +189,7 @@ __global__ void terminal(float4 *data) {
         LbStack pair = {{1,2},{150,75}};
         tiny = lb_stack_power(pair,(j/32)%2,1,1,0,1,600);
     }
+    if (!thirdGrid(j,blockDim.x*gridDim.x)) power = -3.0f;
     if (!bandGrid(j,blockDim.x*gridDim.x)) power = -2.0f;
     if (!rouletteGrid(j,blockDim.x*gridDim.x)) power = -1.0f;
     data[j] = make_float4(exit2,lb_critical_q2(n0,n,c,exit2),power,j%2 == 0 ? tiny : expf(-float(j%8192)/64.0f));
@@ -224,7 +257,7 @@ int dispatch(const float in[][4], float out[][4], int rows) {
         if precise:
             production = critical.replace("float exit2 =", "precise float exit2 =")
             expr = expr.replace("float exit2", "precise float exit2")
-        shader.write_text("#version 460\n" + roulette_probe(root, False) + band_probe(root, False) + production + '''
+        shader.write_text("#version 460\n" + roulette_probe(root, False) + thirds_probe(root, False) + band_probe(root, False) + production + '''
 layout(local_size_x=64) in;
 layout(binding=0,std430) readonly buffer In { vec4 inputs[]; };
 layout(binding=1,std430) writeonly buffer Out { vec4 results[]; };
@@ -253,6 +286,7 @@ void main() {
         pair.d[0] = 150; pair.d[1] = 75;
         tiny = lb_stack_power(pair,int((j/32)%2),1,1,0,1,600);
     }
+    if (!thirdGrid(int(j),int(pc.count))) power = -3.0;
     if (!bandGrid(int(j),int(pc.count))) power = -2.0;
     if (!rouletteGrid(int(j),int(pc.count))) power = -1.0;
     results[j] = vec4(exit2,lb_critical_q2(n0,n,c,exit2),power,j%2 == 0 ? tiny : exp(-float(j%8192)/64.0));
@@ -308,6 +342,147 @@ int main(void) {{
     print("linear RGB and EXR mean match output_replay")
 
 
+# Alpha-normalized function body for LightBsdfFilmWrap.shaderThird.
+# Match complete control flow and operands, including the input to Floor.
+# Numeric result IDs are local to the helper. Named IDs identify types
+# and constants in stripped spirv-dis output.
+THIRD_BODY = """
+%fn = OpFunction %float None %signature
+%hero = OpFunctionParameter %_ptr_Function_float
+%lane = OpFunctionParameter %_ptr_Function_int
+%entry = OpLabel
+%result = OpVariable %_ptr_Function_float Function
+OpSelectionMerge %exit None
+OpSwitch %uint_0 %start
+%start = OpLabel
+%j = OpLoad %int %lane
+%first = OpIEqual %bool %j %int_1
+OpSelectionMerge %merge None
+OpBranchConditional %first %one %other
+%other = OpLabel
+%j2 = OpLoad %int %lane
+%second = OpIEqual %bool %j2 %int_2
+%rest = OpSelect %float %second %float_0_666666687 %float_0
+OpBranch %merge
+%one = OpLabel
+OpBranch %merge
+%merge = OpLabel
+%offset = OpPhi %float %float_0_333333343 %one %rest %other
+%h = OpLoad %float %hero
+%x = OpFAdd %float %h %offset
+%j3 = OpLoad %int %lane
+%first2 = OpIEqual %bool %j3 %int_1
+%cut = OpSelect %float %first2 %float_0_666666687 %float_0_333333343
+%atOne = OpFOrdEqual %bool %x %float_1
+%h2 = OpLoad %float %hero
+%before = OpFOrdLessThan %bool %h2 %cut
+%early = OpLogicalAnd %bool %atOne %before
+OpSelectionMerge %normal None
+OpBranchConditional %early %endpoint %normal
+%endpoint = OpLabel
+OpStore %result %float_780
+OpBranch %exit
+%normal = OpLabel
+%floor = OpExtInst %float %glsl Floor %x
+%u = OpFSub %float %x %floor
+%scale = OpFMul %float %float_400 %u
+%nm = OpFAdd %float %float_380 %scale
+OpStore %result %nm
+OpBranch %exit
+%exit = OpLabel
+%out = OpLoad %float %result
+OpReturnValue %out
+OpFunctionEnd
+"""
+
+
+def verify_thirds(asm):
+    """Fail closed on changes to the reviewed SPIR-V arithmetic or branches."""
+    if re.search(r"OpName |OpMemberName |FPFastMathMode", asm):
+        raise ValueError("expected stripped SPIR-V without fast math decorations")
+    glsl = re.search(r'(%\d+) = OpExtInstImport "GLSL.std.450"', asm)[1]
+    signature = re.search(r'(%\d+) = OpTypeFunction %float %_ptr_Function_float %_ptr_Function_int\s', asm)[1]
+    for value in ("0", "1", "380", "400", "780", "0.333333343", "0.666666687"):
+        label = "%float_" + value.replace(".", "_")
+        if f"{label} = OpConstant %float {value}\n" not in asm:
+            raise ValueError(f"unexpected sampler constant {label}")
+    for decl in ("%float = OpTypeFloat 32", "%int = OpTypeInt 32 1",
+                 "%int_1 = OpConstant %int 1", "%int_2 = OpConstant %int 2",
+                 "%uint_0 = OpConstant %uint 0"):
+        if decl + "\n" not in asm:
+            raise ValueError(f"missing {decl}")
+    expected = THIRD_BODY.split()
+    for body in re.findall(r"%\d+ = OpFunction %float None %\d+\s.*?OpFunctionEnd", asm, re.S):
+        tokens = body.split()
+        if len(tokens) != len(expected):
+            continue
+        ids = {"%glsl": glsl, "%signature": signature}
+        for token, want in zip(tokens, expected):
+            if re.fullmatch(r"%\d+", token):
+                if want in ("%float", "%int", "%bool") or "_" in want or not want.startswith("%"):
+                    break
+                if ids.setdefault(want, token) != token:
+                    break
+            elif token != want:
+                break
+        else:
+            if len(set(ids.values())) == len(ids) and f"OpFunctionCall %float {ids['%fn']} " in asm:
+                return
+    raise ValueError("no called sampler matching shaderThird")
+
+
+def check_ptx(root, work, arch):
+    """Compare an isolated CUDA lowering with shaderThird (nvcc 12.4)."""
+    source = work / "third.cu"
+    source.write_text(third_helper(root, True).replace("SPT_FN", "static __device__ inline") +
+                      '\nextern "C" __global__ void sample(float *out, float hero, int j) {'
+                      ' *out = spt_third_nm(hero, j); }\n')
+    target = work / "third.ptx"
+    for fuse in ("false", "true"):
+        run("nvcc", "-O2", "-arch="+arch, "--fmad="+fuse, "-ptx", source, "-o", target)
+        verify_ptx(target.read_text(), fuse == "true")
+        print("CUDA PTX --fmad="+fuse, "matches shaderThird")
+
+
+def verify_ptx(ptx, fused):
+    body = ptx.split(".visible .entry sample(", 1)[1].split("}", 1)[0]
+    body = re.sub(r"\.reg [^;]+;", "", body)
+    rn = "" if fused else ".rn"
+    out = "%f11" if fused else "%f12"
+    scale = ("fma.rn.f32 %f11, %f10, 0f43C80000, 0f43BE0000;" if fused else
+             "mul.rn.f32 %f11, %f10, 0f43C80000; add.rn.f32 %f12, %f11, 0f43BE0000;")
+    expected = f"""
+        .param .u64 sample_param_0,
+        .param .f32 sample_param_1,
+        .param .u32 sample_param_2
+    )
+    {{
+        ld.param.u64 %rd1, [sample_param_0];
+        ld.param.f32 %f5, [sample_param_1];
+        ld.param.u32 %r1, [sample_param_2];
+        setp.eq.s32 %p1, %r1, 2;
+        selp.f32 %f6, 0f3F2AAAAB, 0f00000000, %p1;
+        setp.eq.s32 %p2, %r1, 1;
+        selp.f32 %f7, 0f3EAAAAAB, %f6, %p2;
+        add{rn}.f32 %f1, %f7, %f5;
+        selp.f32 %f8, 0f3F2AAAAB, 0f3EAAAAAB, %p2;
+        setp.eq.f32 %p3, %f1, 0f3F800000;
+        setp.gt.f32 %p4, %f8, %f5;
+        and.pred %p5, %p4, %p3;
+        mov.f32 {out}, 0f44430000;
+        @%p5 bra $L__BB0_2;
+        cvt.rmi.f32.f32 %f9, %f1;
+        sub{rn}.f32 %f10, %f1, %f9;
+        {scale}
+    $L__BB0_2:
+        cvta.to.global.u64 %rd2, %rd1;
+        st.global.f32 [%rd2], {out};
+        ret;
+    """
+    if body.split() != expected.split():
+        raise ValueError("unexpected PTX sampler lowering, review against shaderThird")
+
+
 def production(root, work):
     """Validate all seven roulette binaries that ship with spectral_pt."""
     directory = root / "examples/spectral_pt/vk"
@@ -324,6 +499,9 @@ def production(root, work):
             path.write_bytes(struct.pack(f"<{len(words)}I", *words))
             run("spirv-val", "--target-env", "vulkan1.1", path)
             asm = subprocess.check_output(["spirv-dis", path], text=True)
+            if stage in ("shade", "light") and not surface:
+                verify_thirds(asm)
+                print(name, "matches shaderThird")
             if " Ceil " not in asm:
                 raise ValueError(f"{name} missing grid rounding")
             for value in ((1e-18, 1e18, 250.0) if surface else ()) + (16777216.0,):
@@ -334,7 +512,7 @@ def production(root, work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("backend", choices=["cuda", "vk", "production"])
+    parser.add_argument("backend", choices=["cuda", "vk", "production", "ptx"])
     parser.add_argument("--root", type=Path, default=os.getenv("LIGHTRT_ROOT", "../lightrt"))
     parser.add_argument("--arch", default="sm_86")
     args = parser.parse_args()
@@ -342,6 +520,8 @@ def main():
     root = args.root.resolve()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
+        if args.backend == "ptx":
+            return check_ptx(root, work, args.arch)
         if args.backend == "production":
             output_probe(root, work, cc)
             return production(root, work)

@@ -72,21 +72,37 @@ static int scatter_path(void) {
     return 0;
 }
 
-// LightBsdfFilmOutput.third_wrap, through the production camera sampler.
+// Exercise both premature wraps through the camera and the full grid
+// through the shared camera, view and particle sampler.
 static int third_wrap(void) {
     SptKScene s = {0};
     SptRay r = {0};
     SptPath p = {0};
-    const uint32_t pixel = 7285443u;
-    s.w = 4096;
-    s.h = 2048;
+    const uint32_t pixels[] = {0, 7285443, 21226065};
+    s.w = 8192;
+    s.h = 4096;
     s.cam.fwd[2] = 1;
     s.lb = 1;
-    if (spt_rnd(pixel, 0, 0, 0, 0) != 11184810*0x1p-24f) return 1;
-    spt_start_path(&s, pixel, &p, &r);
-    if (p.lam[1] != 380 || p.T[1] != 4.0f/3.0f || p.T[3] != 0) return 1;
-    puts("three-lane wavelength wrap reproduced at draw 11184810");
-    return 0;
+    for (int j = 1; j <= 2; ++j) {
+        unsigned k = j == 1 ? 11184810 : 5592405;
+        if (spt_rnd(pixels[j], 0, 0, 0, 0) != k*0x1p-24f) return 1;
+        spt_start_path(&s, pixels[j], &p, &r);
+        if (p.lam[j] != 780 || p.T[j] != 4.0f/3.0f || p.T[3] != 0) return 1;
+        if (spt_third_nm((k+1)*0x1p-24f, j) != 380) return 1;
+    }
+    unsigned changed = 0;
+    for (unsigned k = 0; k < (1u<<24); ++k) {
+        for (unsigned j = 0; j < 3; ++j) {
+            unsigned phase = (3*k + (j<<24)) % (3u<<24);
+            double ideal = 380 + 400.0*phase/(3u<<24);
+            float hero = k*0x1p-24f, x = hero + j/3.0f;
+            float nm = spt_third_nm(hero, j);
+            if (!(fabs(nm-ideal) <= 0.0002 && nm >= 380 && nm <= 780)) return 1;
+            changed += nm != 380 + 400*(x-floorf(x));
+        }
+    }
+    printf("three-lane grid: %u corrected wavelengths\n", changed);
+    return changed != 2;
 }
 
 int main(void) {

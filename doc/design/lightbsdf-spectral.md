@@ -1866,12 +1866,48 @@ wavelength after accounting for the difference in integer wrap counts.
 The bound is 0.0002 nm. `four_lane_wrap` proves equal wrap counts for
 all four-lane draws.
 
-In the three-lane LightBSDF path, k = 11,184,810 and j = 1 put the
-ideal sample just below 780 nm. Rounding the addition gives exactly
-one, so the device wraps to 380 nm. `third_wrap` certifies that case
-and the CPU replay reproduces it at pixel 7,285,443 with seed and pass
-zero. A whole-turn correction is necessary here. The small bound alone
-cannot justify treating the two ends of a nonperiodic spectrum as equal.
+### Three-lane wrap correction
+
+In the original LightBSDF sampler, k = 11,184,810 and j = 1 put the
+ideal sample just below 780 nm. Rounding the addition gave exactly
+one and wrapped the sample to 380 nm. `third_wrap` retains this
+counterexample. Lane 2 had the same problem at k = 5,592,405.
+
+LightRT now compares the hero wavelength fraction with the rounded
+complement of the offset when the sum equals one. Both complementary
+thresholds round upward, so a strict comparison identifies an early
+wrap. Camera, particle and gathering paths return 780 nm in that case.
+The next grid draw in each lane wraps to 380 nm.
+
+[LightBsdfFilmWrap.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfFilmWrap.lean)
+proves an absolute error bound of 0.0002 nm without a whole-turn
+correction for every three-lane grid draw. `third_error` uses the
+minimum positive distance to the ideal wrap, 1/(3 × 2²⁴), and the
+upward rounding errors of the two offsets. `shaderThird_eq` connects
+the selected binary32 constants and branch to the corrected sampler.
+`shaderThird_error` covers separate and fused scaling. The grid
+theorems concern the 24-bit input draws. The stratified gathering
+input can differ from this grid.
+
+The production check compares the complete sampler function in the two
+shipped SPIR-V modules that call it with a reviewed instruction sequence.
+It checks operands, constants, branch destinations and the final store
+after renaming local IDs. The optional PTX check compiles the CUDA
+helper in isolation with nvcc 12.4 and checks the separate and fused
+lowerings. A compiler change may require reviewing a new instruction
+sequence. The matchers and disassemblers are outside Lean. These checks
+do not prove driver translation, final machine code or caller behavior.
+
+The CPU test compares all 50,331,648 lane samples with a double-precision
+reference computed from integer phase. It requires exactly two changes
+from the old sampler and calls the camera at both triggering pixels.
+The GPU probes use a 0.0004 nm tolerance for their rounded binary32
+reference and check the two corrected endpoints exactly.
+
+```sh
+python3 scripts/check-lightbsdf-contraction.py production
+python3 scripts/check-lightbsdf-contraction.py ptx
+```
 
 ## Nested glass
 

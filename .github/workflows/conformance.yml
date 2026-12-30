@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           repository: lighttransport/lightrt
-          ref: e3c08c76372a361f1576e83278bfb8dc9097300e
+          ref: 5d981cb6229ec7c48ac604f59106944f763e5185
           path: build/lightrt
           persist-credentials: false
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
@@ -36,7 +36,7 @@ jobs:
       - name: Prepare Lean and renderer headers
         run: |
           sudo apt-get update
-          sudo apt-get install -y elan
+          sudo apt-get install -y elan spirv-tools
           mkdir -p "$LIGHTRT_ROOT/examples/mtlxrender/deps"
           ln -s "$GITHUB_WORKSPACE/build/tinyvdb/src" "$LIGHTRT_ROOT/examples/mtlxrender/deps/tinyvdb"
           cd verif/lean

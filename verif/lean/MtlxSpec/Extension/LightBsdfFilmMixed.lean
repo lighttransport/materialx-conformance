@@ -378,4 +378,88 @@ theorem gap_replay :
     ¬ gapCheck n n 1 (1/2^20) := by
   decide +kernel
 
+/-- Change the admittance unit before enclosing the matrix. This is
+a reference transformation, with no division in the device code. -/
+noncomputable def inUnits (s : ℝ) (m : Matrix) : Matrix :=
+  ⟨m.a, s*m.b, m.c/s, m.d⟩
+
+theorem units_product {s : ℝ} (hs : s ≠ 0) (m n : Matrix) :
+    inUnits s (product m n) = product (inUnits s m) (inUnits s n) := by
+  simp only [inUnits,product,Matrix.mk.injEq]
+  refine ⟨?_,?_,?_,?_⟩ <;> field_simp
+
+theorem units_series {s : ℝ} (hs : s ≠ 0) (ms : List Matrix) :
+    inUnits s (series ms) = series (ms.map (inUnits s)) := by
+  induction ms with
+  | nil => simp [series,inUnits]
+  | cons x xs ih => simp only [List.map_cons,series,units_product hs,ih]
+
+theorem units_det {s : ℝ} (hs : s ≠ 0) (m : Matrix) :
+    det (inUnits s m) = det m := by
+  unfold det inUnits
+  dsimp
+  field_simp
+
+theorem units_terminal {s : ℝ} (hs : s ≠ 0) (m : Matrix) (u v w sign : ℝ) :
+    terminal m (s*u) (s*v) (s*w) sign =
+      s^2 * terminal (inUnits s m) u v w sign := by
+  simp only [terminal,inUnits]
+  field_simp
+
+theorem units_power {s : ℝ} (hs : s ≠ 0) (m : Matrix) (u v w : ℝ) :
+    reflectance m (s*u) (s*v) (s*w) = reflectance (inUnits s m) u v w := by
+  simp only [reflectance,units_terminal hs,mul_pos_iff_of_pos_left (sq_pos_of_ne_zero hs),
+    mul_div_mul_left _ _ (pow_ne_zero 2 hs)]
+
+/-- Both N and G may approach zero with s². Only the transformed numerator
+and unscaled determinant need enclosures, with no lower bound on s. -/
+theorem shared_scale_check {ms : List Matrix} {s U V W : ℝ} {u v detB n : B} {p ε : ℚ}
+    (hs : 0 < s) (hu : u.covers U) (hv : v.covers V) (hd : detB.covers (det (series ms)))
+    (hn : n.covers (terminal (series (ms.map (inUnits s))) U V W (-1)))
+    (hm : 0 ≤ det (series ms)) (hU : 0 ≤ U) (hV : 0 ≤ V)
+    (hc : gapCheck n ((((point 4).mul u).mul v).mul detB) p ε) :
+    (B.mk p ε).covers (reflectance (series ms) (s*U) (s*V) (s*W)) := by
+  rw [units_power hs.ne']
+  rw [← units_series hs.ne'] at hn
+  exact stack_gap_check hu hv (by rwa [units_det hs.ne']) hn
+    (by rwa [units_det hs.ne']) hU hV hc
+
+/-- Empty stack with a 2:1 admittance ratio. Use the power actually
+returned by the tiny binary32 replay as the candidate for every positive
+reference scale. No fixed absolute denominator threshold suffices. -/
+def tinyPower : ℚ :=
+  (safeRatio .first .second (point (1/2^100)) (point 0) (point (2/2^100)) (point 0)).v
+
+theorem shared_scale_replay (s : ℝ) (hs : 0 < s) :
+    (B.mk tinyPower (1/1000000)).covers (reflectance (series []) s (2*s) 0) := by
+  have h : (B.mk tinyPower (1/1000000)).covers
+      (reflectance (series []) (s*1) (s*2) (s*0)) := by
+    apply shared_scale_check (u := point 1) (v := point 2) (detB := point 1) (n := point 1) hs
+    · norm_num [point,B.covers]
+    · norm_num [point,B.covers]
+    · norm_num [point,B.covers,series,det]
+    · norm_num [point,B.covers,series,terminal]
+    · norm_num [series,det]
+    · norm_num
+    · norm_num
+    · decide +kernel
+  simpa only [mul_one,mul_zero,mul_comm s 2] using h
+
+/-- The zero endpoint follows the guard, so dropping positivity would
+certify a false result. Independent loose intervals also fail. -/
+theorem shared_scale_controls :
+    reflectance (series []) 0 0 0 = 1 ∧
+    ¬ (B.mk tinyPower (1/1000000)).covers 1 ∧
+    ¬ gapCheck ⟨0,1⟩ ⟨0,8⟩ tinyPower (1/1000000) := by
+  refine ⟨by norm_num [reflectance,series,terminal],?_,by decide +kernel⟩
+  have h : tinyPower < 1/2 := by decide +kernel
+  have h' : (tinyPower:ℝ) < 1/2 := by
+    have ht := (Rat.cast_lt (K := ℝ)).mpr h
+    norm_num at ht
+    exact ht
+  simp only [B.covers,abs_le]
+  push_cast
+  intro hc
+  linarith
+
 end MtlxSpec.Extension.LightBsdfFilm.F32

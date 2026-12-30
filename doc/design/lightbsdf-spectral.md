@@ -1674,7 +1674,22 @@ zero gap, it certifies power one even when N could vanish. With N between
 zero and 2⁻¹⁰⁰ and G equal to 2⁻⁸⁰, it certifies power within 2⁻²⁰ of zero.
 `gap_replay` also rejects a near-zero prediction for zero gap and a
 near-one prediction when both intervals allow positive values and zero.
-When neither check succeeds the guarded enclosure still applies.
+When the two quantities share a known positive scale, enclosing them
+independently can lose the information needed for a tight result.
+`shared_scale_check` changes admittance units in the real reference.
+For admittances (sU, sV, sW), replace every layer (A, B, C, D) by
+(A, sB, C/s, D) and use (U, V, W). This transformation commutes with
+matrix multiplication and preserves the determinant. Both squared
+terminal sums and the gap in the original units are s² times their
+transformed values. The power is unchanged, including the zero guard.
+
+`shared_scale_replay` takes a single binary32 result at s = 2⁻¹⁰⁰ for an
+empty stack with admittances s and 2s. Lean bounds its absolute difference
+from the exact power at every positive s by 10⁻⁶. At s = 0 the guard
+returns one and this bound fails. The theorem compares a fixed result
+with a family of real references. Each new device result still requires
+checking. If the transformed component bounds remain too wide, the
+guarded enclosure still applies.
 
 The device probes compare empty-stack power with double Fresnel at the
 observed corrected radicand (absolute tolerance 0.000002). Even rows cycle

@@ -5,11 +5,14 @@ cd "$(dirname "$0")/.."
 source scripts/lean-resources.sh
 mkdir -p build
 work=$(mktemp -d "$PWD/build/lightbsdf-replay.XXXXXXXX")
-trap 'rm -f "$work/replay" "$work/words" "$work/prepare" "$work/layers" "$work/weight" "$work/fresnel" "$work/reflection" "$work/film"; rmdir "$work"' EXIT
+trap 'rm -f "$work/replay" "$work/words" "$work/prepare" "$work/layers" "$work/weight" "$work/fresnel" "$work/reflection" "$work/film" "$work/contract"; rmdir "$work"' EXIT
 if [[ -n "${LIGHTRT_ROOT:-}" ]]; then
   "${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
     -I"$LIGHTRT_ROOT/examples/mtlxrender" tests/lightbsdf_film.c -lm -o "$work/film"
   "$work/film"
+  "${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
+    -I"$LIGHTRT_ROOT/examples/mtlxrender" tests/lightbsdf_film_contract.c -lm -o "$work/contract"
+  "$work/contract"
 fi
 "${CC:-cc}" -std=c11 -O2 -ffp-contract=off -fno-fast-math \
   tests/lightbsdf_binary32.c -lm -o "$work/replay"

@@ -1506,7 +1506,8 @@ For 1 ≤ n < n₀ ≤ 3 and a clamped binary32 cosine, `corrected_sign`
 proves that the selected result and the exact radicand are both zero
 or have a strictly positive product. The proof covers three cases.
 
-- Both separately rounded estimates have absolute error at most 9 × 10⁻⁶.
+- Both estimates have absolute error at most 9 × 10⁻⁶ across the modeled
+  contraction choices.
   This is strictly less than the binary32 value of 0.00001, so estimates
   at or above that magnitude have the right sign.
 - Below 2⁻¹³ the index gap is at least 2⁻²³. The exact radicand is below
@@ -1516,9 +1517,15 @@ or have a strictly positive product. The proof covers three cases.
 - For smaller estimates in the remaining cosine range, the fallback
   uses the encoded integers and the relative reconstruction bound above.
 
-The result concerns the prepared binary32 inputs. It assumes exact integer
-operations and exact binary scaling during reconstruction. It does not
-certify fused contraction, flush-to-zero modes or compiler behavior.
+The `Contraction` flags independently retain exact products up to the
+next rounded sum. At grazing these are the index difference times the
+sum and the squared normal term. On the tangential branch they are c²
+in 1−c², n² and the product subtracted from n². Each retained product
+can use the separate-rounding error budget since it incurs zero local
+rounding error. The intermediate n₀c and n₀² still round separately.
+The proof assumes prepared binary32 inputs, exact integer operations
+and exact binary scaling during reconstruction. Reassociation,
+flush-to-zero modes and compiler equivalence are outside the proof.
 
 The compiled digit loops were tested separately. On compilers supporting
 128-bit integers, `tests/lightbsdf_film.c` compares the rounded critical
@@ -1530,6 +1537,36 @@ not establish formal equivalence of the compiled loops to the model.
 
 Run `LIGHTRT_ROOT=../lightrt bash scripts/check-lightbsdf-binary32.sh`
 from the repository root for the native guard and stack replay.
+
+### Contraction replay
+
+The native replay includes `tests/lightbsdf_film_contract.c`. It tests
+three grazing and six tangential formulas using explicit `fmaf` with
+automatic host contraction disabled. Across 36,864 inputs at critical
+angles and near the cutoff, 108,689 of 170,046 estimates differed from
+separate rounding. Before correction 5,920 estimates misclassified
+positive transmission. After correction every sign agreed with the
+128-bit oracle, including 48,849 cases that bypassed the fallback.
+
+For isolated device checks, run `python3 scripts/check-lightbsdf-contraction.py cuda`
+or replace `cuda` with `vk`. Set `LIGHTRT_ROOT` if the sibling checkout
+is elsewhere. CUDA defaults to `--arch sm_86`. Both probes extract the
+exit estimate from LightRT and compare each raw and corrected result
+with the same host formula. Each mask bit denotes a formula matching
+every input on that branch. Bit zero denotes separate rounding.
+
+| RTX 3070 probe | Grazing mask | Tangent mask | Compiled evidence |
+| --- | --- | --- | --- |
+| CUDA `--fmad=false` | 0x1 | 0x1 | 0 FFMA instructions |
+| CUDA `--fmad=true` | 0x2 | 0x10 | 16 FFMA instructions |
+| Vulkan default | 0x2 | 0x10 | 0 NoContraction decorations |
+| Vulkan precise | 0x1 | 0x1 | 13 NoContraction decorations |
+
+The fused results matched contraction of the index difference product
+at grazing, and of both 1−c² and the n² subtraction on the other
+branch. The instruction counts cover the entire CUDA probe. SPIR-V
+decorations constrain contraction but do not report driver instructions.
+The masks measure these isolated builds, not every renderer call site.
 
 ## Nested glass
 

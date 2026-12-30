@@ -42,10 +42,24 @@ private theorem rounded {a x m e : ℚ} (h : Bound a x m e) (hs : m+e ≤ 1000) 
   linarith [round32_error a (lt_maxMag (ha.trans hs)),h.diff,
     mul_le_mul_of_nonneg_left ha u32q_nonneg,abs_sub_le (round32 a) a x]
 
+/-- SPEC: LightRT lightbsdf.h lb_stack_power. A contracted product is
+carried exactly into the next rounded addition or subtraction. -/
+def product (fused : Bool) (x : ℚ) := if fused then x else round32 x
+
+private theorem product_bound {a x m e : ℚ} (h : Bound a x m e)
+    (hs : m+e ≤ 1000) (fused : Bool) : Bound (product fused a) x m (err m e) := by
+  cases fused
+  · exact rounded h hs
+  · have hm := (abs_nonneg _).trans h.size
+    have he := (abs_nonneg _).trans h.diff
+    refine ⟨h.size,h.diff.trans ?_⟩
+    unfold err
+    linarith [mul_nonneg u32q_nonneg (add_nonneg hm he),eta32q_nonneg]
+
 private theorem Bound.mul {a x m e b y n f : ℚ} (h : Bound a x m e) (g : Bound b y n f)
-    (hs : m*n+(m*f+e*(n+f)) ≤ 1000) :
-    Bound (round32 (a*b)) (x*y) (m*n) (err (m*n) (m*f+e*(n+f))) := by
-  apply rounded _ hs
+    (hs : m*n+(m*f+e*(n+f)) ≤ 1000) (fused : Bool := false) :
+    Bound (product fused (a*b)) (x*y) (m*n) (err (m*n) (m*f+e*(n+f))) := by
+  apply product_bound _ hs
   have hn := (abs_nonneg _).trans g.size
   constructor
   · rw [abs_mul]
@@ -69,18 +83,30 @@ private theorem Bound.sub {a x m e b y n f : ℚ} (h : Bound a x m e) (g : Bound
 private theorem Bound.neg {a x m e : ℚ} (h : Bound a x m e) : Bound (-a) (-x) m e :=
   ⟨by simpa using h.size, by rw [neg_sub_neg,abs_sub_comm]; exact h.diff⟩
 
-/-- SPEC: LightRT lightbsdf.h lb_stack_power. Separate nearest-even operations. -/
-def estimate (i n c : ℚ) :=
+/-- SPEC: LightRT lightbsdf.h lb_stack_power. Products adjacent to a sum.
+Independent flags also cover a single rounding of both products together. -/
+structure Contraction where
+  difference : Bool := false
+  normal : Bool := false
+  cosine : Bool := false
+  index : Bool := false
+  tangent : Bool := false
+
+/-- SPEC: LightRT lightbsdf.h lb_stack_power. Default to separate operations. -/
+def estimate (i n c : ℚ) (mode : Contraction := {}) :=
   let p := round32 (i*c)
-  if c ≤ 1/2 then round32 (round32 (round32 (n-i)*round32 (n+i))+round32 (p*p))
-  else round32 (round32 (n*n)-round32 (round32 (i*i)*round32 (1-round32 (c*c))))
+  if c ≤ 1/2 then
+    round32 (product mode.difference (round32 (n-i)*round32 (n+i))+product mode.normal (p*p))
+  else
+    round32 (product mode.index (n*n) -
+      product mode.tangent (round32 (i*i)*round32 (1-product mode.cosine (c*c))))
 
 private theorem exactB {x m : ℚ} (h : |x| ≤ m) : Bound x x m 0 := ⟨h,by simp⟩
 
 set_option maxRecDepth 16000 in
 theorem estimate_error (i n c : ℚ) (hi : 1 ≤ n ∧ n < i ∧ i ≤ 3)
-    (hc : 0 ≤ c ∧ c ≤ 1) :
-    |estimate i n c - (n^2-i^2*(1-c^2))| ≤ 9/10^6 := by
+    (hc : 0 ≤ c ∧ c ≤ 1) (mode : Contraction := {}) :
+    |estimate i n c mode - (n^2-i^2*(1-c^2))| ≤ 9/10^6 := by
   obtain ⟨a,b,d⟩ := hi
   have u := exactB (show |i| ≤ 3 by rw [abs_le]; constructor <;> linarith)
   have v := exactB (show |n| ≤ 3 by rw [abs_le]; constructor <;> linarith)
@@ -90,35 +116,35 @@ theorem estimate_error (i n c : ℚ) (hi : 1 ≤ n ∧ n < i ∧ i ≤ 3)
   split
   · have diff := rounded (exactB (show |n-i| ≤ 2 by rw [abs_le]; constructor <;> linarith)) (by decide +kernel)
     have sum := rounded (exactB (show |n+i| ≤ 6 by rw [abs_le]; constructor <;> linarith)) (by decide +kernel)
-    have q := diff.mul sum (by decide +kernel)
+    have q := diff.mul sum (by decide +kernel) mode.difference
     have p := u.mul w (by decide +kernel)
-    have pp := p.mul p (by decide +kernel)
+    have pp := p.mul p (by decide +kernel) mode.normal
     have h := (q.sub pp.neg (by decide +kernel)).diff
     rw [sub_neg_eq_add,sub_neg_eq_add,
       show (n-i)*(n+i)+i*c*(i*c) = n^2-i^2*(1-c^2) by ring] at h
     exact h.trans (by decide +kernel)
   · have one := exactB (show |(1:ℚ)| ≤ 1 by norm_num)
-    have t := (u.mul u (by decide +kernel)).mul (one.sub (w.mul w (by decide +kernel)) (by decide +kernel))
-      (by decide +kernel)
-    have h := ((v.mul v (by decide +kernel)).sub t (by decide +kernel)).diff
+    have t := (u.mul u (by decide +kernel)).mul (one.sub (w.mul w (by decide +kernel) mode.cosine) (by decide +kernel))
+      (by decide +kernel) mode.tangent
+    have h := ((v.mul v (by decide +kernel) mode.index).sub t (by decide +kernel)).diff
     rw [sq,sq,sq]
     exact h.trans (by decide +kernel)
 
 theorem bypass_sign (i n c : ℚ) (hi : 1 ≤ n ∧ n < i ∧ i ≤ 3)
     (hc : 0 ≤ c ∧ c ≤ 1)
-    (h : round32 (1/10^5) ≤ |estimate i n c|) :
-    0 < estimate i n c * (n^2-i^2*(1-c^2)) := by
+    (mode : Contraction) (h : round32 (1/10^5) ≤ |estimate i n c mode|) :
+    0 < estimate i n c mode * (n^2-i^2*(1-c^2)) := by
   have ht : (9:ℚ)/10^6 < round32 (1/10^5) := by decide +kernel
-  have he := abs_le.mp (estimate_error i n c hi hc)
+  have he := abs_le.mp (estimate_error i n c hi hc mode)
   rcases le_abs.mp h with hp | hp
   · exact mul_pos (by linarith) (by linarith [he.2])
   · exact mul_pos_of_neg_of_neg (by linarith) (by linarith [he.1])
 
 set_option maxRecDepth 16000 in
 theorem tiny_negative (i n c : ℚ) (hi : 1 ≤ n ∧ n < i ∧ i ≤ 3)
-    (gap : 1/2^23 ≤ i-n) (hc : 0 ≤ c ∧ c ≤ 1/2^13) :
-    estimate i n c < 0 ∧ n^2-i^2*(1-c^2) < 0 := by
-  have he := estimate_error i n c hi ⟨hc.1,by linarith [hc.2]⟩
+    (gap : 1/2^23 ≤ i-n) (hc : 0 ≤ c ∧ c ≤ 1/2^13) (mode : Contraction := {}) :
+    estimate i n c mode < 0 ∧ n^2-i^2*(1-c^2) < 0 := by
+  have he := estimate_error i n c hi ⟨hc.1,by linarith [hc.2]⟩ mode
   obtain ⟨a,b,d⟩ := hi
   have hp := mul_le_mul d hc.2 hc.1 (by norm_num)
   have hq := pow_le_pow_left₀ (mul_nonneg (by linarith : 0 ≤ i) hc.1) hp 2
@@ -133,8 +159,8 @@ theorem tiny_negative (i n c : ℚ) (hi : 1 ≤ n ∧ n < i ∧ i ≤ 3)
     have u := exactB (show |i| ≤ 3 by rw [abs_le]; constructor <;> linarith)
     have w := exactB (show |c| ≤ 1/2^13 by rw [abs_of_nonneg hc.1]; exact hc.2)
     have p := u.mul w (by decide +kernel)
-    have q := diff.mul sum (by decide +kernel)
-    have pp := p.mul p (by decide +kernel)
+    have q := diff.mul sum (by decide +kernel) mode.difference
+    have pp := p.mul p (by decide +kernel) mode.normal
     have r := (q.sub pp.neg (by decide +kernel)).diff
     rw [sub_neg_eq_add,sub_neg_eq_add,
       show (n-i)*(n+i)+i*c*(i*c) = n^2-i^2*(1-c^2) by ring] at r
@@ -142,7 +168,8 @@ theorem tiny_negative (i n c : ℚ) (hi : 1 ≤ n ∧ n < i ∧ i ≤ 3)
     unfold estimate
     dsimp only
     rw [ite_eq_left (by linarith [hc.2] : c ≤ 1/2)]
-    exact by linarith [(abs_le.mp hh).2]
+    simp only [show product false = round32 from rfl] at hh
+    linarith [(abs_le.mp hh).2]
   · nlinarith [(abs_le.mp he).2]
 
 theorem addition_rounding (x : ℚ) (hx : x = 0 ∨ 1/2^118 ≤ x) (hu : x ≤ 512) :
@@ -290,11 +317,11 @@ theorem cosine_extract (m : ℕ) (h : 1/2^13 ≤ magnitudeRat m ∧ magnitudeRat
 
 /-- SPEC: LightRT lightbsdf.h lb_critical_q2. For descending indices in
 [1,3], use the fixed-point path only inside both runtime cutoffs. -/
-def corrected (i n c : ℚ) : ℚ :=
-  if 1/2^13 ≤ c ∧ c < 1 ∧ |estimate i n c| < round32 (1/10^5) then
+def corrected (i n c : ℚ) (mode : Contraction := {}) : ℚ :=
+  if 1/2^13 ≤ c ∧ c < 1 ∧ |estimate i n c mode| < round32 (1/10^5) then
     let ds := signed ⌊round32 (i*2^23)⌋ ⌊round32 (n*2^23)⌋ (extract 4 c)
     (if high ds < 0 then -1 else 1) * restore round32 (magnitude ds) 0 * 256
-  else estimate i n c
+  else estimate i n c mode
 
 theorem fallback_error (i n c : ℚ) (a b x : ℤ)
     (ha : i*2^23 = (a:ℚ)) (hb : n*2^23 = (b:ℚ)) (hx : c*2^36 = (x:ℚ))
@@ -333,12 +360,12 @@ private theorem relative_sign (v q : ℚ) (h : |v-q| ≤ 835/10^9 * |q|) :
 including equality, at every clamped binary32 cosine. -/
 theorem corrected_sign (mi mn mc : ℕ)
     (hi : 1 ≤ magnitudeRat mn ∧ magnitudeRat mn < magnitudeRat mi ∧ magnitudeRat mi ≤ 3)
-    (hc : 0 ≤ magnitudeRat mc ∧ magnitudeRat mc ≤ 1) :
+    (hc : 0 ≤ magnitudeRat mc ∧ magnitudeRat mc ≤ 1) (mode : Contraction := {}) :
     let i := magnitudeRat mi
     let n := magnitudeRat mn
     let c := magnitudeRat mc
     let q := n^2-i^2*(1-c^2)
-    0 < corrected i n c * q ∨ (corrected i n c = 0 ∧ q = 0) := by
+    0 < corrected i n c mode * q ∨ (corrected i n c mode = 0 ∧ q = 0) := by
   obtain ⟨a,ha⟩ := index_grid mi (hi.1.trans hi.2.1.le)
   obtain ⟨b,hb⟩ := index_grid mn hi.1
   have hba : b < a := by
@@ -360,11 +387,11 @@ theorem corrected_sign (mi mn mc : ℕ)
   next h =>
     left
     by_cases ht : magnitudeRat mc < 1/2^13
-    · have r := tiny_negative _ _ _ hi gap ⟨hc.1,ht.le⟩
+    · have r := tiny_negative _ _ _ hi gap ⟨hc.1,ht.le⟩ mode
       exact mul_pos_of_neg_of_neg r.1 r.2
     by_cases hu : magnitudeRat mc < 1
-    · exact bypass_sign _ _ _ hi hc (le_of_not_gt (fun e => h ⟨le_of_not_gt ht,hu,e⟩))
-    have he := (abs_le.mp (estimate_error _ _ _ hi hc)).1
+    · exact bypass_sign _ _ _ hi hc mode (le_of_not_gt (fun e => h ⟨le_of_not_gt ht,hu,e⟩))
+    have he := (abs_le.mp (estimate_error _ _ _ hi hc mode)).1
     rw [le_antisymm hc.2 (le_of_not_gt hu)] at he ⊢
     have hn := pow_le_pow_left₀ (by norm_num : (0:ℚ) ≤ 1) hi.1 2
     exact mul_pos (by nlinarith) (by nlinarith)

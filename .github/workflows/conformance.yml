@@ -1,0 +1,46 @@
+name: Spectral conformance
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  spectral:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      LEAN_CPUS: 2
+      LEAN_NUM_THREADS: 2
+      LEAN_MEM_GB: 10
+      LIGHTRT_ROOT: ${{ github.workspace }}/build/lightrt
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: lighttransport/lightrt
+          ref: e3c08c76372a361f1576e83278bfb8dc9097300e
+          path: build/lightrt
+          persist-credentials: false
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          repository: syoyo/tinyvdb
+          ref: f43206335aefa6738a2333698eb2348340c28dea
+          path: build/tinyvdb
+          persist-credentials: false
+      - name: Prepare Lean and renderer headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y elan
+          mkdir -p "$LIGHTRT_ROOT/examples/mtlxrender/deps"
+          ln -s "$GITHUB_WORKSPACE/build/tinyvdb/src" "$LIGHTRT_ROOT/examples/mtlxrender/deps/tinyvdb"
+          cd verif/lean
+          source ../../scripts/lean-resources.sh
+          "${LEAN_RUN[@]}" timeout 3500 lake exe cache get
+      - name: Audit extension proofs and replay CPU conformance
+        run: bash scripts/ci-spectral.sh

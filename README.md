@@ -152,3 +152,22 @@ a diagnostic, not a parity gate. See [the OSL validation note](doc/validation/os
 for the reference versions, results, and limitations.
 
 OSL `testrender` comparison: see `doc/validation/osl-comparison.md` (`scripts/setup-osl.sh`, opt-in `osl_image_comparison`).
+
+### Spectral release checks
+
+The [spectral conformance workflow](.github/workflows/conformance.yml) pins
+LightRT and TinyVDB, audits the Lean extension and runs the binary32 replay
+with film sanitizers. For local runs, vendor TinyVDB in LightRT first.
+The separate CPU image baseline requires a built spectral_pt executable.
+
+```sh
+LIGHTRT_ROOT=../lightrt bash scripts/ci-spectral.sh
+OMP_NUM_THREADS=4 python3 scripts/check-spectral-baseline.py --bin ../lightrt/examples/spectral_pt/build/spectral_pt
+```
+
+The [baseline](doc/validation/spectral-baseline.json) records six SHA-256
+digests of decoded binary32 values in row, band, column order, little-endian.
+The test also checks the 18 absent, zero-thickness and zero-weight cases.
+Use the recorded compiler and platform for bitwise comparisons. Investigate
+any difference before updating the digests. See the [verification
+record](doc/validation/verification.md) for the previous baseline comparison.

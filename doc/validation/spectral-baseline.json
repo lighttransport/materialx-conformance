@@ -1,0 +1,12 @@
+{
+  "renderer": "e3c08c76372a361f1576e83278bfb8dc9097300e",
+  "platform": "Linux x86-64, GCC 15.2.0, CPU -O2",
+  "sha256": {
+    "coat": "216c0642d837f4e884a8f2be5fceec18e0cb0a198bdfee3e7d8465166c0d4c74",
+    "glass": "d3879067d5a202b259eb2a0fbd0a6ecc1c2d524d29f06ade7b131ef7157d22b4",
+    "metal": "5a907d302b01596f4edd45e3e7b35d9461c430da4bf458e89f8b9bb873fd76dc",
+    "mixed": "2534eee73cf28ddcdd1e584f1082b7433226e6b729b0925fb9968ed3cff63153",
+    "paint": "17643eda15e2c91f10119d61de928d8a849caeafd10a46774953374f292e39b2",
+    "wave": "8b035ad23f9213062e5cf83577f64ab75c662abe12f8122d7937086a667a3a76"
+  }
+}

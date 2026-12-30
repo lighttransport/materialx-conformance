@@ -1416,11 +1416,25 @@ by one plus the certified budget error. This uses a measurable nonnegative
 film response, the reflection albedo certificates and the renderer's
 Schlick clipping. It does not bound the unclipped angular response.
 
-These results require finite, separately rounded operations, matching
-optical branches, valid root checks and the indicated nonzero or positive
-denominator checks. The small-turn certificate targets the implemented
-linear approximation. Transitions across the small-turn threshold and
-total reflection guard are outside the preparation proof.
+These results require finite, separately rounded operations, valid root
+checks and the indicated nonzero or positive denominator checks.
+
+`LightBsdfFilmCritical.lean` bounds the linear approximation when the
+computed turn selects the small branch. With turn uncertainty at most
+10⁻⁶, the exact phase x is at most 10⁻⁴ radians. The cosine error is at
+most x². For k = 2πd/λ and positive normal wave magnitude q, x = kq.
+Replacing sin(x)/q or tanh(x)/q by k adds at most 6kx² to the absolute
+error radius. At q = 0 both continuous extensions equal k. These are
+layer coefficient bounds. The matrix walk propagates the resulting errors.
+
+For a lossless exit at positive incidence, `tir32_ok` covers either
+direction of a rounded total-reflection decision. An ambiguous early
+return can cost a full unit. In the bare matched example at cosine
+2⁻¹⁴, the exact power is zero but binary32 rounds 1−c² to one and
+returns one. The native replay also checks cosine 2⁻¹¹, where the
+exit radicand survives. This describes the stack kernel directly.
+Reachability through scene dispatch and branch changes between the
+propagating and evanescent formulas outside the linear regime remain open.
 
 Run `LIGHTRT_ROOT=../lightrt bash scripts/check-lightbsdf-binary32.sh`
 from the repository root for the native guard and stack replay.

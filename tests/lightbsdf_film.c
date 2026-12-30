@@ -52,6 +52,13 @@ static int low_index(float n) {
 int main(void) {
     int failed = check("grazing", lb_airy_c(-1, 1, 0, 1, 0), 1);
     failed |= coupled_guard();
+    // Matched terminals. At 2^-14, 1-c*c rounds to one and triggers
+    // the lossless exit guard. At 2^-11 the radicand survives.
+    LbStack empty = {0};
+    failed |= check("rounded exit guard",
+                    lb_stack_power(empty, 0, 1, 1, 0, 0x1p-14f, 600), 1);
+    failed |= check("matched exit",
+                    lb_stack_power(empty, 0, 1, 1, 0, 0x1p-11f, 600), 0);
     failed |= low_index(1.25f);
     failed |= low_index(1.5f);
     // decay_sample checks all three neighboring binary32 results.

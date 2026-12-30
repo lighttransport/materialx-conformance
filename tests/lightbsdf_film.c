@@ -4,13 +4,41 @@
 #include <float.h>
 #include <stdio.h>
 
-_Static_assert(FLT_RADIX == 2 && FLT_MANT_DIG == 24 && FLT_MAX_EXP == 128 &&
+_Static_assert(FLT_RADIX == 2 && FLT_MANT_DIG == 24 && FLT_MAX_EXP == 128 && FLT_MIN_EXP == -125 &&
                FLT_EVAL_METHOD == 0, "requires binary32 arithmetic");
 
 static int check(const char *name, float got, float want) {
     if (got == want) return 0;
     fprintf(stderr, "%s returned %a, expected %a\n", name, got, want);
     return 1;
+}
+
+// Synthetic digit vectors exercise the lower normal boundary even when
+// no optical input is known to produce a numerator of one.
+static int scale_limits(void) {
+    for (int pattern = 0; pattern < 16; ++pattern) {
+        volatile float value = 0;
+        for (int j = 0; j < 14; ++j) {
+            int digit = pattern == 15 ? 511 : j == pattern;
+            float sum = value + (float)digit;
+            value = sum / 512.0f;
+            if ((double)value != ldexp((double)sum,-9) ||
+                (value != 0 && value < FLT_MIN)) {
+                fprintf(stderr, "scale pattern %d digit %d sum %a result %a\n",
+                        pattern, j, sum, value);
+                return 1;
+            }
+        }
+        if (pattern == 0 && check("minimum normal", value, FLT_MIN)) return 1;
+        for (int s = -1; s <= 1; s += 2) {
+            float result = (float)s * value * 256.0f;
+            if ((double)result != ldexp(s*(double)value,8)) {
+                fprintf(stderr, "scale pattern %d sign %d result %a\n", pattern, s, result);
+                return 1;
+            }
+        }
+    }
+    return 0;
 }
 
 static int coupled_guard(void) {
@@ -160,6 +188,7 @@ static int critical_signs(void) {
 #endif
 
 int main(void) {
+    if (scale_limits()) return 1;
     if (critical_cutoffs()) return 1;
 #if defined(__SIZEOF_INT128__)
     if (integer_limits() || critical_signs()) return 1;

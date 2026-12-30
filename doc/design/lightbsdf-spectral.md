@@ -1492,7 +1492,7 @@ each addition. With exact arithmetic the final factor of 256 gives
 256/512¹⁴ = 2⁻¹¹⁸ (`recovered`). For rounded additions, `recovered_error`
 bounds the absolute error by 8.35 × 10⁻⁷ times the absolute exact
 radicand. This preserves every nonzero sign and gives zero at equality.
-The proof assumes exact binary scaling and a rounding function that
+The generic bound assumes exact scaling and a rounding function that
 preserves zero, stays at or below 512 and has relative error at most
 2⁻²⁴ on [2⁻¹¹⁸, 512]. After j digits a nonzero accumulator is at least
 513⁻ʲ, so each nonzero sum lies in that interval for all fourteen steps.
@@ -1502,7 +1502,23 @@ cosine extraction. Each of the four iterations multiplies the cosine
 remainder by 512, takes its integer part and subtracts it. Both float
 operations round exactly. The accumulated integer equals 2³⁶c.
 
-For 1 ≤ n < n₀ ≤ 3 and a clamped binary32 cosine, `corrected_sign`
+`LightBsdfFilmScale.lean` discharges the scaling assumption. After j
+digits, the accumulator is zero or a binary32 number in [2⁻⁹ʲ, 1].
+The nonzero lower bound is representable, so rounding a sum with a
+nonnegative digit cannot cross below it. If the accumulator was zero,
+a nonzero digit contributes at least one. Division by 512 lowers the
+biased exponent by nine without changing the significand. Even after
+fourteen iterations the biased exponent is at least one.
+
+The vector with low digit one and thirteen zeros reaches 2⁻¹²⁶ exactly
+(`minimum_normal`). This is a reconstruction witness with no claim of
+optical reachability. Applying the sign and multiplying by 256 are
+exact too. Thus `output32_error` retains the 8.35 × 10⁻⁷ relative bound
+with explicit nearest-even rounding throughout. The native replay
+checks each shift against double precision for all fourteen single-unit
+positions, the zero vector and the all-511 vector, including both signs.
+
+For 1 ≤ n < n₀ ≤ 3 and a clamped binary32 cosine, `corrected32_sign`
 proves that the selected result and the exact radicand are both zero
 or have a strictly positive product. The proof covers three cases.
 
@@ -1523,9 +1539,9 @@ sum and the squared normal term. On the tangential branch they are c²
 in 1−c², n² and the product subtracted from n². Each retained product
 can use the separate-rounding error budget since it incurs zero local
 rounding error. The intermediate n₀c and n₀² still round separately.
-The proof assumes prepared binary32 inputs and exact binary scaling
-during reconstruction. Reassociation, flush-to-zero modes and compiler
-equivalence are outside the proof.
+The proof starts at prepared binary32 inputs. Reassociation,
+flush-to-zero behavior outside reconstruction and compiler equivalence
+are outside the proof.
 
 ### Signed integer safety
 

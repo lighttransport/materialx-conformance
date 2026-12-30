@@ -101,6 +101,37 @@ static int critical_cutoffs(void) {
 }
 
 #if defined(__SIZEOF_INT128__)
+static double exact_q2(float i, float n, float c) {
+    __int128 a = i*0x1p23f, b = n*0x1p23f, x = c*0x1p36f;
+    __int128 num = (a*x)*(a*x) - ((a*a-b*b)<<72);
+    return ldexp((double)num, -118);
+}
+
+// Force the integer path with a zero estimate. Exercise mantissas full
+// of ones, powers of two and both signs well beyond the usual cutoff.
+static int integer_limits(void) {
+    const float index[] = {1, nextafterf(1,2), nextafterf(2,1), 2,
+                           nextafterf(2,3), nextafterf(3,2), 3};
+    const float angle[] = {0x1p-13f, nextafterf(0x1p-13f,1), nextafterf(0x1p-12f,0),
+                           nextafterf(0.5f,0), 0.5f, nextafterf(0.5f,1), nextafterf(1,0)};
+    int count = 0;
+    for (size_t a = 1; a < sizeof index / sizeof *index; ++a)
+        for (size_t b = 0; b < a; ++b)
+            for (size_t k = 0; k < sizeof angle / sizeof *angle; ++k) {
+                float i = index[a], n = index[b], c = angle[k];
+                float got = lb_critical_q2(i,n,c,0);
+                double want = exact_q2(i,n,c);
+                if (!(fabs(got-want) <= 8.35e-7*fabs(want))) {
+                    fprintf(stderr, "integer limits i=%a n=%a c=%a got %a expected %a\n",
+                            i,n,c,got,want);
+                    return 1;
+                }
+                ++count;
+            }
+    printf("%d forced integer boundary cases\n", count);
+    return 0;
+}
+
 // Independent wide integer oracle. Sample the rounded critical cosine
 // and two neighbors on each side for both close and distant indices.
 static int critical_signs(void) {
@@ -112,9 +143,7 @@ static int critical_signs(void) {
         float c = (float)sqrt(1-r*r);
         c = nextafterf(nextafterf(c, 0), 0);
         for (int k = 0; k < 5; ++k, c = nextafterf(c, 1)) {
-            __int128 a = i*0x1p23f, b = n*0x1p23f, x = c*0x1p36f;
-            __int128 num = (a*x)*(a*x) - ((a*a-b*b)<<72);
-            double want = ldexp((double)num, -118);
+            double want = exact_q2(i,n,c);
             float fast = c <= 0.5f ? (n-i)*(n+i)+(i*c)*(i*c) : n*n-i*i*(1-c*c);
             float got = lb_critical_q2(i,n,c,fast);
             lost += (fast > 0) != (want > 0);
@@ -133,7 +162,7 @@ static int critical_signs(void) {
 int main(void) {
     if (critical_cutoffs()) return 1;
 #if defined(__SIZEOF_INT128__)
-    if (critical_signs()) return 1;
+    if (integer_limits() || critical_signs()) return 1;
 #endif
     if (adjacent_indices()) return 1;
     int failed = check("grazing", lb_airy_c(-1, 1, 0, 1, 0), 1);

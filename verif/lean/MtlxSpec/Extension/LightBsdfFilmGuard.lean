@@ -306,6 +306,34 @@ private theorem extract_ok (k : ℕ) (c : ℚ) (hc : 0 ≤ c ∧ c < 1)
       Int.floor_sub_intCast,pow_succ',← mul_assoc]
     ring
 
+/-- SPEC: LightRT lightbsdf.h lb_critical_q2. Each cosine conversion
+truncates a nonnegative float strictly below the digit radix. -/
+def SafeExtract : ℕ → ℚ → Prop
+  | 0, _ => True
+  | k+1, c =>
+    let x := round32 (c*512)
+    0 ≤ x ∧ x < 512 ∧ 0 ≤ ⌊x⌋ ∧ ⌊x⌋ ≤ 511 ∧ SafeExtract k (round32 (x-⌊x⌋))
+
+private theorem extract_range (k : ℕ) (c : ℚ) (hc : 0 ≤ c ∧ c < 1)
+    (h : Small (c*512)) : SafeExtract k c := by
+  induction k generalizing c with
+  | zero => trivial
+  | succ k ih =>
+    obtain ⟨a,b⟩ := remainder _ h
+    rw [SafeExtract,h.exact,a.exact]
+    have lo : 0 ≤ c*512 := by linarith [hc.1]
+    have up : c*512 < 512 := by linarith [hc.2]
+    have hu : ⌊c*512⌋ < 512 := Int.floor_lt.mpr (by norm_num; exact hc.2)
+    exact ⟨lo,up,Int.floor_nonneg.mpr lo,by omega,
+      ih _ ⟨Int.fract_nonneg _,Int.fract_lt_one _⟩ b⟩
+
+theorem cosine_digits_safe (m : ℕ) (h : 1/2^13 ≤ magnitudeRat m ∧ magnitudeRat m < 1) :
+    SafeExtract 4 (magnitudeRat m) := by
+  have hs := shift m 9 (magnitudeRat_strictMono.le_iff_le.mp
+    (le_trans (by decide +kernel) h.1))
+    (magnitudeRat_strictMono.lt_iff_lt.mp (h.2.trans_le (by decide +kernel))) (by decide)
+  exact extract_range _ _ ⟨magnitudeRat_nonneg _,h.2⟩ (by norm_num at hs; exact hs)
+
 theorem cosine_extract (m : ℕ) (h : 1/2^13 ≤ magnitudeRat m ∧ magnitudeRat m < 1) :
     (extract 4 (magnitudeRat m):ℚ) = magnitudeRat m * 2^36 := by
   have hs := shift m 9 (magnitudeRat_strictMono.le_iff_le.mp

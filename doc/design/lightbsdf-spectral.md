@@ -1523,9 +1523,33 @@ sum and the squared normal term. On the tangential branch they are c²
 in 1−c², n² and the product subtracted from n². Each retained product
 can use the separate-rounding error budget since it incurs zero local
 rounding error. The intermediate n₀c and n₀² still round separately.
-The proof assumes prepared binary32 inputs, exact integer operations
-and exact binary scaling during reconstruction. Reassociation,
-flush-to-zero modes and compiler equivalence are outside the proof.
+The proof assumes prepared binary32 inputs and exact binary scaling
+during reconstruction. Reassociation, flush-to-zero modes and compiler
+equivalence are outside the proof.
+
+### Signed integer safety
+
+`LightBsdfFilmInt32.lean` bounds the intermediate arithmetic of the
+radix-512 model. For guarded binary32 inputs, `prepared_int32` checks
+the index sum and difference, each cosine conversion, both carry passes
+and the magnitude loop. The renderer stores the 36-bit cosine as four
+digits. The wide numerator in the proof is never a machine integer.
+
+Each digit product lies in [0, 511²]. For a fixed output slot, the
+outer index uniquely determines the inner index. Thus any prefix of
+the square loop adds at most seven products to one slot and the
+subtraction loop removes at most three. The `slot_count` and
+`accumulator` lemmas cover these partial sums. The first convolution
+uses at most three products per slot. Its carry stays in [0, 1536].
+The signed carry stays in [−4096, 4096]. Adding 2²² before the shift
+keeps its operand nonnegative and below 2³¹.
+
+The top digit is unmasked. The proof uses the represented value to
+bound that digit after normalization and to check the final magnitude
+step. Lower magnitude digits propagate a carry of zero or −1. All
+right shifts use nonnegative operands and counts below 32. These are
+arithmetic and loop-index bounds for the model. They do not establish
+a translation from C or SPIR-V to Lean.
 
 The compiled digit loops were tested separately. On compilers supporting
 128-bit integers, `tests/lightbsdf_film.c` compares the rounded critical
@@ -1536,7 +1560,11 @@ on all signs and stayed within 3 × 10⁻⁷ relative error. The probes do
 not establish formal equivalence of the compiled loops to the model.
 
 Run `LIGHTRT_ROOT=../lightrt bash scripts/check-lightbsdf-binary32.sh`
-from the repository root for the native guard and stack replay.
+from the repository root for the native guard and stack replay. Set
+`FILM_UBSAN=1` to check the two native film executables for undefined
+behavior and float-to-integer overflow with GCC or Clang. On hosts
+with 128-bit integers the replay also forces 147 boundary cases through
+the integer path, including cases normally skipped by the cutoff.
 
 ### Contraction replay
 

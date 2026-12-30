@@ -2,7 +2,7 @@
 
 ## Spectral optics
 
-The EXT-004 spectral optics work uses LightRT `2e49c4b`. The extension
+The EXT-004 spectral optics work uses LightRT `e3c08c7`. The extension
 audit runs separately from the core MaterialX audit. See the
 [optics model and limits](../design/lightbsdf-spectral.md#exit-contraction-and-device-coverage)
 and the [Lean path certificates](../../verif/lean/MtlxSpec/Extension/LightBsdfFilmPath.lean).
@@ -13,7 +13,10 @@ and the [Lean path certificates](../../verif/lean/MtlxSpec/Extension/LightBsdfFi
 | Device arithmetic | Multiply-add enclosures include optional contraction and subnormal flushing. | Four RTX 3070 builds distinguish separate, fused and flushed products. |
 | Phase and decay | Nearest-even quadrant reduction bounds phase for rational turns. At real optical depth ≥ 128, transmission is below 2⁻¹⁸⁰. | Each build checks 4,096 exponential samples against rational bounds. The largest bound was below 5.23 × 10⁻⁸. |
 | Pixel accumulation | Prepared BSDF terms propagate through continuous draws, environment weighting and repeated XYZ and band contributions. | A CPU replay compares two bounces, skipped lanes and adjacent bands with LightRT’s accumulator. |
-| Russian roulette | A four-lane bound covers threshold crossings. A reference weight correction preserves each keep decision on the 24-bit grid and removes finite-grid bias before rounding. | CPU, CUDA and Vulkan replays checked all 16,777,216 draws for each of four thresholds. Production weights are unchanged. |
+| Russian roulette | A four-lane bound covers threshold crossings. The production weight correction preserves each keep decision on the 24-bit grid and removes finite-grid bias before rounding. | CPU, CUDA and Vulkan replays checked all 16,777,216 draws for each of four thresholds. Survivors use the grid probability. |
+| Spectral bands | Indexing is exact for binary32 inputs from 380 through 780 nm, including the rounded upper endpoint. | Camera and light indexing passed all 8,716,289 inputs on CPU, CUDA and Vulkan. |
+| Long paths | Repeated roulette permits decision changes. For matched, nonamplifying steps under the [stated assumptions](../design/lightbsdf-spectral.md#long-paths-and-spectral-output), the extra absolute error after 4,096 steps is below 0.000733. | A CPU path differed from long double by at most 0.000002051. |
+| Output | Sample means, Y normalization, exposure and signed linear RGB rows preserve the computed enclosures. | One host example matched all four Lean results exactly before display encoding. |
 
 The [roulette analysis](../design/lightbsdf-spectral.md#roulette-on-the-24-bit-draw-grid)
 assumes a uniform grid for its mean calculation. The count of surviving
@@ -24,10 +27,19 @@ and positive lower bounds on the sampling densities. It bounds arithmetic
 error for that path. It leaves sampling noise, visibility changes and
 display conversion outside the claim. Device checks sample compiled code.
 
-The renderer regression run passed 32 CTests and 34 release checks,
+The renderer regression run passed 32 CTests and 30 rendering groups,
 including CPU, CUDA and Vulkan volume, nested media and caustics tests.
-All 18 disabled-film comparisons were bitwise identical to the baseline.
-The extension audit covered 15,559 theorems in 649 modules.
+All 33 caustics cases passed. All 18 disabled-film comparisons were
+bitwise identical to the corrected renderer with the film setting absent.
+
+Against LightRT `2e49c4b`, 15 of 18 images were bitwise identical.
+All three mixed-material variants changed in the same 701 of 327,680
+band values, by at most two ULPs (maximum absolute change 2⁻²¹).
+A control build restoring only the previous roulette divisor reproduced
+all 18 historical images exactly. The historical bitwise test remains
+strict and reports those three differences.
+
+The extension audit covered 15,604 theorems in 650 modules.
 
 ## Environment
 

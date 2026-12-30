@@ -1,5 +1,29 @@
 # Verification record
 
+## Spectral optics
+
+The EXT-004 spectral optics work uses LightRT `2e49c4b`. The extension
+audit runs separately from the core MaterialX audit. See the
+[optics model and limits](../design/lightbsdf-spectral.md#exit-contraction-and-device-coverage)
+and the [Lean path certificates](../../verif/lean/MtlxSpec/Extension/LightBsdfFilmPath.lean).
+
+| Area | What Lean establishes | What the renderer checks |
+| --- | --- | --- |
+| Multilayer films | A shared scale can be factored out of a passive stack. For two quarter-wave layers in either order, the device acceptance interval implies absolute error at most 2⁻²⁴. | The CPU returns the rounded value of 9/25. CUDA and Vulkan agree within one binary32 ULP. |
+| Device arithmetic | Multiply-add enclosures include optional contraction and subnormal flushing. | Four RTX 3070 builds distinguish separate, fused and flushed products. |
+| Phase and decay | Nearest-even quadrant reduction bounds phase for rational turns. At real optical depth ≥ 128, transmission is below 2⁻¹⁸⁰. | Each build checks 4,096 exponential samples against rational bounds. The largest bound was below 5.23 × 10⁻⁸. |
+| Pixel accumulation | Prepared BSDF terms propagate through continuous draws, environment weighting and repeated XYZ and band contributions. | A CPU replay compares two bounces, skipped lanes and adjacent bands with LightRT’s accumulator. |
+
+The pixel theorem assumes fixed sampling decisions, known band membership
+and positive lower bounds on the sampling densities. It bounds arithmetic
+error for that path. It leaves sampling noise, visibility changes and
+display conversion outside the claim. Device checks sample compiled code.
+
+The renderer regression run passed 32 CTests and 34 release checks,
+including CPU, CUDA and Vulkan volume, nested media and caustics tests.
+All 18 disabled-film comparisons were bitwise identical to the baseline.
+The extension audit covered 15,521 theorems in 648 modules.
+
 ## Environment
 
 | Item | Value |

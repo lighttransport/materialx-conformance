@@ -29,6 +29,8 @@ definitions generate test vectors, and turns "the three agree" into something a 
   generate the test vectors that LightUSD and LightRT replay.
 - **Lean model.** The `MtlxSpec` audit reports 61,611 theorems in 1,424 modules, with no
   `sorry` and only the three standard axioms.
+- **[Spectral optics](../../doc/validation/verification.md#spectral-optics).** The separate EXT-004 proofs
+  cover multilayer reflectance, device rounding and arithmetic error along a sampled path.
 - **Energy.** Isotropic GGX albedo, Lambert and EON energy results are proved; the EXT-001
   certified binary32 BSDF extension and its float certificates are in progress.
 - **Hair.** `HairSpec` formalizes `chiang_hair_bsdf` as a standalone library.

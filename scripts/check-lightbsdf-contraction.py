@@ -50,6 +50,7 @@ def replay(exe, separate):
         raise ValueError(f"{samples} decay samples, error bound {float(worst)}")
     if deep >= Fraction(1, 2**126):
         raise ValueError(f"excess decay error at depth >= 88: {float(deep)}")
+    print("bands: all binary32 wavelengths from 380 to 780 nm passed")
     print("roulette: four thresholds over all 16777216 draw values passed")
     print(f"{samples} decay samples, absolute error bound {float(worst):.9g}, "
           f"depth >= 88: {float(deep):.9g}")
@@ -61,7 +62,8 @@ def roulette_probe(root, cuda):
     if cuda:
         src = (directory / "spt_kernel.h").read_text()
         start = src.index("SPT_FN int spt_roulette(")
-        prefix = """#define SPT_FN static __device__ inline
+        prefix = """#include "roulette_grid.h"
+#define SPT_FN static __device__ inline
 #define SPT_NLAMBDA 4
 struct SptPath { float T[4]; };
 """
@@ -71,7 +73,7 @@ struct SptPath { float T[4]; };
     else:
         src = (directory / "vk/spt_shade.comp").read_text()
         start = src.index("bool roulette(")
-        prefix = ""
+        prefix = src[src.index("float rr_grid_probability("):start]
         call = """vec4 p = vec4(0.5*t,0,0,t);
             bool keep = roulette(p,u,0.95);
             float lane = p.x;"""
@@ -86,7 +88,7 @@ struct SptPath { float T[4]; };
             """ + call + """
             if (keep != (k < count)) return false;
             if (keep) {
-                float want = test == 3 ? 0.5263157894736842f : 0.5f;
+                float want = test == 1 ? 0.375f : test == 3 ? 0.5263157894736842f : 0.5f;
                 if (!(lane >= want-1e-7f && lane <= want+1e-7f)) return false;
             }
         }
@@ -96,10 +98,37 @@ struct SptPath { float T[4]; };
 """
 
 
+def band_probe(root, cuda):
+    """Check both production index expressions on the whole [380,780] float grid."""
+    directory = root / "examples/spectral_pt"
+    files = (("spt_kernel.h", "spt_light.h") if cuda else
+             ("vk/spt_shade.comp", "vk/spt_light.glsl"))
+    def index_expr(name):
+        src = (directory / name).read_text()
+        expression = re.search(r"int b = (lam\[j\][^;]+);", src)[1]
+        return (expression.replace("lam[j]", "nm").replace("SPT_", "")
+                .replace("LAMBDA0", "380.0f").replace("LAMBDA1", "780.0f")
+                .replace("NBANDS", "80"))
+    qualifier = "SPT_FN " if cuda else ""
+    convert = "__uint_as_float" if cuda else "uintBitsToFloat"
+    return qualifier + """bool bandGrid(int first, int stride) {
+    for (int i = first; i <= 0x44430000 - 0x43be0000; i += stride) {
+        float nm = """ + convert + """(0x43be0000u + uint(i));
+        int camera = """ + index_expr(files[0]) + """;
+        int light = """ + index_expr(files[1]) + """;
+        if (camera != light || camera < 0 || camera >= 80) return false;
+        float lo = 380.0f + 5.0f*float(camera);
+        if (nm < lo || (nm >= lo+5.0f && !(camera == 79 && nm == 780.0f))) return false;
+    }
+    return true;
+}
+"""
+
+
 def cuda(root, work, arch):
     header = root / "examples/mtlxrender/lightbsdf.h"
     source = work / "probe.cu"
-    source.write_text(roulette_probe(root, True) + '''
+    source.write_text(roulette_probe(root, True) + band_probe(root, True) + '''
 #define LB_FN static __device__ inline
 #include "lightbsdf.h"
 __global__ void probe(float4 *data) {
@@ -128,6 +157,7 @@ __global__ void terminal(float4 *data) {
         LbStack pair = {{1,2},{150,75}};
         tiny = lb_stack_power(pair,(j/32)%2,1,1,0,1,600);
     }
+    if (!bandGrid(j,blockDim.x*gridDim.x)) power = -2.0f;
     if (!rouletteGrid(j,blockDim.x*gridDim.x)) power = -1.0f;
     data[j] = make_float4(exit2,lb_critical_q2(n0,n,c,exit2),power,j%2 == 0 ? tiny : expf(-float(j%8192)/64.0f));
 }
@@ -194,7 +224,7 @@ int dispatch(const float in[][4], float out[][4], int rows) {
         if precise:
             production = critical.replace("float exit2 =", "precise float exit2 =")
             expr = expr.replace("float exit2", "precise float exit2")
-        shader.write_text("#version 460\n" + roulette_probe(root, False) + production + '''
+        shader.write_text("#version 460\n" + roulette_probe(root, False) + band_probe(root, False) + production + '''
 layout(local_size_x=64) in;
 layout(binding=0,std430) readonly buffer In { vec4 inputs[]; };
 layout(binding=1,std430) writeonly buffer Out { vec4 results[]; };
@@ -223,6 +253,7 @@ void main() {
         pair.d[0] = 150; pair.d[1] = 75;
         tiny = lb_stack_power(pair,int((j/32)%2),1,1,0,1,600);
     }
+    if (!bandGrid(int(j),int(pc.count))) power = -2.0;
     if (!rouletteGrid(int(j),int(pc.count))) power = -1.0;
     results[j] = vec4(exit2,lb_critical_q2(n0,n,c,exit2),power,j%2 == 0 ? tiny : exp(-float(j%8192)/64.0));
 }
@@ -249,14 +280,42 @@ void main() {
         replay(exe, precise)
 
 
+def output_probe(root, work, cc):
+    """Replay the output_replay witness using the actual host expressions."""
+    src = (root / "examples/spectral_pt/main.c").read_text()
+    integral = re.search(r"^#define SP_YBAR_INTEGRAL .*", src, re.M)[0]
+    channels = "\n".join(re.search(rf"float {c} = [^;]+;", src)[0] for c in "XYZ")
+    rows = re.findall(r"to8\(([^()]+)\)", src.split("static int write_ppm", 1)[1])[:3]
+    band = re.search(r"planes\[[^]]+\] = ([^;]+);", src)[1]
+    code = work / "output.c"
+    code.write_text(f"""#include <stdio.h>
+#define NBANDS 80
+{integral}
+int main(void) {{
+    int i=0, p=0, b=0, spp=3;
+    float xyz[]={{12,6,3}}, exposure=2, bands[]={{10}};
+    {channels}
+    float values[] = {{{", ".join(rows)}, {band}}};
+    return fwrite(values, sizeof(float), 4, stdout) != 4;
+}}
+""")
+    run(cc, "-std=c11", "-ffp-contract=off", "-fno-fast-math", code, "-o", work / "output")
+    values = struct.unpack("=4f", subprocess.check_output([work / "output"]))
+    expected = [(737069, 4194304), (-3355629, 2147483648),
+                (2189923, 134217728), (13981013, 4194304)]
+    if [v.as_integer_ratio() for v in values] != expected:
+        raise ValueError(f"linear RGB or EXR mean differs from output_replay: {values}")
+    print("linear RGB and EXR mean match output_replay")
+
+
 def production(root, work):
-    """Validate the four split binaries that ship with spectral_pt."""
+    """Validate all seven roulette binaries that ship with spectral_pt."""
     directory = root / "examples/spectral_pt/vk"
-    for stage in ("shade", "light"):
-        for surface in ("lb", "glass"):
-            name = f"spt_{stage}_{surface}.spv"
+    for stage in ("shade", "light", "volume"):
+        for surface in (("",) if stage == "volume" else ("", "_lb", "_glass")):
+            name = f"spt_{stage}{surface}.spv"
             header = (directory / (name+".h")).read_text()
-            tail = (directory / (name+".inc")).read_text()
+            tail = (directory / (name+".inc")).read_text() if surface else ""
             body = header.split("{", 1)[1].split("}", 1)[0]
             body = body.replace(f'#include "{name}.inc"', tail)
             body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
@@ -264,7 +323,10 @@ def production(root, work):
             path = work / name
             path.write_bytes(struct.pack(f"<{len(words)}I", *words))
             run("spirv-val", "--target-env", "vulkan1.1", path)
-            for value in (1e-18, 1e18, 250.0):
+            asm = subprocess.check_output(["spirv-dis", path], text=True)
+            if " Ceil " not in asm:
+                raise ValueError(f"{name} missing grid rounding")
+            for value in ((1e-18, 1e18, 250.0) if surface else ()) + (16777216.0,):
                 if struct.unpack("<I", struct.pack("<f", value))[0] not in words:
                     raise ValueError(f"{name} missing constant {value}")
             print(name, len(words), "words validated")
@@ -281,6 +343,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         if args.backend == "production":
+            output_probe(root, work, cc)
             return production(root, work)
         run(cc, "-std=c11", "-O2", "-ffp-contract=off", "-fno-fast-math", "-DFILM_GPU",
             "-I"+str(root / "examples/mtlxrender"), "-c", ORACLE, "-o", work / "oracle.o")

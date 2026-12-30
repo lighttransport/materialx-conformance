@@ -1763,7 +1763,7 @@ does not establish universal equivalence to compiled device code.
 covers the continuous LightBSDF camera path that caps survival at 0.95.
 `packetQ_ok` encloses the maximum over all four lanes and accounts for the
 representation error of the cap. Given a common nonnegative draw,
-`roulette_pixel` bounds a lane’s future contribution to the environment
+the original `roulette_pixel` bounds a lane’s future contribution under division by q to the environment
 and pixel. At a threshold crossing the certificate includes both zero
 and the surviving contribution. If the probability interval reaches
 zero, the maximum over the packet still bounds the surviving lane by
@@ -1788,22 +1788,54 @@ rounding. For positive T the excess is less than T/(Nq).
 | 3/4 | 12,582,912 | Exactly on the grid |
 | 1 | 15,938,355 | Capped at binary32 0.95 |
 
-For T = q = 3 × 2⁻²⁵ the mean is 4T/3. This is an absolute excess of
+Under the original weighting, for T = q = 3 × 2⁻²⁵ the mean is 4T/3. This is an absolute excess of
 2⁻²⁵ in a single small lane. The example does not estimate image bias or
 establish uniformity of the hash. `gridQ_same` proves that using
 ceil(Nq)/N preserves every keep decision for a given packet and draw.
 `gridQ_exact` proves this probability is representable. Dividing by it on
 survival restores the exact uniform mean before rounding.
 `corrected_grid32` bounds the remaining division error for ratios up to
-1000 in magnitude. This correction is a reference calculation only.
-Changing the lane weights in production could affect later path decisions.
+1000 in magnitude. LightRT uses the corrected divisor on CPU, CUDA and
+Vulkan. A later decision can change because the next packet receives
+different weights.
 
-The native replay runs LightRT's `spt_roulette` over all four rows and
-checks the candidate correction separately. The isolated CUDA and Vulkan
-probes compile the corresponding renderer function bodies and check
-the decisions for all draws in the table. The device comparisons use a
-minimal packet and check the first surviving lane to absolute tolerance
-10⁻⁷. They do not test every possible throughput vector.
+[LightBsdfFilmTransport.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfFilmTransport.lean)
+connects that correction to repeated roulette. `gridLane_value` keeps
+the original comparison and uses the grid divisor. `flight_chain`
+propagates an enclosure for one lane over a list of events given
+enclosures for each scattering weight and the other three lanes.
+It permits different survival decisions against the real reference.
+The CPU and isolated CUDA and Vulkan probes check all draws in the
+four rows above, including survivor weights for a prepared packet.
+
+### Long paths and spectral output
+
+For a matched surviving step with grid probability q ≥ 1/2, absolute
+weight ≤ q and both pre-round magnitudes ≤ 1, `scatter_step` bounds
+the extra absolute error by 3 × (2⁻²⁴ + 2⁻¹⁵⁰). Division amplifies the
+product rounding by at most two. The previous error cannot grow under
+the exact weight divided by q. At 4,096 steps, `scatter_path` and
+`scatter_budget` give less than 0.000733 additional absolute error.
+The CPU replay uses q = 3/4 and weight 3/4 − 2⁻¹². Its largest difference
+from a long-double recurrence was 2.051 × 10⁻⁶. The bound excludes
+branch differences, amplifying steps and errors in preparing the weights.
+
+For a prepared binary32 wavelength, `band_exact` proves the computed
+index for each half-open 5 nm interval. `band_upper_edge` shows why the
+last interval includes exactly 780 nm. The largest draw can round there
+and previously produced index 80, dropping the band contribution.
+Camera and light paths now use index 79 there. The CPU replay exercises
+both accumulators and device probes check both indexing expressions for
+all 8,716,289 binary32 wavelengths in the range. This does not bound the
+difference between an ideal wavelength and its rounded input.
+
+`mean_ok` and `linearRGB_ok` propagate accumulated channel enclosures
+through division by a positive, exactly represented sample count,
+normalization by the Y integral, exposure and the three signed matrix
+rows. The model includes rounding of decimal constants and optional
+contraction in each row. `output_replay` checks one uncontracted host
+example against the EXR band mean and RGB before display encoding.
+Clipping, transfer functions and byte quantization remain outside the proof.
 
 ## Nested glass
 

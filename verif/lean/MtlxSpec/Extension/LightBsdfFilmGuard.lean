@@ -241,6 +241,15 @@ private theorem Small.exact (q : ℚ) (h : Small q) : round32 q = q := by
     have hs : 0 < pow2 103 := by norm_num [pow2]
     rw [roundRat_value_positive _ hp (by linarith),nearestMagnitude_exact _ hk]
 
+/-- Spectral offsets in [0,400] sit on the 2⁻¹⁵ grid. -/
+theorem offset_exact (k : ℕ) (hk : k < 16777216) :
+    round32 ((k:ℚ)/32768) = (k:ℚ)/32768 := by
+  exact Small.exact _ ⟨k,hk,-15,by decide,by decide,by norm_num [pow2]; ring⟩
+
+theorem small_nat_exact (k : ℕ) (hk : k < 16777216) :
+    round32 k = k := by
+  exact Small.exact _ ⟨k,hk,0,by decide,by decide,by norm_num [pow2]⟩
+
 /-- Every 24-bit draw, including the upper endpoint for a probability
 of one, is represented exactly after scaling by 2⁻²⁴. -/
 theorem draw_exact (k : ℕ) (hk : k ≤ 16777216) :

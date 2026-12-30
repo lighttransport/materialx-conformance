@@ -1,16 +1,18 @@
 // Replay LightBsdfFilmPath.pixel_replay through LightRT's CPU accumulator.
 #include "spt_kernel.h"
 #include <stdio.h>
+#include <string.h>
 
 _Static_assert(SPT_NLAMBDA == 4 && SPT_NBANDS == 80, "spectral grid changed");
 
 // Replay the four-lane decision at every grid point produced by spt_rnd.
 static int roulette_grid(float largest, unsigned expected) {
-    // Reference-only correction. Leave production throughput untouched.
+    // Independent integer counts give the divisor at each threshold.
     float cutoff = fminf(largest, 0.95f);
-    float probability = ceilf(cutoff*0x1p24f)*0x1p-24f;
+    float probability = rr_grid_probability(cutoff);
     if (probability != expected*0x1p-24f) return 1;
     unsigned kept = 0;
+    double sum = 0;
     for (unsigned k = 0; k < (1u << 24); ++k) {
         SptPath p = {0};
         p.T[0] = largest*0.5f;
@@ -21,17 +23,53 @@ static int roulette_grid(float largest, unsigned expected) {
             return 1;
         }
         if (alive) {
-            float q = cutoff;
+            float q = expected*0x1p-24f;
             if (p.T[0] != (largest*0.5f)/q || p.T[3] != largest/q) return 1;
+            sum += p.T[3];
             ++kept;
         }
     }
     printf("roulette %a kept %u of 16777216 draws\n", largest, kept);
     if (kept) {
-        double mean = (double)kept*0x1p-24*(largest/probability);
+        double mean = sum*0x1p-24;
         if (fabs(mean-largest) > 0x1p-24*largest + 0x1p-150) return 1;
     }
     return kept != expected;
+}
+
+static int band_grid(const float *cmf) {
+    float bands[80] = {0}, w[4] = {0}, L[4] = {1};
+    for (uint32_t bits = 0x43be0000; bits <= 0x44430000; ++bits) {
+        memcpy(w, &bits, sizeof(bits));
+        int b = (int)(((double)w[0]-380)/5);
+        if (b == 80) b = 79;
+        float xyz[3] = {0};
+        spt_accum(cmf, xyz, bands, w, L);
+        if (bands[b] != 20 || xyz[0] != 50) return 1;
+        spt_splat(cmf, xyz, bands, w, L);
+        if (bands[b] != 40 || xyz[0] != 100) return 1;
+        bands[b] = 0;
+    }
+    puts("camera and light bands: all 8716289 binary32 wavelengths passed");
+    return 0;
+}
+
+static int scatter_path(void) {
+    SptPath p = {0};
+    p.T[0] = 1;
+    long double ref = 1, peak = 0;
+    const float weight = 0.75f-0x1p-12f;
+    for (int i = 1; i <= 4096; ++i) {
+        p.T[0] *= weight;
+        p.T[3] = 0.75f;
+        if (!spt_roulette(&p, 0.5f, 0.95f)) return 1;
+        ref *= (long double)weight/0.75L;
+        long double error = fabsl(p.T[0]-ref);
+        if (error > peak) peak = error;
+        if (error > i*3*(0x1p-24L+0x1p-150L)) return 1;
+    }
+    printf("4096 scattering steps: peak absolute error %.9Lg\n", peak);
+    return 0;
 }
 
 int main(void) {
@@ -39,6 +77,7 @@ int main(void) {
         roulette_grid(0.75f, 12582912) || roulette_grid(1, 15938355)) return 1;
     float cmf[3*SPT_NB], xyz[3] = {0}, bands[SPT_NBANDS] = {0};
     for (int i = 0; i < 3*SPT_NB; ++i) cmf[i] = 0.5f;
+    if (band_grid(cmf) || scatter_path()) return 1;
     float wavelengths[4] = {502.5f, 502.5f, 502.5f, 502.5f};
     volatile float coat = 0.125f, through = 0.5f, spec = 0.125f, glass = 0.125f, cosine = 0.125f;
     float f = through*(spec+glass)+coat+cosine;

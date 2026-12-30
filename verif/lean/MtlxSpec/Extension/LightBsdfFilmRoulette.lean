@@ -55,7 +55,7 @@ theorem packetQ_ok {a b c d : B} {A H C D : ℝ}
     exact hcap
   exact hm.lower hcap
 
-/-- SPEC: LightRT spt_kernel.h spt_roulette. A killed lane contributes
+/-- SPEC: LightRT spt_kernel.h spt_roulette. Historical divisor q before grid correction. A killed lane contributes
 zero downstream. Equality with the draw kills the path. -/
 def rouletteValue (t q : B) (u : ℚ) : ℚ :=
   if u < q.v then (t.divide q).v else 0
@@ -208,7 +208,7 @@ theorem small_grid_bias :
     keptDraws q = 2 ∧ (keptDraws q:ℚ)/16777216*(q/q) = (4/3)*q := by
   decide +kernel
 
-/-- Candidate correction for the finite uniform grid. Keep exactly
+/-- Production correction for the finite uniform grid. Keep exactly
 the original decisions and divide by their actual probability. -/
 def gridQ (q : ℚ) := (keptDraws q : ℚ)/16777216
 

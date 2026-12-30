@@ -81,7 +81,40 @@ static int adjacent_indices(void) {
     return 0;
 }
 
+#if defined(__SIZEOF_INT128__)
+// Independent wide integer oracle. Sample the rounded critical cosine
+// and two neighbors on each side for both close and distant indices.
+static int critical_signs(void) {
+    int lost = 0;
+    for (int j = 1; j <= 4096; ++j) {
+        float i = 1.0f + j/2048.0f;
+        float n = j % 2 ? nextafterf(i, 0) : 1.0f;
+        double r = (double)n/i;
+        float c = (float)sqrt(1-r*r);
+        c = nextafterf(nextafterf(c, 0), 0);
+        for (int k = 0; k < 5; ++k, c = nextafterf(c, 1)) {
+            __int128 a = i*0x1p23f, b = n*0x1p23f, x = c*0x1p36f;
+            __int128 num = (a*x)*(a*x) - ((a*a-b*b)<<72);
+            double want = ldexp((double)num, -118);
+            float fast = c <= 0.5f ? (n-i)*(n+i)+(i*c)*(i*c) : n*n-i*i*(1-c*c);
+            float got = lb_critical_q2(i,n,c,fast);
+            lost += (fast > 0) != (want > 0);
+            if ((got > 0) != (want > 0) || (got < 0) != (want < 0) ||
+                !(fabs(got-want) <= 3e-7*fabs(want))) {
+                fprintf(stderr, "critical i=%a n=%a c=%a got %a expected %a\n", i,n,c,got,want);
+                return 1;
+            }
+        }
+    }
+    printf("20480 critical signs, %d old branch errors\n", lost);
+    return lost == 0;
+}
+#endif
+
 int main(void) {
+#if defined(__SIZEOF_INT128__)
+    if (critical_signs()) return 1;
+#endif
     if (adjacent_indices()) return 1;
     int failed = check("grazing", lb_airy_c(-1, 1, 0, 1, 0), 1);
     failed |= coupled_guard();

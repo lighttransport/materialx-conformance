@@ -1444,8 +1444,7 @@ The renderer regression uses a polished surface with n=1 and k=0, two
 both layers reduced the CPU mean from 0.000062 to below 10⁻⁸ after the
 fix. Changing both layer indices to 1.5 gives about 0.923. The equality
 test uses the prepared indices without a tolerance. Rounding distinct
-real indices to the same float and changes between propagating and
-evanescent branches outside the linear regime remain open.
+real indices to the same float remains outside the guarantee.
 
 For distinct prepared indices at a view cosine c ≤ 1/2, LightRT computes
 the exit and layer radicands as (n−n₀)(n+n₀) + (n₀c)². This preserves
@@ -1458,8 +1457,34 @@ With n₀ = 1 + 2⁻²³ and n = 1, the previous comparison rounded to equality
 at both c = 31/65536 and c = 33/65536. `adjacent_indices` proves strict
 opposite signs for the new enclosures. In the 320-case CPU sweep of
 adjacent indices the maximum absolute error against double Fresnel
-fell from 0.993 to 1.58 × 10⁻⁶. This measurement excludes exact critical
-incidence. Intervals containing zero still require the branch allowance.
+fell from 0.993 to 1.58 × 10⁻⁶ with factoring and then to 1.09 × 10⁻⁷
+with the critical correction. This sweep excludes exact critical incidence.
+
+For 1 ≤ n < n₀ ≤ 3 and 2⁻¹³ ≤ c < 1, the stack recomputes layer and
+lossless exit radicands when the first estimate has magnitude below 10⁻⁵.
+Write I = 2²³n₀, N = 2²³n and C = 2³⁶c. These are integers for binary32
+inputs in this range. The signed numerator is (IC)² − (I−N)(I+N)512⁸
+with denominator 2¹¹⁸. Base-512 digits keep products and sums within
+signed 32 bits. Normalizing before converting the magnitude back to
+binary32 avoids rounding away the sign. A zero exit radicand selects
+total reflection and a zero layer radicand selects the linear limit.
+
+`LightBsdfFilmTransition.lean` proves the numerator identity, positive
+and zero tests, sign preservation through the carry loop, and a residual enclosure for an
+observed result. Given the convolution bounds, each biased carry fits
+in a signed 32-bit integer. For signed radicand z, both normalized diagonal limits
+are one. The off-diagonal factor tends to k from either side with error
+at most 6k³|z| for k√|z| ≤ 1/2 and k ≥ 0. These are exact layer limits.
+Intervals spanning the transition still need a branch allowance unless
+the prepared inputs resolve the sign.
+
+The compiled digit loops were tested separately. On compilers supporting
+128-bit integers, `tests/lightbsdf_film.c` compares the rounded critical
+cosine and its two neighbors on each side for 4,096 index pairs. The
+old CPU decision missed 1,825 of 20,480 cases. GCC, Clang and isolated
+CUDA and Vulkan probes on an RTX 3070 agreed with the integer oracle
+on all signs and stayed within 3 × 10⁻⁷ relative error. The probes do
+not establish formal equivalence of the compiled loops to the model.
 
 Run `LIGHTRT_ROOT=../lightrt bash scripts/check-lightbsdf-binary32.sh`
 from the repository root for the native guard and stack replay.

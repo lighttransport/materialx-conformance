@@ -2,7 +2,7 @@
 
 ## Spectral optics
 
-The EXT-004 spectral optics work uses LightRT `e3c08c7`. The extension
+The EXT-004 spectral optics work uses LightRT `e3c08c7`. All nine [LightRT CI jobs](https://github.com/lighttransport/lightrt/actions/runs/52782855830) passed, including macOS ARM64. The [CPU reference digests](spectral-baseline.json) pin this revision. The extension
 audit runs separately from the core MaterialX audit. See the
 [optics model and limits](../design/lightbsdf-spectral.md#exit-contraction-and-device-coverage)
 and the [Lean path certificates](../../verif/lean/MtlxSpec/Extension/LightBsdfFilmPath.lean).
@@ -22,10 +22,18 @@ The [roulette analysis](../design/lightbsdf-spectral.md#roulette-on-the-24-bit-d
 assumes a uniform grid for its mean calculation. The count of surviving
 draws holds independently of that assumption.
 
-The continuous pixel theorem assumes fixed sampling decisions, known band membership
-and positive lower bounds on the sampling densities. It bounds arithmetic
-error for that path. It leaves sampling noise, visibility changes and
-display conversion outside the claim. Device checks sample compiled code.
+The [camera path proof](../design/lightbsdf-spectral.md#camera-path-and-sampled-wavelengths)
+propagates prepared scattering data through repeated roulette, environment
+weighting, XYZ and band accumulation and linear output. It removes the
+positive PDF floor for contributions between zero and their density.
+Amplifying weights still require a separate bound. Sampling noise,
+visibility changes and display encoding remain outside the claim.
+
+For four active lanes, Lean bounds wavelength error by 0.0002 nm across
+all 24-bit draws. Three-lane sampling requires accounting for changes in
+wrap count. At draw 11,184,810 the CPU replay confirmed the predicted
+wrap from just below 780 nm to 380 nm. The band proof covers both packet
+sizes and both fused and separate wavelength scaling.
 
 The renderer regression run passed 32 CTests and 30 rendering groups,
 including CPU, CUDA and Vulkan volume, nested media and caustics tests.
@@ -39,7 +47,7 @@ A control build restoring only the previous roulette divisor reproduced
 all 18 historical images exactly. The historical bitwise test remains
 strict and reports those three differences.
 
-The extension audit covered 15,604 theorems in 650 modules.
+The extension audit covered 15,636 theorems in 651 modules.
 
 ## Environment
 

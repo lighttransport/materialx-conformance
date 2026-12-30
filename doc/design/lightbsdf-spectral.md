@@ -1826,8 +1826,7 @@ last interval includes exactly 780 nm. The largest draw can round there
 and previously produced index 80, dropping the band contribution.
 Camera and light paths now use index 79 there. The CPU replay exercises
 both accumulators and device probes check both indexing expressions for
-all 8,716,289 binary32 wavelengths in the range. This does not bound the
-difference between an ideal wavelength and its rounded input.
+all 8,716,289 binary32 wavelengths in the range. The sampling analysis below starts one step earlier, at the random draw.
 
 `mean_ok` and `linearRGB_ok` propagate accumulated channel enclosures
 through division by a positive, exactly represented sample count,
@@ -1836,6 +1835,43 @@ rows. The model includes rounding of decimal constants and optional
 contraction in each row. `output_replay` checks one uncontracted host
 example against the EXR band mean and RGB before display encoding.
 Clipping, transfer functions and byte quantization remain outside the proof.
+
+### Camera path and sampled wavelengths
+
+[LightBsdfFilmOutput.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfFilmOutput.lean)
+connects the camera path to one linear RGB component and the selected
+EXR band. `initialLane_ok` supplies the starting weight of 1 or the
+rounded 4/3. `film_flight` constructs a scattering event from the five
+film terms, the PDF and partner lanes. `camera_path` accepts a list of
+such events, applies roulette, weights the environment by MIS and medium
+transmission, deposits the lane into an existing XYZ and band sum, and
+propagates the result through the sample mean and linear conversion.
+Its radii depend on the supplied input intervals and the execution modes.
+
+For a nonnegative lobe contribution F bounded by its density P, F/P
+is in [0,1], taking zero at P = 0. `boundedWeight_ok` therefore needs
+no positive lower bound on the PDF interval. It uses the observed
+positive device PDF in the error calculation. If the device rejects
+the event, a zero center and radius one cover every possible reference
+weight. Amplifying lobes still need a separate ratio bound. The result
+assumes prepared optical terms, partner lanes, color matching functions
+and scene inputs. It does not bound visibility or Monte Carlo noise.
+
+`sampled_band` covers the packet offset, rounded addition, fractional
+wrap and wavelength conversion with separate or fused scaling. It
+proves membership of the rounded sample without requiring an input
+wavelength enclosure. For grid index k below 2²⁴ and lane j below
+the packet size, `sample_error` bounds the difference from the ideal
+wavelength after accounting for the difference in integer wrap counts.
+The bound is 0.0002 nm. `four_lane_wrap` proves equal wrap counts for
+all four-lane draws.
+
+In the three-lane LightBSDF path, k = 11,184,810 and j = 1 put the
+ideal sample just below 780 nm. Rounding the addition gives exactly
+one, so the device wraps to 380 nm. `third_wrap` certifies that case
+and the CPU replay reproduces it at pixel 7,285,443 with seed and pass
+zero. A whole-turn correction is necessary here. The small bound alone
+cannot justify treating the two ends of a nonperiodic spectrum as equal.
 
 ## Nested glass
 

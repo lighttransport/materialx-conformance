@@ -72,7 +72,25 @@ static int scatter_path(void) {
     return 0;
 }
 
+// LightBsdfFilmOutput.third_wrap, through the production camera sampler.
+static int third_wrap(void) {
+    SptKScene s = {0};
+    SptRay r = {0};
+    SptPath p = {0};
+    const uint32_t pixel = 7285443u;
+    s.w = 4096;
+    s.h = 2048;
+    s.cam.fwd[2] = 1;
+    s.lb = 1;
+    if (spt_rnd(pixel, 0, 0, 0, 0) != 11184810*0x1p-24f) return 1;
+    spt_start_path(&s, pixel, &p, &r);
+    if (p.lam[1] != 380 || p.T[1] != 4.0f/3.0f || p.T[3] != 0) return 1;
+    puts("three-lane wavelength wrap reproduced at draw 11184810");
+    return 0;
+}
+
 int main(void) {
+    if (third_wrap()) return 1;
     if (roulette_grid(0, 0) || roulette_grid(3*0x1p-25f, 2) ||
         roulette_grid(0.75f, 12582912) || roulette_grid(1, 15938355)) return 1;
     float cmf[3*SPT_NB], xyz[3] = {0}, bands[SPT_NBANDS] = {0};

@@ -42,6 +42,14 @@ checks passed for 250 nm and textured 430 nm films, with mean shifts of
 +0.075% and +0.058% respectively. Both matched the CPU mean at the
 reported precision in the same-seed comparison.
 
+The [isolated CUDA sampler](../design/lightbsdf-spectral.md#cuda-machine-code-for-the-three-lane-sampler)
+matched both reviewed sm_86 instruction sequences with nvcc 12.4.
+The RTX 3070 ran the same two checked cubins. All 1,200 boundary
+samples per binary agreed exactly with the host calculation and were
+within 0.0002 nm of the ideal wavelength. The register arithmetic
+proof assumes the reviewed instruction semantics and excludes the
+full renderer kernel.
+
 The `e3c08c7` renderer regression run passed 32 CTests and 30 rendering groups,
 including CPU, CUDA and Vulkan volume, nested media and caustics tests.
 All 33 caustics cases passed. All 18 disabled-film comparisons were
@@ -54,7 +62,7 @@ A control build restoring only the previous roulette divisor reproduced
 all 18 historical images exactly. The historical bitwise test remains
 strict and reports those three differences.
 
-The extension audit covered 15,667 theorems in 652 modules.
+The extension audit covered 15,673 theorems in 652 modules.
 
 ## Environment
 

@@ -143,4 +143,43 @@ theorem third_edges :
     thirdNm 11184811 1 false = 380 ∧ thirdNm 5592406 2 false = 380 := by
   decide +kernel
 
+/-- SPEC: LightRT spt_kernel.h spt_third_nm. Value and predicate
+registers of the sm_86 probe. The predicated tail leaves R5 at the
+endpoint when P0 is set. Inputs are finite and lane indices are 0..2. -/
+def sassThird (hero : ℚ) (lane : ℕ) (fused : Bool) : ℚ :=
+  let r2 := magnitudeRat 0x3f2aaaab
+  let r5 := magnitudeRat 0x44430000
+  let p0 := lane ≠ 2
+  let p1 := lane ≠ 1
+  let r0 := if p0 then 0 else magnitudeRat 0x3f2aaaab
+  let r2 := if ¬p1 then r2 else magnitudeRat 0x3eaaaaab
+  let r0 := if p1 then r0 else magnitudeRat 0x3eaaaaab
+  let r0 := round32 (r0+hero)
+  let p0 := r0 ≠ 1
+  let p0 := r2 > hero ∧ ¬p0
+  if ¬p0 then
+    let r3 := (⌊r0⌋:ℚ)
+    if fused then
+      let r7 := magnitudeRat 0x43c80000
+      let r4 := round32 (r0 + -r3)
+      round32 (r4*r7+380)
+    else
+      let r3 := round32 (r0 + -r3)
+      let r4 := round32 (r3*400)
+      round32 (r4+380)
+  else r5
+
+theorem sassThird_eq (hero : ℚ) (j : ℕ) (hj : j < 3) (f : Bool) :
+    sassThird hero j f = shaderThird hero j f := by
+  have h780 : magnitudeRat 0x44430000 = 780 := by decide +kernel
+  have h400 : magnitudeRat 0x43c80000 = 400 := by decide +kernel
+  simp only [sassThird,ite_not]
+  interval_cases j <;> cases f <;>
+    simp [shaderThird,h780,h400,sub_eq_add_neg,add_comm,mul_comm,and_comm]
+
+theorem sassThird_error (k j : ℕ) (hk : k < 16777216) (hj : j < 3) (f : Bool) :
+    |sassThird (k/16777216) j f - idealNm k j 3| ≤ 1/5000 := by
+  rw [sassThird_eq _ j hj]
+  exact shaderThird_error k j hk hj f
+
 end MtlxSpec.Extension.LightBsdfFilm.F32

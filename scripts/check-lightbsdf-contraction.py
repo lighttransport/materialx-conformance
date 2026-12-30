@@ -431,12 +431,17 @@ def verify_thirds(asm):
     raise ValueError("no called sampler matching shaderThird")
 
 
-def check_ptx(root, work, arch):
-    """Compare an isolated CUDA lowering with shaderThird (nvcc 12.4)."""
+def third_source(root, work):
     source = work / "third.cu"
     source.write_text(third_helper(root, True).replace("SPT_FN", "static __device__ inline") +
                       '\nextern "C" __global__ void sample(float *out, float hero, int j) {'
                       ' *out = spt_third_nm(hero, j); }\n')
+    return source
+
+
+def check_ptx(root, work, arch):
+    """Compare an isolated CUDA lowering with shaderThird (nvcc 12.4)."""
+    source = third_source(root, work)
     target = work / "third.ptx"
     for fuse in ("false", "true"):
         run("nvcc", "-O2", "-arch="+arch, "--fmad="+fuse, "-ptx", source, "-o", target)
@@ -483,6 +488,68 @@ def verify_ptx(ptx, fused):
         raise ValueError("unexpected PTX sampler lowering, review against shaderThird")
 
 
+def verify_sass(asm, fused):
+    """Check the complete sm_86 sample entry through EXIT, including predicates."""
+    if asm.count("Function :") != 1 or "Function : sample\n" not in asm or "code for sm_86\n" not in asm:
+        raise ValueError("expected one sm_86 sample kernel")
+    common = """
+        IMAD.MOV.U32 R1, RZ, RZ, c[0x0][0x28]
+        IMAD.MOV.U32 R0, RZ, RZ, c[0x0][0x16c]
+        MOV R2, 0x3f2aaaab
+        IMAD.MOV.U32 R5, RZ, RZ, 0x44430000
+        ULDC.64 UR4, c[0x0][0x118]
+        ISETP.NE.AND P0, PT, R0.reuse, 0x2, PT
+        ISETP.NE.AND P1, PT, R0, 0x1, PT
+        FSEL R0, RZ, 0.6666666865348815918, P0
+        FSEL R2, R2, 0.3333333432674407959, !P1
+        FSEL R0, R0, 0.3333333432674407959, P1
+        FADD R0, R0, c[0x0][0x168]
+        FSETP.NEU.AND P0, PT, R0, 1, PT
+        FSETP.GT.AND P0, PT, R2, c[0x0][0x168], !P0
+    """
+    tail = """
+        IMAD.MOV.U32 R2, RZ, RZ, c[0x0][0x160]
+        @!P0 FRND.FLOOR R3, R0
+        @!P0 MOV R7, 0x43c80000
+        @!P0 FADD R4, R0, -R3
+        MOV R3, c[0x0][0x164]
+        @!P0 FFMA R5, R4, R7, 380
+    """ if fused else """
+        MOV R2, c[0x0][0x160]
+        @!P0 FRND.FLOOR R3, R0
+        @!P0 FADD R3, R0, -R3
+        @!P0 FMUL R4, R3, 400
+        IMAD.MOV.U32 R3, RZ, RZ, c[0x0][0x164]
+        @!P0 FADD R5, R4, 380
+    """
+    expected = [line.strip() for line in (common + tail).splitlines() if line.strip()]
+    expected += ["STG.E [R2.64], R5", "EXIT"]
+    ops = re.findall(r"^\s*/\*([0-9a-f]+)\*/\s*([^;\n]+);", asm, re.M)
+    if len(ops) < len(expected):
+        raise ValueError("truncated sampler disassembly")
+    for i, (address, op) in enumerate(ops[:len(expected)]):
+        if int(address, 16) != 16*i or " ".join(op.split()) != expected[i]:
+            raise ValueError(f"unexpected SASS at {address}: {op.strip()} (wanted {expected[i]})")
+
+
+def check_sass(root, work, arch, cc, execute):
+    if arch != "sm_86":
+        raise ValueError("the reviewed SASS schedule is for sm_86")
+    source = third_source(root, work)
+    target = work / "third.cubin"
+    runner = work / "run-cubin"
+    if execute:
+        run(cc, "-std=c11", "-O2", "-ffp-contract=off", "-fno-fast-math",
+            ORACLE.with_name("lightbsdf_film_sass.c"), "-lcuda", "-lm", "-o", runner)
+    for fuse in ("false", "true"):
+        run("nvcc", "-O2", "-arch="+arch, "--fmad="+fuse, "-cubin", source, "-o", target)
+        asm = subprocess.check_output(["cuobjdump", "--dump-sass", target], text=True)
+        verify_sass(asm, fuse == "true")
+        print("CUDA SASS --fmad="+fuse, "matches sassThird", flush=True)
+        if execute:
+            run(runner, target, "1" if fuse == "true" else "0")
+
+
 def production(root, work):
     """Validate all seven roulette binaries that ship with spectral_pt."""
     directory = root / "examples/spectral_pt/vk"
@@ -512,7 +579,7 @@ def production(root, work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("backend", choices=["cuda", "vk", "production", "ptx"])
+    parser.add_argument("backend", choices=["cuda", "vk", "production", "ptx", "sass", "cubin"])
     parser.add_argument("--root", type=Path, default=os.getenv("LIGHTRT_ROOT", "../lightrt"))
     parser.add_argument("--arch", default="sm_86")
     args = parser.parse_args()
@@ -520,6 +587,8 @@ def main():
     root = args.root.resolve()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
+        if args.backend in ("sass", "cubin"):
+            return check_sass(root, work, args.arch, cc, args.backend == "cubin")
         if args.backend == "ptx":
             return check_ptx(root, work, args.arch)
         if args.backend == "production":

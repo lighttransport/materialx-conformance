@@ -1895,8 +1895,7 @@ It checks operands, constants, branch destinations and the final store
 after renaming local IDs. The optional PTX check compiles the CUDA
 helper in isolation with nvcc 12.4 and checks the separate and fused
 lowerings. A compiler change may require reviewing a new instruction
-sequence. The matchers and disassemblers are outside Lean. These checks
-do not prove driver translation, final machine code or caller behavior.
+sequence. The matchers and disassemblers are outside Lean. The SPIR-V and PTX checks end before final machine code.
 
 The CPU test compares all 50,331,648 lane samples with a double-precision
 reference computed from integer phase. It requires exactly two changes
@@ -1907,6 +1906,36 @@ reference and check the two corrected endpoints exactly.
 ```sh
 python3 scripts/check-lightbsdf-contraction.py production
 python3 scripts/check-lightbsdf-contraction.py ptx
+```
+
+### CUDA machine code for the three-lane sampler
+
+With nvcc 12.4 targeting sm_86, `sass` compiles the extracted helper
+twice, with multiply-add contraction disabled and enabled. The checker
+compares the disassembled instructions from entry through EXIT with
+the reviewed sequences. It checks the predicate polarity, constant
+operands, register uses and output store. Both sequences preload 780 nm
+in R5, then update it only when the early-wrap predicate is false.
+The fused sequence uses FFMA. The other uses FMUL followed by FADD.
+
+`sassThird_eq` proves that the modeled register arithmetic and predicate
+selection agree with `shaderThird` for the three active lanes.
+`sassThird_error` carries the 0.0002 nm bound through either sequence.
+This assumes finite grid inputs and binary32 rounding as modeled.
+The comparison relies on cuobjdump, the parameter layout and the
+interpretation of the instructions. Lean does not decode the cubin.
+The result covers the isolated sampler. Inlining into a full renderer
+kernel can change its instruction sequence.
+
+The `cubin` command additionally loads each checked binary directly
+through the CUDA driver. It tests five grid indices around each of
+80 band boundaries for each lane, including both sides of the wrap.
+The host uses integer phase for the wrap decision and checks both
+bitwise agreement for positive wavelengths and the ideal error bound.
+
+```sh
+python3 scripts/check-lightbsdf-contraction.py sass
+python3 scripts/check-lightbsdf-contraction.py cubin
 ```
 
 ## Nested glass

@@ -2180,6 +2180,20 @@ fluorescent dye (yield 1, flat excitation 0.5, red-shifted emission; 0.582 0.381
 0.68% worst case, which falls to 0.22% at 256 samples). The test fails at 3% relative. The
 streams differ (PCG32 vs the shader hash RNG), so the check is on the disc mean, not per-pixel.
 
+The Vulkan spectral mode is reachable from the mtlxrender CLI as `mtlxrender --spectral
+--backend vk`. `examples/mtlxrender/spectral_vk.c` packs the loaded scene (triangles; per-material
+constant OpenPBR/LightBSDF blocks from `mtlx_eval_surface`; explicit cosine-8 spectra and
+fluorescence blocks for `lightbsdf_spectral_surface`; the constant dome and optional `--sun` as
+packed lights; the `--light-spectrum` illuminant table and `--wavelength-sampling` CDF) and calls
+`lrt_vk_rtx_scene_render_materialx_path` with `spectral = 1`, inverting the display tonemap back
+to linear radiance for EXR/PNG. A non-constant environment (`--env`, `--sky`), `--hide-env`,
+`--vdb`, `--sss-walk`, wave/hair surfaces and spectral `image` textures are rejected; per-hit
+MaterialX graphs are baked once per material at a representative shade point with a warning.
+The `spectral_cli_vk` ctest (`tests/spectral_cli_vk.py`) runs nine sphere cases through both CLI
+backends (grey, orange OpenPBR, metal, thin glass, illuminant A, uniform wavelengths, sun,
+explicit spectrum8 base, fluorescent dye) at 48x48, 64 samples; the disc-mean sRGB difference is
+at most 0.08% (tolerance 3-4%), and the test skips without a Vulkan ray-query device.
+
 Not covered: a spectral mode in the HIP megakernel (no `hipcc` was available to check a HIP
 build), the skin model and volumetric scattering in the Vulkan spectral mode, spectral
 textures in the Vulkan spectral mode, thick-glass compensation with dispersion, fluorescent

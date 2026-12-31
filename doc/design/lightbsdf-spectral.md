@@ -2128,14 +2128,27 @@ BSDF.
 
 The Vulkan path tracer (`vk/shaders/trace_materialx_path.comp` in LightRT,
 `lrt_vk_material_path_desc.spectral = 1`) has a spectral mode. Each camera sample draws a hero
-set of three wavelengths uniformly on 380-780 nm (`p = 1/400`, stratified over the samples), every
-surface is shaded with the spectral LightBSDF, colours are lifted to cosine-8 and the Abbe number
-to a Sellmeier curve as in `spec_surface_from_rgb`, lights and emission are lifted to D65 through
-the CIE 1931 observer, glass absorbs Beer per lane, and a dispersive surface collapses the set to
-its first wavelength. `lightbsdf_vk_test` renders the furnace sphere in this mode: the eight
-materials stay within the RGB bounds (white diffuse spectral mean 0.786 against the RGB 0.797,
-both under the 0.803 environment), the dome light matches the background within 0.006, the white
-surface stays neutral within 0.004, and an orange base keeps R > G > B.
+set of three wavelengths on the 400 1-nm cells of 380-780 nm at `u`, `u + 1/3`, `u + 2/3` from the
+defensive-mixture CDF `p = 0.8 q + 0.2 / 400` built host-side from the light spectrum times
+`xbar + ybar + zbar` (`wl_build`; `p = 1/400` when `wl_cdf` is not supplied), and the estimator
+divides each lane by its density. Every surface is shaded with the spectral LightBSDF: colours
+lift from RGB to cosine-8 as in `spec_surface_from_rgb` or come from an explicit per-material
+`spectra` block (binding 11, 45 floats: flags, cosine-8 pairs for base, transmission, subsurface
+and coat colour, Sellmeier b/c for the specular and coat indices), and the Abbe number becomes
+a Sellmeier curve unless the block supplies the terms. Lights and emission are lifted under the
+scene illuminant (`illuminant`, 400 cells scaled to white Y = 1, built by the CPU's
+`sc_illum`/`sc_illum_scale` as `--light-spectrum`: D65 by default, D50, A, E, F1/F2/F7/F11 or
+blackbody) through the CIE 1931 observer, glass absorbs Beer per lane, and a dispersive surface
+collapses the set to its first wavelength. `lightbsdf_vk_test` renders the furnace sphere in
+this mode: the eight materials stay within the RGB bounds (white diffuse spectral mean 0.786
+against the RGB 0.797, both under the 0.803 environment), the dome light matches the background
+within 0.006, the white surface stays neutral within 0.004, and an orange base keeps R > G > B.
+The same test checks the sampling density (uniform 0.786 0.786 0.786, the D65 density the same,
+and a light confined to 650-780 nm 0.784 0.785 0.784: the `1/p` weight keeps the mean), CIE
+illuminant A on the white furnace (0.886 0.745 0.408 against 0.786 0.786 0.786 under D65; the
+linear ratio is the illuminant white 1.845 0.826 0.233 within 5%), and explicit spectra (an
+orange RGB base with its own cosine-8 reproduces the lifted render, 0.740 0.502 0.289; a blue
+cosine-8 on the same RGB base renders 0.407 0.412 0.782).
 
 Fluorescence is part of that mode. A per-material block (binding 10, 18 floats: yield,
 excitation and emission cosine-8 spectra) feeds the same estimator as the CPU tracer: the
@@ -2148,10 +2161,11 @@ environment is dropped when a dome light exists. The skin angular factor is off 
 `a(l) = 1` or `0.5`, emission `1 - 0.9 cos` peaking at 780 nm): at `a = 1` the background-only and
 dome-light estimates agree within 0.002 (mean 0.852 0.682 0.336 against 0.851 0.680 0.335), the
 green channel stays inside the furnace bounds, and at `a = 0.5` the shift is smaller
-(0.825 0.743 0.658). The mode does not carry the skin model, volumetric scattering or
-importance-sampled wavelengths.
+(0.825 0.743 0.658). The mode does not carry the skin model or volumetric scattering, and its
+explicit spectra are per-material constants: spectral `image` textures and graph-evaluated
+spectral nodes stay in the CPU tracer.
 
 Not covered: a spectral mode in the HIP megakernel (no `hipcc` was available to check a HIP
-build), the skin model and volumetric scattering in the Vulkan spectral mode,
-thick-glass compensation with dispersion, fluorescent metals (fluorescence acts on the diffuse
-and subsurface lobes only).
+build), the skin model and volumetric scattering in the Vulkan spectral mode, spectral
+textures in the Vulkan spectral mode, thick-glass compensation with dispersion, fluorescent
+metals (fluorescence acts on the diffuse and subsurface lobes only).

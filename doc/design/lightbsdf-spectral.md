@@ -2165,6 +2165,21 @@ green channel stays inside the furnace bounds, and at `a = 0.5` the shift is sma
 explicit spectra are per-material constants: spectral `image` textures and graph-evaluated
 spectral nodes stay in the CPU tracer.
 
+CPU-vs-Vulkan transport equivalence: `examples/mtlxrender/tests/spectral_gpu_equiv_test.c`
+(LightRT) renders the same sphere, camera, white dome, illuminant table, wavelength CDF and
+LightBSDF material through `pathtrace_spec.c` `render_spectral` and through
+`lrt_vk_rtx_scene_render_materialx_path` with `spectral = 1` (the GPU output is inverted through
+its ACES-like tonemap and 2.2 gamma back to linear radiance per pixel). Both sides get the
+identical sphere mesh, 48x48 pixels at 128 samples, four bounces, D65/D50/A illuminants, and the
+same 400-cell illuminant table (`sc_illum`/`sc_illum_scale`) and `wl_build` CDF. Over a central
+disc of tangent radius 0.2 (sphere silhouette 0.258) the linear RGB means agree to 0.02-0.68%
+relative: grey diffuse (0.471 0.471 0.471 both), orange diffuse (0.753 0.283 0.095), rough
+dielectric (0.483), coated dielectric (0.467), metal (0.888 0.692 0.297), grey under illuminant
+A (0.869 0.390 0.110) and D50 (0.554 0.460 0.340), thin-walled rough glass (0.993), and a
+fluorescent dye (yield 1, flat excitation 0.5, red-shifted emission; 0.582 0.381 0.266, the
+0.68% worst case, which falls to 0.22% at 256 samples). The test fails at 3% relative. The
+streams differ (PCG32 vs the shader hash RNG), so the check is on the disc mean, not per-pixel.
+
 Not covered: a spectral mode in the HIP megakernel (no `hipcc` was available to check a HIP
 build), the skin model and volumetric scattering in the Vulkan spectral mode, spectral
 textures in the Vulkan spectral mode, thick-glass compensation with dispersion, fluorescent

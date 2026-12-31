@@ -2135,10 +2135,23 @@ the CIE 1931 observer, glass absorbs Beer per lane, and a dispersive surface col
 its first wavelength. `lightbsdf_vk_test` renders the furnace sphere in this mode: the eight
 materials stay within the RGB bounds (white diffuse spectral mean 0.786 against the RGB 0.797,
 both under the 0.803 environment), the dome light matches the background within 0.006, the white
-surface stays neutral within 0.004, and an orange base keeps R > G > B. The mode does not carry
-fluorescence, the skin model, volumetric scattering or importance-sampled wavelengths.
+surface stays neutral within 0.004, and an orange base keeps R > G > B.
+
+Fluorescence is part of that mode. A per-material block (binding 10, 18 floats: yield,
+excitation and emission cosine-8 spectra) feeds the same estimator as the CPU tracer: the
+wavelength-changing branch is taken with `fluor_branch_prob` and weighted by the emission
+density, the elastic BSDF is sampled with probability `1 - p_f` and its MIS weights carry that
+factor, direct fluorescence is a 5 nm quadrature of the excitation against each light (the
+environment dome on its own, as the CPU `env_sample` term), and after the indirect branch the
+environment is dropped when a dome light exists. The skin angular factor is off in this mode
+(`skin.weight = 0`). `lightbsdf_vk_test` renders a dye on a white diffuse base (excitation
+`a(l) = 1` or `0.5`, emission `1 - 0.9 cos` peaking at 780 nm): at `a = 1` the background-only and
+dome-light estimates agree within 0.002 (mean 0.852 0.682 0.336 against 0.851 0.680 0.335), the
+green channel stays inside the furnace bounds, and at `a = 0.5` the shift is smaller
+(0.825 0.743 0.658). The mode does not carry the skin model, volumetric scattering or
+importance-sampled wavelengths.
 
 Not covered: a spectral mode in the HIP megakernel (no `hipcc` was available to check a HIP
-build), fluorescence, the skin model and volumetric scattering in the Vulkan spectral mode,
+build), the skin model and volumetric scattering in the Vulkan spectral mode,
 thick-glass compensation with dispersion, fluorescent metals (fluorescence acts on the diffuse
 and subsurface lobes only).

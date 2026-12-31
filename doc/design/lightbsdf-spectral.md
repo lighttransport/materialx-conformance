@@ -2124,8 +2124,21 @@ GPU: `spectral.h` and `lightbsdf_spectral.h` compile for CUDA with `SP_NO_TABLES
 the host within 2e-4 relative, with no sampling-branch flips. The GLSL port
 (`vk/shaders/lightbsdf_spectral.glsl`) agrees with the C header on 16384 materials within 1e-3
 on the RTX 3070 (worst 4.8e-4) and on llvmpipe (worst 1.4e-5). Both are unit replays of the
-BSDF; neither the Vulkan path tracer nor the HIP megakernel has a spectral mode (no `hipcc` was
-available to check a HIP build).
+BSDF.
 
-Not covered: a spectral mode in the path tracers, thick-glass compensation with dispersion,
-fluorescent metals (fluorescence acts on the diffuse and subsurface lobes only).
+The Vulkan path tracer (`vk/shaders/trace_materialx_path.comp` in LightRT,
+`lrt_vk_material_path_desc.spectral = 1`) has a spectral mode. Each camera sample draws a hero
+set of three wavelengths uniformly on 380-780 nm (`p = 1/400`, stratified over the samples), every
+surface is shaded with the spectral LightBSDF, colours are lifted to cosine-8 and the Abbe number
+to a Sellmeier curve as in `spec_surface_from_rgb`, lights and emission are lifted to D65 through
+the CIE 1931 observer, glass absorbs Beer per lane, and a dispersive surface collapses the set to
+its first wavelength. `lightbsdf_vk_test` renders the furnace sphere in this mode: the eight
+materials stay within the RGB bounds (white diffuse spectral mean 0.786 against the RGB 0.797,
+both under the 0.803 environment), the dome light matches the background within 0.006, the white
+surface stays neutral within 0.004, and an orange base keeps R > G > B. The mode does not carry
+fluorescence, the skin model, volumetric scattering or importance-sampled wavelengths.
+
+Not covered: a spectral mode in the HIP megakernel (no `hipcc` was available to check a HIP
+build), fluorescence, the skin model and volumetric scattering in the Vulkan spectral mode,
+thick-glass compensation with dispersion, fluorescent metals (fluorescence acts on the diffuse
+and subsurface lobes only).

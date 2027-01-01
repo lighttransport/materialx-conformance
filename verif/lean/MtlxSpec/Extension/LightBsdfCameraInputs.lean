@@ -1,3 +1,4 @@
+import MtlxSpec.Extension.LightBsdfBits
 import MtlxSpec.Extension.LightBsdfFilmAmplification
 
 /-! EXT-SUPPORT: EXT-004 — camera certificates from supplied numeric scene data. -/
@@ -162,6 +163,50 @@ theorem prepared_camera (p : Primary) (m : Fuse) (f : Bool) (mode : DeviceMode)
     (cmfValue_ok cx _) (cmfValue_ok cy _) (cmfValue_ok cz _) e.ok
     (initialLane_ok true) (by norm_num) (steps_ok steps h) mis.ok env.ok medium.ok hn⟩
 
+/-- SPEC: LightRT spt_kernel.h spt_roulette. The unit cap has an exact
+binary32 representation. The other cap retains its literal error. -/
+def cappedQ (unit : Bool) (a b c d : B) : B :=
+  if unit then (((((point 0).upper a).upper b).upper c).upper d).lower (point 1)
+  else packetQ a b c d
+
+noncomputable def cappedReal (unit : Bool) (a b c d : ℝ) :=
+  min (max (max (max (max 0 a) b) c) d) (if unit then 1 else 19/20)
+
+theorem cappedQ_ok {a b c d : B} {A H C D : ℝ} (unit : Bool)
+    (ha : a.covers A) (hb : b.covers H) (hc : c.covers C) (hd : d.covers D) :
+    (cappedQ unit a b c d).covers (cappedReal unit A H C D) := by
+  cases unit
+  · exact packetQ_ok ha hb hc hd
+  · have h0 : (point 0).covers 0 := by norm_num [point,B.covers]
+    have h1 : (point 1).covers 1 := by norm_num [point,B.covers]
+    exact ((((h0.upper ha).upper hb).upper hc).upper hd).lower h1
+
+/-- SPEC: LightRT spt_kernel.h spt_roulette. At q ≥ 1 the device returns
+without division. Keep the reference uncertainty even on this branch. -/
+def cappedLane (a q : B) (k : ℕ) : B :=
+  let b := rouletteBound a (observed q (gridQ q.v)) (k/16777216 : ℚ)
+  if 1 ≤ q.v then observed b a.v else b
+
+theorem cappedLane_ok {a q : B} {A Q : ℝ} (ha : a.covers A) (hq : q.covers Q)
+    (hn : 0 ≤ A) (hm : min A (19/20) ≤ Q) (k : ℕ) :
+    (cappedLane a q k).covers (if (k:ℝ)/16777216 < Q then A/Q else 0) := by
+  have h := rouletteBound_ok ha (observed_ok hq (gridQ q.v))
+    (show 0 ≤ (k:ℚ)/16777216 by positivity) hn hm
+  push_cast at h
+  unfold cappedLane
+  dsimp only
+  split
+  · exact observed_ok h _
+  · exact h
+
+theorem unit_survives (a : B) (k : Fin 16777216) :
+    (cappedLane a (point 1) k.val).v = a.v ∧
+    (if (k.val:ℝ)/16777216 < 1 then (a.v:ℝ)/1 else 0) = a.v := by
+  have h : (k.val:ℝ)/16777216 < 1 := by
+    rw [div_lt_one (by norm_num : (0:ℝ) < 16777216)]
+    exact_mod_cast k.isLt
+  simp [cappedLane, point, observed, h]
+
 /-- SPEC: LightRT spt_kernel.h spt_roulette. A packet event
 supplies optical terms and one common draw. Partner throughputs are
 computed from the preceding events. -/
@@ -169,15 +214,16 @@ structure PacketEvent where
   lane : Fin 4 → Optical
   draw : Fin 16777216
   roulette : Bool
+  unitCap : Bool := false
 
 def PacketEvent.advance (t : Fin 4 → B) (e : PacketEvent) : Fin 4 → B :=
   let a := fun i => (t i).mul (e.lane i).bound
-  let q := packetQ (a 0) (a 1) (a 2) (a 3)
-  if !e.roulette then a else fun i => rouletteBound (a i) (observed q (gridQ q.v)) (e.draw.val/16777216 : ℚ)
+  let q := cappedQ e.unitCap (a 0) (a 1) (a 2) (a 3)
+  if !e.roulette then a else fun i => cappedLane (a i) q e.draw.val
 
 noncomputable def PacketEvent.reference (t : Fin 4 → ℝ) (e : PacketEvent) : Fin 4 → ℝ :=
   let a := fun i => t i * (e.lane i).weight
-  let q := packetReal (a 0) (a 1) (a 2) (a 3)
+  let q := cappedReal e.unitCap (a 0) (a 1) (a 2) (a 3)
   if !e.roulette then a else fun i => if (e.draw.val:ℝ)/16777216 < q then a i/q else 0
 
 theorem PacketEvent.advance_ok (e : PacketEvent) (valid : ∀ i, (e.lane i).valid)
@@ -193,17 +239,13 @@ theorem PacketEvent.advance_ok (e : PacketEvent) (valid : ∀ i, (e.lane i).vali
     simp only [advance, reference, roll, Bool.not_false, ↓reduceIte]
     exact ⟨ha i,hn⟩
   simp only [advance, reference, roll, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-  have hm : min (a i) (19/20) ≤ packetReal (a 0) (a 1) (a 2) (a 3) := by
-    apply min_le_min _ le_rfl
+  have hm : min (a i) (19/20) ≤ cappedReal e.unitCap (a 0) (a 1) (a 2) (a 3) := by
+    unfold cappedReal
+    apply min_le_min _ (by split <;> norm_num)
     fin_cases i <;> simp [le_max_iff]
   constructor
-  · have h := rouletteBound_ok (ha i)
-      (observed_ok (packetQ_ok (ha 0) (ha 1) (ha 2) (ha 3))
-        (gridQ (packetQ ((t 0).mul (e.lane 0).bound) ((t 1).mul (e.lane 1).bound)
-          ((t 2).mul (e.lane 2).bound) ((t 3).mul (e.lane 3).bound)).v))
-      (show 0 ≤ (e.draw.val:ℚ)/16777216 by positivity) hn hm
-    push_cast at h
-    exact h
+  · exact cappedLane_ok (ha i) (cappedQ_ok e.unitCap (ha 0) (ha 1) (ha 2) (ha 3))
+      hn hm e.draw.val
   · split
     next h => exact div_nonneg hn ((show (0:ℝ) ≤ e.draw.val/16777216 by positivity).trans h.le)
     exact le_rfl
@@ -259,5 +301,166 @@ theorem packet_camera (p : Primary) (m : Fuse) (f : Bool) (mode : DeviceMode)
   exact ⟨cmf_index bits hl hu, camera_path p m f mode (xs := []) (ys := []) x.ok y.ok z.ok band.ok
     (cmfValue_ok cx _) (cmfValue_ok cy _) (cmfValue_ok cz _) e.ok
     hs.1 hs.2 .nil mis.ok env.ok medium.ok hn⟩
+
+/-- SPEC: LightRT lightbsdf.h lb_eval_terms_mode. Prepared directional
+weights, with thin-sheet return and compensation kept separate. -/
+structure Directional where
+  through : Input
+  diffuse : Input
+  metalComp : Input
+  whiteThrough : Input
+  back : Input
+
+/-- SPEC: LightRT lightbsdf.h lb_eval_terms_mode. One upper-hemisphere
+channel after half-vector and interface preparation. Film and conductor
+overrides replace the indicated Schlick powers. -/
+structure Reflection where
+  metalness : Input
+  transmission : Input
+  coatWeight : Input
+  coatF0 : Input
+  specF0 : Input
+  baseColor : Input
+  voh : Input
+  lambert : Input
+  visible : Input
+  visibleCoat : Input
+  mask : Input
+  maskCoat : Input
+  interfacePower : Input
+  outgoing : Directional
+  incoming : Directional
+  probCoat : Input
+  probSpec : Input
+  probGlass : Input
+  probUp : Input
+  thin : Bool
+  glassOn : Bool
+  reciprocal : Bool
+  coatPower : Option Input := none
+  specPower : Option Input := none
+  metalPower : Option Input := none
+
+namespace GGX
+open MtlxSpec.LightBsdf.KernelBits
+
+/-- SPEC: LightRT lightbsdf.h lb_visible_d. Density of the visible
+half vector, retaining the renderer's product order at normal incidence. -/
+def visible (a : Bits) (v h : V) : Bits :=
+  let t := add' (add' (mul' h.x h.x) (mul' h.y h.y)) (mul' (mul' (mul' a a) h.z) h.z)
+  let d := div' (mul' a a) (mul' (mul' 0x40490fdb t) t)
+  let c := dot v h
+  if le0 c then q 0 else
+    div' (mul' (mul' d c) (q 2)) (add' v.z (root a v.x v.y v.z))
+
+/-- SPEC: LightRT lightbsdf.h lb_eval_terms_mode. Replace the six device
+geometry inputs by the binary32 calculation from local directions and
+roughness parameters. Preserve the caller's reference values. -/
+def prepare (s : Reflection) (v wi : V) (a ac : Bits) : Option Reflection := do
+  let h := vnormalize ⟨add' v.x wi.x, add' v.y wi.y, add' v.z wi.z⟩
+  let voh ← toRat (dot v h)
+  guard (0 < value wi.z ∧ 0 < value v.z ∧ 0 < voh)
+  let lam ← toRat (div' wi.z 0x40490fdb)
+  let d ← toRat (visible a v h)
+  let dc ← toRat (visible ac v h)
+  let g ← toRat (mask a v wi.x wi.y wi.z)
+  let gc ← toRat (mask ac v wi.x wi.y wi.z)
+  return { s with
+    voh := ⟨s.voh.ref,voh⟩, lambert := ⟨s.lambert.ref,lam⟩,
+    visible := ⟨s.visible.ref,d⟩, visibleCoat := ⟨s.visibleCoat.ref,dc⟩,
+    mask := ⟨s.mask.ref,g⟩, maskCoat := ⟨s.maskCoat.ref,gc⟩ }
+
+end GGX
+
+structure ReflectionTerms where
+  coat : ℚ
+  through : ℚ
+  spec : ℚ
+  glass : ℚ
+  cosine : ℚ
+  pdf : ℚ
+
+/-- SPEC: LightRT lightbsdf.h lb_eval_terms_mode. The device evaluation
+rounds each arithmetic operation separately. The reference uses the
+same expression with exact rational operations. Requires positive voh. -/
+def Reflection.terms (s : Reflection) (device : Bool) : ReflectionTerms :=
+  let read := fun a : Input => if device then a.device else a.ref
+  let r := fun x : ℚ => if device then round32 x else x
+  let mul := fun x y => r (x*y)
+  let add := fun x y => r (x+y)
+  let clamp := fun a => max 0 (min 1 (read a))
+  let m := clamp s.metalness
+  let tw := clamp s.transmission
+  let nm := r (1-m)
+  let h := read s.voh
+  let o := max 0 (r (1-h))
+  let oo := mul o o
+  let pow5 := mul (mul oo oo) o
+  let schlick := fun f => add f (mul (r (1-f)) pow5)
+  let d := r (read s.visible / mul 4 h)
+  let dc := r (read s.visibleCoat / mul 4 h)
+  let g := mul (read s.mask) d
+  let fc := schlick (read s.coatF0)
+  let coat := mul (mul (mul (clamp s.coatWeight)
+    (min fc ((s.coatPower.map read).getD fc))) (read s.maskCoat)) dc
+  let fs := (s.specPower.map read).getD (schlick (read s.specF0))
+  let fm := (s.metalPower.map read).getD (schlick (clamp s.baseColor))
+  let spec := add (mul (mul (mul nm (r (1-tw))) fs) g) (mul (mul m fm) g)
+  let f := read s.interfacePower
+  let lam := read s.lambert
+  let pdf := add (add (add (mul (read s.probCoat) dc) (mul (read s.probSpec) d))
+    (if s.glassOn then mul (mul (read s.probGlass) f) d else 0)) (mul (read s.probUp) lam)
+  let a := s.outgoing
+  let b := s.incoming
+  let co := read a.through
+  let ci := read b.through
+  let back := fun w : Directional => mul (read w.whiteThrough) (read w.back)
+  if s.reciprocal then
+    let budget := fun term : Directional → Input =>
+      min (mul co (read (term a))) (mul ci (read (term b)))
+    let thin := if s.thin then min (mul (mul co (read a.whiteThrough)) (read a.back))
+      (mul (mul ci (read b.whiteThrough)) (read b.back)) else 0
+    let cosine := mul (add (add (budget Directional.diffuse) (budget Directional.metalComp))
+      (mul (mul nm tw) thin)) lam
+    ⟨coat,min co ci,spec,if s.glassOn then mul (mul (mul nm tw) f) g else 0,cosine,pdf⟩
+  else
+    let glass := add (if s.glassOn then mul f g else 0) (if s.thin then mul (back a) lam else 0)
+    let cosine := add (mul (read a.diffuse) lam) (mul (read a.metalComp) lam)
+    ⟨coat,co,spec,mul (mul nm tw) glass,cosine,pdf⟩
+
+def Reflection.optical (s : Reflection) : Optical :=
+  let a := s.terms false
+  let b := s.terms true
+  ⟨⟨a.coat,b.coat⟩,⟨a.through,b.through⟩,⟨a.spec,b.spec⟩,⟨a.glass,b.glass⟩,
+    ⟨a.cosine,b.cosine⟩,⟨a.pdf,b.pdf⟩,s.reciprocal,false⟩
+
+/-- Check support of the mixture density before division, including
+zero-density events. A gain larger than one is allowed. -/
+def Reflection.check (s : Reflection) : Bool :=
+  let a := s.optical
+  decide (0 < s.voh.ref ∧ 0 < s.voh.device ∧ 0 < round32 (4*s.voh.device) ∧
+    0 ≤ a.value ∧ 0 ≤ a.pdf.ref ∧ (a.pdf.ref = 0 → a.value = 0))
+
+theorem Reflection.valid (s : Reflection) (h : s.check = true) : s.optical.valid := by
+  unfold check at h
+  exact (of_decide_eq_true h).2.2.2
+
+structure ReflectionEvent where
+  channel : Fin 4 → Reflection
+  draw : Fin 16777216
+  roulette : Bool
+  unitCap : Bool
+
+def ReflectionEvent.packet (e : ReflectionEvent) : PacketEvent :=
+  ⟨fun i => (e.channel i).optical,e.draw,e.roulette,e.unitCap⟩
+
+def reflectionCheck (es : List ReflectionEvent) : Bool :=
+  es.all fun e => (List.finRange 4).all fun i => (e.channel i).check
+
+theorem reflection_valid (es : List ReflectionEvent) (ok : reflectionCheck es = true) :
+    ∀ e ∈ es.map ReflectionEvent.packet, ∀ j, (e.lane j).valid := by
+  intro e he j
+  obtain ⟨x,hx,rfl⟩ := List.mem_map.mp he
+  exact (x.channel j).valid (List.all_eq_true.mp (List.all_eq_true.mp ok x hx) j (by simp))
 
 end MtlxSpec.Extension.LightBsdfFilm.F32

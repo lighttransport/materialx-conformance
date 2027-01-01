@@ -6,9 +6,9 @@
 _Static_assert(SPT_NLAMBDA == 4 && SPT_NBANDS == 80, "spectral grid changed");
 
 // Replay the four-lane decision at every grid point produced by spt_rnd.
-static int roulette_grid(float largest, unsigned expected) {
+static int roulette_grid(float largest, float cap, unsigned expected) {
     // Independent integer counts give the divisor at each threshold.
-    float cutoff = fminf(largest, 0.95f);
+    float cutoff = fminf(largest, cap);
     float probability = rr_grid_probability(cutoff);
     if (probability != expected*0x1p-24f) return 1;
     unsigned kept = 0;
@@ -17,7 +17,7 @@ static int roulette_grid(float largest, unsigned expected) {
         SptPath p = {0};
         p.T[0] = largest*0.5f;
         p.T[3] = largest;
-        int alive = spt_roulette(&p, k*0x1p-24f, 0.95f);
+        int alive = spt_roulette(&p, k*0x1p-24f, cap);
         if (alive != (k < expected) || alive != (k*0x1p-24f < probability)) {
             fprintf(stderr, "roulette %a disagrees at grid index %u\n", largest, k);
             return 1;
@@ -29,7 +29,7 @@ static int roulette_grid(float largest, unsigned expected) {
             ++kept;
         }
     }
-    printf("roulette %a kept %u of 16777216 draws\n", largest, kept);
+    printf("roulette %a cap %a kept %u of 16777216 draws\n", largest, cap, kept);
     if (kept) {
         double mean = sum*0x1p-24;
         if (fabs(mean-largest) > 0x1p-24*largest + 0x1p-150) return 1;
@@ -196,8 +196,10 @@ static int gather_grid(void) {
 int main(void) {
     if (gather_grid()) return 1;
     if (third_wrap()) return 1;
-    if (roulette_grid(0, 0) || roulette_grid(3*0x1p-25f, 2) ||
-        roulette_grid(0.75f, 12582912) || roulette_grid(1, 15938355)) return 1;
+    if (roulette_grid(0, 0.95f, 0) || roulette_grid(3*0x1p-25f, 0.95f, 2) ||
+        roulette_grid(0.75f, 0.95f, 12582912) || roulette_grid(1, 0.95f, 15938355) ||
+        roulette_grid(0x1.fffffep-1f, 1, 16777215) || roulette_grid(1, 1, 16777216) ||
+        roulette_grid(2, 1, 16777216)) return 1;
     float cmf[3*SPT_NB], xyz[3] = {0}, bands[SPT_NBANDS] = {0};
     for (int i = 0; i < 3*SPT_NB; ++i) cmf[i] = 0.5f;
     if (band_grid(cmf) || shadow_resolve(cmf) || scatter_path()) return 1;

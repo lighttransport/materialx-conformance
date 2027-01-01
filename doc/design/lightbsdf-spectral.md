@@ -1873,11 +1873,47 @@ scene decoding and Monte Carlo noise remain outside the bound.
 scattering events. It starts LightBSDF packets at (4/3, 4/3, 4/3, 0)
 and ordinary packets at (1, 1, 1, 1). Each event multiplies all four
 lanes by their own optical weights before computing the shared roulette
-probability. The event can skip roulette or use one 24-bit draw and the
-0.95 cap. `packet_chain` carries the resulting enclosures through an
+probability. The event can skip roulette or use one 24-bit draw with
+a 0.95 or 1.0 cap. `packet_chain` carries the resulting enclosures through an
 arbitrary list of events. Any lane can then feed the camera output proof.
 The event list, optical terms, roulette schedule, scene observations and
-CMF table remain inputs. This result does not model the 1.0 cap.
+CMF table remain inputs.
+
+For the unit cap, `cappedQ_ok` bounds the shared maximum clamped to
+one. When the device reaches one, `cappedLane` keeps the incoming
+throughput without another division. It still accounts for a possible
+difference from the reference probability. `unit_survives` proves
+that all grid draws survive at exactly one. The CPU replay exhausts
+the grid at the predecessor of one, one and two. Those cases kept
+16,777,215, 16,777,216 and 16,777,216 draws respectively.
+
+#### Deriving optical inputs
+
+For upper-hemisphere reflection, `GGX.prepare` derives the binary32
+half vector, view dot product, Lambert density, visible-normal densities
+and masking factors from the local directions and two roughness
+parameters. `Reflection.terms` computes the layer contributions and
+mixture density in rational and separately rounded arithmetic. Both
+one-sided attenuation and reciprocal budgets include the thin-sheet
+return. The preparation accepts film or conductor power overrides.
+`reflection_valid` turns the support check on every event into the
+optical validity hypothesis of `packet_camera`.
+
+[Transmission inputs](../../verif/lean/MtlxSpec/Extension/LightBsdfTransmissionInputs.lean)
+derive the lower-hemisphere scale, single scattering, compensation
+and density. Thin sheets use the reflection Jacobian. Thick glass
+uses the oriented half-vector dot products and index ratio. The
+continuous glass contribution is zero for the walk. Singular divisions
+fail preparation. `Transmission.weight_ok` covers the reference ratio
+of every accepted event.
+
+These are finite, noncontracted calculations from prepared directional
+data. Reference geometry, layer budgets, interface powers, selection
+probabilities and the shared event sequence remain inputs. The optical
+replay uses the renderer's prepared binary32 values as rational inputs.
+It checks assembly of values and densities, without certifying the
+upstream material graph, optical constants or compiled code for all inputs.
+After building `MtlxSpecExtension`, run `bash scripts/check-spectral-optics.sh`.
 
 `sampled_band` covers the packet offset, rounded addition, fractional
 wrap and wavelength conversion with separate or fused scaling. It
@@ -2194,7 +2230,9 @@ coverage, a nonzero direction vector and nonnegative near time,
 `traversal32` proves the rounded tree decision equals the exact linear
 Woop scan. The interpretation assumes finite leaf operations without
 contraction. The check covers every leaf, including pruned ones.
-Clipped spatial splits and full instruction-level equivalence remain open.
+This rounded traversal theorem still requires per-leaf enclosure. The
+separate spatial certificate below concerns exact geometry. Full
+instruction-level equivalence remains open.
 The stack proof below assumes a depth bound and valid child references.
 
 With `LIGHTRT_ROOT` set to the LightRT `95c33f6` checkout, run
@@ -2310,8 +2348,7 @@ The original dump validator used Möller–Trumbore blocks. For the spectral
 scene, `tests/spectral_woop.c` walks the default BVH4 Woop layout from
 the root. It checks preorder allocation, block spans, measured depth,
 input IDs and all nine vertex words of each live slot against the source.
-The mathematical proofs and concrete checks leave the C implementation
-of collapse and geometric coverage of clipped spatial splits open.
+The spectral scene test uses per-slot containment for object splits.
 
 LightRT's default `formal/tools/bvhcheck.py` run at that revision covered
 120 builds with 200 rays each. The maximum calculated stack requirement
@@ -2330,6 +2367,29 @@ This permits a spatial split to clip other copies. The result assumes
 valid child indices and a common leaf function. The dump and C leaf
 results are trusted. The validator rejects a one-bit change to a vertex
 and an interchange of two source rows.
+
+#### All-ray coverage for checked trees
+
+LightRT `000e072`'s `Spatial.builder_sound` proves a postcondition for any decoded
+tree meeting the validator checks. Its stack requirement fits the depth
+bound, each reachable ID is in range, and every exact half-open ray hit
+has a path to a copy with the original vertex words. The proof includes
+parallel directions, shared faces and degenerate triangles.
+
+The checker splits the input triangle's bounding box along faces found
+on its candidate paths. Each closed cell must fit through one complete
+path. This is sufficient even when no individual copy encloses the
+whole triangle. Failure may indicate a gap in empty space inside the
+input box. The proof applies to exact real points with no sampling or
+floating-point margin. It does not imply coverage of a spurious rounded
+leaf hit.
+
+`split32_refines` checks the uint32 arithmetic of the bounded split at
+depths below 96. `split32_children` proves that both partitions fit the
+remaining depth budget. The C test exercises all 96 depths, including
+the transition to a 31-bit shift. The certificate checks builder output.
+It does not establish that every allocator, partition and collapse
+execution in C returns a tree passing the checks.
 
 ### Closest-hit pruning
 

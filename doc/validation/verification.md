@@ -88,14 +88,24 @@ replay also checked a linear CMF ramp and band selection at all
 `prepared_camera` assumes supplied optical terms and partner histories.
 `packet_camera` derives partner histories from the initial three- or
 four-lane packet, supplied optical terms and a common event sequence.
-It supports steps without roulette and steps with the 0.95 cap.
+It supports steps without roulette and both the 0.95 and 1.0 caps.
+The CPU replay with undefined-behavior checks exhausted the 24-bit
+grid for three additional unit-cap cases. The predecessor of one kept
+16,777,215 draws. One and two each kept all 16,777,216.
+
+The [optics replay](../design/lightbsdf-spectral.md#deriving-optical-inputs)
+matched the CPU renderer's channel values and sampling densities for
+24 reflection and 12 transmission cases with contraction disabled.
+Reflection also matched the half-vector dot product, Lambert density,
+two GGX densities and two Smith masks. The inputs include prepared
+directional weights and interface powers.
 
 The earlier extended Vulkan CLI passed 19 CPU comparisons including graph evaluation,
 spectral textures, skin and HDR lighting. The largest reported relative
 difference was 0.0026 for the fluorescent metal. The optional smoke
 volume case was skipped because the sample was unavailable.
 
-The local extension audit checked 16,162 theorems in 670 modules.
+The local extension audit checked 16,190 theorems in 671 modules.
 [Scene and image checks](../design/lightbsdf-spectral.md#scene-visibility-and-image-checks)
 passed for both tables on an RTX 3070, including D65 fallback and the
 upper clamp. Nine CPU shadow flag pairs passed. LightRT `95c33f6`
@@ -120,7 +130,7 @@ Woop runs matched the brute-force distance and the first multi-hit
 distance on all 36,000 rays. The forced-scalar run also matched on its
 own 36,000 rays. The binary32 underflow regression passed in BVH4 and
 BVH8 for single-hit and multi-hit queries. The LightRT BVH axiom audit
-closed 191 declarations, including the counterexample to the former
+closed 199 declarations, including the counterexample to the former
 32u margin and the fixed-segment traversal proofs. FP64 traversal
 matched the FP64 leaf scan in all three runs. Comparing FP32 against FP64 gave 1,456 hit/miss differences in
 each of the first two runs and 1,446 in forced scalar. All occurred
@@ -132,7 +142,14 @@ and 84 spatial-split rays with no uncovered hits. Scalar and SIMD agreed
 on distance and primitive ID. The original-segment underflow cases
 correctly reported missing coverage in BVH4 and BVH8. The validator
 also rejected a changed vertex word and swapped source rows. These
-checks still trust the C leaf results and dump decoding.
+per-ray checks still trust the C leaf results and dump decoding.
+
+The [all-ray certificate](../design/lightbsdf-spectral.md#all-ray-coverage-for-checked-trees)
+passed on all 11 Woop trees in the replay. It rejected incomplete
+root-slot coverage in two spatial trees without tracing rays.
+The theorem concerns exact geometry of accepted outputs. Rounded
+leaf hits still require separate checks. The compiled split helper
+passed the depth sweep from 0 through 95.
 
 With the optional lower-endpoint exit, scalar and SIMD each matched
 the leaf scan on 36,000 rays. The [layer benchmark](../design/lightbsdf-spectral.md#closest-hit-pruning)

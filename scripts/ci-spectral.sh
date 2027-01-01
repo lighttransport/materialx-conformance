@@ -13,5 +13,6 @@ test -f "$LIGHTRT_ROOT/examples/mtlxrender/deps/tinyvdb/tinyvdb_bricks_device.h"
   "${LEAN_RUN[@]}" timeout 3500 lake env lean Audit/ExtensionAxioms.lean
   "${LEAN_RUN[@]}" timeout 3500 lake env lean Check/LightBsdfTraversal32.lean
 )
+bash scripts/check-spectral-optics.sh
 FILM_UBSAN=1 timeout 3500 bash scripts/check-lightbsdf-binary32.sh
 python3 scripts/check-lightbsdf-contraction.py production

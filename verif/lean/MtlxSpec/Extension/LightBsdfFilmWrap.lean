@@ -182,4 +182,31 @@ theorem sassThird_error (k j : ℕ) (hk : k < 16777216) (hj : j < 3) (f : Bool) 
   rw [sassThird_eq _ j hj]
   exact shaderThird_error k j hk hj f
 
+/-- SPEC: LightRT spt_kernel.h spt_start_path, sm_86 k_raygen.
+R9 is reused for the inactive fourth lane. P2 and P3 guard the
+floor, subtraction, multiplication and addition for lanes one and two. -/
+def raygenNm (h : ℚ) (lane : ℕ) : ℚ :=
+  let a := magnitudeRat 0x3eaaaaab
+  let b := magnitudeRat 0x3f2aaaab
+  let r3 := round32 (0+h)
+  let r4 := round32 (h+a)
+  let r8 := round32 (h+b)
+  let p0 := h ≥ a
+  let p3 := r8 = 1 ∧ ¬p0
+  let p2 := h < b ∧ ¬(r4 ≠ 1)
+  let scale := fun x : ℚ => round32 (round32 (round32 (x - ⌊x⌋) * 400) + 380)
+  if lane = 1 then if ¬p2 then scale r4 else 780
+  else if lane = 2 then if ¬p3 then scale r8 else 780
+  else if ¬(r3 = 1 ∧ ¬p0) then scale r3 else 780
+
+theorem raygenNm_eq (h : ℚ) (j : ℕ) (hj : j < 4) :
+    raygenNm h j = shaderThird h (j % 3) false := by
+  simp only [raygenNm, ite_not]
+  interval_cases j <;> simp [shaderThird, not_le, and_comm, mul_comm, add_comm]
+
+theorem raygenNm_error (k j : ℕ) (hk : k < 16777216) (hj : j < 4) :
+    |raygenNm (k/16777216) j - idealNm k (j % 3) 3| ≤ 1/5000 := by
+  rw [raygenNm_eq _ _ hj]
+  exact shaderThird_error _ _ hk (Nat.mod_lt _ (by decide)) _
+
 end MtlxSpec.Extension.LightBsdfFilm.F32

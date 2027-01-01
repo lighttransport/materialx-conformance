@@ -107,7 +107,46 @@ static int third_wrap(void) {
     return 0;
 }
 
+// The fixed pixel and pass leave only the low 16 seed bits in spt_rnd.
+// Visit every reachable stratum, using integer phase to classify the seam.
+static int gather_grid(void) {
+    const uint64_t grid = 1u << 24;
+    SptKScene s = {0};
+    s.w = s.h = 1;
+    s.ncast = 1;  // Gathering requires at least one caster.
+    s.gather = 1;
+    double worst = 0;
+    uint64_t samples = 0;
+    for (s.seed = 0; s.seed < 65536; ++s.seed) {
+        uint64_t k = spt_hash4(0, SPT_VIEW_PASS ^ (s.seed << 16), 0, 0) >> 8;
+        for (unsigned n = 16; n <= 64; ++n) {
+            s.caustics = n;
+            uint64_t turn = 3*n*grid;
+            for (unsigned i = 0; i < n; ++i) {
+                spt_light_iteration(&s, i);
+                if (s.iters != n || !(s.hero >= 0 && s.hero < 1)) return 1;
+                for (unsigned j = 0; j < 3; ++j) {
+                    uint64_t phase = 3*(i*grid+k) + j*n*grid;
+                    double ideal = 380 + 400.0*(phase % turn)/turn;
+                    double error = fabs(spt_third_nm(s.hero, j)-ideal);
+                    if (!(error <= 0.0002)) {
+                        fprintf(stderr, "gather seed %u stratum %u/%u lane %u error %g\n",
+                                s.seed, i, n, j, error);
+                        return 1;
+                    }
+                    if (error > worst) worst = error;
+                    ++samples;
+                }
+            }
+        }
+    }
+    printf("gather: %llu reachable lane samples, worst %.9g nm\n",
+           (unsigned long long)samples, worst);
+    return 0;
+}
+
 int main(void) {
+    if (gather_grid()) return 1;
     if (third_wrap()) return 1;
     if (roulette_grid(0, 0) || roulette_grid(3*0x1p-25f, 2) ||
         roulette_grid(0.75f, 12582912) || roulette_grid(1, 15938355)) return 1;

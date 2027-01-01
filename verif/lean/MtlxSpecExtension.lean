@@ -242,3 +242,5 @@ import MtlxSpec.Extension.NestedMedia
 import MtlxSpec.Extension.MediaAbsorb
 import MtlxSpec.Extension.ScatterFlight
 import MtlxSpec.Extension.SunAim
+import MtlxSpec.Extension.LightBsdfFilmGather
+import MtlxSpec.Extension.LightBsdfFilmAmplification

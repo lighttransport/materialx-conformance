@@ -1853,7 +1853,14 @@ is in [0,1], taking zero at P = 0. `boundedWeight_ok` therefore needs
 no positive lower bound on the PDF interval. It uses the observed
 positive device PDF in the error calculation. If the device rejects
 the event, a zero center and radius one cover every possible reference
-weight. Amplifying lobes still need a separate ratio bound. The result
+weight. For a supplied gain g ≥ 0 and 0 ≤ F ≤ gP, `gainWeight_ok` in
+[LightBsdfFilmAmplification.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfFilmAmplification.lean)
+scales the PDF error by g and covers rejection with radius g. At g = 1
+this reduces to the original enclosure. `gain_flight` also propagates
+the three partner throughput and weight products into the flight.
+`cmfCell_ok` handles separate operations in a selected CMF cell,
+including t = 1 in the final cell. The caller supplies the cell,
+interpolation parameter enclosure and gain bound. The result
 assumes prepared optical terms, partner lanes, color matching functions
 and scene inputs. It does not bound visibility or Monte Carlo noise.
 
@@ -1937,6 +1944,100 @@ bitwise agreement for positive wavelengths and the ideal error bound.
 python3 scripts/check-lightbsdf-contraction.py sass
 python3 scripts/check-lightbsdf-contraction.py cubin
 ```
+
+### Production CUDA replay
+
+Build from the LightRT checkout with the vendored dependencies and
+a sibling tinyobjloader checkout. The two optional commands below
+build in temporary directories. Pass `--build DIR` to reuse a directory
+containing both `spt_cuda.o` and `spectral_pt` from the same sources.
+
+```sh
+python3 scripts/check-lightbsdf-contraction.py production-sass
+python3 scripts/check-lightbsdf-contraction.py production-cubin
+```
+
+The Makefile uses nvcc 12.4, sm_86, -O2 and --fmad=false in the
+checked build. The sampler is inlined. The checker compares the object
+and executable by kernel signature, matches the [instruction
+excerpts](../../tests/spectral_cuda.sass.txt) and pins the normalized
+instruction text of each entire kernel. A compiler change requires
+review. Five mutations exercise the branch, hero operand, predicate,
+scale and destination.
+
+| Kernel | Source and final use of the three-lane result |
+| --- | --- |
+| k_raygen | High 24 bits scaled in R0. The LightBSDF branch overwrites four-lane values with R9, R11, R3, R9. |
+| k_resolve | A new camera pass recomputes the draw and stores R5, R11, R3, R5. |
+| k_light_start | The per-particle draw or shared hero supplies R0. The stores use R9, R7, R21, R11. |
+| k_light_resolve | A restarted particle stores R7, R5, R13, R11. |
+| k_view_start | The shared hero overrides the initial camera sample. The stores use R9, R5, R13, R11. |
+| k_view_flush | The shared hero in R5 regenerates wavelengths for the view sums and band deposits. |
+
+In `k_raygen`, P2 and P3 guard the floor, subtraction, multiplication
+and addition for lanes one and two. Early wrap leaves 780 in the
+destination. Lane zero reuses the original scale and selects with P0.
+`raygenNm_eq` connects these finite arithmetic expressions to
+`shaderThird`, including the inactive fourth lane. `raygenNm_error`
+applies the 0.0002 nm grid bound. The other register schedules are
+checked by disassembly and replay. The proof assumes the hero input,
+instruction semantics and lane mapping. It does not establish the RNG,
+ABI, address calculation or control flow of the complete kernels.
+
+The driver test extracts the linked sm_86 image, checks its disassembly
+again and launches the six functions by symbol. A zero-mass aim table
+ends particles after wavelength initialization. The test forces camera
+and particle restarts and uses individual view sums to observe the band
+chosen by the flush. The scene regressions exercise complete transport.
+
+### Stratified gathering
+
+[LightBsdfFilmGather.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfFilmGather.lean)
+models the host conversion, addition and division for iteration i of n,
+where 16 ≤ n ≤ 64 and 0 ≤ i < n. With i = 15, n = 16 and draw
+16777215, the rounded hero equals one. Lane zero returns 380 nm
+although the ideal value exceeds 779 nm. `gather_upper_wrap` therefore
+rules out an unconditional extension of the grid theorem.
+
+The fixed pixel and pass in `spt_light_iteration` leave 16 seed bits
+after the shift. The CPU replay enumerates these seeds, every iteration
+count and each stratum. Integer phase uses numerator
+3(i·2²⁴ + k) + j·n·2²⁴ modulo 3n·2²⁴. No reachable hero rounded to
+one. This finite test depends on the current RNG and host evaluation.
+The Vulkan `vk` probe extracts `third_packet` and checks 388 strata
+against rounded ideal wavelengths, including the duplicate lane, and
+tests a synthetic hero of one. The CUDA replay uses the same four
+seeds at 16, 17 and 64 iterations through the actual host function.
+
+### MaterialX Vulkan wavelength sampler
+
+`python3 scripts/check-lightbsdf-contraction.py wavelength-vk` validates
+the assembled MaterialX path shader and compares its inverse CDF and
+hero functions to a normalized SPIR-V fixture. It then dispatches an
+isolated GLSL probe with the host table. The cases include uniform and
+peaked lighting, each CDF edge and neighboring floats, the two grid
+seams and a rounded input of one. The probe checks the light lookup,
+wavelength, PDF and reciprocal three-lane weight.
+
+This renderer uses `fract` directly before inversion. Its CPU
+counterpart uses the same wrap rule. The corrected `spectral_pt`
+grid theorem does not apply here.
+[LightBsdfSceneSampler.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfSceneSampler.lean)
+records both zero-phase seam witnesses and the ideal defensive
+mixture floor of 1/2000. CPU stores each density rounded
+independently. GLSL uses the difference of rounded CDF endpoints.
+The measured PDF discrepancy includes this difference.
+For each cell in both test tables, the probe checks that the relative
+mass difference is at most 1/8000. Under this condition,
+`sceneMass_weight` bounds the relative difference of the reciprocal
+weights by 1/7999 before final reciprocal rounding. It assumes the
+same selected cell and a positive CPU density.
+
+For a fixed diffuse material, the probe also integrates
+the emission density and fluorescent kernel over 400 one-nm cells,
+checking the result against yield times absorption times the available
+diffuse lobe. This example does not establish a general energy bound
+or unbiased transport.
 
 ## Nested glass
 

@@ -2208,6 +2208,52 @@ test and exact box membership on a dyadic grid. It covers positive and
 negative zero, zero-width boxes and face ties. The SSE4.1 replay also
 checks the four-bit mask and all entry-distance bits against scalar.
 
+#### Compiled x86-64 BVH4 shadow masks
+
+The local check targets LightRT `95c33f6` on x86-64 with GCC 15.2 and
+GNU binutils 2.46. The Vulkan-enabled CMake Release build used
+`-O3 -DNDEBUG -msse4.1 -mavx2 -mfma`. LightRT disables contraction
+in the triangle source. With `MR_BUILD` set to the build directory,
+run these commands from the conformance repository.
+
+```sh
+cmake --build "$MR_BUILD" --target mtlxrender spectral_gpu_equiv_test
+python3 scripts/check-spectral-x86.py "$MR_BUILD"
+```
+
+The checker disassembles `tri_occluded_bvh4_sse` in each object and
+linked executable. It makes branch targets relative to the function,
+resolves PC-relative loads to their literal bytes, and verifies the
+stack-check failure call. All four listings must match
+[`spectral_bvh4.asm.txt`](../../tests/spectral_bvh4.asm.txt).
+Other compiler schedules require a separate review.
+
+Two instruction ranges also undergo symbolic replay. Starting at
+offset 0x440 the checker follows the six plane loads, separate
+subtractions and products, ordered compares and blends, reductions,
+inflation by 0x3f800005 and the entry/exit comparison. Starting at
+0x6bf it follows the axis-permuted vertex loads through shearing,
+edge signs, determinant, early exit, distance and half-open comparisons.
+The numerator adds the first two products in reversed order, which
+preserves the finite sum. The checker verifies both mask extractions,
+the four 32-bit sentinel comparisons, conditional moves and the
+branch to the next block. Nine deliberate changes must fail this check
+independently of the listing.
+
+[LightBsdfX86Mask.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfX86Mask.lean)
+proves the low four bits of the packed mask after all four invalid-ID
+clears give the scalar decisions. `machine_blocks` characterizes the
+nonzero result, and `machine_exact` connects it to the exact Woop scan
+under the leaf margins for valid lanes. `compare_blend` proves the
+two blend results for ordered numerical values and the location of
+unordered operands. The comparison treats signed zeros numerically.
+
+The symbolic replay assumes the reviewed register and stack inputs
+at each range, including the ray setup and axis permutation. Lean
+starts from the computed comparison inputs. Decoding, memory layout,
+processor semantics and the rest of traversal remain trusted. The
+check targets this BVH4 routine even on machines that also offer BVH8.
+
 `stable_occlusion` proves the same shadow decision when both executions
 consider corresponding candidate hits and their distance intervals
 are separated from the segment endpoints. It assumes bounds on the hit

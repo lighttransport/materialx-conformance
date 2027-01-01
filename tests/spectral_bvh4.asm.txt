@@ -1,0 +1,659 @@
+000 push r15
+002 push r14
+004 push r13
+006 push r12
+008 push rbp
+009 push rbx
+00a sub rsp,0x1000
+011 or QWORD PTR [rsp],0x0
+016 sub rsp,0x168
+01d vxorps xmm0,xmm0,xmm0
+021 vmovq xmm3,QWORD PTR [6b0b5e5d6b0b5e5d]
+029 vmovq xmm4,QWORD PTR [rsi+0x10]
+02e vmovq xmm8,xmm3
+032 vmovss xmm7,DWORD PTR [rsi+0x4]
+037 vmovss xmm6,DWORD PTR [rsi]
+03b vmovq xmm5,xmm4
+03f vcmpneqps xmm5,xmm5,xmm0
+044 vmovq xmm0,QWORD PTR [0000803f0000803f]
+04c mov r15,QWORD PTR fs:0x28
+055 mov QWORD PTR [rsp+0x1158],r15
+05d mov r15,rdi
+060 vmovlhps xmm1,xmm4,xmm0
+064 vmovq xmm0,xmm0
+068 vdivps xmm0,xmm0,xmm1
+06c vmovq xmm2,xmm0
+070 vcmpgeps xmm1,xmm2,XMMWORD PTR [6b0b5edd6b0b5edd0000000000000000]
+079 vcmpleps xmm2,xmm2,xmm8
+07f vpand xmm1,xmm1,xmm2
+083 vmovq xmm2,QWORD PTR [ffffffffffffffff]
+08b vpxor xmm1,xmm1,xmm2
+08f vmovq xmm2,QWORD PTR [0000008000000080]
+097 vandps xmm2,xmm2,xmm4
+09b vorps xmm2,xmm3,xmm2
+09f vblendvps xmm3,xmm3,xmm2,xmm5
+0a5 vmovss xmm2,DWORD PTR [rsi+0x8]
+0aa vblendvps xmm0,xmm0,xmm3,xmm1
+0b0 vmovss xmm1,DWORD PTR [rsi+0x18]
+0b5 vmovss xmm3,DWORD PTR [0000803f]
+0bd vmovss DWORD PTR [rsp],xmm1
+0c2 vdivss xmm1,xmm3,xmm1
+0c6 vcomiss xmm1,DWORD PTR [6b0b5edd]
+0ce jb +e2
+0d0 vmovss xmm3,DWORD PTR [6b0b5e5d]
+0d8 vcomiss xmm3,xmm1
+0dc jae +3f8
+0e2 vmovss xmm3,DWORD PTR [rsp]
+0e7 vxorps xmm1,xmm1,xmm1
+0eb vucomiss xmm3,xmm1
+0ef jp +3c0
+0f5 jne +3c0
+0fb vmovq xmm1,QWORD PTR [0000807f0000807f]
+103 vmovss xmm8,DWORD PTR [rsi+0xc]
+108 vblendvps xmm0,xmm1,xmm0,xmm5
+10e vmovss xmm1,DWORD PTR [0000807f]
+116 vbroadcastss xmm6,xmm6
+11b vmovaps xmm15,xmm4
+11f mov eax,DWORD PTR [r15+0x14]
+123 vbroadcastss xmm3,xmm2
+128 vmovaps XMMWORD PTR [rsp+0x40],xmm6
+12e vbroadcastss xmm6,xmm7
+133 vbroadcastss xmm7,xmm4
+138 xor ebx,ebx
+13a vmovaps XMMWORD PTR [rsp+0x50],xmm6
+140 vbroadcastss xmm6,xmm0
+145 vmovshdup xmm0,xmm0
+149 vxorps xmm14,xmm14,xmm14
+14e vmovshdup xmm4,xmm4
+152 vmovaps XMMWORD PTR [rsp+0x10],xmm7
+158 vmovaps xmm13,xmm10
+15d vbroadcastss xmm7,DWORD PTR [rsp]
+163 vmovaps XMMWORD PTR [rsp+0x90],xmm6
+16c mov DWORD PTR [rsp+0x150],eax
+173 vbroadcastss xmm6,xmm0
+178 vmovaps XMMWORD PTR [rsp+0x30],xmm7
+17e vmovaps XMMWORD PTR [rsp+0xa0],xmm6
+187 vbroadcastss xmm6,xmm1
+18c vmovaps XMMWORD PTR [rsp+0xb0],xmm6
+195 vbroadcastss xmm6,xmm4
+19a vmovaps XMMWORD PTR [rsp+0x20],xmm6
+1a0 vbroadcastss xmm6,xmm8
+1a5 vmovaps XMMWORD PTR [rsp+0x60],xmm6
+1ab vmovss xmm6,DWORD PTR [rsi+0x1c]
+1b0 xor esi,esi
+1b2 vmovss DWORD PTR [rsp+0x140],xmm4
+1bb vmovaps xmm4,xmm3
+1bf vmovss DWORD PTR [rsp+0xf8],xmm6
+1c8 vbroadcastss xmm7,xmm6
+1cd vmovaps XMMWORD PTR [rsp+0x80],xmm7
+1d6 vmovss DWORD PTR [rsp+0xfc],xmm15
+1df mov r14d,ebx
+1e2 test eax,eax
+1e4 jns +438
+1ea mov r11d,eax
+1ed and r11d,0xf
+1f1 je +635
+1f7 mov r9,QWORD PTR [r15+0x68]
+1fb shr eax,0x4
+1fe and eax,0x7ffffff
+203 test r9,r9
+206 je +8f8
+20c mov edx,eax
+20e lea r8,[rdx+rdx*4]
+212 shl r8,0x5
+216 test esi,esi
+218 jne +658
+21e vmovss xmm7,DWORD PTR [rsp+0xfc]
+227 vandps xmm0,xmm7,XMMWORD PTR [ffffff7f000000000000000000000000]
+22f vmovss xmm6,DWORD PTR [rsp+0x140]
+238 vmovss xmm5,DWORD PTR [rsp]
+23d vandps xmm1,xmm6,XMMWORD PTR [ffffff7f000000000000000000000000]
+245 vandps xmm2,xmm5,XMMWORD PTR [ffffff7f000000000000000000000000]
+24d vcomiss xmm1,xmm0
+251 ja +b70
+257 vcomiss xmm2,xmm0
+25b ja +cb2
+261 vmovaps xmm2,XMMWORD PTR [rsp+0x50]
+267 vmovaps xmm1,xmm6
+26b vmovaps xmm6,XMMWORD PTR [rsp+0x40]
+271 vmovaps xmm0,xmm7
+275 vmovaps XMMWORD PTR [rsp+0xd0],xmm4
+27e vmovaps XMMWORD PTR [rsp+0xe0],xmm2
+287 vmovaps xmm2,xmm5
+28b vmovaps XMMWORD PTR [rsp+0x110],xmm6
+294 mov QWORD PTR [rsp+0x70],0x40
+29d xor edi,edi
+29f mov r12d,0x70
+2a5 mov r13d,0x80
+2ab mov DWORD PTR [rsp+0x14c],0x0
+2b6 mov ebp,0x50
+2bb mov ecx,0x10
+2c0 mov esi,0x20
+2c5 mov QWORD PTR [rsp+0xf0],0x60
+2d1 mov QWORD PTR [rsp+0xc0],0x30
+2dd mov DWORD PTR [rsp+0x144],0x1
+2e8 mov DWORD PTR [rsp+0x148],0x2
+2f3 vxorps xmm3,xmm3,xmm3
+2f7 vcomiss xmm3,xmm0
+2fb ja +36a
+2fd mov rdx,r13
+300 mov r13,r12
+303 mov r10d,DWORD PTR [rsp+0x144]
+30b vmovaps xmm3,XMMWORD PTR [rsp+0xd0]
+314 vmovaps xmm6,XMMWORD PTR [rsp+0xe0]
+31d mov r12,rdx
+320 mov rdx,rbp
+323 mov rbp,QWORD PTR [rsp+0x70]
+328 mov QWORD PTR [rsp+0x70],rdx
+32d mov rdx,rsi
+330 mov rsi,rcx
+333 vmovaps XMMWORD PTR [rsp+0xe0],xmm3
+33c mov rcx,rdx
+33f vmovaps xmm3,xmm2
+343 mov edx,DWORD PTR [rsp+0x148]
+34a mov DWORD PTR [rsp+0x148],r10d
+352 vmovaps xmm2,xmm1
+356 vmovaps xmm1,xmm3
+35a mov DWORD PTR [rsp+0x144],edx
+361 vmovaps XMMWORD PTR [rsp+0xd0],xmm6
+36a vdivss xmm2,xmm2,xmm0
+36e mov r10d,eax
+371 vdivss xmm1,xmm1,xmm0
+375 vbroadcastss xmm7,xmm2
+37a vmovaps XMMWORD PTR [rsp+0x100],xmm7
+383 vmovss xmm7,DWORD PTR [0000803f]
+38b vdivss xmm0,xmm7,xmm0
+38f vmovaps xmm7,XMMWORD PTR [rsp+0x60]
+395 vmovaps XMMWORD PTR [rsp+0x120],xmm7
+39e vbroadcastss xmm13,xmm1
+3a3 vbroadcastss xmm6,xmm0
+3a8 vmovaps XMMWORD PTR [rsp+0x130],xmm6
+3b1 jmp +6bf
+3b6 cs nop WORD PTR [rax+rax*1+0x0]
+3c0 vmovss xmm1,DWORD PTR [6b0b5e5d]
+3c8 vmovss xmm3,DWORD PTR [00000080]
+3d0 vmovss xmm8,DWORD PTR [rsi+0xc]
+3d5 vandnps xmm1,xmm3,xmm1
+3d9 vandps xmm3,xmm3,XMMWORD PTR [rsp]
+3de vorps xmm1,xmm1,xmm3
+3e2 vmovq xmm3,QWORD PTR [0000807f0000807f]
+3ea vblendvps xmm0,xmm3,xmm0,xmm5
+3f0 jmp +116
+3f5 nop DWORD PTR [rax]
+3f8 vmovq xmm3,QWORD PTR [0000807f0000807f]
+400 vmovss xmm8,DWORD PTR [rsi+0xc]
+405 vblendvps xmm0,xmm3,xmm0,xmm5
+40b vmovss xmm5,DWORD PTR [rsp]
+410 vxorps xmm3,xmm3,xmm3
+414 vucomiss xmm5,xmm3
+418 jp +116
+41e vmovd eax,xmm1
+422 cmove eax,DWORD PTR [0000807f]
+429 vmovd xmm1,eax
+42d jmp +116
+432 nop WORD PTR [rax+rax*1+0x0]
+438 mov r10,QWORD PTR [r15+0x20]
+43c shl rax,0x7
+440 vmovaps xmm6,XMMWORD PTR [rsp+0x40]
+446 mov r9d,0x1
+44c vmovaps xmm7,XMMWORD PTR [rsp+0x90]
+455 vmovaps xmm3,XMMWORD PTR [rsp+0xa0]
+45e lea rdi,[r10+rax*1]
+462 vmovaps xmm5,XMMWORD PTR [rdi]
+466 vmovaps xmm0,XMMWORD PTR [rdi+0x30]
+46b vmovaps xmm2,XMMWORD PTR [rdi+0x40]
+470 vmovaps xmm1,XMMWORD PTR [rdi+0x50]
+475 vsubps xmm5,xmm5,xmm6
+479 vsubps xmm0,xmm0,xmm6
+47d vmovaps xmm6,XMMWORD PTR [rdi+0x10]
+482 mov ecx,DWORD PTR [rdi+0x70]
+485 vsubps xmm1,xmm1,xmm4
+489 shl r9d,cl
+48c vmulps xmm5,xmm5,xmm7
+490 sub r9d,0x1
+494 vmulps xmm0,xmm0,xmm7
+498 vmovaps xmm7,XMMWORD PTR [rsp+0x50]
+49e vsubps xmm6,xmm6,xmm7
+4a2 vsubps xmm2,xmm2,xmm7
+4a6 vmovaps xmm7,XMMWORD PTR [rdi+0x20]
+4ab vsubps xmm7,xmm7,xmm4
+4af vmulps xmm6,xmm6,xmm3
+4b3 vcmpltps xmm9,xmm0,xmm5
+4b8 vmulps xmm2,xmm2,xmm3
+4bc vmovaps xmm3,XMMWORD PTR [rsp+0xb0]
+4c5 vmulps xmm7,xmm7,xmm3
+4c9 vmulps xmm1,xmm1,xmm3
+4cd vblendvps xmm3,xmm5,xmm0,xmm9
+4d3 vblendvps xmm0,xmm0,xmm5,xmm9
+4d9 vcmpltps xmm10,xmm2,xmm6
+4de vcmpltps xmm11,xmm1,xmm7
+4e3 vblendvps xmm12,xmm6,xmm2,xmm10
+4e9 vblendvps xmm2,xmm2,xmm6,xmm10
+4ef vminps xmm0,xmm0,xmm2
+4f3 vmaxps xmm3,xmm3,xmm12
+4f8 vblendvps xmm8,xmm7,xmm1,xmm11
+4fe vblendvps xmm1,xmm1,xmm7,xmm11
+504 vminps xmm1,xmm1,XMMWORD PTR [rsp+0x80]
+50d vmaxps xmm8,xmm8,XMMWORD PTR [rsp+0x60]
+513 vminps xmm0,xmm0,xmm1
+517 vmulps xmm0,xmm0,XMMWORD PTR [0500803f0500803f0500803f0500803f]
+51f vmaxps xmm3,xmm3,xmm8
+524 vcmpleps xmm3,xmm3,xmm0
+529 vmovmskps eax,xmm3
+52d and r9d,eax
+530 je +635
+536 movsxd rax,ebx
+539 mov edx,r9d
+53c lea r8,[rsp+rax*4+0x150]
+544 jmp +582
+546 cs nop WORD PTR [rax+rax*1+0x0]
+550 cmp DWORD PTR [r15+0x48],0x2
+555 je +5f0
+55b mov r11d,DWORD PTR [r15+0x4]
+55f shl rax,0x7
+563 test r11d,r11d
+566 jne +5e0
+568 add rax,r10
+56b prefetcht0 BYTE PTR [rax]
+56e prefetcht0 BYTE PTR [rax+0x40]
+572 mov eax,DWORD PTR [rdi+rcx*4+0x60]
+576 add r8,0x4
+57a mov DWORD PTR [r8-0x4],eax
+57e test edx,edx
+580 je +5cd
+582 xor ecx,ecx
+584 lea eax,[rdx-0x1]
+587 tzcnt ecx,edx
+58b and edx,eax
+58d mov eax,DWORD PTR [rdi+rcx*4+0x60]
+591 test eax,eax
+593 jns +550
+595 mov rbp,QWORD PTR [r15+0x68]
+599 shr eax,0x4
+59c and eax,0x7ffffff
+5a1 test rbp,rbp
+5a4 je +610
+5a6 movsxd r11,DWORD PTR [r15]
+5a9 add r8,0x4
+5ad imul rax,r11
+5b1 lea rax,[rax+rax*4]
+5b5 lea rax,[rbp+rax*8+0x0]
+5ba prefetcht0 BYTE PTR [rax]
+5bd prefetcht0 BYTE PTR [rax+0x40]
+5c1 mov eax,DWORD PTR [rdi+rcx*4+0x60]
+5c5 mov DWORD PTR [r8-0x4],eax
+5c9 test edx,edx
+5cb jne +582
+5cd popcnt r9d,r9d
+5d2 add r9d,ebx
+5d5 jmp +640
+5d7 nop WORD PTR [rax+rax*1+0x0]
+5e0 add rax,QWORD PTR [r15+0x30]
+5e4 prefetcht0 BYTE PTR [rax]
+5e7 prefetcht0 BYTE PTR [rax+0x40]
+5eb jmp +572
+5ed nop DWORD PTR [rax]
+5f0 lea rax,[rax+rax*2]
+5f4 shl rax,0x5
+5f8 add rax,QWORD PTR [r15+0x38]
+5fc prefetcht0 BYTE PTR [rax]
+5ff prefetcht0 BYTE PTR [rax+0x40]
+603 jmp +572
+608 nop DWORD PTR [rax+rax*1+0x0]
+610 mov r11d,DWORD PTR [r15+0x74]
+614 imul rax,r11
+618 add rax,QWORD PTR [r15+0x50]
+61c prefetcht0 BYTE PTR [rax]
+61f prefetcht0 BYTE PTR [rax+0x40]
+623 jmp +572
+628 nop DWORD PTR [rax+rax*1+0x0]
+630 mov esi,0x1
+635 test ebx,ebx
+637 je +8a1
+63d mov r9d,ebx
+640 lea ebx,[r9-0x1]
+644 movsxd rax,ebx
+647 mov eax,DWORD PTR [rsp+rax*4+0x150]
+64e jmp +1df
+653 nop DWORD PTR [rax+rax*1+0x0]
+658 mov r10d,eax
+65b mov edi,DWORD PTR [rsp+0x144]
+662 mov esi,DWORD PTR [rsp+0x148]
+669 lea ecx,[rdi*4+0x0]
+670 mov edi,DWORD PTR [rsp+0x14c]
+677 shl esi,0x2
+67a movsxd rcx,ecx
+67d movsxd rsi,esi
+680 shl edi,0x2
+683 shl rcx,0x2
+687 movsxd rdi,edi
+68a lea rdx,[rcx+0x30]
+68e shl rsi,0x2
+692 lea r12,[rcx+0x60]
+696 shl rdi,0x2
+69a mov QWORD PTR [rsp+0x70],rdx
+69f lea rbp,[rsi+0x30]
+6a3 lea r13,[rsi+0x60]
+6a7 lea rdx,[rdi+0x30]
+6ab mov QWORD PTR [rsp+0xc0],rdx
+6b3 lea rdx,[rdi+0x60]
+6b7 mov QWORD PTR [rsp+0xf0],rdx
+6bf vmovaps xmm5,XMMWORD PTR [rsp+0x110]
+6c8 lea rdx,[r9+r8*1]
+6cc vmovaps xmm15,XMMWORD PTR [rsp+0x100]
+6d5 vmovups xmm0,XMMWORD PTR [rdx+rdi*1]
+6da vmovups xmm3,XMMWORD PTR [rdx+rsi*1]
+6df vmovaps xmm12,XMMWORD PTR [rsp+0xd0]
+6e8 mov rdi,QWORD PTR [rsp+0xc0]
+6f0 vsubps xmm0,xmm0,xmm5
+6f4 vmovups xmm9,XMMWORD PTR [rdx+rbp*1]
+6f9 mov rsi,QWORD PTR [rsp+0x70]
+6fe vsubps xmm3,xmm3,xmm12
+703 vmovups xmm7,XMMWORD PTR [rdx+rdi*1]
+708 vmovaps xmm11,XMMWORD PTR [rsp+0xe0]
+711 vsubps xmm9,xmm9,xmm12
+716 mov rdi,QWORD PTR [rsp+0xf0]
+71e vmovups xmm8,XMMWORD PTR [rdx+rsi*1]
+723 vmulps xmm1,xmm0,xmm15
+728 vsubps xmm7,xmm7,xmm5
+72c vmulps xmm2,xmm13,xmm0
+730 vmovups xmm6,XMMWORD PTR [rdx+rdi*1]
+735 vsubps xmm8,xmm8,xmm11
+73a vsubps xmm6,xmm6,xmm5
+73e vmovups xmm5,XMMWORD PTR [rdx+r13*1]
+744 vsubps xmm3,xmm3,xmm1
+748 vmovups xmm1,XMMWORD PTR [rdx+rcx*1]
+74d vsubps xmm5,xmm5,xmm12
+752 vmulps xmm10,xmm13,xmm6
+756 vsubps xmm1,xmm1,xmm11
+75b vsubps xmm1,xmm1,xmm2
+75f vmulps xmm2,xmm7,xmm15
+764 vsubps xmm9,xmm9,xmm2
+768 vmulps xmm2,xmm13,xmm7
+76c vsubps xmm8,xmm8,xmm2
+770 vmulps xmm2,xmm6,xmm15
+775 vsubps xmm5,xmm5,xmm2
+779 vmovups xmm2,XMMWORD PTR [rdx+r12*1]
+77f vsubps xmm2,xmm2,xmm11
+784 vmulps xmm11,xmm8,xmm5
+788 vmulps xmm5,xmm1,xmm5
+78c vsubps xmm2,xmm2,xmm10
+791 vmulps xmm1,xmm1,xmm9
+796 vmulps xmm10,xmm9,xmm2
+79a vmulps xmm2,xmm3,xmm2
+79e vmulps xmm3,xmm3,xmm8
+7a3 vsubps xmm10,xmm11,xmm10
+7a8 vsubps xmm2,xmm2,xmm5
+7ac vsubps xmm1,xmm1,xmm3
+7b0 vcmpltps xmm3,xmm10,xmm14
+7b6 vcmpltps xmm8,xmm2,xmm14
+7bc vcmpltps xmm9,xmm14,xmm2
+7c1 vcmpltps xmm5,xmm1,xmm14
+7c7 vorps xmm3,xmm3,xmm8
+7cc vcmpltps xmm8,xmm14,xmm1
+7d1 vorps xmm3,xmm3,xmm5
+7d5 vcmpltps xmm5,xmm14,xmm10
+7db vorps xmm5,xmm5,xmm9
+7e0 vorps xmm5,xmm5,xmm8
+7e5 vaddps xmm8,xmm10,xmm2
+7e9 vandps xmm3,xmm3,xmm5
+7ed vaddps xmm8,xmm8,xmm1
+7f1 vcmpneqps xmm9,xmm8,xmm14
+7f7 vandnps xmm3,xmm3,xmm9
+7fc vmovmskps edx,xmm3
+800 test edx,edx
+802 je +8d0
+808 vmovaps xmm5,XMMWORD PTR [rsp+0x130]
+811 lea rcx,[r9+r8*1+0x90]
+819 vmulps xmm7,xmm7,xmm5
+81d vmulps xmm0,xmm0,xmm5
+821 vmulps xmm6,xmm6,xmm5
+825 vmulps xmm7,xmm7,xmm2
+829 vmulps xmm0,xmm0,xmm10
+82e vmulps xmm6,xmm6,xmm1
+832 vbroadcastss xmm1,DWORD PTR [rsp+0xf8]
+83c vaddps xmm0,xmm7,xmm0
+840 vaddps xmm0,xmm0,xmm6
+844 vmovaps xmm6,XMMWORD PTR [rsp+0x120]
+84d vdivps xmm0,xmm0,xmm8
+852 vcmpltps xmm1,xmm0,xmm1
+857 vcmpleps xmm0,xmm6,xmm0
+85c vandps xmm0,xmm0,xmm1
+860 vandps xmm3,xmm3,xmm0
+864 vmovmskps edx,xmm3
+868 mov esi,edx
+86a and esi,0xfffffffe
+86d cmp DWORD PTR [rcx],0xffffffff
+870 cmove edx,esi
+873 mov esi,edx
+875 and esi,0xfffffffd
+878 cmp DWORD PTR [rcx+0x4],0xffffffff
+87c cmove edx,esi
+87f mov esi,edx
+881 and esi,0xfffffffb
+884 cmp DWORD PTR [rcx+0x8],0xffffffff
+888 cmove edx,esi
+88b mov esi,edx
+88d and esi,0xfffffff7
+890 cmp DWORD PTR [rcx+0xc],0xffffffff
+894 cmove edx,esi
+897 test edx,edx
+899 je +8d0
+89b mov r14d,0x1
+8a1 mov rax,QWORD PTR [rsp+0x1158]
+8a9 sub rax,QWORD PTR fs:0x28
+8b2 jne +d2c
+8b8 add rsp,0x1168
+8bf mov eax,r14d
+8c2 pop rbx
+8c3 pop rbp
+8c4 pop r12
+8c6 pop r13
+8c8 pop r14
+8ca pop r15
+8cc ret
+8cd nop DWORD PTR [rax]
+8d0 add r10d,0x1
+8d4 lea edx,[rax+r11*1]
+8d8 cmp r10d,edx
+8db je +630
+8e1 mov edx,r10d
+8e4 lea r8,[rdx+rdx*4]
+8e8 shl r8,0x5
+8ec jmp +65b
+8f1 nop DWORD PTR [rax+0x0]
+8f8 mov rcx,QWORD PTR [r15+0x50]
+8fc add r11d,eax
+8ff vxorps xmm15,xmm15,xmm15
+904 vmovaps XMMWORD PTR [rsp+0x70],xmm13
+90a mov edx,eax
+90c vmovaps xmm2,XMMWORD PTR [rsp+0x20]
+912 vmovaps xmm3,XMMWORD PTR [rsp+0x30]
+918 lea rdx,[rdx+rdx*4]
+91c vmovaps xmm1,XMMWORD PTR [rsp+0x10]
+922 shl rdx,0x5
+926 add rdx,rcx
+929 vmovaps xmm6,XMMWORD PTR [rdx+0x70]
+92e vmovaps xmm5,XMMWORD PTR [rdx+0x80]
+936 vmovaps xmm7,XMMWORD PTR [rdx+0x60]
+93b vmovaps xmm11,XMMWORD PTR [rdx+0x30]
+940 vmulps xmm0,xmm6,xmm3
+944 vmovaps xmm12,XMMWORD PTR [rdx+0x40]
+949 vmovaps xmm10,XMMWORD PTR [rdx+0x50]
+94e vmulps xmm9,xmm5,xmm2
+952 vmulps xmm3,xmm7,xmm3
+956 vmulps xmm8,xmm6,xmm1
+95a vmulps xmm13,xmm7,xmm7
+95e vsubps xmm9,xmm9,xmm0
+962 vmulps xmm0,xmm5,xmm1
+966 vmulps xmm1,xmm12,xmm12
+96b vsubps xmm3,xmm3,xmm0
+96f vmulps xmm0,xmm7,xmm2
+973 vmulps xmm2,xmm3,xmm12
+978 vsubps xmm8,xmm8,xmm0
+97c vmulps xmm0,xmm9,xmm11
+981 vaddps xmm2,xmm0,xmm2
+985 vmulps xmm0,xmm8,xmm10
+98a vaddps xmm2,xmm2,xmm0
+98e vmulps xmm0,xmm11,xmm11
+993 vaddps xmm1,xmm0,xmm1
+997 vmulps xmm0,xmm10,xmm10
+99c vaddps xmm1,xmm1,xmm0
+9a0 vmulps xmm0,xmm6,xmm6
+9a4 vaddps xmm0,xmm13,xmm0
+9a8 vmulps xmm13,xmm5,xmm5
+9ac vaddps xmm0,xmm0,xmm13
+9b1 vcmpltps xmm13,xmm15,xmm1
+9b6 vandps xmm1,xmm1,xmm13
+9bb vcmpltps xmm13,xmm15,xmm0
+9c0 vsqrtps xmm1,xmm1
+9c4 vandps xmm0,xmm0,xmm13
+9c9 vbroadcastss xmm13,DWORD PTR [ccbc8c2b]
+9d2 vsqrtps xmm0,xmm0
+9d6 vaddps xmm1,xmm0,xmm1
+9da vmulps xmm0,xmm1,XMMWORD PTR [77cc2b3277cc2b3277cc2b3277cc2b32]
+9e2 vmulps xmm0,xmm0,xmm1
+9e6 vmaxps xmm0,xmm13,xmm0
+9ea vbroadcastss xmm13,DWORD PTR [bd378635]
+9f3 vminps xmm0,xmm13,xmm0
+9f7 vcmpltps xmm1,xmm2,xmm0
+9fc vsubps xmm0,xmm15,xmm0
+a00 vcmpltps xmm0,xmm0,xmm2
+a05 vandps xmm0,xmm0,xmm1
+a09 vandnps xmm0,xmm0,XMMWORD PTR [ffffffffffffffffffffffffffffffff]
+a11 vmovmskps edi,xmm0
+a15 test edi,edi
+a17 je +b50
+a1d vbroadcastss xmm13,DWORD PTR [0000803f]
+a26 vdivps xmm13,xmm13,xmm2
+a2a vsubps xmm2,xmm4,XMMWORD PTR [rdx+0x20]
+a2f vmulps xmm8,xmm2,xmm8
+a34 vmovaps XMMWORD PTR [rsp+0xc0],xmm13
+a3d vmovaps xmm13,XMMWORD PTR [rsp+0x40]
+a43 vsubps xmm1,xmm13,XMMWORD PTR [rdx]
+a47 vmovaps xmm13,XMMWORD PTR [rsp+0x50]
+a4d vsubps xmm13,xmm13,XMMWORD PTR [rdx+0x10]
+a52 vmulps xmm9,xmm1,xmm9
+a57 vmulps xmm3,xmm13,xmm3
+a5b vaddps xmm3,xmm9,xmm3
+a5f vaddps xmm3,xmm3,xmm8
+a64 vmulps xmm3,xmm3,XMMWORD PTR [rsp+0xc0]
+a6d vcmpleps xmm8,xmm15,xmm3
+a72 vandps xmm0,xmm0,xmm8
+a77 vcmpleps xmm8,xmm3,XMMWORD PTR [0000803f0000803f0000803f0000803f]
+a80 vandps xmm0,xmm0,xmm8
+a85 vmovmskps edx,xmm0
+a89 test edx,edx
+a8b je +b50
+a91 vmulps xmm9,xmm13,xmm10
+a96 vmulps xmm8,xmm2,xmm12
+a9b vmulps xmm10,xmm1,xmm10
+aa0 vmulps xmm2,xmm2,xmm11
+aa5 vmulps xmm1,xmm1,xmm12
+aaa vmulps xmm13,xmm13,xmm11
+aaf vmovaps xmm11,XMMWORD PTR [rsp+0xc0]
+ab8 vsubps xmm8,xmm9,xmm8
+abd vsubps xmm2,xmm2,xmm10
+ac2 vmulps xmm10,xmm8,XMMWORD PTR [rsp+0x10]
+ac8 vsubps xmm9,xmm1,xmm13
+acd vmulps xmm1,xmm2,XMMWORD PTR [rsp+0x20]
+ad3 vaddps xmm1,xmm10,xmm1
+ad7 vmulps xmm10,xmm9,XMMWORD PTR [rsp+0x30]
+add vaddps xmm1,xmm1,xmm10
+ae2 vmulps xmm1,xmm1,xmm11
+ae7 vcmpleps xmm10,xmm15,xmm1
+aec vaddps xmm1,xmm1,xmm3
+af0 vcmpleps xmm1,xmm1,XMMWORD PTR [0000803f0000803f0000803f0000803f]
+af9 vandps xmm0,xmm0,xmm10
+afe vandps xmm0,xmm0,xmm1
+b02 vmovmskps edx,xmm0
+b06 test edx,edx
+b08 je +b50
+b0a vmulps xmm1,xmm8,xmm7
+b0e vmovaps xmm7,XMMWORD PTR [rsp+0x60]
+b14 vmulps xmm2,xmm2,xmm6
+b18 vmulps xmm9,xmm9,xmm5
+b1c vaddps xmm1,xmm1,xmm2
+b20 vaddps xmm1,xmm1,xmm9
+b25 vmulps xmm1,xmm1,xmm11
+b2a vcmpleps xmm2,xmm7,xmm1
+b2f vcmpltps xmm1,xmm1,XMMWORD PTR [rsp+0x80]
+b39 vandps xmm0,xmm0,xmm2
+b3d vandps xmm0,xmm0,xmm1
+b41 vmovmskps edx,xmm0
+b45 test edx,edx
+b47 jne +89b
+b4d nop DWORD PTR [rax]
+b50 add eax,0x1
+b53 cmp eax,r11d
+b56 jne +90a
+b5c vmovaps xmm13,XMMWORD PTR [rsp+0x70]
+b62 jmp +635
+b67 nop WORD PTR [rax+rax*1+0x0]
+b70 vcomiss xmm2,xmm0
+b74 jbe +c1b
+b7a vcomiss xmm2,xmm1
+b7e jbe +cf4
+b84 vmovaps xmm1,xmm7
+b88 vmovaps xmm2,xmm6
+b8c vmovaps xmm7,XMMWORD PTR [rsp+0x40]
+b92 xor ecx,ecx
+b94 vmovaps xmm6,XMMWORD PTR [rsp+0x50]
+b9a vmovaps xmm0,xmm5
+b9e mov DWORD PTR [rsp+0x144],0x0
+ba9 mov r12d,0x60
+baf mov QWORD PTR [rsp+0x70],0x30
+bb8 mov ebp,0x40
+bbd mov r13d,0x70
+bc3 mov esi,0x10
+bc8 mov DWORD PTR [rsp+0x14c],0x2
+bd3 mov edi,0x20
+bd8 mov QWORD PTR [rsp+0xf0],0x80
+be4 mov QWORD PTR [rsp+0xc0],0x50
+bf0 mov DWORD PTR [rsp+0x148],0x1
+bfb vmovaps XMMWORD PTR [rsp+0xe0],xmm7
+c04 vmovaps XMMWORD PTR [rsp+0xd0],xmm6
+c0d vmovaps XMMWORD PTR [rsp+0x110],xmm4
+c16 jmp +2f3
+c1b vmovaps xmm2,xmm7
+c1f vmovaps xmm7,XMMWORD PTR [rsp+0x40]
+c25 vmovaps xmm1,xmm5
+c29 vmovaps xmm0,xmm6
+c2d vmovaps XMMWORD PTR [rsp+0xe0],xmm4
+c36 vmovaps XMMWORD PTR [rsp+0xd0],xmm7
+c3f vmovaps xmm7,XMMWORD PTR [rsp+0x50]
+c45 vmovaps XMMWORD PTR [rsp+0x110],xmm7
+c4e mov QWORD PTR [rsp+0x70],0x50
+c57 xor esi,esi
+c59 mov r12d,0x80
+c5f mov r13d,0x60
+c65 mov DWORD PTR [rsp+0x148],0x0
+c70 mov ebp,0x30
+c75 mov ecx,0x20
+c7a mov edi,0x10
+c7f mov QWORD PTR [rsp+0xf0],0x70
+c8b mov QWORD PTR [rsp+0xc0],0x40
+c97 mov DWORD PTR [rsp+0x144],0x2
+ca2 mov DWORD PTR [rsp+0x14c],0x1
+cad jmp +2f3
+cb2 vcomiss xmm2,xmm1
+cb6 ja +b84
+cbc vmovaps xmm1,xmm6
+cc0 vmovaps xmm0,xmm7
+cc4 vmovaps xmm6,XMMWORD PTR [rsp+0x40]
+cca vmovaps xmm7,XMMWORD PTR [rsp+0x50]
+cd0 vmovaps XMMWORD PTR [rsp+0xd0],xmm4
+cd9 vmovaps xmm2,xmm5
+cdd vmovaps XMMWORD PTR [rsp+0xe0],xmm7
+ce6 vmovaps XMMWORD PTR [rsp+0x110],xmm6
+cef jmp +294
+cf4 vmovaps xmm2,xmm7
+cf8 vmovaps xmm0,xmm6
+cfc vmovaps xmm7,XMMWORD PTR [rsp+0x40]
+d02 vmovaps xmm6,XMMWORD PTR [rsp+0x50]
+d08 vmovaps XMMWORD PTR [rsp+0xe0],xmm4
+d11 vmovaps xmm1,xmm5
+d15 vmovaps XMMWORD PTR [rsp+0xd0],xmm7
+d1e vmovaps XMMWORD PTR [rsp+0x110],xmm6
+d27 jmp +c4e
+d2c call stack_check

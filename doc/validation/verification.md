@@ -102,10 +102,19 @@ error was 0.68111% and RMS was 0.17255%.
 
 The CPU scene replay passed in forced scalar and SSE4.1 builds. Each
 checked 36 host upload combinations, 1,728 triangle boundary rays and
-368,640 traversal rays in both single and batch mode across three BVH4
-builders. Direct scalar and SSE4.1 comparisons covered 65,536 packets,
+368,640 traversal rays across three BVH4 builders. Single and batched
+shadow and closest-hit queries matched the integer oracle. Multi-hit
+counts, primitive IDs and distances also matched in order.
+Direct scalar and SSE4.1 comparisons covered 65,536 packets,
 all 16 masks, 4,805 accepted lanes and 361 distance ties. Both builds
 reproduced the open far endpoint miss proved in `far_tie`.
+
+The [LightRT pruning regression](../design/lightbsdf-spectral.md#closest-hit-pruning)
+replayed 120 builds. Robust closest-hit matched brute force on all
+6,600 ordinary and spatial-split rays. Both default and exact-nearest
+Woop runs matched the brute-force distance and the first multi-hit
+distance on all 36,000 rays. The separate FP64 comparison reported
+1,456 hit/miss differences in each run.
 
 The scalar and SSE4.1 slab runs each checked 28,000 box decisions
 including both signs of zero and zero-width boxes. Both matched the

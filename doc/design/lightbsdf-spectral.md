@@ -2193,7 +2193,9 @@ the MaterialX scene upload introduced after the spectral CI pin. It
 extracts the production C upload block and checks every word for all
 36 combinations of pointer presence and counts around each cutoff.
 The traversal replay builds 128 triangles in two layers and compares
-single and batched shadow queries with integer barycentric tests.
+single and batched shadow and closest-hit queries with integer barycentric
+tests. It also checks the count, distance and primitive ID of every
+multi-hit result in front-to-back order.
 The three BVH4 build qualities each run
 122,880 rays with five segment choices, both directions and three
 slopes. Dyadic offsets avoid edge ties in that sweep. A separate set
@@ -2309,6 +2311,32 @@ was 18. Robust any-hit agreed with brute force for 5,400 ordinary and
 exact-nearest configuration matched brute force on those 5,400 rays.
 The plain configuration also reported uncovered hits. These comparisons
 use the dump validator's Möller–Trumbore leaf results.
+
+### Closest-hit pruning
+
+A queued box used to be discarded when its entry distance equalled the
+best hit. In the coplanar replay, an entry rounded to 1 while an enclosed
+triangle returned `0x3f7ffffe`, two binary32 steps below 1. The old stack
+comparison discarded the box before the leaf could test the triangle.
+
+LightRT `03de8f4` retains raw CPU triangle slab entries through
+`max(best, fl(best × (1 + 10u)))` when slab inflation is enabled. This
+matches the margin used by the box test. A triangle must still satisfy
+`t < best`. The exact-nearest mode keeps its separate lower-bound key.
+
+The LightRT proof `BVH/EntryPrune.lean` connects this comparison to the
+bounded traversal loop. Its closest-hit result assumes containment,
+a checked tree shape with sufficient stack capacity, conservative box
+decisions for computed hits and a box entry no larger than the inflated
+hit distance. It does not prove the leaf error assumptions for every ray.
+
+On the same 120-build replay, the revised robust path matched all
+6,600 brute-force closest distances, including the 1,200 spatial-split
+rays. The exact-box build without slab inflation retained 77 differences
+in 5,400 rays. The separate Woop comparison matched all 36,000 nearest
+distances against a scan of the input triangles. Applying the same rule
+to the multi-hit stack reduced first-distance disagreements from 1,805
+to zero on those rays.
 
 ### BVH4 shadow traversal stack
 

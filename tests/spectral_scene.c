@@ -66,24 +66,42 @@ static int shadows(lrt_tri_quality quality) {
     for (int y = 0; y < 64; ++y) {
         lrt_ray rays[64];
         uint8_t occ[64];
+        lrt_hit batch[64];
         for (int x = 0; x < 64; ++x)
             rays[x] = (lrt_ray){{(2*x+1)/16.f,(4*y+1)/32.f,reverse ? 4 : 0},
                 k == 4 ? 2 : 0, {slope*.375f,-slope*.625f,reverse ? -1 : 1}, k == 4 ? 3.5f : k+0.5f};
         lrt_tri_occluded1N(scene,rays,occ,64,LRT_TRI_BATCH_INCOHERENT);
+        lrt_tri_intersect1N(scene,rays,batch,64,LRT_TRI_BATCH_INCOHERENT);
         for (int x = 0; x < 64; ++x) {
-            int expected = 0;
+            uint32_t ids[2];
+            int distances[2], count = 0;
             for (int t = 1; t <= 3; t += 2) {
                 if (t < rays[x].tmin || t >= rays[x].tmax) continue;
                 int u = 4*x+2+12*slope*t, v = 4*y+1-20*slope*t;
-                if (u >= 0 && u < 256 && v >= 0 && v < 256 && u%32 + v%32 < 32)
-                    expected = 1;
+                if (u >= 0 && u < 256 && v >= 0 && v < 256 && u%32 + v%32 < 32) {
+                    int layer = reverse ? t == 1 : t == 3;
+                    ids[count] = 64*layer + 8*(v/32) + u/32;
+                    distances[count++] = t;
+                }
             }
-            if (!!occ[x] != expected || !!lrt_tri_occluded1(scene,&rays[x]) != expected)
+            lrt_hit first, multi[2];
+            int expected = count != 0;
+            int hit = lrt_tri_intersect1(scene,&rays[x],&first);
+            size_t n = lrt_tri_intersect_n(scene,&rays[x],multi,2);
+            int bad = n != (size_t)count || !!hit != expected ||
+                (batch[x].prim_id != LRT_TRI_NO_HIT) != expected;
+            if (!bad && expected) {
+                bad = first.prim_id != ids[0] || first.t != distances[0] ||
+                      batch[x].prim_id != ids[0] || batch[x].t != distances[0];
+                for (int j = 0; j < count; ++j)
+                    bad |= multi[j].prim_id != ids[j] || multi[j].t != distances[j];
+            }
+            if (bad || !!occ[x] != expected || !!lrt_tri_occluded1(scene,&rays[x]) != expected)
                 ++failed;
         }
     }
     lrt_tri_scene_free(scene);
-    printf("shadow build %d: %d mismatches on 122880 rays (single and batch)\n",quality,failed);
+    printf("shadow build %d: %d mismatches on 122880 rays (shadow, closest and multi-hit)\n",quality,failed);
     return failed != 0;
 }
 

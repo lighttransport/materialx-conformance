@@ -17,6 +17,13 @@ int main(void) {
         double sum=0;
         for (int i=0;i<400;i++) {
             sum+=w.pdf[i];
+            // Check sceneMass_weight on every prepared cell, including
+            // those never hit by the boundary probes. Compare in double.
+            float mass=w.cdf[i+1]-w.cdf[i];
+            if (!(8000.0*fabs((double)mass-w.pdf[i])<=w.pdf[i])) {
+                fprintf(stderr,"cell %d mass %a pdf %a exceeds relative bound\n",i,mass,w.pdf[i]);
+                return 1;
+            }
             if (!(w.pdf[i]>=0.0005f && w.cdf[i]<w.cdf[i+1])) return 1;
         }
         if (!(fabs(sum-1)<1e-7 && w.cdf[0]==0 && w.cdf[400]==1)) return 1;
@@ -57,7 +64,7 @@ int main(void) {
                 int cell=(int)(nm[j]-380);
                 if (cell>399) cell=399;
                 if (!(fabs(r[0]-nm[j])<=0.0001 && r[1]==w.cdf[c+1]-w.cdf[c] &&
-                      rel<0.00013 && r[2]==light[cell] && fabs(3*r[3]*pdf[j]-1)<0.00013)) {
+                      rel<=1.0/8000 && r[2]==light[cell] && fabs(3*r[3]*pdf[j]-1)<0.00013)) {
                     fprintf(stderr,"mode %d u %a lane %d CPU %a/%a GPU %a/%a illum %g/%g\n",
                             mode,u,j,nm[j],pdf[j],r[0],r[1],light[cell],r[2]);
                     return 1;

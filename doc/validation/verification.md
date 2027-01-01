@@ -92,7 +92,7 @@ spectral textures, skin and HDR lighting. The largest reported relative
 difference was 0.0026 for the fluorescent metal. The optional smoke
 volume case was skipped because the sample was unavailable.
 
-The local extension audit checked 16,006 theorems in 663 modules.
+The local extension audit checked 16,050 theorems in 666 modules.
 [Scene and image checks](../design/lightbsdf-spectral.md#scene-visibility-and-image-checks)
 passed for both tables on an RTX 3070, including D65 fallback and the
 upper clamp. Nine CPU shadow flag pairs passed. LightRT `95c33f6`
@@ -103,12 +103,17 @@ error was 0.68111% and RMS was 0.17255%.
 The CPU scene replay passed in forced scalar and SSE4.1 builds. Each
 checked 36 host upload combinations, 1,728 triangle boundary rays and
 368,640 traversal rays in both single and batch mode across three BVH4
-builders. Lean proves exact Woop hit soundness and completeness for
-nondegenerate projections. Traversal agrees with a scan under vertex
-enclosure and primitive coverage. The binary32 slab guarantee requires
-checked plane and inflation error bounds on finite nonparallel axes.
-Graph decoding, rounded triangle decisions, optimized traversal equivalence,
-driver translation and agreement outside the measured population remain open.
+builders. Direct scalar and SSE4.1 comparisons covered 65,536 packets,
+all 16 masks, 4,805 accepted lanes and 361 distance ties. Both builds
+reproduced the open far endpoint miss proved in `far_tie`.
+
+Lean proves equality of rounded traversal and the exact Woop scan under
+the stated range, margin and tree checks. The kernel checked those
+conditions for an oblique ray through a unit triangle in
+`Check/LightBsdfTraversal32.lean`. The SSE mask theorem assumes the
+same computed edge values, determinant and distance in each lane.
+Graph decoding, instruction equivalence, parallel slab handling, driver
+translation and agreement outside the measured population remain open.
 
 ### Historical renderer regressions
 

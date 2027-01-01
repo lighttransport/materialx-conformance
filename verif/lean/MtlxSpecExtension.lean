@@ -252,3 +252,4 @@ import MtlxSpec.Extension.LightBsdfCameraInputs
 import MtlxSpec.Extension.LightBsdfSceneBoundary
 import MtlxSpec.Extension.LightBsdfTraversal
 import MtlxSpec.Extension.LightBsdfSlab
+import MtlxSpec.Extension.LightBsdfTraversal32

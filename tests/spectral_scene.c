@@ -121,7 +121,26 @@ static int endpoints(void) {
     return 0;
 }
 
+// LightBsdfWoop32.far_tie. All inputs are exactly representable.
+// One predecessor step in the translated coordinate restores the hit.
+static int far_tie(void) {
+    const lrt_ray r = {{.25f,.25f,-1},0,{0,0,1},1};
+    for (int i = 1; i <= 2; ++i) {
+        float z = -i*0x1p-25f;
+        float v[] = {0,0,z, 1,0,z, 0,1,z};
+        lrt_tri_scene *scene = lrt_tri_scene_build(v,1,NULL,NULL);
+        if (!scene) return 1;
+        int blocked = lrt_tri_occluded1(scene,&r);
+        lrt_tri_scene_free(scene);
+        if (!(1.0+(double)z < r.tmax) || !!blocked != (i == 2)) return 1;
+    }
+    puts("open far endpoint: reproduced rounded miss and adjacent hit");
+    return 0;
+}
+
+int check_woop(void);
+
 int main(void) {
-    return tables() || endpoints() || shadows(LRT_TRI_BUILD_FAST) || shadows(LRT_TRI_BUILD_DEFAULT)
+    return tables() || check_woop() || far_tie() || endpoints() || shadows(LRT_TRI_BUILD_FAST) || shadows(LRT_TRI_BUILD_DEFAULT)
         || shadows(LRT_TRI_BUILD_HQ);
 }

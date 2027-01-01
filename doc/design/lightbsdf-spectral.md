@@ -2134,8 +2134,23 @@ projected signed areas. `woop_complete` proves the converse for a
 nonzero projected determinant. The leaf accepts a hit at the near
 endpoint and rejects one at the far endpoint, following the comparisons
 in `tri_woop_one`. With this leaf, `woop_traversal` needs only a nonzero
-direction, vertex enclosure and primitive coverage. Floating-point
-edge signs and the production traversal stack remain outside that proof.
+direction, vertex enclosure and primitive coverage.
+
+[LightBsdfWoop32.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfWoop32.lean)
+evaluates the separate binary32 operations in scalar source order.
+`stableLeaf` checks that each edge sign and the determinant stay on
+the same side of zero by comparing the perturbation with the exact
+margin. Exact ties must be preserved. Distance margins are required
+only for a candidate that passes the first tests. `lane_scalar` proves
+that the four-lane mask with early exit and invalid-ID removal matches
+the scalar decision on the same computed values. `lane_exact` then
+uses the margin check for valid lanes.
+
+The distance condition matters. In `far_tie`, the ray from (¼,¼,−1)
+in direction (0,0,1) hits a unit right triangle at z = −2⁻²⁵. The exact
+distance is 1 − 2⁻²⁵. The translated z coordinate rounds to one and the
+half-open test with far time one rejects the hit. Both CPU builds
+reproduce that miss and accept the adjacent case at z = −2⁻²⁴.
 
 [LightBsdfSlab.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfSlab.lean)
 models separate binary32 subtraction, reciprocal and multiplication
@@ -2144,8 +2159,20 @@ hit inside the box, `slab_geometry` proves that inflating the far time
 by 1 + 10u retains the hit, with u = 2⁻²⁴. The computable `slabBudget`
 checks one-sided errors of 4u times the absolute exact plane time and
 a lower bound of 1 − u times the exact final inflation product. The
-theorem requires those checks. Parallel-axis handling, clipped spatial
-splits and SIMD instruction equivalence remain separate concerns.
+stronger `slab_normal` in
+[LightBsdfSlabNormal.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfSlabNormal.lean)
+derives those bounds from binary32 rounding. The pre-rounding values
+must be zero or in the normal range below overflow. The reciprocal
+must stay within the renderer clamp.
+
+[LightBsdfTraversal32.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfTraversal32.lean)
+combines these checks. Under `ready32`, vertex enclosure, primitive
+coverage, nonzero direction components and nonnegative near time,
+`traversal32` proves the rounded tree decision equals the exact linear
+Woop scan. The interpretation assumes finite leaf operations without
+contraction. The check covers every leaf, including pruned ones.
+Parallel-axis handling, clipped spatial splits, the production stack
+and instruction-level equivalence remain separate concerns.
 
 With `LIGHTRT_ROOT` set to the LightRT `95c33f6` checkout, run
 `bash scripts/check-spectral-scene.sh`. This standalone test requires
@@ -2159,7 +2186,10 @@ The three BVH4 build qualities each run
 slopes. Dyadic offsets avoid edge ties in that sweep. A separate set
 of 1,728 rays probes vertices, edges, both windings, dominant-axis ties
 and segment endpoints. The runner forces scalar traversal and repeats
-with SSE4.1 on Linux hosts advertising that feature.
+with SSE4.1 on Linux hosts advertising that feature. The SSE4.1 run also
+calls the internal scalar and four-lane Woop routines on identical inputs.
+It checks each mask, accepted distance and barycentric bits, any-hit
+decision and nearest primitive, including equal distances and padding.
 
 `stable_occlusion` proves the same shadow decision when both executions
 consider corresponding candidate hits and their distance intervals

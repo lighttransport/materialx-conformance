@@ -60,6 +60,32 @@ static int band_grid(const float *cmf) {
     return 0;
 }
 
+static int shadow_resolve(const float *cmf) {
+    SptKScene scene = {0};
+    scene.cmf = cmf;
+    scene.spp = 1;
+    scene.max_depth = 2;
+    const uint32_t flags[] = {0, 1, UINT32_MAX};
+    for (int v = 0; v < 3; ++v) for (int b = 0; b < 3; ++b) {
+        SptPath path = {0};
+        path.alive = 1;
+        path.lam[0] = 780;
+        SptRay ray = {0};
+        SptShadow shadow = {0};
+        shadow.valid = flags[v];
+        shadow.L[0] = 2;
+        float xyz[3] = {1,2,3}, bands[80] = {0};
+        if (!spt_k_resolve(&scene,0,&path,&ray,&shadow,flags[b],xyz,bands)) return 1;
+        int visible = v && !b;
+        for (int c = 0; c < 3; ++c)
+            if (xyz[c] != 1+c+100*visible) return 1;
+        for (int i = 0; i < 80; ++i)
+            if (bands[i] != (i == 79 ? 40*visible : 0)) return 1;
+    }
+    puts("shadow resolve: all nine flag pairs passed");
+    return 0;
+}
+
 static int scatter_path(void) {
     SptPath p = {0};
     p.T[0] = 1;
@@ -174,7 +200,7 @@ int main(void) {
         roulette_grid(0.75f, 12582912) || roulette_grid(1, 15938355)) return 1;
     float cmf[3*SPT_NB], xyz[3] = {0}, bands[SPT_NBANDS] = {0};
     for (int i = 0; i < 3*SPT_NB; ++i) cmf[i] = 0.5f;
-    if (band_grid(cmf) || scatter_path()) return 1;
+    if (band_grid(cmf) || shadow_resolve(cmf) || scatter_path()) return 1;
     float wavelengths[4] = {502.5f, 502.5f, 502.5f, 502.5f};
     volatile float coat = 0.125f, through = 0.5f, spec = 0.125f, glass = 0.125f, cosine = 0.125f;
     float f = through*(spec+glass)+coat+cosine;

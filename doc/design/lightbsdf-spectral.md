@@ -2053,8 +2053,8 @@ python3 scripts/check-lightbsdf-contraction.py wavelength-vk --root "$LIGHTRT_RO
 ```
 
 The check validates the assembled MaterialX path shader and compares
-stratification, phase, inverse CDF and hero functions to a normalized
-SPIR-V fixture. An isolated GLSL probe uses the host table for uniform
+stratification, phase, inverse CDF, hero, illumination and D65 functions
+and the D65 constants to a normalized SPIR-V fixture. An isolated GLSL probe uses the host table for uniform
 and peaked lighting. It checks CDF edges and neighboring floats, both
 third boundaries, rounded one, cell ownership, PDFs and lane weights.
 
@@ -2099,6 +2099,55 @@ the emission density and fluorescent kernel over 400 one-nm cells,
 checking the result against yield times absorption times the available
 diffuse lobe. This example does not establish a general energy bound
 or unbiased transport.
+
+### Scene, visibility and image checks
+
+[LightBsdfSceneBoundary.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfSceneBoundary.lean)
+starts at numerical values of the uploaded float words. `scene_decode`
+proves the two CDF reads and the illuminant lookup for a clamped cell.
+Binding 12 contains 401 CDF words, then 400 illuminant words, then a flag
+at offset 801. A flag at or below one half selects the supplied D65
+midpoint table. The shader probe checks all words, both fallback flags
+zero and one half, and the upper clamp. Parsing MaterialX and constructing
+the upload from a graph remain separate steps.
+
+`stable_occlusion` proves the same shadow decision when both executions
+consider corresponding candidate hits and their distance intervals
+are separated from the segment endpoints. It assumes bounds on the hit
+distances and endpoints. It does not verify BVH traversal or detect a
+missing candidate. For differing shadow flags, `shadow_ok` charges
+the absolute difference between the two modeled branch centers to
+the reference radius for both XYZ and the selected band. The CPU replay
+exercises all pairs of zero, one and the largest unsigned 32-bit flag.
+
+`readback_ok` adds a checked device deviation to a modeled radius for
+an observed scalar. The SPIR-V comparison checks the shipped functions
+and the runtime probe checks a separate dispatch compiled from source.
+Neither establishes correctness of the driver's translation on all inputs.
+
+`paired_tail` bounds the number of threshold exceedances in a finite
+population by its sum of squared errors divided by the squared threshold.
+`paired_mean_tail` proves an inverse sample count bound when distinct
+sample errors have zero cross moment and each sample has a bounded
+sum of squares over runs. The measured sweep below makes no independence
+claim and does not assume these moment conditions.
+
+With LightRT `95c33f6`, set `MR_BUILD` to the Vulkan-enabled mtlxrender
+build directory. Run from the conformance repository.
+
+```sh
+cmake --build "$MR_BUILD" --target spectral_gpu_equiv_test
+LRT_SPECTRAL_SWEEP=1 "$MR_BUILD/spectral_gpu_equiv_test" "$MR_BUILD" > "$MR_BUILD/pairs.log"
+python3 scripts/check-spectral-pairs.py "$MR_BUILD/pairs.log"
+```
+
+The checker requires each of 36 seed and material combinations exactly
+once. It converts the hexadecimal binary32 RGB disc means to integers
+with a shared scale and asks the Lean kernel to check
+10,000 ‖GPU − CPU‖² < 9 ‖CPU‖² for each pair. This verifies the 3%
+test from the logged means. The log, mean computation and conversion
+to integers are trusted inputs. The result applies to the recorded
+disc means and makes no prediction for unseen scenes or seeds.
 
 ## Nested glass
 

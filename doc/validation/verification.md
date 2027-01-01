@@ -67,7 +67,7 @@ CI pin. These results do not replace the release baseline.
 | RTX 3070 replay | Six camera draws around the two seams, camera and particle restarts, 1,200 particle/view/flush boundary probes and 519 host-prepared strata passed. |
 | [Gathering](../design/lightbsdf-spectral.md#stratified-gathering) | All 385,351,680 reachable CPU lane samples passed with maximum error 0.00010741 nm. Lean gives a counterexample for unrestricted synthetic draws. |
 | Film regression | At 512 spp the 250 nm and textured 430 nm mean shifts were +0.076% and +0.059% on CUDA, +0.075% and +0.058% on Vulkan. All four passed CPU cross-checks. Six CPU digests and 18 disabled-film checks passed. |
-| [MaterialX shader](../design/lightbsdf-spectral.md#materialx-vulkan-wavelength-sampler) | The four sampler functions matched the reviewed SPIR-V fixture. Across 7,272 isolated probe lanes the worst relative PDF difference was 0.00010923. |
+| [MaterialX shader](../design/lightbsdf-spectral.md#materialx-vulkan-wavelength-sampler) | Six sampler and illumination functions and the D65 table matched the reviewed SPIR-V fixture. Across 7,272 isolated probe lanes the worst relative PDF difference was 0.00010923. |
 | Fluorescence | All 240 indirect draws per mode passed. Summing 400 one-nm emission cells gave 0.999999761. The normal-incidence kernel integrated to zero with yield off and 0.09386956 with yield 0.75, matching yield times absorption times the prepared diffuse lobe. |
 | CPU and Vulkan transport | All nine equivalence cases passed. The largest reported relative difference was 0.0068 for the fluorescent material under D65. |
 
@@ -92,9 +92,17 @@ spectral textures, skin and HDR lighting. The largest reported relative
 difference was 0.0026 for the fluorescent metal. The optional smoke
 volume case was skipped because the sample was unavailable.
 
-The local extension audit checked 15,920 theorems in 659 modules.
-Visibility, input preparation, hardware instruction semantics, driver
-translation and stochastic image agreement remain outside the proof.
+The local extension audit checked 15,936 theorems in 660 modules.
+[Scene and image checks](../design/lightbsdf-spectral.md#scene-visibility-and-image-checks)
+passed for both tables on an RTX 3070, including D65 fallback and the
+upper clamp. Nine CPU shadow flag pairs passed. LightRT `95c33f6`
+also passed all 36 paired disc-mean checks at 128 samples per pixel.
+Lean checked each logged RGB comparison against 3%. Peak relative
+error was 0.68111% and RMS was 0.17255%.
+
+The proofs assume prepared scene words and candidate hit bounds.
+Graph decoding, traversal completeness, driver translation and
+agreement outside the measured population remain open.
 
 ### Historical renderer regressions
 

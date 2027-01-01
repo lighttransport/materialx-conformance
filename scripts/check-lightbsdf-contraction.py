@@ -261,7 +261,7 @@ extern "C" int dispatch(const float in[][4], float out[][4], int rows) {
 
 
 def scene_sampler(asm):
-    """Keep shared IDs across vksp_hero and its three inverse-CDF calls."""
+    """Keep shared IDs across sampler and illuminant functions, including D65 data."""
     functions = dict(re.findall(r"^ *(%\d+) = (OpFunction .*?OpFunctionEnd)", asm, re.M | re.S))
     stratum, = [key for key, body in functions.items() if body.count("OpUMod ") == 2]
     def calls(body):
@@ -274,6 +274,15 @@ def scene_sampler(asm):
         raise ValueError("unexpected wavelength lane calls")
     constants = dict(re.findall(r"^ *(%\d+) = OpConstant %\d+ (\S+)", asm, re.M))
     scene, = re.findall(r"OpDecorate (%\d+) Binding 12\b", asm)
+    # The illumination function reads the flag and the selected light word.
+    reads = rf"OpAccessChain %\d+ {scene} "
+    illum, = [body for body in functions.values() if len(re.findall(reads, body)) == 2]
+    fallback, = calls(illum)
+    d65 = functions[fallback]
+    table, = set(re.findall(r"OpVariable %\d+ Function (%\d+)", d65))
+    values, = re.findall(rf"^ *{table} = (OpConstantComposite .*?)$", asm, re.M)
+    if len(values.split()) != 83:
+        raise ValueError("expected 81 D65 samples")
     ids = {scene: "scene", invert: "invert", phase: "phase", stratum: "stratum"}
     def rename(m):
         key = m[0]
@@ -281,7 +290,8 @@ def scene_sampler(asm):
             return constants[key]
         return ids.setdefault(key, "%" + str(len(ids)))
     return re.sub(r"%\d+", rename, "\n".join(
-        line.strip() for line in "\n".join((functions[stratum], functions[phase], functions[invert], hero)).splitlines()))+"\n"
+        line.strip() for line in "\n".join((functions[stratum], functions[phase], functions[invert], hero,
+                                             illum, d65, table + " = " + values)).splitlines()))+"\n"
 
 
 def check_scene_sampler(root, work):
@@ -300,7 +310,7 @@ def check_scene_sampler(root, work):
     run("spirv-val", "--target-env", "vulkan1.2", path)
     asm = subprocess.check_output(["spirv-dis", "--raw-id", path], text=True)
     if scene_sampler(asm) != ORACLE.with_name("spectral_wavelength.spvasm.txt").read_text():
-        raise ValueError("unreviewed scene hero or inverse CDF")
+        raise ValueError("unreviewed scene sampler or illuminant")
 
 
 def vulkan(root, work, cc, wavelength=False):
@@ -370,7 +380,8 @@ void main() {
         }
         float lam = 380.5 + float(i - (pc.count - 641u));
         vec3 n = vec3(0,0,1);
-        results[i] = vec4(lbs_fluor_emission(p,lam),lbs_fluor_kernel(p,n,n,450.5,lam),0,0);
+        results[i] = vec4(lbs_fluor_emission(p,lam),lbs_fluor_kernel(p,n,n,450.5,lam),
+                          specScene[i - (pc.count - 641u)],vksp_illum(lam));
         return;
     }
     vec3 nm, pdf;

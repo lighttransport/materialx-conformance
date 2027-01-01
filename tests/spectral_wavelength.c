@@ -90,6 +90,7 @@ int main(void) {
             if (!(r[0]>=0 && r[1]>=0 &&
                   fabs(r[0]-lbs_fluor_emission(&p,nm))<1e-7 &&
                   fabs(r[1]-lbs_fluor_kernel(&p,n,n,450.5f,nm))<1e-7)) return 1;
+            if (r[2]!=w.cdf[i] || r[3]!=light[i<400 ? i : 399]) return 1;
             mass+=r[0];
             energy+=r[1];
         }
@@ -120,6 +121,14 @@ int main(void) {
                 return 1;
             }
         }
+        // The shader selects D65 at and below 0.5, using the clamped cell midpoint.
+        data[200][1]=mode ? 0.5f : 0.f;
+        if (!dispatch(data,result,ROWS)) return 1;
+        for (int i=0;i<=400;i++) {
+            double expected=sp_d65(380.5f+(i<400 ? i : 399))*0.010112033464;
+            if (!(fabs(result[LANES+i][3]-expected)<=2e-7)) return 1;
+        }
+        puts("scene binding: 401 CDF words, 400 light cells, upper clamp and D65 passed");
         if (!(lobe>0 && fabs(mass-1)<1e-5 &&
               fabs(energy-p.fluor_yield*0.5*lobe)<1e-5)) return 1;
     }

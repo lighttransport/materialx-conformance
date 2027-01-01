@@ -12,7 +12,7 @@ normal magnitude below the overflow threshold. -/
 def regular (x : ℚ) := decide (x = 0 ∨
   (pow2 (-126) ≤ |x| ∧ |x| < magnitudeRat maxFinite + pow2 103))
 
-private theorem relative (x : ℚ) (h : regular x) :
+theorem regular_relative (x : ℚ) (h : regular x) :
     |round32 x-x| ≤ 1/16777216 * |x| := by
   simp only [regular,decide_eq_true_eq] at h
   rcases h with h|⟨a,b⟩
@@ -33,9 +33,9 @@ theorem plane_error (o d p : ℚ) (ok : planeRange o d p) :
   unfold plane32
   generalize p-o = x at *
   generalize 1/d = y at *
-  have hx := relative x ok.1.1.1
-  have hy := relative y ok.1.1.2
-  have hz := relative _ ok.1.2
+  have hx := regular_relative x ok.1.1.1
+  have hy := regular_relative y ok.1.1.2
+  have hz := regular_relative _ ok.1.2
   have ax : |round32 x| ≤ (1+1/16777216)*|x| := by
     linarith [abs_sub_abs_le_abs_sub (round32 x) x]
   have ay : |round32 y| ≤ (1+1/16777216)*|y| := by
@@ -84,7 +84,7 @@ theorem slab_normal (r : Ray) (box : Box) (t : ℚ)
   · have h' := (abs_le.mp (plane_error _ _ _ (hy j))).1
     change (hi j-r.origin j)/r.dir j - _ ≤ plane32 _ _ (hi j)
     linarith
-  · have he := (abs_le.mp (relative _ hf)).1
+  · have he := (abs_le.mp (regular_relative _ hf)).1
     rw [abs_of_nonneg (by positivity : 0 ≤ exitTime r y * (1+10/16777216))] at he
     change exitTime r y * _ * _ ≤ inflate (exitTime r y)
     unfold inflate

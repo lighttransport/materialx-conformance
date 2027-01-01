@@ -2165,13 +2165,26 @@ derives those bounds from binary32 rounding. The pre-rounding values
 must be zero or in the normal range below overflow. The reciprocal
 must stay within the renderer clamp.
 
+[LightBsdfParallelSlab.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfParallelSlab.lean)
+handles either sign of zero direction. LightRT supplies positive infinity
+for the reciprocal. A ray on the slab plane produces a NaN when the plane
+offset is multiplied by infinity. The comparison then selects its second
+operand. `reduced_planes` proves the effect of this order on admission
+at a finite time. When y is parallel and the origin lies on its low face,
+the x entry constraint also drops out. The high face similarly removes
+the x exit constraint. These can admit extra boxes. `robust_keeps_hit`
+proves retention for the reduced test, using the segment endpoints for
+neutral constraints and checking finite operation ranges on moving axes.
+The model identifies plane ties by equality of finite coordinates and
+assumes zero-preserving subtraction without flushing tiny differences.
+
 [LightBsdfTraversal32.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfTraversal32.lean)
 combines these checks. Under `ready32`, vertex enclosure, primitive
-coverage, nonzero direction components and nonnegative near time,
+coverage, a nonzero direction vector and nonnegative near time,
 `traversal32` proves the rounded tree decision equals the exact linear
 Woop scan. The interpretation assumes finite leaf operations without
 contraction. The check covers every leaf, including pruned ones.
-Parallel-axis handling, clipped spatial splits, the production stack
+Clipped spatial splits, the production stack
 and instruction-level equivalence remain separate concerns.
 
 With `LIGHTRT_ROOT` set to the LightRT `95c33f6` checkout, run
@@ -2190,6 +2203,10 @@ with SSE4.1 on Linux hosts advertising that feature. The SSE4.1 run also
 calls the internal scalar and four-lane Woop routines on identical inputs.
 It checks each mask, accepted distance and barycentric bits, any-hit
 decision and nearest primitive, including equal distances and padding.
+A direct slab replay compares the scalar decision with the reduced
+test and exact box membership on a dyadic grid. It covers positive and
+negative zero, zero-width boxes and face ties. The SSE4.1 replay also
+checks the four-bit mask and all entry-distance bits against scalar.
 
 `stable_occlusion` proves the same shadow decision when both executions
 consider corresponding candidate hits and their distance intervals

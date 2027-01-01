@@ -92,7 +92,7 @@ spectral textures, skin and HDR lighting. The largest reported relative
 difference was 0.0026 for the fluorescent metal. The optional smoke
 volume case was skipped because the sample was unavailable.
 
-The local extension audit checked 16,050 theorems in 666 modules.
+The local extension audit checked 16,063 theorems in 667 modules.
 [Scene and image checks](../design/lightbsdf-spectral.md#scene-visibility-and-image-checks)
 passed for both tables on an RTX 3070, including D65 fallback and the
 upper clamp. Nine CPU shadow flag pairs passed. LightRT `95c33f6`
@@ -107,13 +107,19 @@ builders. Direct scalar and SSE4.1 comparisons covered 65,536 packets,
 all 16 masks, 4,805 accepted lanes and 361 distance ties. Both builds
 reproduced the open far endpoint miss proved in `far_tie`.
 
+The scalar and SSE4.1 slab runs each checked 28,000 box decisions
+including both signs of zero and zero-width boxes. Both matched the
+reduced model. They admitted 712 extra boxes and missed no exact hits.
+The SSE masks and entry-distance bits matched scalar throughout.
+
 Lean proves equality of rounded traversal and the exact Woop scan under
-the stated range, margin and tree checks. The kernel checked those
-conditions for an oblique ray through a unit triangle in
+the stated range, margin and tree checks for a nonzero direction vector,
+including parallel axes. The kernel checked an oblique hit, a vertical
+edge hit and an extra box visit followed by triangle rejection in
 `Check/LightBsdfTraversal32.lean`. The SSE mask theorem assumes the
 same computed edge values, determinant and distance in each lane.
-Graph decoding, instruction equivalence, parallel slab handling, driver
-translation and agreement outside the measured population remain open.
+Graph decoding, instruction equivalence, driver translation and agreement
+outside the measured population remain open.
 
 ### Historical renderer regressions
 

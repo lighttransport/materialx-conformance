@@ -73,3 +73,75 @@ mismatch:
 #else
 int check_woop(void) { return 0; }
 #endif
+
+// Exact on the test grid. The y plane is the second operand in the x/y
+// reduction. If that plane is unordered, the next reduction discards x.
+static int clipped_box(const lrt_ray *r, const float lo[3], const float hi[3], int robust) {
+    float a = r->tmin, b = r->tmax;
+    for (int j = 0; j < 3; ++j) {
+        int skip_lo = robust && !j && !r->dir[1] && r->org[1] == lo[1];
+        int skip_hi = robust && !j && !r->dir[1] && r->org[1] == hi[1];
+        if (!r->dir[j]) {
+            if ((!skip_lo && r->org[j] < lo[j]) || (!skip_hi && r->org[j] > hi[j]))
+                return 0;
+        } else {
+            float x = (lo[j]-r->org[j])/r->dir[j];
+            float y = (hi[j]-r->org[j])/r->dir[j];
+            if (!skip_lo) a = fmaxf(a,fminf(x,y));
+            if (!skip_hi) b = fminf(b,fmaxf(x,y));
+        }
+    }
+    return a <= b;
+}
+
+int check_parallel_boxes(void) {
+    const float dir[] = {0.f,-0.f,1.f,-1.f};
+    const float pos[] = {-1.f,0.f,.5f,1.f,2.f};
+    _Alignas(16) lrt_bvh4_node n = {0};
+    // Unit box and a zero-width slab on each of the three axes.
+    for (int i = 0; i < 4; ++i) {
+        n.hi_x[i] = i != 1;
+        n.hi_y[i] = i != 2;
+        n.hi_z[i] = i != 3;
+    }
+    int count = 0, extra = 0;
+    for (int d = 0; d < 64; ++d) for (int p = 0; p < 125; ++p) {
+        lrt_ray r = { .tmax = 4 };
+        for (int j = 0, k = p; j < 3; ++j, k /= 5) {
+            r.dir[j] = dir[(d >> (2*j)) & 3];
+            r.org[j] = pos[k%5];
+        }
+        if (!r.dir[0] && !r.dir[1] && !r.dir[2]) continue;
+        tri_ray_ctx rc;
+        tri_ray_setup(&r,&rc);
+        int mask = 0;
+        float near[4];
+        for (int i = 0; i < 4; ++i) {
+            float lo[] = {0,0,0}, hi[] = {n.hi_x[i],n.hi_y[i],n.hi_z[i]};
+            int hit = tri_slab_scalar(n.lo_x,n.lo_y,n.lo_z,n.hi_x,n.hi_y,n.hi_z,i,
+                                      &rc,r.tmax,near+i);
+            int exact = clipped_box(&r,lo,hi,0);
+            if (hit != clipped_box(&r,lo,hi,1) || (exact && !hit)) {
+                fprintf(stderr,"slab mismatch direction=%d position=%d box=%d\n",d,p,i);
+                return 1;
+            }
+            mask |= hit << i;
+            extra += hit && !exact;
+            ++count;
+        }
+#if defined(__SSE4_1__) && !defined(LRT_TRI_FORCE_SCALAR)
+        tri_sse_ctx sc;
+        tri_sse_setup(&rc,&sc);
+        _Alignas(16) float entry[4];
+        int m = tri_bvh4_slab_sse(&n,&sc,_mm_set1_ps(r.tmax),entry);
+        if (mask != m || memcmp(entry,near,sizeof near)) {
+            fprintf(stderr,"SSE slab mismatch direction=%d position=%d\n",d,p);
+            return 1;
+        }
+#else
+        (void)mask;
+#endif
+    }
+    printf("slabs: %d box decisions, %d conservative extra visits, no misses\n",count,extra);
+    return !extra;
+}

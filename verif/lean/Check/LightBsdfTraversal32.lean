@@ -14,3 +14,17 @@ example : visit32 ray mesh tree = true := by
   rw [traversal32 ray mesh tree [0] (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel) (fun _ => Iff.rfl)]
   decide +kernel
+
+-- A vertical ray hits the triangle edge while lying on the low y face.
+private def vertical : Ray := ⟨![1/4,0,-1], ![0,0,1], 0, 2⟩
+
+example : visit32 vertical mesh tree = true := by
+  rw [traversal32 vertical mesh tree [0] (by decide +kernel) (by decide +kernel)
+    (by decide +kernel) (by decide +kernel) (fun _ => Iff.rfl)]
+  decide +kernel
+
+-- The y tie can admit the box despite an x miss. The leaf still rejects.
+private def outside : Ray := ⟨![-1,0,-1], ![0,0,1], 0, 2⟩
+
+example : robustBox outside ⟨![0,0,0],![1,1,0]⟩ = true ∧
+    visit32 outside mesh tree = false := by decide +kernel

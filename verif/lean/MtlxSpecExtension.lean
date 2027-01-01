@@ -245,3 +245,4 @@ import MtlxSpec.Extension.SunAim
 import MtlxSpec.Extension.LightBsdfFilmGather
 import MtlxSpec.Extension.LightBsdfFilmAmplification
 import MtlxSpec.Extension.LightBsdfSceneSampler
+import MtlxSpec.Extension.LightBsdfGatherSeed

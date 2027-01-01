@@ -130,6 +130,39 @@ def thirds_probe(root, cuda):
 """
 
 
+def gather_probe(root):
+    """Host-rounded inputs for the shared particle/view/flush packet."""
+    light = (root / "examples/spectral_pt/vk/spt_light.glsl").read_text()
+    start = light.index("vec4 third_packet(")
+    packet = light[start:light.index("\n}", start)+2]
+
+    def f32(x):
+        return struct.unpack("<f", struct.pack("<f", x))[0]
+
+    rows = []
+    # spt_rnd at SPT_VIEW_PASS for seeds 58645, 53760, 29721 and 61118.
+    grid = 1 << 24
+    for k in (267, 5592334, 11184838, 16777062):
+        for n in (16, 17, 64):
+            for i in range(n):
+                hero = f32(f32(i+k/grid)/n)
+                ideal = [380 + 400*((3*(i*grid+k)+j*n*grid) % (3*n*grid))/(3*n*grid)
+                         for j in range(3)]
+                rows.append("vec4(" + ",".join(map(str, [hero]+ideal)) + ")")
+    return packet + "\nconst vec4 strata[] = vec4[](\n" + ",\n".join(rows) + """
+);
+bool gatherGrid(int first, int stride) {
+    for (int i=first; i<strata.length(); i+=stride) {
+        vec4 ref = strata[i];
+        vec4 nm = third_packet(ref.x);
+        if (!(nm.w == nm.x && all(lessThanEqual(abs(nm.xyz-ref.yzw),vec3(0.0002)))))
+            return false;
+    }
+    return third_packet(1.0).x == 380.0;
+}
+"""
+
+
 def band_probe(root, cuda):
     """Check both production index expressions on the whole [380,780] float grid."""
     directory = root / "examples/spectral_pt"
@@ -218,7 +251,42 @@ extern "C" int dispatch(const float in[][4], float out[][4], int rows) {
         replay(exe, fuse == "false")
 
 
-def vulkan(root, work, cc):
+def scene_sampler(asm):
+    """Keep shared IDs across vksp_hero and its three inverse-CDF calls."""
+    functions = dict(re.findall(r"^ *(%\d+) = (OpFunction .*?OpFunctionEnd)", asm, re.M | re.S))
+    hero, = [body for body in functions.values() if body.count(" Fract ") == 3
+             and body.count("OpFunctionCall ") == 3]
+    invert, = set(re.findall(r"OpFunctionCall %\d+ (%\d+)", hero))
+    constants = dict(re.findall(r"^ *(%\d+) = OpConstant %\d+ (\S+)", asm, re.M))
+    scene, = re.findall(r"OpDecorate (%\d+) Binding 12\b", asm)
+    ids = {scene: "scene", invert: "invert"}
+    def rename(m):
+        key = m[0]
+        if key in constants:
+            return constants[key]
+        return ids.setdefault(key, "%" + str(len(ids)))
+    return re.sub(r"%\d+", rename, "\n".join(
+        line.strip() for line in (functions[invert]+"\n"+hero).splitlines()))+"\n"
+
+
+def check_scene_sampler(root, work):
+    directory = root / "vk/shaders"
+    body = (directory/"trace_materialx_path.spv.h").read_text().split("{", 1)[1]
+    for suffix in ("inc", "inc2"):
+        name = "trace_materialx_path.spv."+suffix
+        if f'#include "{name}"' in body:
+            body = body.replace(f'#include "{name}"', (directory/name).read_text())
+    body = re.sub(r"/\*.*?\*/", "", body.split("}", 1)[0], flags=re.S)
+    words = [int(x, 0) for x in body.split(",") if x.strip()]
+    path = work/"scene.spv"
+    path.write_bytes(struct.pack(f"<{len(words)}I", *words))
+    run("spirv-val", "--target-env", "vulkan1.2", path)
+    asm = subprocess.check_output(["spirv-dis", "--raw-id", path], text=True)
+    if scene_sampler(asm) != ORACLE.with_name("spectral_wavelength.spvasm.txt").read_text():
+        raise ValueError("unreviewed scene hero or inverse CDF")
+
+
+def vulkan(root, work, cc, wavelength=False):
     # Use the same descriptor layout and dispatch helper as LightRT's Vulkan test.
     test = (root / "tests/test_lightbsdf_vk.c").read_text()
     helper = test[test.index("static int run("):]
@@ -242,6 +310,56 @@ int dispatch(const float in[][4], float out[][4], int rows) {
     return ok;
 }
 ''')
+    if wavelength:
+        check_scene_sampler(root, work)
+        # Each dispatch creates a fresh engine.
+        host.write_text(host.read_text().replace("static vk_pipeline pipe;", "vk_pipeline pipe = {0};")
+                        .replace("return ok;", "vk_pipeline_destroy(e, &pipe); return ok;", 1))
+        source = (root / "vk/shaders/spectral.glsl").read_text()
+        shader = work / "wavelength.comp"
+        layout = (root/"tests/lightbsdf_spectral_vk_test.comp").read_text()
+        unpack = layout[layout.index("  LbsParams p;"):layout.index("  vec3 wo = v3(")]
+        shader.write_text("""#version 460
+#extension GL_GOOGLE_include_directive : require
+#define LB_OPAQUE_FILM
+layout(constant_id = 3) const uint FILMS = 7u;
+#include "lightbsdf.glsl"
+#include "lightbsdf_spectral.glsl"
+layout(local_size_x=64) in;
+layout(binding=0,std430) readonly buffer In { float specScene[]; };
+layout(binding=1,std430) writeonly buffer Out { vec4 results[]; };
+layout(push_constant) uniform Push { uint mode, count, samples, seed; } pc;
+""" + source[:source.index("// sp_cmf:")] +
+                          layout[layout.index("float f(uint"):layout.index("void main()")].replace("in_[", "specScene[") + """
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.count) return;
+    if (i >= pc.count - 401u) {
+        uint o = 8192u;
+""" + unpack + """
+        float lam = 380.5 + float(i - (pc.count - 401u));
+        vec3 n = vec3(0,0,1);
+        results[i] = vec4(lbs_fluor_emission(p,lam),lbs_fluor_kernel(p,n,n,450.5,lam),0,0);
+        return;
+    }
+    vec3 nm, pdf;
+    vksp_hero(specScene[804u+4u*(i/3u)],nm,pdf);
+    uint j = i%3u;
+    results[i] = vec4(nm[j],pdf[j],vksp_illum(nm[j]),1.0/(3.0*pdf[j]));
+}
+""")
+        spv = work / "wavelength.spv"
+        run("glslangValidator", "-V", "-I"+str(root/"vk/shaders"), shader, "-o", spv)
+        run("spirv-val", spv)
+        (work / "probe.h").write_text(
+            "static const uint32_t lightbsdf_vk_test_spv[] = {" +
+            ",".join(hex(w) for w, in struct.iter_unpack("<I", spv.read_bytes())) + "};\n")
+        mr = root / "examples/mtlxrender"
+        run(cc, "-O1", "-ffp-contract=off", "-ffunction-sections", "-Wl,--gc-sections",
+            "-I"+str(root), "-I"+str(mr), host, ORACLE.with_name("spectral_wavelength.c"),
+            mr/"wavelength_sampler.c", root/"lightrt_vkew.c", root/"lightrt_c_tri.c",
+            root/"lightrt_c_subd.c", "-lm", "-ldl", "-lvulkan", "-o", work/"wl")
+        return run(work/"wl")
     src = (root / "vk/shaders/lightbsdf.glsl").read_text()
     def function(name):
         start = src.index(name + "(")
@@ -257,7 +375,7 @@ int dispatch(const float in[][4], float out[][4], int rows) {
         if precise:
             production = critical.replace("float exit2 =", "precise float exit2 =")
             expr = expr.replace("float exit2", "precise float exit2")
-        shader.write_text("#version 460\n" + roulette_probe(root, False) + thirds_probe(root, False) + band_probe(root, False) + production + '''
+        shader.write_text("#version 460\n" + roulette_probe(root, False) + thirds_probe(root, False) + gather_probe(root) + band_probe(root, False) + production + '''
 layout(local_size_x=64) in;
 layout(binding=0,std430) readonly buffer In { vec4 inputs[]; };
 layout(binding=1,std430) writeonly buffer Out { vec4 results[]; };
@@ -287,6 +405,7 @@ void main() {
         tiny = lb_stack_power(pair,int((j/32)%2),1,1,0,1,600);
     }
     if (!thirdGrid(int(j),int(pc.count))) power = -3.0;
+    if (!gatherGrid(int(j),int(pc.count))) power = -4.0;
     if (!bandGrid(int(j),int(pc.count))) power = -2.0;
     if (!rouletteGrid(int(j),int(pc.count))) power = -1.0;
     results[j] = vec4(exit2,lb_critical_q2(n0,n,c,exit2),power,j%2 == 0 ? tiny : exp(-float(j%8192)/64.0));
@@ -579,7 +698,8 @@ def production(root, work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("backend", choices=["cuda", "vk", "production", "ptx", "sass", "cubin"])
+    parser.add_argument("backend", choices=["wavelength-vk", "cuda", "vk", "production", "ptx", "sass", "cubin", "production-sass", "production-cubin"])
+    parser.add_argument("--build", type=Path, help="reuse a production sm_86 build directory")
     parser.add_argument("--root", type=Path, default=os.getenv("LIGHTRT_ROOT", "../lightrt"))
     parser.add_argument("--arch", default="sm_86")
     args = parser.parse_args()
@@ -587,6 +707,11 @@ def main():
     root = args.root.resolve()
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
+        if args.backend == "wavelength-vk":
+            return vulkan(root, work, cc, wavelength=True)
+        if args.backend.startswith("production-"):
+            import spectral_cuda
+            return spectral_cuda.check(root, work, args.build, args.backend == "production-cubin", cc)
         if args.backend in ("sass", "cubin"):
             return check_sass(root, work, args.arch, cc, args.backend == "cubin")
         if args.backend == "ptx":

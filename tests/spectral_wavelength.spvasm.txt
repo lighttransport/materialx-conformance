@@ -1,0 +1,94 @@
+OpFunction %2 None %3
+%4 = OpFunctionParameter %5
+%6 = OpFunctionParameter %5
+%7 = OpLabel
+OpBranch %8
+%8 = OpLabel
+%9 = OpPhi %10 399 %7 %11 %12
+%13 = OpPhi %10 0 %7 %14 %12
+%15 = OpSLessThan %16 %13 %9
+OpLoopMerge %17 %12 None
+OpBranchConditional %15 %18 %17
+%18 = OpLabel
+%19 = OpIAdd %10 %13 %9
+%20 = OpIAdd %10 %19 1
+%21 = OpShiftRightArithmetic %10 %20 1
+%22 = OpBitcast %23 %21
+%24 = OpAccessChain %25 scene 0 %22
+%26 = OpLoad %2 %24
+%27 = OpLoad %2 %4
+%28 = OpFOrdLessThanEqual %16 %26 %27
+OpSelectionMerge %29 None
+OpBranchConditional %28 %30 %31
+%30 = OpLabel
+OpBranch %29
+%31 = OpLabel
+%32 = OpISub %10 %21 1
+OpBranch %29
+%29 = OpLabel
+%11 = OpPhi %10 %9 %30 %32 %31
+%14 = OpPhi %10 %21 %30 %13 %31
+OpBranch %12
+%12 = OpLabel
+OpBranch %8
+%17 = OpLabel
+%33 = OpBitcast %23 %13
+%34 = OpAccessChain %25 scene 0 %33
+%35 = OpLoad %2 %34
+%36 = OpIAdd %23 %33 1
+%37 = OpAccessChain %25 scene 0 %36
+%38 = OpLoad %2 %37
+%39 = OpFSub %2 %38 %35
+%40 = OpFOrdGreaterThan %16 %39 0
+OpSelectionMerge %41 None
+OpBranchConditional %40 %42 %43
+%42 = OpLabel
+%44 = OpLoad %2 %4
+%45 = OpFSub %2 %44 %35
+%46 = OpFDiv %2 %45 %39
+OpBranch %41
+%43 = OpLabel
+OpBranch %41
+%41 = OpLabel
+%47 = OpPhi %2 %46 %42 0.5 %43
+%48 = OpExtInst %2 %49 FClamp %47 0 0.999998987
+OpStore %6 %39
+%50 = OpConvertSToF %2 %13
+%51 = OpFAdd %2 380 %50
+%52 = OpFAdd %2 %51 %48
+OpReturnValue %52
+OpFunctionEnd
+OpFunction %53 None %54
+%55 = OpFunctionParameter %5
+%56 = OpFunctionParameter %57
+%58 = OpFunctionParameter %57
+%59 = OpLabel
+%60 = OpVariable %5 Function
+%61 = OpVariable %5 Function
+%62 = OpVariable %5 Function
+%63 = OpVariable %5 Function
+%64 = OpVariable %5 Function
+%65 = OpVariable %5 Function
+%66 = OpLoad %2 %55
+%67 = OpExtInst %2 %49 Fract %66
+OpStore %60 %67
+%68 = OpFunctionCall %2 invert %60 %61
+%69 = OpLoad %2 %61
+%70 = OpLoad %2 %55
+%71 = OpFAdd %2 %70 0.333333343
+%72 = OpExtInst %2 %49 Fract %71
+OpStore %62 %72
+%73 = OpFunctionCall %2 invert %62 %63
+%74 = OpLoad %2 %63
+%75 = OpLoad %2 %55
+%76 = OpFAdd %2 %75 0.666666687
+%77 = OpExtInst %2 %49 Fract %76
+OpStore %64 %77
+%78 = OpFunctionCall %2 invert %64 %65
+%79 = OpLoad %2 %65
+%80 = OpCompositeConstruct %81 %68 %73 %78
+OpStore %56 %80
+%82 = OpCompositeConstruct %81 %69 %74 %79
+OpStore %58 %82
+OpReturn
+OpFunctionEnd

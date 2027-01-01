@@ -2111,6 +2111,34 @@ midpoint table. The shader probe checks all words, both fallback flags
 zero and one half, and the upper clamp. Parsing MaterialX and constructing
 the upload from a graph remain separate steps.
 
+[LightBsdfTraversal.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfTraversal.lean)
+extends the check to host descriptors. `upload_decode` selects the CDF
+and illuminant independently from pointer presence and element counts.
+Short or missing CDFs select rounded uniform quotients. Short or missing
+illuminants leave the flag clear and select D65.
+
+`mesh_traversal` compares an exact rational tree walk with a linear
+scan using the same primitive intersection results. The tree must cover
+the same primitive IDs, allowing duplicates. A computable check tests
+all vertices against their ancestor boxes. Nonnegative barycentrics
+summing to one then put each reported hit inside those boxes. The walk
+can safely skip a box if the ray segment and box have disjoint projections
+on any axis, including an axis parallel to the box face. This model uses
+a closed segment and binary grouping of child visits. It does not establish
+the correctness of triangle intersection, clipped spatial splits, the
+production stack or floating-point slab arithmetic.
+
+With `LIGHTRT_ROOT` set to the LightRT `95c33f6` checkout, run
+`bash scripts/check-spectral-scene.sh`. This standalone test requires
+the MaterialX scene upload introduced after the spectral CI pin. It
+extracts the production C upload block and checks every word for all
+36 combinations of pointer presence and counts around each cutoff.
+The traversal replay builds 128 triangles in two layers and compares
+single and batched shadow queries with integer barycentric tests.
+Rays run in both directions with five segment choices. Dyadic offsets
+avoid edge and endpoint ties. The three BVH4 build qualities each run
+40,960 rays, including the spatial split builder.
+
 `stable_occlusion` proves the same shadow decision when both executions
 consider corresponding candidate hits and their distance intervals
 are separated from the segment endpoints. It assumes bounds on the hit

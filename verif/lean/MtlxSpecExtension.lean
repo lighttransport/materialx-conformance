@@ -250,3 +250,4 @@ import MtlxSpec.Extension.LightBsdfSceneCDF
 import MtlxSpec.Extension.LightBsdfFluorTransport
 import MtlxSpec.Extension.LightBsdfCameraInputs
 import MtlxSpec.Extension.LightBsdfSceneBoundary
+import MtlxSpec.Extension.LightBsdfTraversal

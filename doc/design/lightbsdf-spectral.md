@@ -2338,6 +2338,33 @@ distances against a scan of the input triangles. Applying the same rule
 to the multi-hit stack reduced first-distance disagreements from 1,805
 to zero on those rays.
 
+The forced-scalar Woop run uses a different seeded corpus. On one
+coplanar ray the initial hit shortened the search enough to hide a
+sibling with a computed hit five binary32 steps closer. With slab
+inflation enabled, LightRT `103025b` uses the raw Woop search limit
+`min(tmax, fl(best + fl(abs(best) × 2⁻¹⁹)))` after a hit for both child
+box tests and stack pruning. The triangle comparison still uses `best`.
+The Lean `searchLimit` lemmas bound the search limit between the current
+hit and the original endpoint in the rounding model. The choice of
+32u is empirical. The forced-scalar run now matches the nearest and
+first multi-hit distances on all 36,000 rays.
+
+### FP64 traversal and edge cases
+
+LightRT `69ebba2` keeps root and child entry distances in binary64 and
+applies the inflated slab margin at stack pop. The stack grows from
+8 to 12 KiB for 1,024 entries. A direct scan of the stored triangle
+blocks with the same binary64 leaf kernel found 2,478 closest-distance
+differences in 36,000 rays before the change and zero afterward.
+Lean checks two concrete cases where narrowing an entry to binary32
+can discard a valid hit, including a subnormal entry.
+
+Comparing precisions answers a separate question. Of the 1,456 hit
+flag differences on the default corpus, 949 occurred on rays aimed at
+vertices and 507 on rays aimed at edges. The scene test isolates one
+mechanism. A binary32 hit rounds to the excluded far endpoint while
+binary64 resolves both tested depths strictly inside the segment.
+
 ### BVH4 shadow traversal stack
 
 [LightBsdfShadowStack.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfShadowStack.lean)

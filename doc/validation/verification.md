@@ -107,14 +107,18 @@ shadow and closest-hit queries matched the integer oracle. Multi-hit
 counts, primitive IDs and distances also matched in order.
 Direct scalar and SSE4.1 comparisons covered 65,536 packets,
 all 16 masks, 4,805 accepted lanes and 361 distance ties. Both builds
-reproduced the open far endpoint miss proved in `far_tie`.
+reproduced the open far endpoint miss proved in `far_tie` and verified
+the exact binary64 distances for both depths.
 
 The [LightRT pruning regression](../design/lightbsdf-spectral.md#closest-hit-pruning)
 replayed 120 builds. Robust closest-hit matched brute force on all
 6,600 ordinary and spatial-split rays. Both default and exact-nearest
 Woop runs matched the brute-force distance and the first multi-hit
-distance on all 36,000 rays. The separate FP64 comparison reported
-1,456 hit/miss differences in each run.
+distance on all 36,000 rays. The forced-scalar run also matched on its
+own 36,000 rays. FP64 traversal matched the FP64 leaf scan in all three
+runs. Comparing FP32 against FP64 gave 1,456 hit/miss differences in
+each of the first two runs and 1,446 in forced scalar. All occurred
+on rays aimed at vertices or edges.
 
 The scalar and SSE4.1 slab runs each checked 28,000 box decisions
 including both signs of zero and zero-width boxes. Both matched the

@@ -156,10 +156,15 @@ static int far_tie(void) {
         lrt_tri_scene *scene = lrt_tri_scene_build(v,1,NULL,NULL);
         if (!scene) return 1;
         int blocked = lrt_tri_occluded1(scene,&r);
+        // Both depths are strictly inside the segment in binary64.
+        lrt_ray_hp precise = {{.25,.25,-1}, {0,0,1}, 0, 1};
+        lrt_hit_hp hit;
+        int found = lrt_tri_intersect1_hp(scene,&precise,&hit);
         lrt_tri_scene_free(scene);
-        if (!(1.0+(double)z < r.tmax) || !!blocked != (i == 2)) return 1;
+        if (!found || hit.prim_id != 0 || hit.t != 1.0+(double)z ||
+            !(hit.t < r.tmax) || !!blocked != (i == 2)) return 1;
     }
-    puts("open far endpoint: reproduced rounded miss and adjacent hit");
+    puts("open far endpoint: binary32 miss and adjacent hit, both hits in binary64");
     return 0;
 }
 

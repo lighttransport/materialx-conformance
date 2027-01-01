@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Check the GCC 15.2 x86-64 release build of the LightRT BVH4 any-hit kernel."""
 import argparse
+import itertools
+import math
+import operator
+import struct
 from pathlib import Path
 import re
 import subprocess
@@ -72,6 +76,219 @@ def disassemble(path, linked):
 
 def text(rows):
     return "".join(f"{k:03x} {v}\n" for k, v in rows.items())
+
+
+def bits(value):
+    return struct.unpack("<I", struct.pack("<f", value))[0]
+
+
+def number(word):
+    return struct.unpack("<f", struct.pack("<I", word))[0]
+
+
+def quotient(a, b):
+    if b == 0:
+        return math.copysign(math.inf, b)
+    return number(bits(a/b))
+
+
+def reg(name):
+    if re.fullmatch(r"e(ax|bx|cx|dx|si|di|bp)", name):
+        return "r"+name[1:]
+    if re.fullmatch("r[0-9]+d", name):
+        return name[:-1]
+    return name
+
+
+def decode_setup(rows):
+    code = {}
+    for pc, line in rows.items():
+        if " " not in line:
+            continue
+        op, args = line.split(" ", 1)
+        args = re.sub(r"(?:XMMWORD|QWORD|DWORD) PTR ", "", args)
+        code[pc] = op, [reg(x) for x in args.split(",")]
+    return code, dict(zip(rows, list(rows)[1:]))
+
+
+def execute_setup(program, state, start, stop):
+    """Replay only the straight-line and branching setup paths for finite rays.
+    Vector registers hold uint32 words. Block indices fit in 32 bits. LEA and the block offsets use 64 bits.
+    """
+    code, fallthrough = program
+    pc = start
+    zero = (0,)*4
+    cmp = None
+
+    def read(x):
+        if x.startswith("0x"):
+            return int(x, 16)
+        if re.fullmatch(r"\[[0-9a-f]{8,}\]", x):
+            return struct.unpack("<4I", bytes.fromhex(x[1:-1]).ljust(16, b"\0"))
+        if x.startswith("[rsi"):
+            require(state["rsi"] == 1, "invalid ray base")
+        if x.startswith("[r15"):
+            require(state["r15"] == 2, "invalid scene base")
+        return state[x]
+
+    for _ in range(250):
+        if pc == stop:
+            return
+        op, (dst, *src) = code[pc]
+        pc = fallthrough[pc]
+        if op.startswith("j"):
+            # The VCOMISS operands are ordered for this finite corpus.
+            if op == "jmp" or {"jb": cmp < 0, "jbe": cmp <= 0, "ja": cmp > 0,
+                               "jae": cmp >= 0, "jne": cmp != 0, "je": cmp == 0,
+                               "jns": cmp >= 0, "jp": False}[op]:
+                pc = int(dst, 16)
+            continue
+        if op == "lea":
+            terms = [t.split("*") for t in src[0][1:-1].split("+")]
+            state[dst] = sum(read(t[0]) * (int(t[1]) if len(t) == 2 else 1) for t in terms)
+            continue
+        if op == "vxorps" and src[0] == src[1]:
+            state[dst] = zero
+            continue
+        if op == "xor" and dst == src[0]:
+            state[dst] = cmp = 0
+            continue
+        vals = [read(s) for s in src]
+        if op in ("vcomiss", "vucomiss"):
+            cmp = number(read(dst)[0])-number(vals[0][0])
+        elif op in ("cmp", "test"):
+            a, b = read(dst), vals[0]
+            cmp = a-b if op == "cmp" else (a & b)
+            if cmp >= 2**31:
+                cmp -= 2**32
+        elif op in ("mov", "movsxd", "vmovaps"):
+            state[dst] = vals[0]
+        elif op in ("vmovss", "vmovq", "vmovd", "cmove"):
+            if op == "cmove" and cmp != 0:
+                continue
+            v = vals[0]
+            if op in ("cmove", "vmovd") and not dst.startswith("xmm"):
+                state[dst] = v[0] if isinstance(v, tuple) else v
+            else:
+                length = 2 if op == "vmovq" else 1
+                state[dst] = (v[:length] if isinstance(v, tuple) else (v,)) + zero[length:]
+        elif op == "vbroadcastss":
+            state[dst] = vals[0][:1]*4
+        elif op == "vmovshdup":
+            state[dst] = tuple(vals[0][j] for j in (1, 1, 3, 3))
+        elif op == "vmovlhps":
+            state[dst] = vals[0][:2]+vals[1][:2]
+        elif op in ("vdivps", "vdivss"):
+            n = 4 if op == "vdivps" else 1
+            state[dst] = tuple(bits(quotient(number(a), number(b)))
+                               for a, b in zip(vals[0][:n], vals[1][:n]))+vals[0][n:]
+        elif op == "vblendvps":
+            state[dst] = tuple(b if m >> 31 else a for a, b, m in zip(*vals))
+        elif op in ("vcmpneqps", "vcmpgeps", "vcmpleps"):
+            compare = {"vcmpneqps": operator.ne, "vcmpgeps": operator.ge,
+                       "vcmpleps": operator.le}[op]
+            state[dst] = tuple(0xffffffff if compare(number(a), number(b)) else 0
+                               for a, b in zip(*vals))
+        elif op.startswith("v"):
+            fn = {"vandps": operator.and_, "vpand": operator.and_, "vorps": operator.or_,
+                  "vandnps": lambda a, b: ~a & b, "vpxor": operator.xor, "vxorps": operator.xor}[op]
+            state[dst] = tuple(fn(a, b) for a, b in zip(*vals))
+        else:
+            fn = {"and": operator.and_, "xor": operator.xor, "shl": operator.lshift,
+                  "shr": operator.rshift, "add": operator.add}[op]
+            state[dst] = fn(state[dst], vals[0])
+            cmp = state[dst]
+    raise ValueError("setup did not reach the expected block")
+
+
+def check_setup(rows):
+    program = decode_setup(rows)
+    origin = (7., -11., 13.)
+    near, far = .25, 17.
+    limit = number(bits(1e18))
+    base = 0x1000000000
+    directions = (-3., -2., -1., -2.**-65, -0., 0., 2.**-65, 1., 2., 3.)
+    count = 0
+    for d in itertools.product(directions, repeat=3):
+        if not any(d):
+            continue
+        first = (0, 1, 0x1234567, 0x7ffffff)[count % 4]
+        count += 1
+        ref = 0x80000000 | (first << 4) | 2
+        state = {"rsi": 1, "rdi": 2, "fs:0x28": 0, "[r15+0x14]": ref,
+                 "[r15+0x68]": base, "xmm10": (0,)*4}
+        # Two adjacent slots are fetched with VMOVQ for d.x and d.y.
+        ray = tuple(map(bits, (*origin, near, *d, far)))
+        for i in range(8):
+            key = f"[rsi+{4*i:#x}]" if i else "[rsi]"
+            state[key] = ray[i:i+4]
+        execute_setup(program, state, 0x1d, 0x1df)
+
+        def expect(regname, value):
+            require(state[regname] == value, f"bad {regname} for {d}")
+
+        def broadcast(regname, value):
+            expect(regname, (bits(value),)*4)
+
+        expect("r15", 2)
+        expect("rax", ref)
+        for key, x in zip(("[rsp+0x40]", "[rsp+0x50]", "xmm4"), origin):
+            broadcast(key, x)
+        for j, x in enumerate(d):
+            inv = math.inf if x == 0 else max(-limit, min(limit, 1/x))
+            broadcast(f"[rsp+{0x90+16*j:#x}]", inv)
+        broadcast("[rsp+0x60]", near)
+        broadcast("[rsp+0x80]", far)
+        expect("[rsp+0xf8]", (bits(far), 0, 0, 0))
+        # A node uses a 128-byte stride, distinct from a Woop block.
+        node = dict(state)
+        node.update({"rax": first, "[r15+0x20]": base})
+        execute_setup(program, node, 0x1df, 0x462)
+        require(node["rdi"] == base+128*first, "node address")
+        z = max(range(3), key=lambda j: abs(d[j]))
+        x, y = (z+1) % 3, (z+2) % 3
+        if d[z] < 0:
+            x, y = y, x
+        # First leaf, next block in the same leaf, then the first
+        # block of a different leaf after the cached-setup flag is set.
+        cached = first ^ 0x34567
+        for step, block in enumerate((first, first+1, cached)):
+            if step == 0:
+                execute_setup(program, state, 0x1df, 0x6bf)
+            else:
+                # Enter the no-hit continuation. Clear the clobbered
+                # offset registers to exercise reconstruction from spills.
+                for key in ("rcx", "rdx", "rdi", "rsi", "rbp", "r12", "r13"):
+                    state.pop(key, None)
+                if step == 1:
+                    execute_setup(program, state, 0x8d0, 0x6bf)
+                else:
+                    execute_setup(program, state, 0x8d0, 0x635)
+                    expect("rsi", 1)
+                    # Supply a new leaf reference at the traversal-loop header.
+                    state["rax"] = 0x80000000 | (cached << 4) | 1
+                    execute_setup(program, state, 0x1df, 0x6bf)
+            expect("r10", block)
+            expect("r11", 1 if step == 2 else 2)
+            expect("r9", base)
+            expect("r8", 160*block)
+            broadcast("xmm14", 0.)
+            broadcast("[rsp+0x120]", near)
+            for slot, j in zip(("[rsp+0xd0]", "[rsp+0xe0]", "[rsp+0x110]"), (x, y, z)):
+                broadcast(slot, origin[j])
+            for slot, value in zip(("[rsp+0x100]", "xmm13", "[rsp+0x130]"), (d[x], d[y], 1.)):
+                broadcast(slot, value/d[z])
+            for v, slots in enumerate((("rsi", "rcx", "rdi"),
+                                       ("rbp", "[rsp+0x70]", "[rsp+0xc0]"),
+                                       ("r13", "r12", "[rsp+0xf0]"))):
+                for slot, j in zip(slots, (x, y, z)):
+                    expect(slot, 16*(3*v+j))
+            execute_setup(program, state, 0x6c8, 0x6cc)
+            expect("rdx", base+160*block)
+            execute_setup(program, state, 0x811, 0x819)
+            expect("rcx", base+160*block+144)
+        execute_setup(program, state, 0x8d0, 0x630)
+    return count
 
 
 def replay(rows, first, last, inputs):
@@ -166,6 +383,21 @@ def check_flow(rows):
 
 
 def negatives(rows):
+    setup_changes = {
+        0x029: ("0x10", "0x8"),       # ray direction load
+        0x108: ("xmm1,xmm0", "xmm0,xmm1"),  # parallel reciprocal
+        0x1fe: ("0x7ffffff", "0x3ffffff"),
+        0x212: ("0x5", "0x4"),        # initial stride
+        0x251: ("ja ", "jae "),       # dominant axis tie
+        0x2fb: ("ja ", "jb "),        # winding
+        0x36a: ("xmm2,xmm0", "xmm1,xmm0"),
+        0x43c: ("0x7", "0x6"),        # BVH4 node stride
+        0x658: ("eax", "ebx"),        # new leaf with cached setup
+        0x669: ("*4", "*2"),          # cached axis
+        0x6a3: ("0x60", "0x30"),
+        0x811: ("0x90", "0x80"),      # primitive ID base
+        0x8e8: ("0x5", "0x4"),        # subsequent stride
+    }
     changes = {
         0x4cd: ("xmm5,xmm0", "xmm0,xmm5"),
         0x517: ("0500803f", "0400803f"),
@@ -177,14 +409,15 @@ def negatives(rows):
         0x875: ("fffffffd", "fffffffe"),
         0x884: ("0x8", "0x4"),
     }
-    for pc, (old, new) in changes.items():
+    for pc, (old, new) in (setup_changes | changes).items():
         require(old in rows[pc], f"stale mutation {pc:x}")
         try:
-            check_flow({**rows, pc: rows[pc].replace(old, new)})
+            check = check_setup if pc in setup_changes else check_flow
+            check({**rows, pc: rows[pc].replace(old, new)})
         except (KeyError, ValueError):
             continue
         raise ValueError(f"undetected change at {pc:x}")
-    print(f"{len(changes)} negative data-flow tests passed independently of the fixture")
+    print(f"{len(setup_changes)} setup and {len(changes)} mask mutations rejected without the fixture")
 
 
 def main():
@@ -200,6 +433,8 @@ def main():
         if text(after) != expected:
             raise ValueError(f"{target} unreviewed BVH4 code or constants. "
                              "Check the compiler, flags and LightRT revision.")
+        count = check_setup(after)
+        print(f"{target} checked {count} direction triples on initial and subsequent blocks")
         check_flow(after)
         print(f"{target} matched {len(after)} instructions and both packed mask calculations")
     negatives(after)

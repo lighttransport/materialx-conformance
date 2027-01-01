@@ -92,7 +92,7 @@ spectral textures, skin and HDR lighting. The largest reported relative
 difference was 0.0026 for the fluorescent metal. The optional smoke
 volume case was skipped because the sample was unavailable.
 
-The local extension audit checked 16,077 theorems in 668 modules.
+The local extension audit checked 16,098 theorems in 669 modules.
 [Scene and image checks](../design/lightbsdf-spectral.md#scene-visibility-and-image-checks)
 passed for both tables on an RTX 3070, including D65 fallback and the
 upper clamp. Nine CPU shadow flag pairs passed. LightRT `95c33f6`
@@ -121,11 +121,14 @@ same computed edge values, determinant and distance in each lane.
 
 The [x86-64 BVH4 check](../design/lightbsdf-spectral.md#compiled-x86-64-bvh4-shadow-masks)
 matched 659 instructions and referenced constants in both release
-objects and linked executables. Both symbolic mask checks passed and
-all nine deliberate changes were detected. Lean checked mask extraction,
-padding removal and the nonzero branch under the modeled comparison
-semantics. Register setup, full instruction equivalence, graph decoding,
-driver translation and agreement outside the measured population remain open.
+objects and linked executables. Each executable passed the setup
+replay for 992 directions across initial, subsequent and cached blocks.
+Both symbolic mask checks passed. The checker rejected 13 setup
+mutations and nine mask mutations independently of the saved listing.
+Lean checked axis selection, packed offsets, mask extraction, padding
+removal and the nonzero branch. Full instruction equivalence, traversal
+stack behavior, graph decoding, driver translation and agreement
+outside the measured population remain open.
 
 ### Historical renderer regressions
 

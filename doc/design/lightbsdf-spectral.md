@@ -2228,6 +2228,27 @@ stack-check failure call. All four listings must match
 [`spectral_bvh4.asm.txt`](../../tests/spectral_bvh4.asm.txt).
 Other compiler schedules require a separate review.
 
+A concrete instruction replay follows the setup branches for 992
+nonzero direction vectors, including absolute-value ties, negative
+dominant components, both signs of zero and components of magnitude
+2⁻⁶⁵ that trigger reciprocal clamping. It starts with a synthetic
+ray and scene fields at the reviewed ABI offsets. It checks origins,
+direction reciprocals, segment limits, shear factors and the zero
+register against independent calculations. It checks a 128-byte
+node stride and 160-byte leaf block stride. For each ray it checks
+the first block, the next block of that leaf and a separate leaf
+using the cached axes. The replay supplies the next reference and
+models the no-hit continuation without executing the traversal stack.
+
+[LightBsdfX86Setup.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfX86Setup.lean)
+proves that the compiled dominant-axis decision tree and sign-dependent
+swap agree with `axes` for all rational directions. `packed_layout`
+relates the byte offsets to the 40-word layout and bounds the relative
+offset of the block end within 64 bits. `packed_exact` connects the
+axis-permuted vertex loads and four ID loads to the exact Woop
+decision under the valid-lane margins. This assumes the memory views
+supply the requested words.
+
 Two instruction ranges also undergo symbolic replay. Starting at
 offset 0x440 the checker follows the six plane loads, separate
 subtractions and products, ordered compares and blends, reductions,
@@ -2237,8 +2258,8 @@ edge signs, determinant, early exit, distance and half-open comparisons.
 The numerator adds the first two products in reversed order, which
 preserves the finite sum. The checker verifies both mask extractions,
 the four 32-bit sentinel comparisons, conditional moves and the
-branch to the next block. Nine deliberate changes must fail this check
-independently of the listing.
+branch to the next block. Thirteen setup mutations and nine mask
+mutations must fail independently of the listing.
 
 [LightBsdfX86Mask.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfX86Mask.lean)
 proves the low four bits of the packed mask after all four invalid-ID
@@ -2248,11 +2269,11 @@ under the leaf margins for valid lanes. `compare_blend` proves the
 two blend results for ordered numerical values and the location of
 unordered operands. The comparison treats signed zeros numerically.
 
-The symbolic replay assumes the reviewed register and stack inputs
-at each range, including the ray setup and axis permutation. Lean
-starts from the computed comparison inputs. Decoding, memory layout,
-processor semantics and the rest of traversal remain trusted. The
-check targets this BVH4 routine even on machines that also offer BVH8.
+The symbolic mask replay uses the register and stack assignments
+checked by the concrete setup replay. This does not verify arbitrary
+machine states. Decoding, the ABI, pointer validity, processor
+semantics and the rest of traversal remain trusted. The check targets
+this BVH4 routine even on machines that also offer BVH8.
 
 `stable_occlusion` proves the same shadow decision when both executions
 consider corresponding candidate hits and their distance intervals

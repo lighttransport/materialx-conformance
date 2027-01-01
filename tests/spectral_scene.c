@@ -140,8 +140,9 @@ static int far_tie(void) {
 
 int check_woop(void);
 int check_parallel_boxes(void);
+int check_shadow_stack(void);
 
 int main(void) {
-    return tables() || check_parallel_boxes() || check_woop() || far_tie() || endpoints() || shadows(LRT_TRI_BUILD_FAST) || shadows(LRT_TRI_BUILD_DEFAULT)
+    return tables() || check_shadow_stack() || check_parallel_boxes() || check_woop() || far_tie() || endpoints() || shadows(LRT_TRI_BUILD_FAST) || shadows(LRT_TRI_BUILD_DEFAULT)
         || shadows(LRT_TRI_BUILD_HQ);
 }

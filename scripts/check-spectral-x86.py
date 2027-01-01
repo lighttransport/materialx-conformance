@@ -111,8 +111,8 @@ def decode_setup(rows):
     return code, dict(zip(rows, list(rows)[1:]))
 
 
-def execute_setup(program, state, start, stop):
-    """Replay only the straight-line and branching setup paths for finite rays.
+def execute_path(program, state, start, stop):
+    """Replay setup and stack paths for finite rays on the tested inputs.
     Vector registers hold uint32 words. Block indices fit in 32 bits. LEA and the block offsets use 64 bits.
     """
     code, fallthrough = program
@@ -120,8 +120,14 @@ def execute_setup(program, state, start, stop):
     zero = (0,)*4
     cmp = None
 
+    def address(x):
+        terms = [t.split("*") for t in x[1:-1].replace("-", "+-").split("+")]
+        return sum(read(t[0]) * (int(t[1]) if len(t) == 2 else 1) for t in terms)
+
     def read(x):
-        if x.startswith("0x"):
+        if x == "cl":
+            return state["rcx"] & 255
+        if x.startswith(("0x", "-0x")):
             return int(x, 16)
         if re.fullmatch(r"\[[0-9a-f]{8,}\]", x):
             return struct.unpack("<4I", bytes.fromhex(x[1:-1]).ljust(16, b"\0"))
@@ -129,11 +135,13 @@ def execute_setup(program, state, start, stop):
             require(state["rsi"] == 1, "invalid ray base")
         if x.startswith("[r15"):
             require(state["r15"] == 2, "invalid scene base")
+        if x.startswith("[") and x not in state:
+            return state[address(x)]
         return state[x]
 
     for _ in range(250):
-        if pc == stop:
-            return
+        if pc == stop or (isinstance(stop, tuple) and pc in stop):
+            return pc
         op, (dst, *src) = code[pc]
         pc = fallthrough[pc]
         if op.startswith("j"):
@@ -144,9 +152,12 @@ def execute_setup(program, state, start, stop):
                 pc = int(dst, 16)
             continue
         if op == "lea":
-            terms = [t.split("*") for t in src[0][1:-1].split("+")]
-            state[dst] = sum(read(t[0]) * (int(t[1]) if len(t) == 2 else 1) for t in terms)
+            state[dst] = address(src[0])
             continue
+        if op == "prefetcht0":
+            continue
+        if dst.startswith("[r8"):
+            dst = address(dst)
         if op == "vxorps" and src[0] == src[1]:
             state[dst] = zero
             continue
@@ -154,7 +165,12 @@ def execute_setup(program, state, start, stop):
             state[dst] = cmp = 0
             continue
         vals = [read(s) for s in src]
-        if op in ("vcomiss", "vucomiss"):
+        if op == "tzcnt":
+            require(vals[0] != 0, "unexpected empty child mask")
+            state[dst] = (vals[0] & -vals[0]).bit_length()-1
+        elif op == "popcnt":
+            state[dst] = vals[0].bit_count()
+        elif op in ("vcomiss", "vucomiss"):
             cmp = number(read(dst)[0])-number(vals[0][0])
         elif op in ("cmp", "test"):
             a, b = read(dst), vals[0]
@@ -195,10 +211,11 @@ def execute_setup(program, state, start, stop):
             state[dst] = tuple(fn(a, b) for a, b in zip(*vals))
         else:
             fn = {"and": operator.and_, "xor": operator.xor, "shl": operator.lshift,
+                  "sub": operator.sub, "imul": operator.mul,
                   "shr": operator.rshift, "add": operator.add}[op]
             state[dst] = fn(state[dst], vals[0])
             cmp = state[dst]
-    raise ValueError("setup did not reach the expected block")
+    raise ValueError("replay did not reach the expected block")
 
 
 def check_setup(rows):
@@ -222,7 +239,7 @@ def check_setup(rows):
         for i in range(8):
             key = f"[rsi+{4*i:#x}]" if i else "[rsi]"
             state[key] = ray[i:i+4]
-        execute_setup(program, state, 0x1d, 0x1df)
+        execute_path(program, state, 0x1d, 0x1df)
 
         def expect(regname, value):
             require(state[regname] == value, f"bad {regname} for {d}")
@@ -243,7 +260,7 @@ def check_setup(rows):
         # A node uses a 128-byte stride, distinct from a Woop block.
         node = dict(state)
         node.update({"rax": first, "[r15+0x20]": base})
-        execute_setup(program, node, 0x1df, 0x462)
+        execute_path(program, node, 0x1df, 0x462)
         require(node["rdi"] == base+128*first, "node address")
         z = max(range(3), key=lambda j: abs(d[j]))
         x, y = (z+1) % 3, (z+2) % 3
@@ -254,20 +271,20 @@ def check_setup(rows):
         cached = first ^ 0x34567
         for step, block in enumerate((first, first+1, cached)):
             if step == 0:
-                execute_setup(program, state, 0x1df, 0x6bf)
+                execute_path(program, state, 0x1df, 0x6bf)
             else:
                 # Enter the no-hit continuation. Clear the clobbered
                 # offset registers to exercise reconstruction from spills.
                 for key in ("rcx", "rdx", "rdi", "rsi", "rbp", "r12", "r13"):
                     state.pop(key, None)
                 if step == 1:
-                    execute_setup(program, state, 0x8d0, 0x6bf)
+                    execute_path(program, state, 0x8d0, 0x6bf)
                 else:
-                    execute_setup(program, state, 0x8d0, 0x635)
+                    execute_path(program, state, 0x8d0, 0x635)
                     expect("rsi", 1)
                     # Supply a new leaf reference at the traversal-loop header.
                     state["rax"] = 0x80000000 | (cached << 4) | 1
-                    execute_setup(program, state, 0x1df, 0x6bf)
+                    execute_path(program, state, 0x1df, 0x6bf)
             expect("r10", block)
             expect("r11", 1 if step == 2 else 2)
             expect("r9", base)
@@ -283,11 +300,11 @@ def check_setup(rows):
                                        ("r13", "r12", "[rsp+0xf0]"))):
                 for slot, j in zip(slots, (x, y, z)):
                     expect(slot, 16*(3*v+j))
-            execute_setup(program, state, 0x6c8, 0x6cc)
+            execute_path(program, state, 0x6c8, 0x6cc)
             expect("rdx", base+160*block)
-            execute_setup(program, state, 0x811, 0x819)
+            execute_path(program, state, 0x811, 0x819)
             expect("rcx", base+160*block+144)
-        execute_setup(program, state, 0x8d0, 0x630)
+        execute_path(program, state, 0x8d0, 0x630)
     return count
 
 
@@ -382,6 +399,35 @@ def check_flow(rows):
     require(control == expected, "padding or any-hit branch")
 
 
+def check_stack(rows):
+    program = decode_setup(rows)
+    cases = 0
+    for n, mask, kinds, sp in itertools.product(range(5), range(16), range(16), (0, 285)):
+        # Disjoint synthetic node and stack addresses. Prefetch has no data result.
+        refs = [(i+1)*16 + 1 + ((kinds >> i & 1) << 31) for i in range(4)]
+        pending = list(range(100, 100+sp))
+        state = {"rsp": 0, "rbx": sp, "rdi": 0x10000, "r10": 0x10000, "r15": 2,
+                 "[r15+0x48]": 0, "[r15+0x4]": 0, "[r15+0x68]": 0x20000, "[r15]": 4,
+                 0x10070: n}
+        state.update({0x10060+4*i: r for i, r in enumerate(refs)})
+        state.update({0x150+4*i: r for i, r in enumerate(pending)})
+        # Select the scalar count instructions interleaved with the packed slab test.
+        for pc in (0x446, 0x482, 0x489, 0x490):
+            execute_path(program, state, pc, program[1][pc])
+        state["rax"] = mask
+        end = execute_path(program, state, 0x52d, (0x1df, 0x8a1))
+        expected = pending + [refs[i] for i in range(n) if mask >> i & 1]
+        require([state[0x150+4*i] for i in range(len(expected))] == expected and
+                0x150+4*len(expected) not in state, "wrong stack writes")
+        if expected:
+            require(end == 0x1df and state["rax"] == expected[-1] and
+                    state["rbx"] == len(expected)-1, "wrong popped reference or size")
+        else:
+            require(end == 0x8a1, "missing empty-stack exit")
+        cases += 1
+    return cases
+
+
 def negatives(rows):
     setup_changes = {
         0x029: ("0x10", "0x8"),       # ray direction load
@@ -409,15 +455,24 @@ def negatives(rows):
         0x875: ("fffffffd", "fffffffe"),
         0x884: ("0x8", "0x4"),
     }
-    for pc, (old, new) in (setup_changes | changes).items():
+    stack_changes = {
+        0x490: ("0x1", "0x0"),
+        0x584: ("-0x1", "-0x2"),
+        0x587: ("edx", "ecx"),
+        0x576: ("0x4", "0x8"),
+        0x5c5: ("-0x4", "-0x8"),
+        0x5cd: ("r9d,r9d", "r9d,edx"),
+        0x647: ("0x150", "0x154"),
+    }
+    for pc, (old, new) in (setup_changes | changes | stack_changes).items():
         require(old in rows[pc], f"stale mutation {pc:x}")
         try:
-            check = check_setup if pc in setup_changes else check_flow
+            check = check_setup if pc in setup_changes else check_stack if pc in stack_changes else check_flow
             check({**rows, pc: rows[pc].replace(old, new)})
         except (KeyError, ValueError):
             continue
         raise ValueError(f"undetected change at {pc:x}")
-    print(f"{len(setup_changes)} setup and {len(changes)} mask mutations rejected without the fixture")
+    print(f"{len(setup_changes)} setup, {len(changes)} mask and {len(stack_changes)} stack mutations rejected without the fixture")
 
 
 def main():
@@ -435,6 +490,7 @@ def main():
                              "Check the compiler, flags and LightRT revision.")
         count = check_setup(after)
         print(f"{target} checked {count} direction triples on initial and subsequent blocks")
+        print(f"{target} checked {check_stack(after)} stack transitions")
         check_flow(after)
         print(f"{target} matched {len(after)} instructions and both packed mask calculations")
     negatives(after)

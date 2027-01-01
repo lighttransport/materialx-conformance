@@ -255,3 +255,4 @@ import MtlxSpec.Extension.LightBsdfSlab
 import MtlxSpec.Extension.LightBsdfTraversal32
 import MtlxSpec.Extension.LightBsdfX86Mask
 import MtlxSpec.Extension.LightBsdfX86Setup
+import MtlxSpec.Extension.LightBsdfShadowStack

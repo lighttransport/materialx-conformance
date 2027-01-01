@@ -2184,8 +2184,8 @@ coverage, a nonzero direction vector and nonnegative near time,
 `traversal32` proves the rounded tree decision equals the exact linear
 Woop scan. The interpretation assumes finite leaf operations without
 contraction. The check covers every leaf, including pruned ones.
-Clipped spatial splits, the production stack
-and instruction-level equivalence remain separate concerns.
+Clipped spatial splits and full instruction-level equivalence remain open.
+The stack proof below assumes a depth bound and valid child references.
 
 With `LIGHTRT_ROOT` set to the LightRT `95c33f6` checkout, run
 `bash scripts/check-spectral-scene.sh`. This standalone test requires
@@ -2274,6 +2274,28 @@ checked by the concrete setup replay. This does not verify arbitrary
 machine states. Decoding, the ABI, pointer validity, processor
 semantics and the rest of traversal remain trusted. The check targets
 this BVH4 routine even on machines that also offer BVH8.
+
+### BVH4 shadow traversal stack
+
+[LightBsdfShadowStack.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfShadowStack.lean)
+checks the push order for all 80 child counts and masks. The stack
+visits selected siblings in reverse order. Given a natural height that
+strictly decreases on selected edges, `run_scan` proves that the bounded
+loop terminates with the same Boolean as an ascending recursive scan.
+Each descent adds at most three pending siblings. At root height at most
+96, `depth96` gives a sufficient capacity of 289 entries, within LightRT's
+1,024. A kernel-checked example visits 385 references and needs all 289
+entries. The proof takes leaf decisions and masks as inputs and assumes
+the builder supplies the height bound.
+
+The separate x86 replay checks a single expansion through the next pop
+or empty-stack exit. It crosses five counts, 16 masks, 16 node/leaf
+patterns and two pending sizes (0 and 285). It checks the stack words,
+next reference and remaining size on the unquantized Woop path. It
+ignores prefetch effects. The C scene check builds a synthetic chain
+through slot three, with zero-block leaves for misses. It tests an empty
+result and places a real blocking triangle at each of the 289 terminal
+slots in turn.
 
 `stable_occlusion` proves the same shadow decision when both executions
 consider corresponding candidate hits and their distance intervals

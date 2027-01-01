@@ -145,3 +145,43 @@ int check_parallel_boxes(void) {
     printf("slabs: %d box decisions, %d conservative extra visits, no misses\n",count,extra);
     return !extra;
 }
+
+// Force all four boxes to intersect. Slot three continues the chain, so
+// the SSE traversal accumulates three pending leaves per level.
+int check_shadow_stack(void) {
+    _Static_assert(TRI_MAX_DEPTH == 96 && TRI_STACK_SIZE >= 289, "BVH4 stack bound");
+    float vertices[] = {0,0,1, 1,0,1, 0,1,1};
+    lrt_tri_build_options opt = {LRT_TRI_BUILD_DEFAULT,LRT_TRI_LAYOUT_BVH4,4,1};
+    lrt_tri_scene *built = lrt_tri_scene_build(vertices,1,&opt,NULL);
+    if (!built) return 1;
+    lrt_ray ray = {.org={.25f,.25f,0}, .dir={0,0,1}, .tmax=2};
+    lrt_tri_scene scene = *built;
+    _Alignas(64) lrt_bvh4_node nodes[96] = {0};
+    scene.nodes4 = nodes;
+    scene.node_count = 96;
+    scene.root = 0;
+    uint32_t *terminal[289];
+    int count = 0;
+    for (int i = 0; i < 96; ++i) {
+        nodes[i].nchildren = 4;
+        for (int j = 0; j < 4; ++j) {
+            nodes[i].hi_x[j] = nodes[i].hi_y[j] = nodes[i].hi_z[j] = 1;
+            if (j == 3 && i < 95) nodes[i].child[j] = TRI_MAKE_NODE_REF(i+1);
+            else {
+                terminal[count++] = &nodes[i].child[j];
+                nodes[i].child[j] = TRI_MAKE_LEAF_REF(0,0);
+            }
+        }
+    }
+    int failed = !TRI_REF_IS_LEAF(built->root) || count != 289 ||
+                 lrt_tri_occluded1(&scene,&ray);
+    for (int k = 0; !failed && k < count; ++k) {
+        *terminal[k] = built->root;
+        failed = !lrt_tri_occluded1(&scene,&ray);
+        *terminal[k] = TRI_MAKE_LEAF_REF(0,0);
+    }
+    lrt_tri_scene_free(built);
+    if (failed) fprintf(stderr,"depth-96 shadow traversal failed\n");
+    else printf("depth-96 shadow traversal passed all %d sole-hit positions and miss\n",count);
+    return failed;
+}

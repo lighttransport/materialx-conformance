@@ -92,7 +92,7 @@ spectral textures, skin and HDR lighting. The largest reported relative
 difference was 0.0026 for the fluorescent metal. The optional smoke
 volume case was skipped because the sample was unavailable.
 
-The local extension audit checked 15,973 theorems in 661 modules.
+The local extension audit checked 16,006 theorems in 663 modules.
 [Scene and image checks](../design/lightbsdf-spectral.md#scene-visibility-and-image-checks)
 passed for both tables on an RTX 3070, including D65 fallback and the
 upper clamp. Nine CPU shadow flag pairs passed. LightRT `95c33f6`
@@ -100,11 +100,14 @@ also passed all 36 paired disc-mean checks at 128 samples per pixel.
 Lean checked each logged RGB comparison against 3%. Peak relative
 error was 0.68111% and RMS was 0.17255%.
 
-The separate CPU scene replay passed all 36 host upload combinations
-and 122,880 rays in both single and batch mode across three BVH4 builders.
-Lean proves conservative traversal agrees with a scan given vertex
-enclosure, primitive coverage and valid barycentric hit witnesses.
-Graph decoding, primitive intersection, optimized traversal arithmetic,
+The CPU scene replay passed in forced scalar and SSE4.1 builds. Each
+checked 36 host upload combinations, 1,728 triangle boundary rays and
+368,640 traversal rays in both single and batch mode across three BVH4
+builders. Lean proves exact Woop hit soundness and completeness for
+nondegenerate projections. Traversal agrees with a scan under vertex
+enclosure and primitive coverage. The binary32 slab guarantee requires
+checked plane and inflation error bounds on finite nonparallel axes.
+Graph decoding, rounded triangle decisions, optimized traversal equivalence,
 driver translation and agreement outside the measured population remain open.
 
 ### Historical renderer regressions

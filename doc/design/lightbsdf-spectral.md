@@ -2124,9 +2124,28 @@ all vertices against their ancestor boxes. Nonnegative barycentrics
 summing to one then put each reported hit inside those boxes. The walk
 can safely skip a box if the ray segment and box have disjoint projections
 on any axis, including an axis parallel to the box face. This model uses
-a closed segment and binary grouping of child visits. It does not establish
-the correctness of triangle intersection, clipped spatial splits, the
-production stack or floating-point slab arithmetic.
+a closed segment for box overlap and binary grouping of child visits.
+
+[LightBsdfWoop.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfWoop.lean)
+models the default watertight triangle leaf over exact rationals. The
+dominant component is nonzero for every nonzero direction, including
+ties. `woop_sound` derives the barycentric witness from the three
+projected signed areas. `woop_complete` proves the converse for a
+nonzero projected determinant. The leaf accepts a hit at the near
+endpoint and rejects one at the far endpoint, following the comparisons
+in `tri_woop_one`. With this leaf, `woop_traversal` needs only a nonzero
+direction, vertex enclosure and primitive coverage. Floating-point
+edge signs and the production traversal stack remain outside that proof.
+
+[LightBsdfSlab.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfSlab.lean)
+models separate binary32 subtraction, reciprocal and multiplication
+for finite nonparallel axes with unclamped reciprocals. For a nonnegative
+hit inside the box, `slab_geometry` proves that inflating the far time
+by 1 + 10u retains the hit, with u = 2⁻²⁴. The computable `slabBudget`
+checks one-sided errors of 4u times the absolute exact plane time and
+a lower bound of 1 − u times the exact final inflation product. The
+theorem requires those checks. Parallel-axis handling, clipped spatial
+splits and SIMD instruction equivalence remain separate concerns.
 
 With `LIGHTRT_ROOT` set to the LightRT `95c33f6` checkout, run
 `bash scripts/check-spectral-scene.sh`. This standalone test requires
@@ -2135,9 +2154,12 @@ extracts the production C upload block and checks every word for all
 36 combinations of pointer presence and counts around each cutoff.
 The traversal replay builds 128 triangles in two layers and compares
 single and batched shadow queries with integer barycentric tests.
-Rays run in both directions with five segment choices. Dyadic offsets
-avoid edge and endpoint ties. The three BVH4 build qualities each run
-40,960 rays, including the spatial split builder.
+The three BVH4 build qualities each run
+122,880 rays with five segment choices, both directions and three
+slopes. Dyadic offsets avoid edge ties in that sweep. A separate set
+of 1,728 rays probes vertices, edges, both windings, dominant-axis ties
+and segment endpoints. The runner forces scalar traversal and repeats
+with SSE4.1 on Linux hosts advertising that feature.
 
 `stable_occlusion` proves the same shadow decision when both executions
 consider corresponding candidate hits and their distance intervals

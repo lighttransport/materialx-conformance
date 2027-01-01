@@ -53,6 +53,7 @@ static int shadows(lrt_tri_quality quality) {
     lrt_tri_scene *scene = lrt_tri_scene_build(vertices,128,&opt,NULL);
     if (!scene) return 1;
     int failed = 0;
+    for (int slope = -1; slope <= 1; ++slope)
     for (int k = 0; k < 5; ++k)
     for (int reverse = 0; reverse < 2; ++reverse)
     for (int y = 0; y < 64; ++y) {
@@ -60,20 +61,67 @@ static int shadows(lrt_tri_quality quality) {
         uint8_t occ[64];
         for (int x = 0; x < 64; ++x)
             rays[x] = (lrt_ray){{(2*x+1)/16.f,(4*y+1)/32.f,reverse ? 4 : 0},
-                k == 4 ? 2 : 0, {0,0,reverse ? -1 : 1}, k == 4 ? 3.5f : k+0.5f};
+                k == 4 ? 2 : 0, {slope*.375f,-slope*.625f,reverse ? -1 : 1}, k == 4 ? 3.5f : k+0.5f};
         lrt_tri_occluded1N(scene,rays,occ,64,LRT_TRI_BATCH_INCOHERENT);
         for (int x = 0; x < 64; ++x) {
-            int expected = k > 0 && 4*(x%8)+2+4*(y%8)+1 < 32;
+            int expected = 0;
+            for (int t = 1; t <= 3; t += 2) {
+                if (t < rays[x].tmin || t >= rays[x].tmax) continue;
+                int u = 4*x+2+12*slope*t, v = 4*y+1-20*slope*t;
+                if (u >= 0 && u < 256 && v >= 0 && v < 256 && u%32 + v%32 < 32)
+                    expected = 1;
+            }
             if (!!occ[x] != expected || !!lrt_tri_occluded1(scene,&rays[x]) != expected)
                 ++failed;
         }
     }
     lrt_tri_scene_free(scene);
-    printf("shadow build %d: %d mismatches on 40960 rays (single and batch)\n",quality,failed);
+    printf("shadow build %d: %d mismatches on 122880 rays (single and batch)\n",quality,failed);
     return failed != 0;
 }
 
+// Hit at t=1. Exercise all axis permutations, winding and direction signs,
+// including ties in the dominant component and the two segment endpoints.
+static int endpoints(void) {
+    const float xy[][2] = {{.25f,.25f},{0,0},{1,0},{.5f,.5f},{0,.5f},
+                           {.5f,0},{.75f,.5f},{-.25f,.5f}};
+    const float limits[][2] = {{0,2},{1,2},{0,1},{0,0x1.000002p0f},
+                               {0x1.000002p0f,2},{0,0x1.fffffep-1f}};
+    int count = 0;
+    for (int z = 0; z < 3; ++z) for (int flip = 0; flip < 2; ++flip) {
+        int x = (z+1)%3, y = (z+2)%3;
+        float v[9] = {0};
+        v[3+(flip ? y : x)] = v[6+(flip ? x : y)] = 1;
+        lrt_tri_scene *scene = lrt_tri_scene_build(v,1,NULL,NULL);
+        if (!scene) return 1;
+        for (int sign = -1; sign <= 1; sign += 2)
+        for (int tilt = 0; tilt < 3; ++tilt)
+        for (int p = 0; p < 8; ++p) for (int k = 0; k < 6; ++k) {
+            lrt_ray r = {0};
+            r.dir[z] = sign;
+            r.dir[x] = tilt*0.5f;
+            r.dir[y] = tilt ? -0.5f : -0.f;
+            r.org[z] = -sign;
+            r.org[x] = xy[p][0]-r.dir[x];
+            r.org[y] = xy[p][1]-r.dir[y];
+            r.tmin = limits[k][0];
+            r.tmax = limits[k][1];
+            int expected = p < 6 && r.tmin <= 1 && 1 < r.tmax;
+            if (!!lrt_tri_occluded1(scene,&r) != expected) {
+                fprintf(stderr,"endpoint mismatch axis=%d flip=%d sign=%d tilt=%d point=%d limit=%d\n",
+                        z,flip,sign,tilt,p,k);
+                lrt_tri_scene_free(scene);
+                return 1;
+            }
+            ++count;
+        }
+        lrt_tri_scene_free(scene);
+    }
+    printf("triangle edges and segment endpoints: %d rays passed\n",count);
+    return 0;
+}
+
 int main(void) {
-    return tables() || shadows(LRT_TRI_BUILD_FAST) || shadows(LRT_TRI_BUILD_DEFAULT)
+    return tables() || endpoints() || shadows(LRT_TRI_BUILD_FAST) || shadows(LRT_TRI_BUILD_DEFAULT)
         || shadows(LRT_TRI_BUILD_HQ);
 }

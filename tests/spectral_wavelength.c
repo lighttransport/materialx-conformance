@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { LANES = 3*1204, ROWS = LANES+401 };
+enum { LANES = 3*1212, ROWS = LANES+401+240 };
 extern int dispatch(const float in[][4], float out[][4], int rows);
 
 int main(void) {
@@ -30,11 +30,19 @@ int main(void) {
         memcpy(data,w.cdf,sizeof w.cdf);
         memcpy((char *)data+401*sizeof(float),light,sizeof light);
         data[200][1]=1;
-        for (int i=0;i<1204;i++) {
-            static const float seam[]={11184810.f/16777216,5592405.f/16777216,0,1};
+        for (int i=0;i<1212;i++) {
+            static const float seam[][3]={
+                {11184810.f/16777216,0,1},{5592405.f/16777216,0,1},{0,0,1},{1,0,1},
+                {11184811.f/16777216,0,1},{5592406.f/16777216,0,1},
+                {0x1.fffffep-1f,15,16},{0x1.fffffep-1f,0,3},{0x1.fffffep-1f,1,3},
+                {0,1,3},{0,2,3},{5592405.f/16777216,5,16}};
+            if (i>=1200) {
+                memcpy(data[201+i],seam[i-1200],sizeof seam[0]);
+                continue;
+            }
+            data[201+i][2]=1;
             float t=w.cdf[(i/3)%400];
-            data[201+i][0]=i>=1200 ? seam[i-1200] :
-                i%3==0 ? t : nextafterf(t,i%3==1 ? 0.f : 1.f);
+            data[201+i][0]=i%3==0 ? t : nextafterf(t,i%3==1 ? 0.f : 1.f);
         }
         LbsParams p={0};
         _Static_assert(sizeof p == 84*sizeof(float), "GLSL parameter layout");
@@ -50,20 +58,23 @@ int main(void) {
         memcpy((char *)data+8192*sizeof(float), &p, sizeof p);
         if (!dispatch(data,result,ROWS)) return 1;
         double maxRel=0;
-        for (int i=0;i<1204;i++) {
-            float nm[3],pdf[3], u=data[201+i][0];
+        for (int i=0;i<1212;i++) {
+            float nm[3],pdf[3], *row=data[201+i];
+            float u=sp_stratum((unsigned)row[1],(unsigned)row[2],row[0]);
+            double ideal=(row[1]+fmin(row[0],0x1.fffffep-1))/row[2];
             wl_hero(&w,u,nm,pdf);
             for (int j=0;j<3;j++) {
                 float *r=result[3*i+j];
-                float f=u+j/3.f;
-                f-=floorf(f);
+                float f=sp_phase(u,j);
+                double x=ideal+j/3.0;
+                if (!(fabs(f-(x-floor(x)))<0.0000004)) return 1;
                 int c=0;
                 while (c<399 && w.cdf[c+1]<=f) ++c;
                 double rel=fabs((double)r[1]/pdf[j]-1);
                 if (rel>maxRel) maxRel=rel;
                 int cell=(int)(nm[j]-380);
-                if (cell>399) cell=399;
-                if (!(fabs(r[0]-nm[j])<=0.0001 && r[1]==w.cdf[c+1]-w.cdf[c] &&
+                if (cell!=c || wl_pdf(&w,nm[j])!=pdf[j]) return 1;
+                if (!(380+c<=r[0] && r[0]<381+c && fabs(r[0]-nm[j])<=0.0001 && r[1]==w.cdf[c+1]-w.cdf[c] &&
                       rel<=1.0/8000 && r[2]==light[cell] && fabs(3*r[3]*pdf[j]-1)<0.00013)) {
                     fprintf(stderr,"mode %d u %a lane %d CPU %a/%a GPU %a/%a illum %g/%g\n",
                             mode,u,j,nm[j],pdf[j],r[0],r[1],light[cell],r[2]);
@@ -92,6 +103,23 @@ int main(void) {
         lbs_lane_params(&p,incident,&q);
         if (!lb_prepare(&q,n,&state)) return 1;
         double lobe=lbs_lobe_cos(&p,1,&state,n,incident[0],0);
+        // With flat excitation and diffuse colour, each five-nm cell has
+        // probability 1/80. Check the draw, PDF and reconstructed kernel.
+        for (int i=0;i<240;i++) {
+            float *r=result[LANES+401+i];
+            if (!mode) {
+                if (r[3]!=0 || r[1]!=0) return 1;
+                continue;
+            }
+            int lo=380+5*(i/3);
+            float expected=i%3==2 ? nextafterf(lo+5,0) : lo+2.5f*(i%3);
+            if (!(r[3]==1 && r[0]==expected && fabs(r[2]-1/3.141592653589793)<1e-6 &&
+                  fabs(r[1]*r[2]/400-energy)<1e-5)) {
+                fprintf(stderr,"fluorescence probe %d nm %g expected %g weight %g pdf %g\n",
+                        i,r[0],expected,r[1],r[2]);
+                return 1;
+            }
+        }
         if (!(lobe>0 && fabs(mass-1)<1e-5 &&
               fabs(energy-p.fluor_yield*0.5*lobe)<1e-5)) return 1;
     }

@@ -1859,10 +1859,15 @@ scales the PDF error by g and covers rejection with radius g. At g = 1
 this reduces to the original enclosure. `gain_flight` also propagates
 the three partner throughput and weight products into the flight.
 `cmfCell_ok` handles separate operations in a selected CMF cell,
-including t = 1 in the final cell. The caller supplies the cell,
-interpolation parameter enclosure and gain bound. The result
-assumes prepared optical terms, partner lanes, color matching functions
-and scene inputs. It does not bound visibility or Monte Carlo noise.
+including t = 1 in the final cell. [LightBsdfCameraInputs.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfCameraInputs.lean)
+derives that cell and interpolation parameter for every binary32 wavelength
+in the closed interval from 380 to 780 nm. The final endpoint uses cell 79.
+`prepared_camera` computes input radii from reference and observed values,
+uses the exact lobe-to-PDF ratio as the gain bound, and propagates the
+three partner products through roulette. A zero reference density requires
+a zero contribution. The theorem assumes supplied scene values, optical
+terms, partner histories, CMF tables and a shared event sequence. Visibility,
+scene decoding and Monte Carlo noise remain outside the bound.
 
 `sampled_band` covers the packet offset, rounded addition, fractional
 wrap and wavelength conversion with separate or fused scaling. It
@@ -2015,7 +2020,14 @@ gives the 0.0002 nm bound for both fused and separate scaling
 under the integer predicate `gatherCovered`.
 
 The fixed pixel and pass in `spt_light_iteration` leave 16 seed bits
-after the shift. The CPU replay enumerates these seeds, every iteration
+after the shift.
+[LightBsdfGatherSeed.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfGatherSeed.lean)
+models the unsigned hash and proves that reduction. Lean checks 32 blocks
+of 2,048 seeds by kernel evaluation. `gather_seed_error` gives the
+0.0002 nm bound for any seed, 16 through 64 iterations, every valid
+stratum and all three lanes in both scaling modes.
+
+The CPU replay enumerates these seeds, every iteration
 count and each stratum. Integer phase uses numerator
 3(i·2²⁴ + k) + j·n·2²⁴ and denominator 3n·2²⁴. Before taking the
 remainder, the replay checks `gatherCovered` using the absolute
@@ -2034,19 +2046,32 @@ wavelengths and the bands selected by the flush.
 
 ### MaterialX Vulkan wavelength sampler
 
-`python3 scripts/check-lightbsdf-contraction.py wavelength-vk` validates
-the assembled MaterialX path shader and compares its inverse CDF and
-hero functions to a normalized SPIR-V fixture. It then dispatches an
-isolated GLSL probe with the host table. The cases include uniform and
-peaked lighting, each CDF edge and neighboring floats, the two grid
-seams and a rounded input of one. The probe checks the light lookup,
-wavelength, PDF and reciprocal three-lane weight.
+Use LightRT `1b3342e` on the local `spectral-phase-fix` branch for this check.
 
-This renderer uses `fract` directly before inversion. Its CPU
-counterpart uses the same wrap rule. The corrected `spectral_pt`
-grid theorem does not apply here.
+```sh
+python3 scripts/check-lightbsdf-contraction.py wavelength-vk --root "$LIGHTRT_ROOT"
+```
+
+The check validates the assembled MaterialX path shader and compares
+stratification, phase, inverse CDF and hero functions to a normalized
+SPIR-V fixture. An isolated GLSL probe uses the host table for uniform
+and peaked lighting. It checks CDF edges and neighboring floats, both
+third boundaries, rounded one, cell ownership, PDFs and lane weights.
+
+The direct fractional wrap in LightRT `f52fc0d` could map a sample just
+below a seam to phase zero. CPU and GLSL now split the sample count by
+three to classify the stratum, correct the rounded quotient, and use
+the predecessor of one on early wrap.
+[LightBsdfSceneCDF.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfSceneCDF.lean)
+checks the two regressions and proves the third comparisons on the
+24-bit draw grid. `beforeThird_ok` also covers other draws that compare
+identically to exact and rounded thirds. For a phase in [0,1) and CDF
+endpoints zero and one, nine bisections select a positive-mass bracket.
+Clamping to the predecessor of the upper wavelength keeps interpolation
+in the selected cell even at fraction one. The ideal defensive mixture
+sums to one for normalized importance masses.
 [LightBsdfSceneSampler.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfSceneSampler.lean)
-records both zero-phase seam witnesses and the ideal defensive
+retains the historical witnesses and proves the defensive
 mixture floor of 1/2000. CPU stores each density rounded
 independently. GLSL uses the difference of rounded CDF endpoints.
 The measured PDF discrepancy includes this difference.
@@ -2054,7 +2079,20 @@ For each cell in both test tables, the probe checks that the relative
 mass difference is at most 1/8000. Under this condition,
 `sceneMass_weight` bounds the relative difference of the reciprocal
 weights by 1/7999 before final reciprocal rounding. It assumes the
-same selected cell and a positive CPU density.
+same selected cell and a positive CPU density. For nonnegative cell means,
+`density_bias` bounds the density contribution to the integral error by
+1/8000 of the integral under the relative mass hypothesis. This excludes
+within-cell sampling, quadrature and final arithmetic errors.
+
+[LightBsdfFluorTransport.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfFluorTransport.lean)
+proves normalization over 80 five-nm excitation cells for positive total
+weight. With positive direction and branch densities and support wherever
+excitation is positive, the estimator factors cancel. Normalized emission
+and yield at most one then bound the 400-cell total by excitation.
+`fluorLane_ok` covers CPU and GLSL evaluation orders while preserving
+the observer wavelength. The Vulkan probe tests flat excitation at
+fractions zero, one half and one in each cell. Both renderers clamp the
+upper endpoint to keep the incident wavelength in its sampled cell.
 
 For a fixed diffuse material, the probe also integrates
 the emission density and fluorescent kernel over 400 one-nm cells,

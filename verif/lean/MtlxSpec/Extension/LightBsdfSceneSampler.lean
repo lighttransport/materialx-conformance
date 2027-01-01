@@ -7,7 +7,7 @@ set_option autoImplicit false
 set_option maxHeartbeats 2000000
 set_option maxRecDepth 16000
 
-/-- SPEC: LightRT spectral.glsl vksp_hero. The inverse CDF receives
+/-- SPEC: LightRT f52fc0d spectral.glsl vksp_hero. The legacy inverse CDF receives
 the fractional part directly, including when the sum rounded to one. -/
 def scenePhase (hero : ℚ) (j : ℕ) : ℚ :=
   let off := if j = 1 then magnitudeRat 0x3eaaaaab else

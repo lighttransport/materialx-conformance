@@ -55,7 +55,10 @@ full renderer kernel.
 ### Production spectral checks
 
 The local checks used LightRT `f52fc0d` with in-progress Vulkan volume
-and graph changes. The CUDA sampler sources are unchanged since the
+and graph changes for the earlier CUDA, film and extended CLI runs.
+The MaterialX shader, fluorescence and nine transport cases below were
+rerun on LightRT `1b3342e` on the separate `spectral-phase-fix` branch.
+The CUDA sampler sources are unchanged since the
 CI pin. These results do not replace the release baseline.
 
 | Check | Result |
@@ -64,14 +67,14 @@ CI pin. These results do not replace the release baseline.
 | RTX 3070 replay | Six camera draws around the two seams, camera and particle restarts, 1,200 particle/view/flush boundary probes and 519 host-prepared strata passed. |
 | [Gathering](../design/lightbsdf-spectral.md#stratified-gathering) | All 385,351,680 reachable CPU lane samples passed with maximum error 0.00010741 nm. Lean gives a counterexample for unrestricted synthetic draws. |
 | Film regression | At 512 spp the 250 nm and textured 430 nm mean shifts were +0.076% and +0.059% on CUDA, +0.075% and +0.058% on Vulkan. All four passed CPU cross-checks. Six CPU digests and 18 disabled-film checks passed. |
-| [MaterialX shader](../design/lightbsdf-spectral.md#materialx-vulkan-wavelength-sampler) | The two sampler functions matched in both the committed and working tree SPIR-V. Across 7,224 isolated probe lanes the worst relative PDF difference was 0.00010923. |
-| Fluorescence | Summing 400 one-nm emission cells gave 0.999999761. The normal-incidence kernel integrated to zero with yield off and 0.09386956 with yield 0.75, matching yield times absorption times the prepared diffuse lobe. |
+| [MaterialX shader](../design/lightbsdf-spectral.md#materialx-vulkan-wavelength-sampler) | The four sampler functions matched the reviewed SPIR-V fixture. Across 7,272 isolated probe lanes the worst relative PDF difference was 0.00010923. |
+| Fluorescence | All 240 indirect draws per mode passed. Summing 400 one-nm emission cells gave 0.999999761. The normal-incidence kernel integrated to zero with yield off and 0.09386956 with yield 0.75, matching yield times absorption times the prepared diffuse lobe. |
 | CPU and Vulkan transport | All nine equivalence cases passed. The largest reported relative difference was 0.0068 for the fluorescent material under D65. |
 
-Lean proves a 0.0002 nm bound for both scaling modes under the
-integer condition `gatherCovered`. The CPU replay checks this condition
-for each reachable draw, stratum and lane. RNG reachability remains
-an executable check. The Vulkan packet probe passed 519 strata in
+Lean proves a 0.0002 nm bound for both scaling modes for every
+seed of the modeled gathering hash, every count from 16 through 64,
+every valid stratum and all three lanes. The independent CPU replay
+checks `gatherCovered` on the production draws. The Vulkan packet probe passed 519 strata in
 both compilation modes. CUDA and Vulkan each included all 136 cases
 close enough to the wrap to require direct Lean kernel evaluation.
 
@@ -79,12 +82,17 @@ Both prepared CDF tables satisfied the `sceneMass_weight`
 hypothesis on every cell, bounding the relative change in the
 reciprocal weight by 1/7999 before reciprocal rounding.
 
-The Vulkan CLI passed 19 CPU comparisons including graph evaluation,
+On `1b3342e` all nine Vulkan CLI comparisons passed. The CPU path
+replay also checked a linear CMF ramp and band selection at all
+8,716,289 binary32 wavelengths from 380 to 780 nm. Lean's
+`prepared_camera` assumes supplied optical terms and partner histories.
+
+The earlier extended Vulkan CLI passed 19 CPU comparisons including graph evaluation,
 spectral textures, skin and HDR lighting. The largest reported relative
 difference was 0.0026 for the fluorescent metal. The optional smoke
 volume case was skipped because the sample was unavailable.
 
-The local extension audit checked 15,746 theorems in 655 modules.
+The local extension audit checked 15,920 theorems in 659 modules.
 Visibility, input preparation, hardware instruction semantics, driver
 translation and stochastic image agreement remain outside the proof.
 

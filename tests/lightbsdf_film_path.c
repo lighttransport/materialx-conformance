@@ -38,9 +38,15 @@ static int roulette_grid(float largest, unsigned expected) {
 }
 
 static int band_grid(const float *cmf) {
+    float ramp[3*SPT_NB];
+    for (int i = 0; i < 3*SPT_NB; ++i) ramp[i] = (float)(i/3);
     float bands[80] = {0}, w[4] = {0}, L[4] = {1};
     for (uint32_t bits = 0x43be0000; bits <= 0x44430000; ++bits) {
         memcpy(w, &bits, sizeof(bits));
+        float interp[3];
+        spt_cmf(ramp, w[0], interp);
+        for (int c = 0; c < 3; ++c)
+            if (!(fabs(interp[c] - ((double)w[0]-380)/5) <= 2e-5)) return 1;
         int b = (int)(((double)w[0]-380)/5);
         if (b == 80) b = 79;
         float xyz[3] = {0};

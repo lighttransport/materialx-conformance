@@ -246,3 +246,6 @@ import MtlxSpec.Extension.LightBsdfFilmGather
 import MtlxSpec.Extension.LightBsdfFilmAmplification
 import MtlxSpec.Extension.LightBsdfSceneSampler
 import MtlxSpec.Extension.LightBsdfGatherSeed
+import MtlxSpec.Extension.LightBsdfSceneCDF
+import MtlxSpec.Extension.LightBsdfFluorTransport
+import MtlxSpec.Extension.LightBsdfCameraInputs

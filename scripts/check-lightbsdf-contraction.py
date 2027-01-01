@@ -263,22 +263,30 @@ extern "C" int dispatch(const float in[][4], float out[][4], int rows) {
 def scene_sampler(asm):
     """Keep shared IDs across vksp_hero and its three inverse-CDF calls."""
     functions = dict(re.findall(r"^ *(%\d+) = (OpFunction .*?OpFunctionEnd)", asm, re.M | re.S))
-    hero, = [body for body in functions.values() if body.count(" Fract ") == 3
-             and body.count("OpFunctionCall ") == 3]
-    invert, = set(re.findall(r"OpFunctionCall %\d+ (%\d+)", hero))
+    stratum, = [key for key, body in functions.items() if body.count("OpUMod ") == 2]
+    def calls(body):
+        return re.findall(r"OpFunctionCall %\d+ (%\d+)", body)
+    hero, = [body for body in functions.values()
+             if len(calls(body)) == 6 and len(set(calls(body))) == 2
+             and body.count("OpCompositeConstruct") == 2]
+    phase, invert = calls(hero)[:2]
+    if calls(hero) != [phase, invert]*3:
+        raise ValueError("unexpected wavelength lane calls")
     constants = dict(re.findall(r"^ *(%\d+) = OpConstant %\d+ (\S+)", asm, re.M))
     scene, = re.findall(r"OpDecorate (%\d+) Binding 12\b", asm)
-    ids = {scene: "scene", invert: "invert"}
+    ids = {scene: "scene", invert: "invert", phase: "phase", stratum: "stratum"}
     def rename(m):
         key = m[0]
         if key in constants:
             return constants[key]
         return ids.setdefault(key, "%" + str(len(ids)))
     return re.sub(r"%\d+", rename, "\n".join(
-        line.strip() for line in (functions[invert]+"\n"+hero).splitlines()))+"\n"
+        line.strip() for line in "\n".join((functions[stratum], functions[phase], functions[invert], hero)).splitlines()))+"\n"
 
 
 def check_scene_sampler(root, work):
+    if "float vksp_stratum(" not in (root/"vk/shaders/spectral.glsl").read_text():
+        raise ValueError("wavelength-vk requires the corrected LightRT sampler. Use --root with LightRT 1b3342e.")
     directory = root / "vk/shaders"
     body = (directory/"trace_materialx_path.spv.h").read_text().split("{", 1)[1]
     for suffix in ("inc", "inc2"):
@@ -325,6 +333,9 @@ int dispatch(const float in[][4], float out[][4], int rows) {
         host.write_text(host.read_text().replace("static vk_pipeline pipe;", "vk_pipeline pipe = {0};")
                         .replace("return ok;", "vk_pipeline_destroy(e, &pipe); return ok;", 1))
         source = (root / "vk/shaders/spectral.glsl").read_text()
+        def body(signature):
+            start = source.index(signature)
+            return source[start:source.index("\n}", start)+2]+"\n"
         shader = work / "wavelength.comp"
         layout = (root/"tests/lightbsdf_spectral_vk_test.comp").read_text()
         unpack = layout[layout.index("  LbsParams p;"):layout.index("  vec3 wo = v3(")]
@@ -339,20 +350,33 @@ layout(binding=0,std430) readonly buffer In { float specScene[]; };
 layout(binding=1,std430) writeonly buffer Out { vec4 results[]; };
 layout(push_constant) uniform Push { uint mode, count, samples, seed; } pc;
 """ + source[:source.index("// sp_cmf:")] +
+                          body("float vksp_fluor_exc_cos(") + body("bool vksp_fluor_sample(") +
                           layout[layout.index("float f(uint"):layout.index("void main()")].replace("in_[", "specScene[") + """
 void main() {
     uint i = gl_GlobalInvocationID.x;
     if (i >= pc.count) return;
-    if (i >= pc.count - 401u) {
+    if (i >= pc.count - 641u) {
         uint o = 8192u;
 """ + unpack + """
-        float lam = 380.5 + float(i - (pc.count - 401u));
+        if (i >= pc.count - 240u) {
+            uint r = i - (pc.count - 240u);
+            float offset = r%3u == 0u ? 0.0 : r%3u == 1u ? 0.5 : 1.0;
+            vec3 wi;
+            float nmIn, weight, pdfDir;
+            bool ok = vksp_fluor_sample(p,vec3(0,0,1),0,0,(float(r/3u)+0.5)/80.0,
+                                        offset,wi,nmIn,weight,pdfDir);
+            results[i] = vec4(nmIn,weight,pdfDir,ok ? 1.0 : 0.0);
+            return;
+        }
+        float lam = 380.5 + float(i - (pc.count - 641u));
         vec3 n = vec3(0,0,1);
         results[i] = vec4(lbs_fluor_emission(p,lam),lbs_fluor_kernel(p,n,n,450.5,lam),0,0);
         return;
     }
     vec3 nm, pdf;
-    vksp_hero(specScene[804u+4u*(i/3u)],nm,pdf);
+    uint base = 804u+4u*(i/3u);
+    float u = vksp_stratum(uint(specScene[base+1]),uint(specScene[base+2]),specScene[base]);
+    vksp_hero(u,nm,pdf);
     uint j = i%3u;
     results[i] = vec4(nm[j],pdf[j],vksp_illum(nm[j]),1.0/(3.0*pdf[j]));
 }

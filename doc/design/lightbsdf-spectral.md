@@ -2275,6 +2275,41 @@ machine states. Decoding, the ABI, pointer validity, processor
 semantics and the rest of traversal remain trusted. The check targets
 this BVH4 routine even on machines that also offer BVH8.
 
+### BVH builder checks
+
+LightRT's `formal/LightRT/BVH/Tree.lean` proves containment and preservation
+of primitive multiplicity for a partitioning binary builder. Its
+`Flat.lean` and `AnyHit.lean` prove properties of traversal over reachable
+slots. A builder that drops a triangle could make traversal and a scan of
+those same slots agree. The additional checks compare against the original
+input domain.
+
+In LightRT `096bed3`, `BVH/Builder.lean` checks that object splits
+give a permutation of the input IDs. It permits duplicates for spatial
+splits and still requires every ID. It also derives the bounded traversal
+capacity from the checked fanout and depth. `BVH/Collapse.lean` proves
+that expanding any internal slot preserves primitive multiplicity and
+containment, with strict height descent from the binary root.
+The C split rule limits the larger partition to the number of singleton
+leaves that fit in the remaining levels. It bisects the reordered range
+when a centroid split exceeds this budget.
+
+LightRT's dump validator uses Möller–Trumbore blocks. For the spectral
+scene, `tests/spectral_woop.c` walks the default BVH4 Woop layout from
+the root. It checks preorder allocation, block spans, measured depth,
+input IDs and all nine vertex words of each live slot against the source.
+The mathematical proofs and concrete checks leave the C implementation
+of collapse and geometric coverage of clipped spatial splits open.
+
+LightRT's default `formal/tools/bvhcheck.py` run at that revision covered
+120 builds with 200 rays each. The maximum calculated stack requirement
+was 18. Robust any-hit agreed with brute force for 5,400 ordinary and
+1,200 spatial-split rays. Robust closest-hit differed from brute force on
+52 of 5,400 ordinary rays, including 42 hit/miss differences. The separate
+exact-nearest configuration matched brute force on those 5,400 rays.
+The plain configuration also reported uncovered hits. These comparisons
+use the dump validator's Möller–Trumbore leaf results.
+
 ### BVH4 shadow traversal stack
 
 [LightBsdfShadowStack.lean](../../verif/lean/MtlxSpec/Extension/LightBsdfShadowStack.lean)

@@ -130,7 +130,10 @@ Lean checked axis selection, packed offsets, mask extraction, padding
 removal and the nonzero branch. The [stack proof](../design/lightbsdf-spectral.md#bvh4-shadow-traversal-stack)
 shows 289 entries suffice under strict height descent from depth at most
 96. Scalar and SSE4.1 traversal passed the miss and all 289 sole-hit
-positions on a synthetic depth-96 tree. Builder invariants, full
+positions on a synthetic depth-96 tree. The [builder replay](../design/lightbsdf-spectral.md#bvh-builder-checks)
+verified all 128 input IDs and their exact vertex words for all three
+BVH4 builders in both builds. Each tree had depth three, giving a
+ten-entry stack bound. General C builder correctness, full
 instruction equivalence, graph decoding, driver translation and agreement
 outside the measured population remain open.
 

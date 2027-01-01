@@ -40,6 +40,8 @@ static int tables(void) {
     return 0;
 }
 
+int check_shadow_builder(const lrt_tri_scene *, const float *, lrt_tri_quality);
+
 // Two layers of 64 right triangles. Use dyadic samples away from edges
 // and endpoints. The oracle uses integer barycentric numerators.
 static int shadows(lrt_tri_quality quality) {
@@ -52,6 +54,11 @@ static int shadows(lrt_tri_quality quality) {
     lrt_tri_build_options opt = {quality,LRT_TRI_LAYOUT_BVH4,4,1};
     lrt_tri_scene *scene = lrt_tri_scene_build(vertices,128,&opt,NULL);
     if (!scene) return 1;
+    if (check_shadow_builder(scene,vertices,quality)) {
+        fprintf(stderr,"invalid BVH4 builder output for quality %d\n",quality);
+        lrt_tri_scene_free(scene);
+        return 1;
+    }
     int failed = 0;
     for (int slope = -1; slope <= 1; ++slope)
     for (int k = 0; k < 5; ++k)

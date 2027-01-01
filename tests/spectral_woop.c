@@ -185,3 +185,55 @@ int check_shadow_stack(void) {
     else printf("depth-96 shadow traversal passed all %d sole-hit positions and miss\n",count);
     return failed;
 }
+
+// Validate the default Woop layout separately from LightRT's MT dump checker.
+// Walk from the root so an unreachable block cannot hide a missing input ID.
+typedef struct {
+    const lrt_tri_scene *scene;
+    const float *vertices;
+    uint32_t next_node, next_block, depth, seen[128];
+} shadow_builder;
+
+static int check_ref(shadow_builder *b, uint32_t ref, uint32_t depth) {
+    const lrt_tri_scene *s = b->scene;
+    if (depth > TRI_MAX_DEPTH) return 1;
+    if (depth > b->depth) b->depth = depth;
+    if (!TRI_REF_IS_LEAF(ref)) {
+        uint32_t i = TRI_REF_NODE(ref);
+        if (i != b->next_node || i >= s->node_count) return 1;
+        ++b->next_node;
+        const lrt_bvh4_node *node = &s->nodes4[i];
+        if (node->nchildren < 2 || node->nchildren > 4) return 1;
+        for (uint32_t j = 0; j < node->nchildren; ++j)
+            if (check_ref(b,node->child[j],depth+1)) return 1;
+        return 0;
+    }
+    uint32_t n = TRI_REF_NBLOCKS(ref);
+    if (!n || TRI_REF_BLOCK(ref) != b->next_block || n > s->block_count-b->next_block)
+        return 1;
+    for (uint32_t j = 0; j < n; ++j) {
+        const float *block = s->wblk + 40*b->next_block++;
+        for (int lane = 0; lane < 4; ++lane) {
+            uint32_t id;
+            memcpy(&id,block+36+lane,sizeof id);
+            if (id == LRT_TRI_NO_HIT) continue;
+            if (id >= 128) return 1;
+            ++b->seen[id];
+            for (int k = 0; k < 9; ++k)
+                if (memcmp(block+4*k+lane,b->vertices+9*id+k,sizeof(float))) return 1;
+        }
+    }
+    return 0;
+}
+
+int check_shadow_builder(const lrt_tri_scene *s, const float *vertices, lrt_tri_quality quality) {
+    shadow_builder b = {.scene=s, .vertices=vertices};
+    if (s->layout != 4 || !s->wblk || check_ref(&b,s->root,0) ||
+        b.next_node != s->node_count || b.next_block != s->block_count ||
+        b.depth != s->stats.max_depth) return 1;
+    for (int i = 0; i < 128; ++i)
+        if (!b.seen[i] || (quality != LRT_TRI_BUILD_HQ && b.seen[i] != 1)) return 1;
+    printf("builder %d: 128 input IDs and vertices verified, depth %u, stack bound %u\n",
+           quality,b.depth,1+3*b.depth);
+    return 0;
+}

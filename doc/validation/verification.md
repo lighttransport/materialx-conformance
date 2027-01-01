@@ -86,13 +86,16 @@ On `1b3342e` all nine Vulkan CLI comparisons passed. The CPU path
 replay also checked a linear CMF ramp and band selection at all
 8,716,289 binary32 wavelengths from 380 to 780 nm. Lean's
 `prepared_camera` assumes supplied optical terms and partner histories.
+`packet_camera` derives partner histories from the initial three- or
+four-lane packet, supplied optical terms and a common event sequence.
+It supports steps without roulette and steps with the 0.95 cap.
 
 The earlier extended Vulkan CLI passed 19 CPU comparisons including graph evaluation,
 spectral textures, skin and HDR lighting. The largest reported relative
 difference was 0.0026 for the fluorescent metal. The optional smoke
 volume case was skipped because the sample was unavailable.
 
-The local extension audit checked 16,149 theorems in 670 modules.
+The local extension audit checked 16,162 theorems in 670 modules.
 [Scene and image checks](../design/lightbsdf-spectral.md#scene-visibility-and-image-checks)
 passed for both tables on an RTX 3070, including D65 fallback and the
 upper clamp. Nine CPU shadow flag pairs passed. LightRT `95c33f6`
@@ -117,11 +120,23 @@ Woop runs matched the brute-force distance and the first multi-hit
 distance on all 36,000 rays. The forced-scalar run also matched on its
 own 36,000 rays. The binary32 underflow regression passed in BVH4 and
 BVH8 for single-hit and multi-hit queries. The LightRT BVH axiom audit
-closed 186 declarations, including the counterexample to the former
-32u margin and the fixed-segment traversal proofs. FP64 traversal matched the FP64 leaf scan in all three
-runs. Comparing FP32 against FP64 gave 1,456 hit/miss differences in
+closed 191 declarations, including the counterexample to the former
+32u margin and the fixed-segment traversal proofs. FP64 traversal
+matched the FP64 leaf scan in all three runs. Comparing FP32 against FP64 gave 1,456 hit/miss differences in
 each of the first two runs and 1,446 in forced scalar. All occurred
 on rays aimed at vertices or edges.
+
+The extended [builder replay](../design/lightbsdf-spectral.md#bvh-builder-checks)
+ran 51 builds at 42 rays each with one seed. Woop passed 378 ordinary
+and 84 spatial-split rays with no uncovered hits. Scalar and SIMD agreed
+on distance and primitive ID. The original-segment underflow cases
+correctly reported missing coverage in BVH4 and BVH8. The validator
+also rejected a changed vertex word and swapped source rows. These
+checks still trust the C leaf results and dump decoding.
+
+With the optional lower-endpoint exit, scalar and SIMD each matched
+the leaf scan on 36,000 rays. The [layer benchmark](../design/lightbsdf-spectral.md#closest-hit-pruning)
+showed a slowdown on control rays, so the exit remains disabled by default.
 
 The scalar and SSE4.1 slab runs each checked 28,000 box decisions
 including both signs of zero and zero-width boxes. Both matched the

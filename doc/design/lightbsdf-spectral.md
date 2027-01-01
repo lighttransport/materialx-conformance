@@ -1869,6 +1869,16 @@ a zero contribution. The theorem assumes supplied scene values, optical
 terms, partner histories, CMF tables and a shared event sequence. Visibility,
 scene decoding and Monte Carlo noise remain outside the bound.
 
+`packet_camera` removes the supplied partner histories for continuous
+scattering events. It starts LightBSDF packets at (4/3, 4/3, 4/3, 0)
+and ordinary packets at (1, 1, 1, 1). Each event multiplies all four
+lanes by their own optical weights before computing the shared roulette
+probability. The event can skip roulette or use one 24-bit draw and the
+0.95 cap. `packet_chain` carries the resulting enclosures through an
+arbitrary list of events. Any lane can then feed the camera output proof.
+The event list, optical terms, roulette schedule, scene observations and
+CMF table remain inputs. This result does not model the 1.0 cap.
+
 `sampled_band` covers the packet offset, rounded addition, fractional
 wrap and wavelength conversion with separate or fused scaling. It
 proves membership of the rounded sample without requiring an input
@@ -2296,7 +2306,7 @@ The C split rule limits the larger partition to the number of singleton
 leaves that fit in the remaining levels. It bisects the reordered range
 when a centroid split exceeds this budget.
 
-LightRT's dump validator uses Möller–Trumbore blocks. For the spectral
+The original dump validator used Möller–Trumbore blocks. For the spectral
 scene, `tests/spectral_woop.c` walks the default BVH4 Woop layout from
 the root. It checks preorder allocation, block spans, measured depth,
 input IDs and all nine vertex words of each live slot against the source.
@@ -2311,6 +2321,15 @@ was 18. Robust any-hit agreed with brute force for 5,400 ordinary and
 exact-nearest configuration matched brute force on those 5,400 rays.
 The plain configuration also reported uncovered hits. These comparisons
 use the dump validator's Möller–Trumbore leaf results.
+
+LightRT `f29c03e` also checks BVH4 and BVH8 Woop blocks.
+`input_coverage` combines the ID check with an exact comparison of all
+nine vertex words per live slot and a per-ray check. A computed hit
+needs a copy with the same ID and distance whose entire box path passes.
+This permits a spatial split to clip other copies. The result assumes
+valid child indices and a common leaf function. The dump and C leaf
+results are trusted. The validator rejects a one-bit change to a vertex
+and an interchange of two source rows.
 
 ### Closest-hit pruning
 
@@ -2361,6 +2380,32 @@ coverage of accepted hits by the original segment tests, `segment_root`
 proves equality with a scan of all leaves. No bound relating a rounded
 leaf distance to its box entry is needed. Original segment coverage and
 the geometric accuracy of the leaf remain separate questions.
+
+The same underflow witness refutes unrestricted original segment
+coverage. If the ray ends at 1/8, the box at 1/4 is outside the
+segment even though the leaf reports zero. The regression requires
+the checker to detect missing coverage on this input in both widths.
+The validator certifies coverage for the supplied rays only.
+
+`EntryPrune.floor_stop` proves that after an accepted hit at the lower
+endpoint, no valid suffix of the candidate list can improve the
+distance. `LRT_TRI_EARLY_TMIN` enables this exit in scalar, SSE BVH4
+and AVX2 BVH8 closest-hit queries. Multi-hit still needs other hits.
+The option defaults off because control rays slowed down.
+
+The `wtcheck --bench-floor` microbenchmark uses 512 overlapping layers
+and 20,000 rays per row. Median CPU time in microseconds per ray over
+three local runs at `-O2 -mavx2 -mfma -ffp-contract=off` was
+
+| Layout | First hit | Default | Early exit enabled |
+| --- | --- | ---: | ---: |
+| BVH4 | At lower endpoint | 12.19 | 0.13 |
+| BVH8 | At lower endpoint | 12.54 | 0.20 |
+| BVH4 | Above lower endpoint | 12.06 | 13.34 |
+| BVH8 | Above lower endpoint | 12.31 | 13.74 |
+
+These synthetic timings do not estimate the frequency of endpoint
+hits in rendered scenes.
 
 ### FP64 traversal and edge cases
 

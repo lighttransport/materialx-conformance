@@ -162,4 +162,102 @@ theorem prepared_camera (p : Primary) (m : Fuse) (f : Bool) (mode : DeviceMode)
     (cmfValue_ok cx _) (cmfValue_ok cy _) (cmfValue_ok cz _) e.ok
     (initialLane_ok true) (by norm_num) (steps_ok steps h) mis.ok env.ok medium.ok hn⟩
 
+/-- SPEC: LightRT spt_kernel.h spt_roulette. A packet event
+supplies optical terms and one common draw. Partner throughputs are
+computed from the preceding events. -/
+structure PacketEvent where
+  lane : Fin 4 → Optical
+  draw : Fin 16777216
+  roulette : Bool
+
+def PacketEvent.advance (t : Fin 4 → B) (e : PacketEvent) : Fin 4 → B :=
+  let a := fun i => (t i).mul (e.lane i).bound
+  let q := packetQ (a 0) (a 1) (a 2) (a 3)
+  if !e.roulette then a else fun i => rouletteBound (a i) (observed q (gridQ q.v)) (e.draw.val/16777216 : ℚ)
+
+noncomputable def PacketEvent.reference (t : Fin 4 → ℝ) (e : PacketEvent) : Fin 4 → ℝ :=
+  let a := fun i => t i * (e.lane i).weight
+  let q := packetReal (a 0) (a 1) (a 2) (a 3)
+  if !e.roulette then a else fun i => if (e.draw.val:ℝ)/16777216 < q then a i/q else 0
+
+theorem PacketEvent.advance_ok (e : PacketEvent) (valid : ∀ i, (e.lane i).valid)
+    {t : Fin 4 → B} {T : Fin 4 → ℝ} (ht : ∀ i, (t i).covers (T i) ∧ 0 ≤ T i)
+    (i : Fin 4) :
+    (advance t e i).covers (reference T e i) ∧ 0 ≤ reference T e i := by
+  let a := fun j => T j * (e.lane j).weight
+  have ha := fun j => (ht j).1.mul ((e.lane j).ok (valid j)).1
+  have hn : 0 ≤ a i := mul_nonneg (ht i).2 ((e.lane i).ok (valid i)).2
+  by_cases roll : e.roulette = true
+  case neg =>
+    have roll := Bool.eq_false_iff.mpr roll
+    simp only [advance, reference, roll, Bool.not_false, ↓reduceIte]
+    exact ⟨ha i,hn⟩
+  simp only [advance, reference, roll, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+  have hm : min (a i) (19/20) ≤ packetReal (a 0) (a 1) (a 2) (a 3) := by
+    apply min_le_min _ le_rfl
+    fin_cases i <;> simp [le_max_iff]
+  constructor
+  · have h := rouletteBound_ok (ha i)
+      (observed_ok (packetQ_ok (ha 0) (ha 1) (ha 2) (ha 3))
+        (gridQ (packetQ ((t 0).mul (e.lane 0).bound) ((t 1).mul (e.lane 1).bound)
+          ((t 2).mul (e.lane 2).bound) ((t 3).mul (e.lane 3).bound)).v))
+      (show 0 ≤ (e.draw.val:ℚ)/16777216 by positivity) hn hm
+    push_cast at h
+    exact h
+  · split
+    next h => exact div_nonneg hn ((show (0:ℝ) ≤ e.draw.val/16777216 by positivity).trans h.le)
+    exact le_rfl
+
+theorem packet_chain (steps : List PacketEvent)
+    (valid : ∀ e ∈ steps, ∀ i, (e.lane i).valid)
+    {t : Fin 4 → B} {T : Fin 4 → ℝ} (ht : ∀ i, (t i).covers (T i) ∧ 0 ≤ T i)
+    (i : Fin 4) :
+    (steps.foldl PacketEvent.advance t i).covers (steps.foldl PacketEvent.reference T i) ∧
+    0 ≤ steps.foldl PacketEvent.reference T i := by
+  induction steps generalizing t T with
+  | nil => exact ht i
+  | cons e es ih =>
+    exact ih (fun x hx => valid x (by simp [hx])) (e.advance_ok (valid e (by simp)) ht)
+
+/-- SPEC: LightRT spt_kernel.h spt_start_path. LightBSDF uses three
+scaled lanes and a zero fourth lane. The other mode starts all four at one. -/
+def packetStart (lb : Bool) (i : Fin 4) : B :=
+  if lb && i == 3 then point 0 else initialLane lb
+
+noncomputable def packetStartReal (lb : Bool) (i : Fin 4) : ℝ :=
+  if lb && i == 3 then 0 else if lb then 4/3 else 1
+
+theorem packetStart_ok (lb : Bool) (i : Fin 4) :
+    (packetStart lb i).covers (packetStartReal lb i) ∧ 0 ≤ packetStartReal lb i := by
+  unfold packetStart packetStartReal
+  split
+  · norm_num [point, B.covers]
+  · exact ⟨initialLane_ok lb, by split <;> norm_num⟩
+
+/-- SPEC: LightRT spectral_pt/main.c and spt_kernel.h. For a shared event
+sequence and supplied scene observations, certify any lane of a packet. -/
+theorem packet_camera (p : Primary) (m : Fuse) (f : Bool) (mode : DeviceMode)
+    (x y z band e mis env medium : Input) (cx cy cz : ℕ → ℚ)
+    (bits : ℕ) (hl : 380 ≤ magnitudeRat bits) (hu : magnitudeRat bits ≤ 780)
+    (lb : Bool) (j : Fin 4) (steps : List PacketEvent) (h : ∀ a ∈ steps, ∀ j, (a.lane j).valid)
+    (n : ℕ) (hn : 0 < n) :
+    let w := magnitudeRat bits
+    let i := cmfIndex w
+    let l := miss32 mis.bound (steps.foldl PacketEvent.advance (packetStart lb) j)
+      env.bound medium.bound
+    let out := output32 p m f mode x.bound y.bound z.bound band.bound
+      (cmfValue cx w) (cmfValue cy w) (cmfValue cz w) l e.bound n
+    let r := max 0 ((mis.ref:ℝ) * steps.foldl PacketEvent.reference (packetStartReal lb) j *
+      env.ref * medium.ref)
+    let k := coefficients p
+    (i < 80 ∧ 380+5*(i:ℚ) ≤ w ∧ w ≤ 380+5*((i:ℚ)+1)) ∧
+    out.1.covers ((k.1*(r*cmfExact cx w*100+x.ref)+k.2.1*(r*cmfExact cy w*100+y.ref)+
+      k.2.2*(r*cmfExact cz w*100+z.ref))/n/yIntegral*e.ref) ∧
+    out.2.covers (((band.ref:ℝ)+r*100/5)/n) := by
+  have hs := packet_chain steps h (t := packetStart lb) (T := packetStartReal lb)
+    (packetStart_ok lb) j
+  exact ⟨cmf_index bits hl hu, camera_path p m f mode (xs := []) (ys := []) x.ok y.ok z.ok band.ok
+    (cmfValue_ok cx _) (cmfValue_ok cy _) (cmfValue_ok cz _) e.ok
+    hs.1 hs.2 .nil mis.ok env.ok medium.ok hn⟩
+
 end MtlxSpec.Extension.LightBsdfFilm.F32

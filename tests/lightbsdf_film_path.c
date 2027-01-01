@@ -117,6 +117,7 @@ static int gather_grid(void) {
     s.gather = 1;
     double worst = 0;
     uint64_t samples = 0;
+    unsigned near = 0;
     for (s.seed = 0; s.seed < 65536; ++s.seed) {
         uint64_t k = spt_hash4(0, SPT_VIEW_PASS ^ (s.seed << 16), 0, 0) >> 8;
         for (unsigned n = 16; n <= 64; ++n) {
@@ -127,6 +128,20 @@ static int gather_grid(void) {
                 if (s.iters != n || !(s.hero >= 0 && s.hero < 1)) return 1;
                 for (unsigned j = 0; j < 3; ++j) {
                     uint64_t phase = 3*(i*grid+k) + j*n*grid;
+                    // gather_error requires |phase/turn - 1| > 1/4000000.
+                    // Both positive products fit in 64 bits (turn <= 3*64*2^24).
+                    uint64_t gap = phase < turn ? turn-phase : phase-turn;
+                    if (gap*4000000 <= turn) {
+                        // These draw indices and stratum formula are checked
+                        // by gather_near_error for both contraction modes.
+                        if ((k != 5592654 && k != 11184838 && k != 5592532 &&
+                             k != 5592334 && k != 16777062) || i != (n*(3-j)-1)/3) {
+                            fprintf(stderr, "uncovered gather seed %u stratum %u/%u lane %u\n",
+                                    s.seed, i, n, j);
+                            return 1;
+                        }
+                        ++near;
+                    }
                     double ideal = 380 + 400.0*(phase % turn)/turn;
                     double error = fabs(spt_third_nm(s.hero, j)-ideal);
                     if (!(error <= 0.0002)) {
@@ -140,7 +155,8 @@ static int gather_grid(void) {
             }
         }
     }
-    printf("gather: %llu reachable lane samples, worst %.9g nm\n",
+    if (near != 136 || samples != 385351680) return 1;
+    printf("gather: %llu reachable lane samples (136 near seam), worst %.9g nm\n",
            (unsigned long long)samples, worst);
     return 0;
 }

@@ -128,16 +128,25 @@ int main(int argc, char **argv) {
     }
     // Exercise off-grid heroes prepared by the host, including the seeds
     // closest to zero, both thirds and one. Keep the empty aim CDF.
-    const unsigned seeds[] = {58645,53760,29721,61118};
-    const unsigned counts[] = {16,17,64};
-    unsigned strata=0;
-    for (unsigned a=0;a<4;a++) for (unsigned b=0;b<3;b++) {
+    const unsigned seeds[] = {58645,53760,29721,61118,18974,49881};
+    unsigned strata=0, near=0;
+    for (unsigned a=0;a<6;a++) for (unsigned n=16;n<=64;n++) {
         SptKScene host={0};
         host.w=host.h=host.ncast=1;
         host.gather=1;
         host.seed=seeds[a];
-        host.caustics=counts[b];
-        for (unsigned it=0;it<counts[b];it++) {
+        host.caustics=n;
+        int64_t k=spt_hash4(0,SPT_VIEW_PASS ^ (host.seed<<16),0,0)>>8;
+        int64_t turn=3LL*n*N;
+        for (unsigned it=0;it<n;it++) {
+            // Include every nearStrata case in addition to the original sweep.
+            int close=0;
+            for (int j=0;j<3;j++) {
+                int64_t phase=3*(it*(int64_t)N+k)+j*(int64_t)n*N;
+                if (llabs(phase-turn)*4000000<=turn) close=1;
+            }
+            if (close) ++near;
+            else if (a>=4 || (n!=16 && n!=17 && n!=64)) continue;
             spt_light_iteration(&host,it);
             s.hero=host.hero;
             s.iter=it;
@@ -168,7 +177,8 @@ int main(int argc, char **argv) {
             ++strata;
         }
     }
-    printf("%u host-prepared gathering strata matched\n",strata);
+    if (near!=136) return 1;
+    printf("%u host-prepared gathering strata matched (%u near seam)\n",strata,near);
     CHECK(cuModuleUnload(mod));
     CHECK(cuDevicePrimaryCtxRelease(dev));
     puts("6 camera seam draws, restarts and 1200 particle/view/flush probes passed");

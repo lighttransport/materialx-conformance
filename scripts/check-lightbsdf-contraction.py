@@ -140,15 +140,24 @@ def gather_probe(root):
         return struct.unpack("<f", struct.pack("<f", x))[0]
 
     rows = []
-    # spt_rnd at SPT_VIEW_PASS for seeds 58645, 53760, 29721 and 61118.
+    # SPT_VIEW_PASS draws for seeds 58645, 53760, 29721, 61118, 18974, 49881.
     grid = 1 << 24
-    for k in (267, 5592334, 11184838, 16777062):
-        for n in (16, 17, 64):
+    near = 0
+    for k in (267, 5592334, 11184838, 16777062, 5592654, 5592532):
+        for n in range(16, 65):
             for i in range(n):
+                turn = 3*n*grid
+                if any(abs(3*(i*grid+k)+j*n*grid-turn)*4000000 <= turn for j in range(3)):
+                    near += 1
+                elif n not in (16, 17, 64) or k in (5592654, 5592532):
+                    continue
                 hero = f32(f32(i+k/grid)/n)
                 ideal = [380 + 400*((3*(i*grid+k)+j*n*grid) % (3*n*grid))/(3*n*grid)
                          for j in range(3)]
                 rows.append("vec4(" + ",".join(map(str, [hero]+ideal)) + ")")
+    if near != 136:
+        raise ValueError(f"expected 136 near-seam samples, got {near}")
+    print(f"Vulkan gathering inputs: {len(rows)} strata, {near} near seam")
     return packet + "\nconst vec4 strata[] = vec4[](\n" + ",\n".join(rows) + """
 );
 bool gatherGrid(int first, int stride) {

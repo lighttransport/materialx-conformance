@@ -1999,15 +1999,38 @@ where 16 ≤ n ≤ 64 and 0 ≤ i < n. With i = 15, n = 16 and draw
 although the ideal value exceeds 779 nm. `gather_upper_wrap` therefore
 rules out an unconditional extension of the grid theorem.
 
+For a draw k, let x = (i + k/2²⁴)/n + j/3. The host conversion,
+addition and division contribute at most 2/16500000 to absolute
+hero error. Rounding the offset and adding it to the hero bring
+the phase error to at most 1/4000000. At a distance strictly greater
+than this from one, the rounded and ideal phases have the same floor.
+Wrapping therefore preserves the error bound. Scaling that error by
+400 costs at most 0.0001 nm, and rounding the fractional part,
+scale and bias costs at most another 0.0001 nm.
+
+Near one, `gather_near_error` checks the actual branch with Lean
+kernel reduction for five draw indices and the candidate stratum
+i = ⌊(n(3−j)−1)/3⌋. The combined theorem `gather_covered_error`
+gives the 0.0002 nm bound for both fused and separate scaling
+under the integer predicate `gatherCovered`.
+
 The fixed pixel and pass in `spt_light_iteration` leave 16 seed bits
 after the shift. The CPU replay enumerates these seeds, every iteration
 count and each stratum. Integer phase uses numerator
-3(i·2²⁴ + k) + j·n·2²⁴ modulo 3n·2²⁴. No reachable hero rounded to
+3(i·2²⁴ + k) + j·n·2²⁴ and denominator 3n·2²⁴. Before taking the
+remainder, the replay checks `gatherCovered` using the absolute
+difference of these integers. Exactly 136 of 385,351,680 samples
+needed the near-seam case. No reachable hero rounded to
 one. This finite test depends on the current RNG and host evaluation.
-The Vulkan `vk` probe extracts `third_packet` and checks 388 strata
-against rounded ideal wavelengths, including the duplicate lane, and
-tests a synthetic hero of one. The CUDA replay uses the same four
-seeds at 16, 17 and 64 iterations through the actual host function.
+
+The GPU checks cover 519 strata. They combine the original four
+seeds at 16, 17 and 64 iterations with all 136 near-seam cases,
+five of which were already in the original sweep. The Vulkan `vk`
+probe extracts `third_packet` and checks the packet against rounded
+ideal wavelengths, including the duplicate lane. It also tests a
+synthetic hero of one. The CUDA replay feeds the production kernels
+heroes prepared by `spt_light_iteration` and checks both stored
+wavelengths and the bands selected by the flush.
 
 ### MaterialX Vulkan wavelength sampler
 

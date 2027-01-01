@@ -2340,14 +2340,27 @@ to zero on those rays.
 
 The forced-scalar Woop run uses a different seeded corpus. On one
 coplanar ray the initial hit shortened the search enough to hide a
-sibling with a computed hit five binary32 steps closer. With slab
-inflation enabled, LightRT `103025b` uses the raw Woop search limit
-`min(tmax, fl(best + fl(abs(best) × 2⁻¹⁹)))` after a hit for both child
-box tests and stack pruning. The triangle comparison still uses `best`.
-The Lean `searchLimit` lemmas bound the search limit between the current
-hit and the original endpoint in the rounding model. The choice of
-32u is empirical. The forced-scalar run now matches the nearest and
-first multi-hit distances on all 36,000 rays.
+sibling with a computed hit five binary32 steps closer. LightRT
+`103025b` added a 32u relative margin. That fixed the replay but
+`EntryPrune.guard_counterexample` refutes the general rule in Lean.
+A triangle at depth 1/4 has a projected area of one binary32 subnormal
+unit. The weighted depth rounds to zero, so the leaf returns zero.
+An earlier hit at 1/8 makes both the shortened box test and the stack
+comparison reject this candidate. The C regression reproduced the
+loss in BVH4 and BVH8, for single-hit and multi-hit queries.
+
+LightRT `9b95700` uses the original ray endpoint for raw CPU Woop
+box tests and stack comparisons with inflation enabled. Leaf tests
+retain the strict current bound. This can increase node visits.
+The exact-nearest single-hit key remains separate.
+
+In Lean, `fixed_candidates` proves that a bounded closest-hit walk with
+fixed box and pop decisions enumerates candidates independently of all
+leaf results. Given a well-formed tree, sufficient stack capacity and
+coverage of accepted hits by the original segment tests, `segment_root`
+proves equality with a scan of all leaves. No bound relating a rounded
+leaf distance to its box entry is needed. Original segment coverage and
+the geometric accuracy of the leaf remain separate questions.
 
 ### FP64 traversal and edge cases
 

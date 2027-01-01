@@ -115,7 +115,10 @@ replayed 120 builds. Robust closest-hit matched brute force on all
 6,600 ordinary and spatial-split rays. Both default and exact-nearest
 Woop runs matched the brute-force distance and the first multi-hit
 distance on all 36,000 rays. The forced-scalar run also matched on its
-own 36,000 rays. FP64 traversal matched the FP64 leaf scan in all three
+own 36,000 rays. The binary32 underflow regression passed in BVH4 and
+BVH8 for single-hit and multi-hit queries. The LightRT BVH axiom audit
+closed 186 declarations, including the counterexample to the former
+32u margin and the fixed-segment traversal proofs. FP64 traversal matched the FP64 leaf scan in all three
 runs. Comparing FP32 against FP64 gave 1,456 hit/miss differences in
 each of the first two runs and 1,446 in forced scalar. All occurred
 on rays aimed at vertices or edges.
